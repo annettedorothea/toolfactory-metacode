@@ -88,11 +88,11 @@ export function emitTestHarness(model: ModuleModel): string {
         const params = view.params.map((p) => p.name).join(', ');
         const ret = tsTypeFromExpr(view.returnType);
         if (view.name.startsWith('has') && ret === 'boolean' && view.params[0]) {
-            lines.push(`        ${view.name}(${params}) {`);
+            lines.push(`        async ${view.name}(${params}) {`);
             lines.push(`            return store.categories.has(${view.params[0].name});`);
             lines.push(`        },`);
         } else if (ret.endsWith('[]')) {
-            lines.push(`        ${view.name}(${params}) {`);
+            lines.push(`        async ${view.name}(${params}) {`);
             if (view.params[0]) {
                 lines.push(
                     `            return store.items.filter(item => item.categoryId === ${view.params[0]!.name}) as ${ret};`
@@ -102,11 +102,11 @@ export function emitTestHarness(model: ModuleModel): string {
             }
             lines.push(`        },`);
         } else if (ret === 'boolean') {
-            lines.push(`        ${view.name}(${params}) {`);
+            lines.push(`        async ${view.name}(${params}) {`);
             lines.push(`            return false;`);
             lines.push(`        },`);
         } else {
-            lines.push(`        ${view.name}(${params}) {`);
+            lines.push(`        async ${view.name}(${params}) {`);
             lines.push(`            return undefined as never;`);
             lines.push(`        },`);
         }
@@ -156,13 +156,13 @@ export function emitTestHarness(model: ModuleModel): string {
 function emitEffectImpl(effect: EffectFunction): string[] {
     const lines: string[] = [];
     if (effect.params.length === 0) {
-        lines.push(`        ${effect.name}() {`);
+        lines.push(`        async ${effect.name}() {`);
         lines.push(`            calls.${effect.name} += 1;`);
         lines.push(`        },`);
         return lines;
     }
 
-    lines.push(`        ${effect.name}(args) {`);
+    lines.push(`        async ${effect.name}(args) {`);
     lines.push(`            calls.${effect.name}.push(args);`);
     if (effect.name.startsWith('add') && !effect.returnType) {
         // e.g. addCategory

@@ -47,27 +47,27 @@ export function createTodoTestHarness(options: TodoTestHarnessOptions = {}): Tod
     };
 
     const views: TodoViews = {
-        byCategory(categoryId) {
+        async byCategory(categoryId) {
             return store.items.filter(item => item.categoryId === categoryId) as TodoItem[];
         },
-        hasCategory(categoryId) {
+        async hasCategory(categoryId) {
             return store.categories.has(categoryId);
         },
     };
 
     const effects: TodoEffects & { calls: TodoEffectCalls } = {
         calls,
-        addTodo(args) {
+        async addTodo(args) {
             calls.addTodo.push(args);
             const todo = { ...args } as unknown as TodoItem;
             store.items.push(todo as unknown as Record<string, unknown>);
             return { todo };
         },
-        addCategory(args) {
+        async addCategory(args) {
             calls.addCategory.push(args);
             store.categories.add(args.categoryId);
         },
-        markTodoCreated() {
+        async markTodoCreated() {
             calls.markTodoCreated += 1;
         },
     };

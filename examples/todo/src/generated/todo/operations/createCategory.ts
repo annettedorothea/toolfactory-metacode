@@ -32,7 +32,7 @@ export async function createCategory(
 
     let outcome: CreateCategoryOutcome;
     try {
-        outcome = createCategoryFunctions.choose(bag, deps.views);
+        outcome = await createCategoryFunctions.choose(bag, deps.views);
 
         await deps.journal.choose({
             module: MODULE,
@@ -51,7 +51,7 @@ export async function createCategory(
     }
 
     if (outcome === 'success') {
-        deps.effects.addCategory({
+        await deps.effects.addCategory({
             categoryId: bag.categoryId!,
         });
 

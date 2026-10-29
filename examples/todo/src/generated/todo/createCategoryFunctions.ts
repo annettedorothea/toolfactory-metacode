@@ -3,5 +3,5 @@ import type { CreateCategoryBag, CreateCategoryOutcome } from './todoTypes.js';
 
 /** Generated contract for handwritten createCategory logic. */
 export interface CreateCategoryFunctions {
-    choose(bag: CreateCategoryBag, views: TodoViews): CreateCategoryOutcome
+    choose(bag: CreateCategoryBag, views: TodoViews): Promise<CreateCategoryOutcome>
 }

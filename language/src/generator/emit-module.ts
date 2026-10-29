@@ -64,13 +64,17 @@ export function emitModulePorts(model: ModuleModel): string {
         lines.push(`import type { ${namedTypes.join(', ')} } from './${model.name}Types.js';`, ``);
     }
 
+    lines.push(`/** All views are async by default (no DSL flag). */`);
     lines.push(`export interface ${viewsName} {`);
     for (const view of model.views) {
         const params = view.params.map((p) => `${p.name}: ${tsTypeFromExpr(p.type)}`).join(', ');
-        lines.push(`    ${view.name}(${params}): ${tsTypeFromExpr(view.returnType)}`);
+        lines.push(
+            `    ${view.name}(${params}): Promise<${tsTypeFromExpr(view.returnType)}>`
+        );
     }
     lines.push(`}`, ``);
 
+    lines.push(`/** All effects are async by default (no DSL flag). */`);
     lines.push(`export interface ${effectsName} {`);
     for (const effect of model.effects) {
         lines.push(`    ${effectMethod(effect)}`);
@@ -81,7 +85,9 @@ export function emitModulePorts(model: ModuleModel): string {
 }
 
 function effectMethod(effect: EffectFunction): string {
-    const ret = effect.returnType ? `: ${tsTypeBody(effect.returnType)}` : ': void';
+    const ret = effect.returnType
+        ? `: Promise<${tsTypeBody(effect.returnType)}>`
+        : ': Promise<void>';
     if (effect.params.length === 0) {
         return `${effect.name}()${ret}`;
     }
@@ -106,10 +112,12 @@ export function emitOperationFunctionsInterface(model: ModuleModel, operation: O
 
     for (const pin of operation.init?.pins ?? []) {
         lines.push(
-            `    ${pinMethodName(pin.name)}(bag: ${bagName}, views: ${viewsName}): ${pinTsType(pin)}`
+            `    ${pinMethodName(pin.name)}(bag: ${bagName}, views: ${viewsName}): Promise<${pinTsType(pin)}>`
         );
     }
-    lines.push(`    choose(bag: ${bagName}, views: ${viewsName}): ${outcomeName}`);
+    lines.push(
+        `    choose(bag: ${bagName}, views: ${viewsName}): Promise<${outcomeName}>`
+    );
     lines.push(`}`, ``);
     return lines.join('\n');
 }
@@ -130,10 +138,10 @@ export function emitReadFunctionsInterface(model: ModuleModel, read: Read): stri
 
     for (const pin of read.init?.pins ?? []) {
         lines.push(
-            `    ${pinMethodName(pin.name)}(bag: ${bagName}, views: ${viewsName}): ${pinTsType(pin)}`
+            `    ${pinMethodName(pin.name)}(bag: ${bagName}, views: ${viewsName}): Promise<${pinTsType(pin)}>`
         );
     }
-    lines.push(`    read(bag: ${bagName}, views: ${viewsName}): void`);
+    lines.push(`    read(bag: ${bagName}, views: ${viewsName}): Promise<void>`);
     lines.push(`}`, ``);
     return lines.join('\n');
 }
@@ -210,7 +218,7 @@ export function emitOperationOrchestration(model: ModuleModel, operation: Operat
 
     for (const pin of operation.init?.pins ?? []) {
         const method = pinMethodName(pin.name);
-        lines.push(`    bag.${pin.name} = ${functionsName}.${method}(bag, deps.views);`);
+        lines.push(`    bag.${pin.name} = await ${functionsName}.${method}(bag, deps.views);`);
     }
     if ((operation.init?.pins.length ?? 0) > 0) {
         lines.push(``);
@@ -225,7 +233,7 @@ export function emitOperationOrchestration(model: ModuleModel, operation: Operat
         ``,
         `    let outcome: ${outcomeName};`,
         `    try {`,
-        `        outcome = ${functionsName}.choose(bag, deps.views);`,
+        `        outcome = await ${functionsName}.choose(bag, deps.views);`,
         ``,
         `        await deps.journal.choose({`,
         `            module: MODULE,`,
@@ -253,9 +261,11 @@ export function emitOperationOrchestration(model: ModuleModel, operation: Operat
                 continue;
             }
             if (effect.params.length === 0) {
-                lines.push(`        deps.effects.${effect.name}();`);
+                lines.push(`        await deps.effects.${effect.name}();`);
             } else if (effect.returnType) {
-                lines.push(`        const ${effect.name}Result = deps.effects.${effect.name}({`);
+                lines.push(
+                    `        const ${effect.name}Result = await deps.effects.${effect.name}({`
+                );
                 for (const param of effect.params) {
                     lines.push(`            ${param.name}: bag.${param.name}!,`);
                 }
@@ -264,7 +274,7 @@ export function emitOperationOrchestration(model: ModuleModel, operation: Operat
                     lines.push(`        bag.${field.name} = ${effect.name}Result.${field.name};`);
                 }
             } else {
-                lines.push(`        deps.effects.${effect.name}({`);
+                lines.push(`        await deps.effects.${effect.name}({`);
                 for (const param of effect.params) {
                     lines.push(`            ${param.name}: bag.${param.name}!,`);
                 }
@@ -382,11 +392,11 @@ export function emitReadOrchestration(model: ModuleModel, read: Read): string {
 
     for (const pin of read.init?.pins ?? []) {
         lines.push(
-            `    bag.${pin.name} = ${functionsName}.${pinMethodName(pin.name)}(bag, deps.views);`
+            `    bag.${pin.name} = await ${functionsName}.${pinMethodName(pin.name)}(bag, deps.views);`
         );
     }
 
-    lines.push(`    ${functionsName}.read(bag, deps.views);`);
+    lines.push(`    await ${functionsName}.read(bag, deps.views);`);
     const retFields = read.returnType.fields.map((f) => `${f.name}: bag.${f.name}!`).join(', ');
     lines.push(`    return { ${retFields} };`);
     lines.push(`}`, ``);
@@ -417,12 +427,12 @@ export function emitHandwrittenOperationSkeleton(model: ModuleModel, operation: 
                   : ts === 'number'
                     ? `0`
                     : `undefined as never`;
-        lines.push(`    ${method}(_bag, _views) {`);
+        lines.push(`    async ${method}(_bag, _views) {`);
         lines.push(`        return ${stubReturn};`);
         lines.push(`    },`, ``);
     }
 
-    lines.push(`    choose(_bag, _views) {`);
+    lines.push(`    async choose(_bag, _views) {`);
     for (const set of operation.choose.sets) {
         const ts = tsTypeFromExpr(set.type);
         const stub =
@@ -463,12 +473,12 @@ export function emitHandwrittenReadSkeleton(model: ModuleModel, read: Read): str
                   : ts === 'number'
                     ? `0`
                     : `undefined as never`;
-        lines.push(`    ${method}(_bag, _views) {`);
+        lines.push(`    async ${method}(_bag, _views) {`);
         lines.push(`        return ${stubReturn};`);
         lines.push(`    },`, ``);
     }
 
-    lines.push(`    read(_bag, _views) {`);
+    lines.push(`    async read(_bag, _views) {`);
     for (const set of read.sets) {
         const ts = tsTypeFromExpr(set.type);
         const stub = ts.endsWith('[]')

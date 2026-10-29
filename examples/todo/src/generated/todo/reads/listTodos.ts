@@ -18,6 +18,6 @@ export async function listTodos(
         categoryId,
     };
 
-    listTodosFunctions.read(bag, deps.views);
+    await listTodosFunctions.read(bag, deps.views);
     return { items: bag.items! };
 }

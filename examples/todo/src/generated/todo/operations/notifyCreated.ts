@@ -30,7 +30,7 @@ export async function notifyCreated(
 
     let outcome: NotifyCreatedOutcome;
     try {
-        outcome = notifyCreatedFunctions.choose(bag, deps.views);
+        outcome = await notifyCreatedFunctions.choose(bag, deps.views);
 
         await deps.journal.choose({
             module: MODULE,
@@ -49,7 +49,7 @@ export async function notifyCreated(
     }
 
     if (outcome === 'success') {
-        deps.effects.markTodoCreated();
+        await deps.effects.markTodoCreated();
 
         await deps.journal.effect({
             module: MODULE,

@@ -27,7 +27,7 @@ export async function createTodo(
         categoryId,
     };
 
-    bag.createdAt = createTodoFunctions.pinCreatedAt(bag, deps.views);
+    bag.createdAt = await createTodoFunctions.pinCreatedAt(bag, deps.views);
 
     await deps.journal.init({
         module: MODULE,
@@ -37,7 +37,7 @@ export async function createTodo(
 
     let outcome: CreateTodoOutcome;
     try {
-        outcome = createTodoFunctions.choose(bag, deps.views);
+        outcome = await createTodoFunctions.choose(bag, deps.views);
 
         await deps.journal.choose({
             module: MODULE,
@@ -56,7 +56,7 @@ export async function createTodo(
     }
 
     if (outcome === 'success') {
-        const addTodoResult = deps.effects.addTodo({
+        const addTodoResult = await deps.effects.addTodo({
             id: bag.id!,
             description: bag.description!,
             done: bag.done!,
