@@ -1,16 +1,16 @@
 {
-  "name": "canon-todo-example",
-  "description": "Canon Todo example (self-contained). Code under src/generated is produced by the Canon extension when todo.canon validates.",
-  "version": "0.0.1",
-  "private": true,
-  "type": "module",
-  "scripts": {
-    "clean": "shx rm -fr *.tsbuildinfo out",
-    "build": "tsc -b tsconfig.src.json",
-    "test": "npm run build && node --test 'out/**/*.test.js'"
-  },
-  "devDependencies": {
-    "@types/node": "~24.10.0",
-    "typescript": "~5.9.3"
-  }
+    "name": "canon-todo-example",
+    "description": "Canon Todo example (self-contained). Code under src/generated is produced by the Canon extension when todo.canon validates.",
+    "version": "0.0.1",
+    "private": true,
+    "type": "module",
+    "scripts": {
+        "clean": "shx rm -fr *.tsbuildinfo out",
+        "build": "tsc -b tsconfig.src.json",
+        "test": "npm run build && node --test 'out/**/*.test.js'"
+    },
+    "devDependencies": {
+        "@types/node": "~24.10.0",
+        "typescript": "~5.9.3"
+    }
 }

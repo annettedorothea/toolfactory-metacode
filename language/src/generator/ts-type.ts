@@ -44,7 +44,9 @@ export function tsTypeBody(body: TypeBody): string {
     if (body.fields.length === 0) {
         return 'Record<string, never>';
     }
-    const fields = body.fields.map(f => `${f.name}${f.optional ? '?' : ''}: ${tsTypeFromExpr(f.type)}`).join('; ');
+    const fields = body.fields
+        .map((f) => `${f.name}${f.optional ? '?' : ''}: ${tsTypeFromExpr(f.type)}`)
+        .join('; ');
     return `{ ${fields} }`;
 }
 

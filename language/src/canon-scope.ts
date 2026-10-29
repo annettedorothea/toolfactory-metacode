@@ -70,7 +70,10 @@ export class CanonScopeComputation extends DefaultScopeComputation {
         for (const member of model.members) {
             await interruptAndCheck(cancelToken);
             if (isTypeDecl(member) || isOperation(member) || isRead(member)) {
-                symbols.add(model, this.descriptions.createDescription(member, member.name, document));
+                symbols.add(
+                    model,
+                    this.descriptions.createDescription(member, member.name, document)
+                );
             } else if (isEffects(member)) {
                 for (const fn of member.functions) {
                     symbols.add(model, this.descriptions.createDescription(fn, fn.name, document));
@@ -95,12 +98,19 @@ export class CanonScopeProvider extends DefaultScopeProvider {
         }
 
         if (EffectCallType.$type === container.$type && property === EffectCallType.effect) {
-            return this.scopeMembers(context, EffectFunction.$type, (container as EffectCall).module);
+            return this.scopeMembers(
+                context,
+                EffectFunction.$type,
+                (container as EffectCall).module
+            );
         }
         if (NamedTypeType.$type === container.$type && property === NamedTypeType.decl) {
             return this.scopeMembers(context, TypeDecl.$type, (container as NamedType).module);
         }
-        if (OperationLinkType.$type === container.$type && property === OperationLinkType.operation) {
+        if (
+            OperationLinkType.$type === container.$type &&
+            property === OperationLinkType.operation
+        ) {
             return this.scopeMembers(context, Operation.$type, (container as OperationLink).module);
         }
 
@@ -158,7 +168,9 @@ export class CanonScopeProvider extends DefaultScopeProvider {
             return undefined;
         }
 
-        const match = this.indexManager.allElements(CanonFileType.$type).find(d => d.name === name);
+        const match = this.indexManager
+            .allElements(CanonFileType.$type)
+            .find((d) => d.name === name);
         return match?.documentUri.toString();
     }
 }

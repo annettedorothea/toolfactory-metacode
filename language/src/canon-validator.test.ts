@@ -10,8 +10,8 @@ const validate = validationHelper(services);
 
 function errorMessages(diagnostics: Diagnostic[]): string[] {
     return diagnostics
-        .filter(d => d.severity === DiagnosticSeverity.Error)
-        .map(d => typeof d.message === 'string' ? d.message : d.message.value);
+        .filter((d) => d.severity === DiagnosticSeverity.Error)
+        .map((d) => (typeof d.message === 'string' ? d.message : d.message.value));
 }
 
 describe('reserved bag fields', () => {
@@ -28,7 +28,9 @@ operation op() {
 }
 `);
         try {
-            assert.ok(errorMessages(diagnostics).some(m => m.includes("'id'") && m.includes('reserved')));
+            assert.ok(
+                errorMessages(diagnostics).some((m) => m.includes("'id'") && m.includes('reserved'))
+            );
         } finally {
             await dispose();
         }
@@ -47,7 +49,11 @@ operation op() {
 }
 `);
         try {
-            assert.ok(errorMessages(diagnostics).some(m => m.includes("'timestamp'") && m.includes('reserved')));
+            assert.ok(
+                errorMessages(diagnostics).some(
+                    (m) => m.includes("'timestamp'") && m.includes('reserved')
+                )
+            );
         } finally {
             await dispose();
         }
@@ -63,7 +69,9 @@ operation op(id: String) {
 }
 `);
         try {
-            assert.ok(errorMessages(diagnostics).some(m => m.includes("'id'") && m.includes('reserved')));
+            assert.ok(
+                errorMessages(diagnostics).some((m) => m.includes("'id'") && m.includes('reserved'))
+            );
         } finally {
             await dispose();
         }
@@ -80,7 +88,11 @@ operation op() {
 }
 `);
         try {
-            assert.ok(errorMessages(diagnostics).some(m => m.includes("'timestamp'") && m.includes('reserved')));
+            assert.ok(
+                errorMessages(diagnostics).some(
+                    (m) => m.includes("'timestamp'") && m.includes('reserved')
+                )
+            );
         } finally {
             await dispose();
         }
@@ -100,7 +112,9 @@ operation op() {
 }
 `);
         try {
-            assert.ok(errorMessages(diagnostics).some(m => m.includes("'id'") && m.includes('reserved')));
+            assert.ok(
+                errorMessages(diagnostics).some((m) => m.includes("'id'") && m.includes('reserved'))
+            );
         } finally {
             await dispose();
         }

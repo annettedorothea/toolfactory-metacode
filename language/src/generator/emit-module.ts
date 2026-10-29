@@ -16,7 +16,9 @@ export function emitModuleTypes(model: ModuleModel): string {
     for (const type of model.types) {
         lines.push(`export type ${type.name} = {`);
         for (const field of type.fields) {
-            lines.push(`    ${field.name}${field.optional ? '?' : ''}: ${tsTypeFromExpr(field.type)}`);
+            lines.push(
+                `    ${field.name}${field.optional ? '?' : ''}: ${tsTypeFromExpr(field.type)}`
+            );
         }
         lines.push(`};`, ``);
     }
@@ -57,14 +59,14 @@ export function emitModulePorts(model: ModuleModel): string {
     const effectsName = `${model.pascalName}Effects`;
     const lines: string[] = [];
 
-    const namedTypes = model.types.map(t => t.name);
+    const namedTypes = model.types.map((t) => t.name);
     if (namedTypes.length > 0) {
         lines.push(`import type { ${namedTypes.join(', ')} } from './${model.name}Types.js';`, ``);
     }
 
     lines.push(`export interface ${viewsName} {`);
     for (const view of model.views) {
-        const params = view.params.map(p => `${p.name}: ${tsTypeFromExpr(p.type)}`).join(', ');
+        const params = view.params.map((p) => `${p.name}: ${tsTypeFromExpr(p.type)}`).join(', ');
         lines.push(`    ${view.name}(${params}): ${tsTypeFromExpr(view.returnType)}`);
     }
     lines.push(`}`, ``);
@@ -83,7 +85,7 @@ function effectMethod(effect: EffectFunction): string {
     if (effect.params.length === 0) {
         return `${effect.name}()${ret}`;
     }
-    const argsType = `{ ${effect.params.map(p => `${p.name}: ${tsTypeFromExpr(p.type)}`).join('; ')} }`;
+    const argsType = `{ ${effect.params.map((p) => `${p.name}: ${tsTypeFromExpr(p.type)}`).join('; ')} }`;
     return `${effect.name}(args: ${argsType})${ret}`;
 }
 
@@ -182,8 +184,12 @@ export function emitOperationOrchestration(model: ModuleModel, operation: Operat
         ``
     );
 
-    const paramList = operation.params.map(p => `${p.name}: ${tsTypeFromExpr(p.type)}`).join(', ');
-    const returnTs = operation.returnType ? `: Promise<${tsTypeBody(operation.returnType)}>` : `: Promise<void>`;
+    const paramList = operation.params
+        .map((p) => `${p.name}: ${tsTypeFromExpr(p.type)}`)
+        .join(', ');
+    const returnTs = operation.returnType
+        ? `: Promise<${tsTypeBody(operation.returnType)}>`
+        : `: Promise<void>`;
 
     lines.push(`export async function ${operation.name}(`);
     if (operation.params.length > 0) {
@@ -279,7 +285,7 @@ export function emitOperationOrchestration(model: ModuleModel, operation: Operat
 
         for (const link of outcome.triggers?.targets ?? []) {
             const target = link.operation.ref?.name ?? link.operation.$refText;
-            const targetOp = model.operations.find(o => o.name === target);
+            const targetOp = model.operations.find((o) => o.name === target);
             if (!targetOp) {
                 continue;
             }
@@ -287,13 +293,15 @@ export function emitOperationOrchestration(model: ModuleModel, operation: Operat
                 lines.push(`        await ${target}(deps);`);
             } else {
                 // Triggers get input from outside — not yet wired; call with bag fields of same name when present.
-                const args = targetOp.params.map(p => `bag.${p.name}!`).join(', ');
+                const args = targetOp.params.map((p) => `bag.${p.name}!`).join(', ');
                 lines.push(`        await ${target}(${args}, deps);`);
             }
         }
 
         if (operation.returnType) {
-            const fields = operation.returnType.fields.map(f => `${f.name}: bag.${f.name}!`).join(', ');
+            const fields = operation.returnType.fields
+                .map((f) => `${f.name}: bag.${f.name}!`)
+                .join(', ');
             lines.push(`        return { ${fields} };`);
         } else {
             lines.push(`        return;`);
@@ -322,7 +330,7 @@ function collectReturnTypeImports(operation: Operation): string[] {
     }
     for (const field of operation.returnType.fields) {
         const ts = tsTypeFromExpr(field.type);
-        // named types without [] 
+        // named types without []
         const base = ts.replace(/\[\]/g, '');
         if (/^[A-Z]/.test(base) && base !== 'Record') {
             names.add(base.split(' ')[0]!);
@@ -373,11 +381,13 @@ export function emitReadOrchestration(model: ModuleModel, read: Read): string {
     lines.push(`    };`, ``);
 
     for (const pin of read.init?.pins ?? []) {
-        lines.push(`    bag.${pin.name} = ${functionsName}.${pinMethodName(pin.name)}(bag, deps.views);`);
+        lines.push(
+            `    bag.${pin.name} = ${functionsName}.${pinMethodName(pin.name)}(bag, deps.views);`
+        );
     }
 
     lines.push(`    ${functionsName}.read(bag, deps.views);`);
-    const retFields = read.returnType.fields.map(f => `${f.name}: bag.${f.name}!`).join(', ');
+    const retFields = read.returnType.fields.map((f) => `${f.name}: bag.${f.name}!`).join(', ');
     lines.push(`    return { ${retFields} };`);
     lines.push(`}`, ``);
 
@@ -399,7 +409,14 @@ export function emitHandwrittenOperationSkeleton(model: ModuleModel, operation: 
     for (const pin of operation.init?.pins ?? []) {
         const method = pinMethodName(pin.name);
         const ts = pinTsType(pin);
-        const stubReturn = ts === 'string' ? `''` : ts === 'boolean' ? `false` : ts === 'number' ? `0` : `undefined as never`;
+        const stubReturn =
+            ts === 'string'
+                ? `''`
+                : ts === 'boolean'
+                  ? `false`
+                  : ts === 'number'
+                    ? `0`
+                    : `undefined as never`;
         lines.push(`    ${method}(_bag, _views) {`);
         lines.push(`        return ${stubReturn};`);
         lines.push(`    },`, ``);
@@ -408,7 +425,14 @@ export function emitHandwrittenOperationSkeleton(model: ModuleModel, operation: 
     lines.push(`    choose(_bag, _views) {`);
     for (const set of operation.choose.sets) {
         const ts = tsTypeFromExpr(set.type);
-        const stub = ts === 'string' ? `''` : ts === 'boolean' ? `false` : ts === 'number' ? `0` : `undefined as never`;
+        const stub =
+            ts === 'string'
+                ? `''`
+                : ts === 'boolean'
+                  ? `false`
+                  : ts === 'number'
+                    ? `0`
+                    : `undefined as never`;
         lines.push(`        _bag.${set.name} = ${stub};`);
     }
     lines.push(`        return '${firstOutcome}';`);
@@ -431,7 +455,14 @@ export function emitHandwrittenReadSkeleton(model: ModuleModel, read: Read): str
     for (const pin of read.init?.pins ?? []) {
         const method = pinMethodName(pin.name);
         const ts = pinTsType(pin);
-        const stubReturn = ts === 'string' ? `''` : ts === 'boolean' ? `false` : ts === 'number' ? `0` : `undefined as never`;
+        const stubReturn =
+            ts === 'string'
+                ? `''`
+                : ts === 'boolean'
+                  ? `false`
+                  : ts === 'number'
+                    ? `0`
+                    : `undefined as never`;
         lines.push(`    ${method}(_bag, _views) {`);
         lines.push(`        return ${stubReturn};`);
         lines.push(`    },`, ``);
@@ -440,7 +471,13 @@ export function emitHandwrittenReadSkeleton(model: ModuleModel, read: Read): str
     lines.push(`    read(_bag, _views) {`);
     for (const set of read.sets) {
         const ts = tsTypeFromExpr(set.type);
-        const stub = ts.endsWith('[]') ? `[]` : ts === 'string' ? `''` : ts === 'boolean' ? `false` : `undefined as never`;
+        const stub = ts.endsWith('[]')
+            ? `[]`
+            : ts === 'string'
+              ? `''`
+              : ts === 'boolean'
+                ? `false`
+                : `undefined as never`;
         lines.push(`        _bag.${set.name} = ${stub};`);
     }
     lines.push(`    }`);

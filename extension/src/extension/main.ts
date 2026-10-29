@@ -20,7 +20,12 @@ export function deactivate(): Thenable<void> | undefined {
 
 async function startLanguageClient(context: vscode.ExtensionContext): Promise<LanguageClient> {
     const serverModule = context.asAbsolutePath(path.join('out', 'language', 'main.cjs'));
-    const debugOptions = { execArgv: ['--nolazy', `--inspect${process.env.DEBUG_BREAK ? '-brk' : ''}=${process.env.DEBUG_SOCKET || '6009'}`] };
+    const debugOptions = {
+        execArgv: [
+            '--nolazy',
+            `--inspect${process.env.DEBUG_BREAK ? '-brk' : ''}=${process.env.DEBUG_SOCKET || '6009'}`
+        ]
+    };
 
     const serverOptions: ServerOptions = {
         run: { module: serverModule, transport: TransportKind.ipc },
@@ -31,12 +36,7 @@ async function startLanguageClient(context: vscode.ExtensionContext): Promise<La
         documentSelector: [{ scheme: '*', language: 'canon' }]
     };
 
-    const languageClient = new LanguageClient(
-        'canon',
-        'Canon',
-        serverOptions,
-        clientOptions
-    );
+    const languageClient = new LanguageClient('canon', 'Canon', serverOptions, clientOptions);
 
     await languageClient.start();
     return languageClient;

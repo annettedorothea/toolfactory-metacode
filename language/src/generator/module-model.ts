@@ -14,13 +14,13 @@ import {
 import { pascal, pinMethodName, pinTsType, tsTypeBody, tsTypeFromExpr } from './ts-type.js';
 
 export type ModuleModel = {
-    name: string
-    pascalName: string
-    types: TypeDecl[]
-    views: ViewFunction[]
-    effects: EffectFunction[]
-    operations: Operation[]
-    reads: Read[]
+    name: string;
+    pascalName: string;
+    types: TypeDecl[];
+    views: ViewFunction[];
+    effects: EffectFunction[];
+    operations: Operation[];
+    reads: Read[];
 };
 
 export function buildModuleModel(file: CanonFile): ModuleModel {
@@ -56,11 +56,13 @@ export function buildModuleModel(file: CanonFile): ModuleModel {
 }
 
 export function outcomeUnion(operation: Operation): string {
-    const names = operation.choose.outcomes.map(o => `'${o.name}'`);
+    const names = operation.choose.outcomes.map((o) => `'${o.name}'`);
     return names.length === 1 ? names[0]! : names.join(' | ');
 }
 
-export function bagFieldsForOperation(operation: Operation): Array<{ name: string; ts: string; optional: boolean }> {
+export function bagFieldsForOperation(
+    operation: Operation
+): Array<{ name: string; ts: string; optional: boolean }> {
     const fields: Array<{ name: string; ts: string; optional: boolean }> = [
         { name: 'id', ts: 'string', optional: false },
         { name: 'timestamp', ts: 'string', optional: false }
@@ -81,7 +83,7 @@ export function bagFieldsForOperation(operation: Operation): Array<{ name: strin
                 continue;
             }
             for (const field of effect.returnType.fields) {
-                if (fields.some(f => f.name === field.name)) {
+                if (fields.some((f) => f.name === field.name)) {
                     continue;
                 }
                 fields.push({ name: field.name, ts: tsTypeFromExpr(field.type), optional: true });
@@ -91,7 +93,9 @@ export function bagFieldsForOperation(operation: Operation): Array<{ name: strin
     return fields;
 }
 
-export function bagFieldsForRead(read: Read): Array<{ name: string; ts: string; optional: boolean }> {
+export function bagFieldsForRead(
+    read: Read
+): Array<{ name: string; ts: string; optional: boolean }> {
     const fields: Array<{ name: string; ts: string; optional: boolean }> = [
         { name: 'id', ts: 'string', optional: false },
         { name: 'timestamp', ts: 'string', optional: false }

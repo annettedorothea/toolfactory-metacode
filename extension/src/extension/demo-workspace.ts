@@ -35,12 +35,16 @@ export function registerCreateDemoWorkspaceCommand(context: vscode.ExtensionCont
                 recursive: true,
                 filter: (src) => {
                     const base = path.basename(src);
-                    return base !== 'node_modules' && base !== 'out' && !base.endsWith('.tsbuildinfo');
+                    return (
+                        base !== 'node_modules' && base !== 'out' && !base.endsWith('.tsbuildinfo')
+                    );
                 }
             });
         } catch (error) {
             const message = error instanceof Error ? error.message : String(error);
-            void vscode.window.showErrorMessage(`Canon: Failed to create demo workspace: ${message}`);
+            void vscode.window.showErrorMessage(
+                `Canon: Failed to create demo workspace: ${message}`
+            );
             return;
         }
 
@@ -50,7 +54,9 @@ export function registerCreateDemoWorkspaceCommand(context: vscode.ExtensionCont
             openFolder
         );
         if (choice === openFolder) {
-            await vscode.commands.executeCommand('vscode.openFolder', targetUri, { forceNewWindow: false });
+            await vscode.commands.executeCommand('vscode.openFolder', targetUri, {
+                forceNewWindow: false
+            });
         }
     });
     context.subscriptions.push(disposable);

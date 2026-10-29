@@ -9,7 +9,7 @@ export function emitTestHarness(model: ModuleModel): string {
     const viewsName = `${model.pascalName}Views`;
     const effectsName = `${model.pascalName}Effects`;
     const harnessName = `create${model.pascalName}TestHarness`;
-    const typeNames = model.types.map(t => t.name);
+    const typeNames = model.types.map((t) => t.name);
 
     const lines: string[] = [
         `import {`,
@@ -37,7 +37,9 @@ export function emitTestHarness(model: ModuleModel): string {
         if (effect.params.length === 0) {
             lines.push(`    ${effect.name}: number`);
         } else {
-            lines.push(`    ${effect.name}: Array<Parameters<${effectsName}['${effect.name}']>[0]>`);
+            lines.push(
+                `    ${effect.name}: Array<Parameters<${effectsName}['${effect.name}']>[0]>`
+            );
         }
     }
     lines.push(`};`, ``);
@@ -48,11 +50,11 @@ export function emitTestHarness(model: ModuleModel): string {
     lines.push(`    journal: SpyJournal`);
     lines.push(`    store: { categories: Set<string>; items: Record<string, unknown>[] }`);
     for (const op of model.operations) {
-        const params = op.params.map(p => `${p.name}: ${tsTypeFromExpr(p.type)}`).join(', ');
+        const params = op.params.map((p) => `${p.name}: ${tsTypeFromExpr(p.type)}`).join(', ');
         lines.push(`    ${op.name}: (${params}) => ReturnType<typeof ${op.name}>`);
     }
     for (const read of model.reads) {
-        const params = read.params.map(p => `${p.name}: ${tsTypeFromExpr(p.type)}`).join(', ');
+        const params = read.params.map((p) => `${p.name}: ${tsTypeFromExpr(p.type)}`).join(', ');
         lines.push(`    ${read.name}: (${params}) => ReturnType<typeof ${read.name}>`);
     }
     lines.push(`    journalStages: (operation: string) => ReturnType<typeof journalStages>`);
@@ -63,7 +65,9 @@ export function emitTestHarness(model: ModuleModel): string {
     lines.push(`    categories?: string[]`);
     lines.push(`};`, ``);
 
-    lines.push(`export function ${harnessName}(options: ${model.pascalName}TestHarnessOptions = {}): ${model.pascalName}TestHarness {`);
+    lines.push(
+        `export function ${harnessName}(options: ${model.pascalName}TestHarnessOptions = {}): ${model.pascalName}TestHarness {`
+    );
     lines.push(`    const store = {`);
     lines.push(`        categories: new Set(options.categories ?? []),`);
     lines.push(`        items: [] as Record<string, unknown>[]`);
@@ -81,7 +85,7 @@ export function emitTestHarness(model: ModuleModel): string {
 
     lines.push(`    const views: ${viewsName} = {`);
     for (const view of model.views) {
-        const params = view.params.map(p => p.name).join(', ');
+        const params = view.params.map((p) => p.name).join(', ');
         const ret = tsTypeFromExpr(view.returnType);
         if (view.name.startsWith('has') && ret === 'boolean' && view.params[0]) {
             lines.push(`        ${view.name}(${params}) {`);
@@ -128,7 +132,7 @@ export function emitTestHarness(model: ModuleModel): string {
         if (op.params.length === 0) {
             lines.push(`        ${op.name}: () => ${op.name}(deps),`);
         } else {
-            const args = op.params.map(p => p.name).join(', ');
+            const args = op.params.map((p) => p.name).join(', ');
             lines.push(`        ${op.name}: (${args}) => ${op.name}(${args}, deps),`);
         }
     }
@@ -136,7 +140,7 @@ export function emitTestHarness(model: ModuleModel): string {
         if (read.params.length === 0) {
             lines.push(`        ${read.name}: () => ${read.name}({ views }),`);
         } else {
-            const args = read.params.map(p => p.name).join(', ');
+            const args = read.params.map((p) => p.name).join(', ');
             lines.push(`        ${read.name}: (${args}) => ${read.name}(${args}, { views }),`);
         }
     }
@@ -162,7 +166,7 @@ function emitEffectImpl(effect: EffectFunction): string[] {
     lines.push(`            calls.${effect.name}.push(args);`);
     if (effect.name.startsWith('add') && !effect.returnType) {
         // e.g. addCategory
-        const cat = effect.params.find(p => p.name.toLowerCase().includes('categor'));
+        const cat = effect.params.find((p) => p.name.toLowerCase().includes('categor'));
         if (cat) {
             lines.push(`            store.categories.add(args.${cat.name});`);
         }
@@ -173,11 +177,13 @@ function emitEffectImpl(effect: EffectFunction): string[] {
             if (!ts.endsWith('[]') && /^[A-Z]/.test(ts)) {
                 // named type — build from args + push to store.items
                 lines.push(`            const ${field.name} = { ...args } as unknown as ${ts};`);
-                lines.push(`            store.items.push(${field.name} as unknown as Record<string, unknown>);`);
+                lines.push(
+                    `            store.items.push(${field.name} as unknown as Record<string, unknown>);`
+                );
             }
         }
         const retFields = effect.returnType.fields
-            .map(f => {
+            .map((f) => {
                 const ts = tsTypeFromExpr(f.type);
                 if (!ts.endsWith('[]') && /^[A-Z]/.test(ts)) {
                     return `${f.name}`;

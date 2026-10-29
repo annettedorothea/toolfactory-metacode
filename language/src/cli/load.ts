@@ -7,9 +7,9 @@ import type { CanonFile } from '../generated/ast.js';
 import { isCanonFile } from '../generated/ast.js';
 
 export type LoadedWorkspace = {
-    documents: LangiumDocument[]
-    modules: CanonFile[]
-    diagnostics: Array<{ uri: string; message: string; severity?: number }>
+    documents: LangiumDocument[];
+    modules: CanonFile[];
+    diagnostics: Array<{ uri: string; message: string; severity?: number }>;
 };
 
 export async function loadCanonPaths(inputPaths: string[]): Promise<LoadedWorkspace> {
@@ -77,5 +77,5 @@ async function expandPath(resolved: string): Promise<string[]> {
 }
 
 export function hasErrors(diagnostics: LoadedWorkspace['diagnostics']): boolean {
-    return diagnostics.some(d => d.severity === 1);
+    return diagnostics.some((d) => d.severity === 1);
 }

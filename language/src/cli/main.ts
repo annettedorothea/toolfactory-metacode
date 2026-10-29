@@ -71,7 +71,7 @@ generate writes src/generated/** (always) and src/<module>/*Functions.ts (only i
 All artefacts are emitted from templates — nothing is copied from disk.`);
 }
 
-main().catch(error => {
+main().catch((error) => {
     console.error(error instanceof Error ? error.message : error);
     process.exit(1);
 });

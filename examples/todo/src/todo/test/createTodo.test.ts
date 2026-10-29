@@ -33,7 +33,7 @@ describe('createTodo', () => {
         assert.equal(ctx.effects.calls.addTodo.length, 0);
         assert.equal(ctx.effects.calls.markTodoCreated, 0);
         assert.deepEqual(
-            ctx.journal.records.map(r => ({ op: r.operation, stage: r.stage, error: !!r.error })),
+            ctx.journal.records.map((r) => ({ op: r.operation, stage: r.stage, error: !!r.error })),
             [
                 { op: 'createTodo', stage: 'init', error: false },
                 { op: 'createTodo', stage: 'choose', error: true }

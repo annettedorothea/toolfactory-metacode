@@ -13,17 +13,23 @@ import {
     emitReadOrchestration
 } from './emit-module.js';
 import { emitTestHarness } from './emit-harness.js';
-import { emitIndex, emitJournal, emitJournalTestHelpers, emitNow, emitUuid } from './emit-static.js';
+import {
+    emitIndex,
+    emitJournal,
+    emitJournalTestHelpers,
+    emitNow,
+    emitUuid
+} from './emit-static.js';
 import { buildModuleModel } from './module-model.js';
 
 export type GenerateResult = {
-    written: string[]
-    skippedHandwritten: string[]
+    written: string[];
+    skippedHandwritten: string[];
 };
 
 export async function generateProject(options: {
-    projectRoot: string
-    modules: CanonFile[]
+    projectRoot: string;
+    modules: CanonFile[];
 }): Promise<GenerateResult> {
     const { projectRoot, modules } = options;
     const written: string[] = [];
@@ -49,8 +55,16 @@ export async function generateProject(options: {
         const model = buildModuleModel(file);
         const modGen = path.join(generatedRoot, model.name);
 
-        await writeGenerated(path.join(modGen, `${model.name}Types.ts`), emitModuleTypes(model), written);
-        await writeGenerated(path.join(modGen, `${model.name}Ports.ts`), emitModulePorts(model), written);
+        await writeGenerated(
+            path.join(modGen, `${model.name}Types.ts`),
+            emitModuleTypes(model),
+            written
+        );
+        await writeGenerated(
+            path.join(modGen, `${model.name}Ports.ts`),
+            emitModulePorts(model),
+            written
+        );
 
         for (const op of model.operations) {
             await writeGenerated(
@@ -68,7 +82,11 @@ export async function generateProject(options: {
             if (await exists(handPath)) {
                 skippedHandwritten.push(handPath);
             } else {
-                await writeGenerated(handPath, emitHandwrittenOperationSkeleton(model, op), written);
+                await writeGenerated(
+                    handPath,
+                    emitHandwrittenOperationSkeleton(model, op),
+                    written
+                );
             }
         }
 

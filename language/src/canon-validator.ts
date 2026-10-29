@@ -41,15 +41,14 @@ export function registerValidationChecks(services: CanonServices) {
 }
 
 type BagEntry = {
-    name: string
-    signature: string
-    node: AstNode
-}
+    name: string;
+    signature: string;
+    node: AstNode;
+};
 
 const RESERVED_BAG_NAMES = new Set(['id', 'timestamp']);
 
 export class CanonValidator {
-
     checkCanonFile = (file: CanonFile, accept: ValidationAcceptor): void => {
         let viewsCount = 0;
         let effectsCount = 0;
@@ -68,7 +67,9 @@ export class CanonValidator {
             } else if (isEffects(member)) {
                 effectsCount += 1;
                 if (effectsCount > 1) {
-                    accept('error', 'A module may have at most one effects list.', { node: member });
+                    accept('error', 'A module may have at most one effects list.', {
+                        node: member
+                    });
                 }
                 for (const fn of member.functions) {
                     this.claimName(portFunctions, fn.name, fn, accept, 'views/effects');
@@ -86,7 +87,10 @@ export class CanonValidator {
             }
             const previous = imports.get(name);
             if (previous) {
-                accept('error', `Duplicate import of module '${name}'.`, { node: imp, property: 'module' });
+                accept('error', `Duplicate import of module '${name}'.`, {
+                    node: imp,
+                    property: 'module'
+                });
             } else {
                 imports.set(name, imp);
             }
@@ -117,14 +121,22 @@ export class CanonValidator {
             this.checkReservedFieldNames(operation.returnType.fields, accept, 'return field');
         }
 
-        const base = this.baseBag(operation.params, operation.init?.pins ?? [], operation.choose.sets, operation);
+        const base = this.baseBag(
+            operation.params,
+            operation.init?.pins ?? [],
+            operation.choose.sets,
+            operation
+        );
         this.reportDuplicateBagNames(base, accept);
 
         const outcomeNames = new Map<string, Outcome>();
         for (const outcome of operation.choose.outcomes) {
             const previous = outcomeNames.get(outcome.name);
             if (previous) {
-                accept('error', `Duplicate outcome name '${outcome.name}'.`, { node: outcome, property: 'name' });
+                accept('error', `Duplicate outcome name '${outcome.name}'.`, {
+                    node: outcome,
+                    property: 'name'
+                });
             } else {
                 outcomeNames.set(outcome.name, outcome);
             }
@@ -133,7 +145,12 @@ export class CanonValidator {
         if (operation.returnType) {
             for (const outcome of operation.choose.outcomes) {
                 const bag = this.outcomeBag(base, outcome);
-                this.checkReturnFieldsInBag(operation.returnType, bag, accept, `outcome '${outcome.name}'`);
+                this.checkReturnFieldsInBag(
+                    operation.returnType,
+                    bag,
+                    accept,
+                    `outcome '${outcome.name}'`
+                );
             }
         }
 
@@ -153,8 +170,13 @@ export class CanonValidator {
 
     checkOutcome = (outcome: Outcome, accept: ValidationAcceptor): void => {
         const operation = outcome.$container.$container;
-        const base = this.baseBag(operation.params, operation.init?.pins ?? [], operation.choose.sets, operation);
-        const bag = new Map(base.map(entry => [entry.name, entry]));
+        const base = this.baseBag(
+            operation.params,
+            operation.init?.pins ?? [],
+            operation.choose.sets,
+            operation
+        );
+        const bag = new Map(base.map((entry) => [entry.name, entry]));
 
         for (const call of outcome.effects) {
             this.checkEffectCall(call, bag, accept);
@@ -176,7 +198,11 @@ export class CanonValidator {
         }
     };
 
-    private checkEffectCall(call: EffectCall, bag: Map<string, BagEntry>, accept: ValidationAcceptor): void {
+    private checkEffectCall(
+        call: EffectCall,
+        bag: Map<string, BagEntry>,
+        accept: ValidationAcceptor
+    ): void {
         const effect = call.effect.ref;
         if (!effect) {
             return;
@@ -218,7 +244,7 @@ export class CanonValidator {
             }
             bag.set(field.name, { name: field.name, signature, node: call });
         }
-    };
+    }
 
     private checkReturnFieldsInBag(
         returnType: TypeBody,
@@ -226,7 +252,7 @@ export class CanonValidator {
         accept: ValidationAcceptor,
         context?: string
     ): void {
-        const byName = new Map(bag.map(entry => [entry.name, entry]));
+        const byName = new Map(bag.map((entry) => [entry.name, entry]));
         const suffix = context ? ` for ${context}` : '';
         for (const field of returnType.fields) {
             const entry = byName.get(field.name);
@@ -301,7 +327,11 @@ export class CanonValidator {
             { name: 'timestamp', signature: 'DateTime', node: owner }
         ];
         for (const param of params) {
-            entries.push({ name: param.name, signature: this.typeSignature(param.type), node: param });
+            entries.push({
+                name: param.name,
+                signature: this.typeSignature(param.type),
+                node: param
+            });
         }
         for (const pin of pins) {
             entries.push({
@@ -316,7 +346,11 @@ export class CanonValidator {
         return entries;
     }
 
-    private checkReservedFieldNames(fields: Field[], accept: ValidationAcceptor, kind: string): void {
+    private checkReservedFieldNames(
+        fields: Field[],
+        accept: ValidationAcceptor,
+        kind: string
+    ): void {
         for (const field of fields) {
             if (RESERVED_BAG_NAMES.has(field.name)) {
                 accept(
@@ -353,7 +387,7 @@ export class CanonValidator {
     }
 
     private outcomeBag(base: BagEntry[], outcome: Outcome): BagEntry[] {
-        const bag = new Map(base.map(entry => [entry.name, entry]));
+        const bag = new Map(base.map((entry) => [entry.name, entry]));
         for (const call of outcome.effects) {
             const effect = call.effect.ref;
             if (!effect?.returnType) {
@@ -390,7 +424,10 @@ export class CanonValidator {
         for (const field of fields) {
             const previous = seen.get(field.name);
             if (previous) {
-                accept('error', `Duplicate ${kind} '${field.name}'.`, { node: field, property: 'name' });
+                accept('error', `Duplicate ${kind} '${field.name}'.`, {
+                    node: field,
+                    property: 'name'
+                });
             } else {
                 seen.set(field.name, field);
             }
@@ -438,7 +475,10 @@ export class CanonValidator {
         }
         if (isTypeBody(primary)) {
             const fields = primary.fields
-                .map(field => `${field.name}:${this.typeSignature(field.type)}${field.optional ? '?' : ''}`)
+                .map(
+                    (field) =>
+                        `${field.name}:${this.typeSignature(field.type)}${field.optional ? '?' : ''}`
+                )
                 .join(',');
             return `{${fields}}`;
         }
