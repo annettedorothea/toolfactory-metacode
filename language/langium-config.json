@@ -1,0 +1,14 @@
+{
+  "projectName": "Canon",
+  "languages": [
+    {
+      "id": "canon",
+      "grammar": "src/canon.langium",
+      "fileExtensions": [".canon"],
+      "textMate": {
+        "out": "syntaxes/canon.tmLanguage.json"
+      }
+    }
+  ],
+  "out": "src/generated"
+}

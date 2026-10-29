@@ -1,0 +1,47 @@
+{
+  "name": "canon",
+  "scopeName": "source.canon",
+  "fileTypes": [
+    ".canon"
+  ],
+  "patterns": [
+    {
+      "include": "#comments"
+    },
+    {
+      "name": "keyword.control.canon",
+      "match": "\\b(operation|DateTime|triggers|Boolean|effects|Integer|outcome|choose|import|module|String|Float|views|init|read|type|Uuid|pin|set)\\b"
+    }
+  ],
+  "repository": {
+    "comments": {
+      "patterns": [
+        {
+          "name": "comment.block.canon",
+          "begin": "/\\*",
+          "beginCaptures": {
+            "0": {
+              "name": "punctuation.definition.comment.canon"
+            }
+          },
+          "end": "\\*/",
+          "endCaptures": {
+            "0": {
+              "name": "punctuation.definition.comment.canon"
+            }
+          }
+        },
+        {
+          "begin": "//",
+          "beginCaptures": {
+            "1": {
+              "name": "punctuation.whitespace.comment.leading.canon"
+            }
+          },
+          "end": "(?=$)",
+          "name": "comment.line.canon"
+        }
+      ]
+    }
+  }
+}

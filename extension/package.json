@@ -1,0 +1,64 @@
+{
+  "name": "canon-extension",
+  "displayName": "Canon",
+  "description": "Language support for Canon",
+  "publisher": "toolfactory",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "license": "UNLICENSED",
+  "engines": {
+    "vscode": "^1.91.0"
+  },
+  "categories": [
+    "Programming Languages"
+  ],
+  "contributes": {
+    "languages": [
+      {
+        "id": "canon",
+        "aliases": ["Canon", "canon"],
+        "extensions": [".canon"],
+        "configuration": "./language-configuration.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "canon",
+        "scopeName": "source.canon",
+        "path": "syntaxes/canon.tmLanguage.json"
+      }
+    ],
+    "commands": [
+      {
+        "command": "canon.createDemoWorkspace",
+        "title": "Canon: Create Todo demo workspace"
+      }
+    ]
+  },
+  "activationEvents": [
+    "onLanguage:canon",
+    "onCommand:canon.createDemoWorkspace"
+  ],
+  "main": "./out/extension/main.cjs",
+  "scripts": {
+    "clean": "shx rm -fr *.tsbuildinfo out syntaxes examples",
+    "vscode:prepublish": "npm run build",
+    "build:prepare": "shx mkdir -p ./syntaxes/ && shx cp -f ../language/syntaxes/canon.tmLanguage.json ./syntaxes/canon.tmLanguage.json && shx rm -rf ./examples/todo && shx cp -R ../examples/todo ./examples/todo && shx rm -rf ./examples/todo/out ./examples/todo/node_modules ./examples/todo/*.tsbuildinfo",
+    "build": "npm run build:prepare && tsc -b tsconfig.json && node esbuild.mjs",
+    "package": "vsce package --allow-missing-repository --skip-license"
+  },
+  "dependencies": {
+    "canon-language": "0.0.1",
+    "vscode-languageclient": "~10.1.0",
+    "vscode-languageserver": "~10.1.0"
+  },
+  "devDependencies": {
+    "@types/vscode": "~1.91.0",
+    "@vscode/vsce": "~3.7.0",
+    "esbuild": "0.28.2"
+  },
+  "vsce": {
+    "dependencies": false
+  }
+}

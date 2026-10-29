@@ -1,0 +1,35 @@
+{
+  "name": "canon-language",
+  "description": "Canon language services",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20.10.0",
+    "npm": ">=10.2.3"
+  },
+  "files": ["out", "src", "bin"],
+  "main": "./out/index.js",
+  "bin": {
+    "canon": "./bin/canon.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./out/index.d.ts",
+      "default": "./out/index.js"
+    }
+  },
+  "scripts": {
+    "clean": "shx rm -fr *.tsbuildinfo out",
+    "build": "echo 'Compiled by the workspace project references'",
+    "langium:generate": "langium generate",
+    "langium:watch": "langium generate --watch",
+    "test": "node --test 'out/**/*.test.js'"
+  },
+  "dependencies": {
+    "langium": "~4.4.0"
+  },
+  "devDependencies": {
+    "langium-cli": "~4.4.0"
+  }
+}
