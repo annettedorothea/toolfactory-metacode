@@ -8,7 +8,7 @@
         },
         {
             "name": "keyword.control.canon",
-            "match": "\\b(operation|DateTime|triggers|Boolean|effects|Integer|outcome|choose|import|module|String|Float|views|init|read|type|Uuid|pin|set)\\b"
+            "match": "\\b(operation|DateTime|triggers|Boolean|effects|Integer|outcome|version|choose|import|module|String|Float|views|init|read|type|Uuid|pin|set)\\b"
         }
     ],
     "repository": {

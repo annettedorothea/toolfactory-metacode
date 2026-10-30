@@ -1,0 +1,128 @@
+{
+  "modules": {
+    "todo": {
+      "createTodo": [
+        {
+          "id": "v1",
+          "kind": "interface",
+          "fields": [
+            {
+              "name": "id",
+              "ts": "string",
+              "optional": false
+            },
+            {
+              "name": "timestamp",
+              "ts": "string",
+              "optional": false
+            },
+            {
+              "name": "version",
+              "ts": "string",
+              "optional": false
+            },
+            {
+              "name": "description",
+              "ts": "string",
+              "optional": false
+            },
+            {
+              "name": "createdAt",
+              "ts": "string",
+              "optional": true
+            },
+            {
+              "name": "todoId",
+              "ts": "string",
+              "optional": true
+            },
+            {
+              "name": "done",
+              "ts": "boolean",
+              "optional": true
+            }
+          ]
+        },
+        {
+          "id": "v2",
+          "kind": "interface",
+          "fields": [
+            {
+              "name": "id",
+              "ts": "string",
+              "optional": false
+            },
+            {
+              "name": "timestamp",
+              "ts": "string",
+              "optional": false
+            },
+            {
+              "name": "version",
+              "ts": "string",
+              "optional": false
+            },
+            {
+              "name": "description",
+              "ts": "string",
+              "optional": false
+            },
+            {
+              "name": "categoryId",
+              "ts": "string",
+              "optional": true
+            },
+            {
+              "name": "createdAt",
+              "ts": "string",
+              "optional": true
+            },
+            {
+              "name": "todoId",
+              "ts": "string",
+              "optional": true
+            },
+            {
+              "name": "done",
+              "ts": "boolean",
+              "optional": true
+            }
+          ]
+        }
+      ],
+      "createCategory": [
+        {
+          "id": "v2",
+          "kind": "interface",
+          "fields": [
+            {
+              "name": "id",
+              "ts": "string",
+              "optional": false
+            },
+            {
+              "name": "timestamp",
+              "ts": "string",
+              "optional": false
+            },
+            {
+              "name": "version",
+              "ts": "string",
+              "optional": false
+            },
+            {
+              "name": "categoryId",
+              "ts": "string",
+              "optional": false
+            },
+            {
+              "name": "description",
+              "ts": "string",
+              "optional": false
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

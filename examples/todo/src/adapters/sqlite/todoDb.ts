@@ -14,13 +14,14 @@ export function openTodoDb(path: string = ':memory:'): TodoSqlite {
     const db = new Database(path);
     db.exec(`
         CREATE TABLE categories (
-            category_id TEXT PRIMARY KEY
+            category_id TEXT PRIMARY KEY,
+            description TEXT NOT NULL UNIQUE
         );
         CREATE TABLE todos (
             todo_id TEXT PRIMARY KEY,
             description TEXT NOT NULL,
             done INTEGER NOT NULL,
-            category_id TEXT NOT NULL,
+            category_id TEXT,
             created_at TEXT NOT NULL
         );
         CREATE TABLE journal (
@@ -28,6 +29,7 @@ export function openTodoDb(path: string = ':memory:'): TodoSqlite {
             stage TEXT NOT NULL,
             module TEXT NOT NULL,
             operation TEXT NOT NULL,
+            version TEXT NOT NULL,
             bag TEXT NOT NULL,
             outcome TEXT,
             error TEXT
@@ -36,28 +38,52 @@ export function openTodoDb(path: string = ':memory:'): TodoSqlite {
 
     const views: TodoViews = {
         async byCategory(categoryId) {
-            const rows = db
-                .prepare(
-                    `SELECT todo_id, description, done, created_at
-                     FROM todos WHERE category_id = ?`
-                )
-                .all(categoryId) as Array<{
-                todo_id: string;
-                description: string;
-                done: number;
-                created_at: string;
-            }>;
-            return rows.map((row): TodoItem => ({
-                todoId: row.todo_id,
-                description: row.description,
-                done: row.done === 1,
-                createdAt: row.created_at
-            }));
+            const rows =
+                categoryId === undefined
+                    ? (db
+                          .prepare(
+                              `SELECT todo_id, description, done, category_id, created_at
+                               FROM todos WHERE category_id IS NULL`
+                          )
+                          .all() as Array<{
+                          todo_id: string;
+                          description: string;
+                          done: number;
+                          category_id: string | null;
+                          created_at: string;
+                      }>)
+                    : (db
+                          .prepare(
+                              `SELECT todo_id, description, done, category_id, created_at
+                               FROM todos WHERE category_id = ?`
+                          )
+                          .all(categoryId) as Array<{
+                          todo_id: string;
+                          description: string;
+                          done: number;
+                          category_id: string | null;
+                          created_at: string;
+                      }>);
+            return rows.map(
+                (row): TodoItem => ({
+                    todoId: row.todo_id,
+                    description: row.description,
+                    done: row.done === 1,
+                    createdAt: row.created_at,
+                    ...(row.category_id !== null ? { categoryId: row.category_id } : {})
+                })
+            );
         },
         async hasCategory(categoryId) {
             const row = db
                 .prepare(`SELECT 1 AS ok FROM categories WHERE category_id = ?`)
                 .get(categoryId) as { ok: number } | undefined;
+            return row !== undefined;
+        },
+        async hasCategoryDescription(description) {
+            const row = db
+                .prepare(`SELECT 1 AS ok FROM categories WHERE description = ?`)
+                .get(description) as { ok: number } | undefined;
             return row !== undefined;
         }
     };
@@ -71,12 +97,15 @@ export function openTodoDb(path: string = ':memory:'): TodoSqlite {
                 args.todoId,
                 args.description,
                 args.done ? 1 : 0,
-                args.categoryId,
+                args.categoryId ?? null,
                 args.createdAt
             );
         },
         async addCategory(args) {
-            db.prepare(`INSERT INTO categories (category_id) VALUES (?)`).run(args.categoryId);
+            db.prepare(`INSERT INTO categories (category_id, description) VALUES (?, ?)`).run(
+                args.categoryId,
+                args.description
+            );
         }
     };
 
@@ -89,12 +118,13 @@ export function openTodoDb(path: string = ':memory:'): TodoSqlite {
                       ? record.error.message
                       : String(record.error);
             db.prepare(
-                `INSERT INTO journal (stage, module, operation, bag, outcome, error)
-                 VALUES (?, ?, ?, ?, ?, ?)`
+                `INSERT INTO journal (stage, module, operation, version, bag, outcome, error)
+                 VALUES (?, ?, ?, ?, ?, ?, ?)`
             ).run(
                 record.stage,
                 record.module,
                 record.operation,
+                record.version,
                 JSON.stringify(record.bag),
                 record.outcome ?? null,
                 error
@@ -105,16 +135,21 @@ export function openTodoDb(path: string = ':memory:'): TodoSqlite {
     return { db, views, effects, journal };
 }
 
+export function clearProjection(db: Database.Database): void {
+    db.exec(`DELETE FROM todos; DELETE FROM categories;`);
+}
+
 export function readJournal(db: Database.Database): JournalRecord[] {
     const rows = db
         .prepare(
-            `SELECT stage, module, operation, bag, outcome, error
+            `SELECT stage, module, operation, version, bag, outcome, error
              FROM journal ORDER BY id`
         )
         .all() as Array<{
         stage: JournalStage;
         module: string;
         operation: string;
+        version: string;
         bag: string;
         outcome: string | null;
         error: string | null;
@@ -124,6 +159,7 @@ export function readJournal(db: Database.Database): JournalRecord[] {
             stage: row.stage,
             module: row.module,
             operation: row.operation,
+            version: row.version,
             bag: JSON.parse(row.bag) as object
         };
         if (row.outcome !== null) {

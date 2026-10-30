@@ -4,15 +4,21 @@ import { openTodoDb, readJournal } from '../../adapters/sqlite/todoDb.js';
 import { listTodos } from '../../generated/todo/reads/listTodos.js';
 
 describe('listTodos', () => {
-    it('return items, no journal, uses views', async () => {
+    it('with categoryId: items in category, no journal', async () => {
         const { db, views, effects } = openTodoDb();
 
-        await effects.addCategory({ categoryId: 'inbox' });
+        await effects.addCategory({ categoryId: 'inbox', description: 'Inbox' });
         await effects.addTodo({
             todoId: 't1',
             description: 'a',
             done: false,
             categoryId: 'inbox',
+            createdAt: '2024-01-01T00:00:00.000Z'
+        });
+        await effects.addTodo({
+            todoId: 't2',
+            description: 'b',
+            done: false,
             createdAt: '2024-01-01T00:00:00.000Z'
         });
 
@@ -21,5 +27,29 @@ describe('listTodos', () => {
         assert.equal(listed.items[0]?.description, 'a');
         assert.equal(listed.items[0]?.todoId, 't1');
         assert.equal(readJournal(db).length, 0);
+    });
+
+    it('without categoryId: only uncategorized', async () => {
+        const { views, effects } = openTodoDb();
+
+        await effects.addCategory({ categoryId: 'inbox', description: 'Inbox' });
+        await effects.addTodo({
+            todoId: 't1',
+            description: 'a',
+            done: false,
+            categoryId: 'inbox',
+            createdAt: '2024-01-01T00:00:00.000Z'
+        });
+        await effects.addTodo({
+            todoId: 't2',
+            description: 'b',
+            done: false,
+            createdAt: '2024-01-01T00:00:00.000Z'
+        });
+
+        const listed = await listTodos(undefined, { views });
+        assert.equal(listed.items.length, 1);
+        assert.equal(listed.items[0]?.todoId, 't2');
+        assert.equal(listed.items[0]?.categoryId, undefined);
     });
 });

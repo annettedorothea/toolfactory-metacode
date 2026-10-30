@@ -13,7 +13,7 @@ export const createTodoFunctions: CreateTodoFunctions = {
     },
 
     async choose(bag, views) {
-        if (!(await views.hasCategory(bag.categoryId))) {
+        if (bag.categoryId !== undefined && !(await views.hasCategory(bag.categoryId))) {
             missing(bag, `Unknown category '${bag.categoryId}'`);
         }
         bag.done = false;

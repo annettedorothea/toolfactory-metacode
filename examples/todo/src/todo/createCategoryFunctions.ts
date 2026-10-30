@@ -1,7 +1,11 @@
+import { conflict } from '../generated/utils/domainError.js';
 import type { CreateCategoryFunctions } from '../generated/todo/createCategoryFunctions.js';
 
 export const createCategoryFunctions: CreateCategoryFunctions = {
-    async choose(_bag, _views) {
+    async choose(bag, views) {
+        if (await views.hasCategoryDescription(bag.description)) {
+            conflict(bag, `Category description '${bag.description}' already exists`);
+        }
         return 'success';
     }
 };

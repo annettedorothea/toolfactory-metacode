@@ -1,11 +1,18 @@
-import { mkdir, rm, writeFile, access } from 'node:fs/promises';
+import { mkdir, readFile, rm, writeFile, access } from 'node:fs/promises';
 import path from 'node:path';
 import type { CanonFile } from '../generated/ast.js';
 import { isCanonFile } from '../generated/ast.js';
 import {
+    type BagVersionEntry,
+    type BagVersionsFile,
+    upsertOperationBagVersion
+} from './bag-versions.js';
+import {
+    emitHandwrittenMigrateSkeleton,
     emitHandwrittenOperationSkeleton,
     emitHandwrittenReadSkeleton,
     emitModulePorts,
+    emitModuleReplay,
     emitModuleTypes,
     emitOperationFunctionsInterface,
     emitOperationOrchestration,
@@ -20,12 +27,14 @@ import {
     emitRequireBagFields,
     emitUuid
 } from './emit-static.js';
-import { buildModuleModel } from './module-model.js';
+import { bagFieldsForOperation, buildModuleModel } from './module-model.js';
 
 export type GenerateResult = {
     written: string[];
     skippedHandwritten: string[];
 };
+
+const BAG_VERSIONS_FILE = 'canon-bag-versions.json';
 
 export async function generateProject(options: {
     projectRoot: string;
@@ -34,6 +43,9 @@ export async function generateProject(options: {
     const { projectRoot, modules } = options;
     const written: string[] = [];
     const skippedHandwritten: string[] = [];
+
+    const versionsPath = path.join(projectRoot, BAG_VERSIONS_FILE);
+    const versionsFile = await loadBagVersions(versionsPath);
 
     const generatedRoot = path.join(projectRoot, 'src', 'generated');
     await rm(generatedRoot, { recursive: true, force: true });
@@ -59,10 +71,26 @@ export async function generateProject(options: {
         }
         const model = buildModuleModel(file);
         const modGen = path.join(generatedRoot, model.name);
+        const moduleVersions = versionsFile.modules[model.name] ?? {};
+
+        const operationVersions: Record<string, BagVersionEntry[]> = {};
+        for (const op of model.operations) {
+            const fields = bagFieldsForOperation(op);
+            const previous = moduleVersions[op.name] ?? [];
+            operationVersions[op.name] = upsertOperationBagVersion(
+                previous,
+                model.version,
+                fields
+            );
+        }
+        versionsFile.modules[model.name] = {
+            ...moduleVersions,
+            ...operationVersions
+        };
 
         await writeGenerated(
             path.join(modGen, `${model.name}Types.ts`),
-            emitModuleTypes(model),
+            emitModuleTypes(model, operationVersions),
             written
         );
         await writeGenerated(
@@ -114,9 +142,44 @@ export async function generateProject(options: {
                 await writeGenerated(handPath, emitHandwrittenReadSkeleton(model, read), written);
             }
         }
+
+        if (model.operations.length > 0) {
+            await writeGenerated(
+                path.join(modGen, 'replay.ts'),
+                emitModuleReplay(model),
+                written
+            );
+
+            const migratePath = path.join(projectRoot, 'src', model.name, 'migrate.ts');
+            if (await exists(migratePath)) {
+                skippedHandwritten.push(migratePath);
+            } else {
+                await writeGenerated(
+                    migratePath,
+                    emitHandwrittenMigrateSkeleton(model),
+                    written
+                );
+            }
+        }
     }
 
+    await writeFile(versionsPath, `${JSON.stringify(versionsFile, null, 2)}\n`, 'utf8');
+    written.push(versionsPath);
+
     return { written, skippedHandwritten };
+}
+
+async function loadBagVersions(filePath: string): Promise<BagVersionsFile> {
+    try {
+        const raw = await readFile(filePath, 'utf8');
+        const parsed = JSON.parse(raw) as BagVersionsFile;
+        if (!parsed.modules) {
+            return { modules: {} };
+        }
+        return parsed;
+    } catch {
+        return { modules: {} };
+    }
 }
 
 async function writeGenerated(filePath: string, content: string, written: string[]): Promise<void> {

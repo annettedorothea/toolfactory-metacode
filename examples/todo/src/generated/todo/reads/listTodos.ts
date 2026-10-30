@@ -9,7 +9,7 @@ export type ListTodosDeps = {
 };
 
 export async function listTodos(
-    categoryId: string,
+    categoryId: string | undefined,
     deps: ListTodosDeps
 ): Promise<{ items: TodoItem[] }> {
     const bag: ListTodosBag = {

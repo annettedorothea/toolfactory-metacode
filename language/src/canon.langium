@@ -2,6 +2,7 @@ grammar Canon
 
 entry CanonFile:
     'module' name=ID
+    ('version' version=ID)?
     imports+=Import*
     members+=Member*;
 

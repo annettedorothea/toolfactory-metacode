@@ -12,10 +12,12 @@ import {
     isViews
 } from '../generated/ast.js';
 import { pascal, pinMethodName, pinTsType, tsTypeBody, tsTypeFromExpr } from './ts-type.js';
+import type { BagFieldShape } from './bag-versions.js';
 
 export type ModuleModel = {
     name: string;
     pascalName: string;
+    version: string;
     types: TypeDecl[];
     views: ViewFunction[];
     effects: EffectFunction[];
@@ -47,6 +49,7 @@ export function buildModuleModel(file: CanonFile): ModuleModel {
     return {
         name: file.name,
         pascalName: pascal(file.name),
+        version: file.version ?? 'v1',
         types,
         views,
         effects,
@@ -60,15 +63,18 @@ export function outcomeUnion(operation: Operation): string {
     return names.length === 1 ? names[0]! : names.join(' | ');
 }
 
-export function bagFieldsForOperation(
-    operation: Operation
-): Array<{ name: string; ts: string; optional: boolean }> {
-    const fields: Array<{ name: string; ts: string; optional: boolean }> = [
+export function bagFieldsForOperation(operation: Operation): BagFieldShape[] {
+    const fields: BagFieldShape[] = [
         { name: 'id', ts: 'string', optional: false },
-        { name: 'timestamp', ts: 'string', optional: false }
+        { name: 'timestamp', ts: 'string', optional: false },
+        { name: 'version', ts: 'string', optional: false }
     ];
     for (const p of operation.params) {
-        fields.push({ name: p.name, ts: tsTypeFromExpr(p.type), optional: false });
+        fields.push({
+            name: p.name,
+            ts: tsTypeFromExpr(p.type),
+            optional: Boolean(p.optional)
+        });
     }
     for (const pin of operation.init?.pins ?? []) {
         fields.push({ name: pin.name, ts: pinTsType(pin), optional: true });
@@ -79,15 +85,17 @@ export function bagFieldsForOperation(
     return fields;
 }
 
-export function bagFieldsForRead(
-    read: Read
-): Array<{ name: string; ts: string; optional: boolean }> {
-    const fields: Array<{ name: string; ts: string; optional: boolean }> = [
+export function bagFieldsForRead(read: Read): BagFieldShape[] {
+    const fields: BagFieldShape[] = [
         { name: 'id', ts: 'string', optional: false },
         { name: 'timestamp', ts: 'string', optional: false }
     ];
     for (const p of read.params) {
-        fields.push({ name: p.name, ts: tsTypeFromExpr(p.type), optional: false });
+        fields.push({
+            name: p.name,
+            ts: tsTypeFromExpr(p.type),
+            optional: Boolean(p.optional)
+        });
     }
     for (const pin of read.init?.pins ?? []) {
         fields.push({ name: pin.name, ts: pinTsType(pin), optional: true });

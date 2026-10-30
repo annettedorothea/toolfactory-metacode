@@ -1,23 +1,31 @@
 module todo
+version v2
 
 type TodoItem {
   todoId: String
   description: String
   done: Boolean
   createdAt: DateTime
+  categoryId: String?
+}
+
+type Category {
+  categoryId: String
+  description: String
 }
 
 views {
-  byCategory(categoryId: String): TodoItem[]
+  byCategory(categoryId: String?): TodoItem[]
   hasCategory(categoryId: String): Boolean
+  hasCategoryDescription(description: String): Boolean
 }
 
 effects {
-  addTodo(todoId: String, description: String, done: Boolean, categoryId: String, createdAt: DateTime)
-  addCategory(categoryId: String)
+  addTodo(todoId: String, description: String, done: Boolean, categoryId: String?, createdAt: DateTime)
+  addCategory(categoryId: String, description: String)
 }
 
-operation createCategory(categoryId: String): { categoryId: String } {
+operation createCategory(categoryId: String, description: String): { categoryId: String } {
   choose {
     outcome success {
       effects { addCategory }
@@ -25,7 +33,7 @@ operation createCategory(categoryId: String): { categoryId: String } {
   }
 }
 
-operation createTodo(description: String, categoryId: String): { todoId: String description: String done: Boolean createdAt: DateTime } {
+operation createTodo(description: String, categoryId: String?): { todoId: String description: String done: Boolean createdAt: DateTime } {
   init {
     pin createdAt: DateTime
     pin todoId: String
@@ -38,6 +46,6 @@ operation createTodo(description: String, categoryId: String): { todoId: String 
   }
 }
 
-read listTodos(categoryId: String): { items: TodoItem[] } {
+read listTodos(categoryId: String?): { items: TodoItem[] } {
   set items: TodoItem[]
 }

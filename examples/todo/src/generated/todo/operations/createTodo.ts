@@ -4,7 +4,8 @@ import { requireBagFields } from '../../utils/requireBagFields.js';
 import { uuid } from '../../utils/uuid.js';
 import { createTodoFunctions } from '../../../todo/createTodoFunctions.js';
 import type { TodoEffects, TodoViews } from '../todoPorts.js';
-import type { CreateTodoBag, CreateTodoOutcome,  } from '../todoTypes.js';
+import type { CreateTodoBag, CreateTodoOutcome } from '../todoTypes.js';
+import { MODULE_VERSION } from '../todoTypes.js';
 
 const MODULE = 'todo';
 const OPERATION = 'createTodo';
@@ -15,14 +16,35 @@ export type CreateTodoDeps = {
     journal: Journal
 };
 
+export async function applyCreateTodoEffects(
+    outcome: CreateTodoOutcome,
+    bag: CreateTodoBag,
+    effects: TodoEffects
+): Promise<void> {
+    if (outcome === 'success') {
+        requireBagFields(bag, ['todoId', 'description', 'done', 'createdAt'] as const);
+        await effects.addTodo({
+            todoId: bag.todoId,
+            description: bag.description,
+            done: bag.done,
+            categoryId: bag.categoryId,
+            createdAt: bag.createdAt,
+        });
+        return;
+    }
+    const _exhaustive: never = outcome;
+    throw new Error(`Unhandled outcome '${_exhaustive}'`);
+}
+
 export async function createTodo(
     description: string,
-    categoryId: string,
+    categoryId: string | undefined,
     deps: CreateTodoDeps
 ): Promise<{ todoId: string; description: string; done: boolean; createdAt: string }> {
     const bag: CreateTodoBag = {
         id: uuid(),
         timestamp: now(),
+        version: MODULE_VERSION,
         description,
         categoryId,
     };
@@ -32,7 +54,8 @@ export async function createTodo(
             stage,
             module: MODULE,
             operation: OPERATION,
-            bag
+            version: bag.version,
+            bag,
         });
 
         stage = 'beforeChoose';
@@ -42,7 +65,8 @@ export async function createTodo(
             stage,
             module: MODULE,
             operation: OPERATION,
-            bag
+            version: bag.version,
+            bag,
         });
 
         stage = 'beforeEffects';
@@ -51,18 +75,12 @@ export async function createTodo(
             stage,
             module: MODULE,
             operation: OPERATION,
+            version: bag.version,
             bag,
-            outcome
+            outcome,
         });
         if (outcome === 'success') {
-            requireBagFields(bag, ['todoId', 'description', 'done', 'categoryId', 'createdAt'] as const);
-            await deps.effects.addTodo({
-                todoId: bag.todoId,
-                description: bag.description,
-                done: bag.done,
-                categoryId: bag.categoryId,
-                createdAt: bag.createdAt,
-            });
+            await applyCreateTodoEffects(outcome, bag, deps.effects);
             requireBagFields(bag, ['todoId', 'description', 'done', 'createdAt'] as const);
             return { todoId: bag.todoId, description: bag.description, done: bag.done, createdAt: bag.createdAt };
         }
@@ -73,8 +91,9 @@ export async function createTodo(
             stage,
             module: MODULE,
             operation: OPERATION,
+            version: bag.version,
             bag,
-            error
+            error,
         });
         throw error;
     }

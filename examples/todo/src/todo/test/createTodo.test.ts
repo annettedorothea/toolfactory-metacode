@@ -5,11 +5,11 @@ import { DomainError } from '../../generated/utils/domainError.js';
 import { createTodo } from '../../generated/todo/operations/createTodo.js';
 
 describe('createTodo', () => {
-    it('success: return, todo row, journal stages', async () => {
+    it('success with category: return, todo row, journal stages', async () => {
         const { db, views, effects, journal } = openTodoDb();
         const deps = { views, effects, journal };
 
-        await effects.addCategory({ categoryId: 'inbox' });
+        await effects.addCategory({ categoryId: 'inbox', description: 'Inbox' });
 
         const result = await createTodo('buy milk', 'inbox', deps);
 
@@ -24,6 +24,7 @@ describe('createTodo', () => {
         assert.equal(items[0]?.description, 'buy milk');
         assert.equal(items[0]?.done, false);
         assert.equal(items[0]?.createdAt, result.createdAt);
+        assert.equal(items[0]?.categoryId, 'inbox');
 
         assert.deepEqual(journalStages(db, 'createTodo'), [
             'beforeInit',
@@ -33,10 +34,22 @@ describe('createTodo', () => {
         const createRecords = readJournal(db).filter((r) => r.operation === 'createTodo');
         assert.equal(createRecords[2]?.outcome, 'success');
         assert.equal(createRecords[2]?.error, undefined);
+        assert.equal(createRecords[2]?.version, 'v2');
         assert.equal(
             readJournal(db).some((r) => r.operation !== 'createTodo'),
             false
         );
+    });
+
+    it('success without category: lands in uncategorized', async () => {
+        const { views, effects, journal } = openTodoDb();
+        const deps = { views, effects, journal };
+
+        const result = await createTodo('loose end', undefined, deps);
+        const items = await views.byCategory(undefined);
+        assert.equal(items.length, 1);
+        assert.equal(items[0]?.todoId, result.todoId);
+        assert.equal(items[0]?.categoryId, undefined);
     });
 
     it('exception: no todo, journal error at beforeEffects', async () => {

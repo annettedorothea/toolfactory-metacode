@@ -4,7 +4,8 @@ import { requireBagFields } from '../../utils/requireBagFields.js';
 import { uuid } from '../../utils/uuid.js';
 import { createCategoryFunctions } from '../../../todo/createCategoryFunctions.js';
 import type { TodoEffects, TodoViews } from '../todoPorts.js';
-import type { CreateCategoryBag, CreateCategoryOutcome,  } from '../todoTypes.js';
+import type { CreateCategoryBag, CreateCategoryOutcome } from '../todoTypes.js';
+import { MODULE_VERSION } from '../todoTypes.js';
 
 const MODULE = 'todo';
 const OPERATION = 'createCategory';
@@ -15,14 +16,34 @@ export type CreateCategoryDeps = {
     journal: Journal
 };
 
+export async function applyCreateCategoryEffects(
+    outcome: CreateCategoryOutcome,
+    bag: CreateCategoryBag,
+    effects: TodoEffects
+): Promise<void> {
+    if (outcome === 'success') {
+        requireBagFields(bag, ['categoryId', 'description'] as const);
+        await effects.addCategory({
+            categoryId: bag.categoryId,
+            description: bag.description,
+        });
+        return;
+    }
+    const _exhaustive: never = outcome;
+    throw new Error(`Unhandled outcome '${_exhaustive}'`);
+}
+
 export async function createCategory(
     categoryId: string,
+    description: string,
     deps: CreateCategoryDeps
 ): Promise<{ categoryId: string }> {
     const bag: CreateCategoryBag = {
         id: uuid(),
         timestamp: now(),
+        version: MODULE_VERSION,
         categoryId,
+        description,
     };
     let stage: JournalStage = 'beforeInit';
     try {
@@ -30,7 +51,8 @@ export async function createCategory(
             stage,
             module: MODULE,
             operation: OPERATION,
-            bag
+            version: bag.version,
+            bag,
         });
 
         stage = 'beforeChoose';
@@ -38,7 +60,8 @@ export async function createCategory(
             stage,
             module: MODULE,
             operation: OPERATION,
-            bag
+            version: bag.version,
+            bag,
         });
 
         stage = 'beforeEffects';
@@ -47,14 +70,12 @@ export async function createCategory(
             stage,
             module: MODULE,
             operation: OPERATION,
+            version: bag.version,
             bag,
-            outcome
+            outcome,
         });
         if (outcome === 'success') {
-            requireBagFields(bag, ['categoryId'] as const);
-            await deps.effects.addCategory({
-                categoryId: bag.categoryId,
-            });
+            await applyCreateCategoryEffects(outcome, bag, deps.effects);
             requireBagFields(bag, ['categoryId'] as const);
             return { categoryId: bag.categoryId };
         }
@@ -65,8 +86,9 @@ export async function createCategory(
             stage,
             module: MODULE,
             operation: OPERATION,
+            version: bag.version,
             bag,
-            error
+            error,
         });
         throw error;
     }

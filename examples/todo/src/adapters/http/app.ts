@@ -43,11 +43,14 @@ export function createTodoApp(sqlite: TodoSqlite = openTodoDb()): TodoApp {
     });
 
     app.post('/categories', async (c) => {
-        const body = await c.req.json<{ categoryId?: string }>();
+        const body = await c.req.json<{ categoryId?: string; description?: string }>();
         if (typeof body.categoryId !== 'string' || body.categoryId.length === 0) {
             return c.json({ message: 'categoryId required' }, 400);
         }
-        const result = await createCategory(body.categoryId, deps);
+        if (typeof body.description !== 'string' || body.description.length === 0) {
+            return c.json({ message: 'description required' }, 400);
+        }
+        const result = await createCategory(body.categoryId, body.description, deps);
         return c.json(result, 201);
     });
 
@@ -56,18 +59,18 @@ export function createTodoApp(sqlite: TodoSqlite = openTodoDb()): TodoApp {
         if (typeof body.description !== 'string' || body.description.length === 0) {
             return c.json({ message: 'description required' }, 400);
         }
-        if (typeof body.categoryId !== 'string' || body.categoryId.length === 0) {
-            return c.json({ message: 'categoryId required' }, 400);
-        }
-        const result = await createTodo(body.description, body.categoryId, deps);
+        const categoryId =
+            typeof body.categoryId === 'string' && body.categoryId.length > 0
+                ? body.categoryId
+                : undefined;
+        const result = await createTodo(body.description, categoryId, deps);
         return c.json(result, 201);
     });
 
     app.get('/todos', async (c) => {
-        const categoryId = c.req.query('categoryId');
-        if (typeof categoryId !== 'string' || categoryId.length === 0) {
-            return c.json({ message: 'categoryId required' }, 400);
-        }
+        const raw = c.req.query('categoryId');
+        const categoryId =
+            typeof raw === 'string' && raw.length > 0 ? raw : undefined;
         const result = await listTodos(categoryId, { views: deps.views });
         return c.json(result);
     });

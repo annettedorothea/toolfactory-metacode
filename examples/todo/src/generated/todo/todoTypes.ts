@@ -3,6 +3,12 @@ export type TodoItem = {
     description: string
     done: boolean
     createdAt: string
+    categoryId?: string
+};
+
+export type Category = {
+    categoryId: string
+    description: string
 };
 
 export type BagAuto = {
@@ -10,29 +16,48 @@ export type BagAuto = {
     timestamp: string
 };
 
-export type CreateCategoryBag = {
+export const MODULE_VERSION = 'v2';
+
+export type CreateCategoryBagV2 = {
     id: string
     timestamp: string
+    version: string
     categoryId: string
+    description: string
 };
+
+export type CreateCategoryBag = CreateCategoryBagV2;
 
 export type CreateCategoryOutcome = 'success';
 
-export type CreateTodoBag = {
+export type CreateTodoBagV1 = {
     id: string
     timestamp: string
+    version: string
     description: string
-    categoryId: string
     createdAt?: string
     todoId?: string
     done?: boolean
 };
+
+export type CreateTodoBagV2 = {
+    id: string
+    timestamp: string
+    version: string
+    description: string
+    categoryId?: string
+    createdAt?: string
+    todoId?: string
+    done?: boolean
+};
+
+export type CreateTodoBag = CreateTodoBagV2;
 
 export type CreateTodoOutcome = 'success';
 
 export type ListTodosBag = {
     id: string
     timestamp: string
-    categoryId: string
+    categoryId?: string
     items?: TodoItem[]
 };

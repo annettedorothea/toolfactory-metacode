@@ -41,6 +41,7 @@ export type CanonKeywordNames =
     | "set"
     | "triggers"
     | "type"
+    | "version"
     | "views"
     | "{"
     | "}";
@@ -52,13 +53,15 @@ export interface CanonFile extends langium.AstNode {
     imports: Array<Import>;
     members: Array<Member>;
     name: string;
+    version?: string;
 }
 
 export const CanonFile = {
     $type: 'CanonFile',
     imports: 'imports',
     members: 'members',
-    name: 'name'
+    name: 'name',
+    version: 'version'
 } as const;
 
 export function isCanonFile(item: unknown): item is CanonFile {
@@ -508,6 +511,10 @@ export class CanonAstReflection extends langium.AbstractAstReflection {
                 },
                 name: {
                     name: CanonFile.name
+                },
+                version: {
+                    name: CanonFile.version,
+                    optional: true
                 }
             },
             superTypes: []
