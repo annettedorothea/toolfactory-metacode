@@ -14,15 +14,15 @@ export function migrateCreateTodoBag(bag: CreateTodoBagV1): CreateTodoBagV2 {
 }
 
 export function migrateBag(
-    operation: string,
+    command: string,
     version: string,
     bag: object
-): { operation: string; bag: object } {
-    if (operation === 'createTodo' && version === 'v1') {
+): { command: string; bag: object } {
+    if (command === 'createTodo' && version === 'v1') {
         return {
-            operation,
+            command,
             bag: migrateCreateTodoBag(bag as CreateTodoBagV1)
         };
     }
-    return { operation, bag };
+    return { command, bag };
 }

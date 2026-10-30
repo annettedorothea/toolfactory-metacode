@@ -1,9 +1,9 @@
 import type { JournalRecord } from '../journal/journal.js';
-import type { TodoEffects } from './todoPorts.js';
+import type { TodoEffects } from './todoEffects.js';
 import { migrateBag } from '../../todo/migrate.js';
-import { applyCreateCategoryEffects } from './operations/createCategory.js';
+import { applyCreateCategoryEffects } from './commands/createCategory.js';
 import type { CreateCategoryBag, CreateCategoryOutcome } from './todoTypes.js';
-import { applyCreateTodoEffects } from './operations/createTodo.js';
+import { applyCreateTodoEffects } from './commands/createTodo.js';
 import type { CreateTodoBag, CreateTodoOutcome } from './todoTypes.js';
 
 export async function replayBeforeEffects(
@@ -15,10 +15,10 @@ export async function replayBeforeEffects(
     );
 
     for (const record of successful) {
-        const migrated = migrateBag(record.operation, record.version, record.bag);
+        const migrated = migrateBag(record.command, record.version, record.bag);
         const outcome = record.outcome!;
 
-        if (migrated.operation === 'createCategory') {
+        if (migrated.command === 'createCategory') {
             await applyCreateCategoryEffects(
                 outcome as CreateCategoryOutcome,
                 migrated.bag as CreateCategoryBag,
@@ -26,7 +26,7 @@ export async function replayBeforeEffects(
             );
             continue;
         }
-        if (migrated.operation === 'createTodo') {
+        if (migrated.command === 'createTodo') {
             await applyCreateTodoEffects(
                 outcome as CreateTodoOutcome,
                 migrated.bag as CreateTodoBag,
@@ -34,6 +34,6 @@ export async function replayBeforeEffects(
             );
             continue;
         }
-        throw new Error(`No replay handler for operation '${migrated.operation}'`);
+        throw new Error(`No replay handler for command '${migrated.command}'`);
     }
 }

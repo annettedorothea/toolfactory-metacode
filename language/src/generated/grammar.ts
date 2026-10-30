@@ -6,16 +6,16 @@
 import type { Grammar } from 'langium';
 import { loadGrammarFromJson } from 'langium';
 
-let loadedCanonGrammar: Grammar | undefined;
-export const CanonGrammar = (): Grammar => loadedCanonGrammar ?? (loadedCanonGrammar = loadGrammarFromJson(`{
+let loadedMetacodeGrammar: Grammar | undefined;
+export const MetacodeGrammar = (): Grammar => loadedMetacodeGrammar ?? (loadedMetacodeGrammar = loadGrammarFromJson(`{
   "$type": "Grammar",
   "isDeclared": true,
-  "name": "Canon",
+  "name": "Metacode",
   "rules": [
     {
       "$type": "ParserRule",
       "entry": true,
-      "name": "CanonFile",
+      "name": "MetacodeFile",
       "definition": {
         "$type": "Group",
         "elements": [
@@ -30,7 +30,7 @@ export const CanonGrammar = (): Grammar => loadedCanonGrammar ?? (loadedCanonGra
             "terminal": {
               "$type": "RuleCall",
               "rule": {
-                "$ref": "#/rules@26"
+                "$ref": "#/rules@30"
               },
               "arguments": []
             }
@@ -49,7 +49,7 @@ export const CanonGrammar = (): Grammar => loadedCanonGrammar ?? (loadedCanonGra
                 "terminal": {
                   "$type": "RuleCall",
                   "rule": {
-                    "$ref": "#/rules@26"
+                    "$ref": "#/rules@30"
                   },
                   "arguments": []
                 }
@@ -110,7 +110,7 @@ export const CanonGrammar = (): Grammar => loadedCanonGrammar ?? (loadedCanonGra
               "terminal": {
                 "$type": "RuleCall",
                 "rule": {
-                  "$ref": "#/rules@26"
+                  "$ref": "#/rules@30"
                 },
                 "arguments": []
               },
@@ -161,7 +161,14 @@ export const CanonGrammar = (): Grammar => loadedCanonGrammar ?? (loadedCanonGra
           {
             "$type": "RuleCall",
             "rule": {
-              "$ref": "#/rules@9"
+              "$ref": "#/rules@10"
+            },
+            "arguments": []
+          },
+          {
+            "$type": "RuleCall",
+            "rule": {
+              "$ref": "#/rules@11"
             },
             "arguments": []
           }
@@ -188,7 +195,7 @@ export const CanonGrammar = (): Grammar => loadedCanonGrammar ?? (loadedCanonGra
             "terminal": {
               "$type": "RuleCall",
               "rule": {
-                "$ref": "#/rules@26"
+                "$ref": "#/rules@30"
               },
               "arguments": []
             }
@@ -204,7 +211,7 @@ export const CanonGrammar = (): Grammar => loadedCanonGrammar ?? (loadedCanonGra
             "terminal": {
               "$type": "RuleCall",
               "rule": {
-                "$ref": "#/rules@19"
+                "$ref": "#/rules@23"
               },
               "arguments": []
             },
@@ -222,13 +229,13 @@ export const CanonGrammar = (): Grammar => loadedCanonGrammar ?? (loadedCanonGra
     },
     {
       "$type": "ParserRule",
-      "name": "Views",
+      "name": "Lookups",
       "definition": {
         "$type": "Group",
         "elements": [
           {
             "$type": "Keyword",
-            "value": "views"
+            "value": "lookups"
           },
           {
             "$type": "Keyword",
@@ -259,7 +266,7 @@ export const CanonGrammar = (): Grammar => loadedCanonGrammar ?? (loadedCanonGra
     },
     {
       "$type": "ParserRule",
-      "name": "ViewFunction",
+      "name": "LookupFunction",
       "definition": {
         "$type": "Group",
         "elements": [
@@ -270,7 +277,7 @@ export const CanonGrammar = (): Grammar => loadedCanonGrammar ?? (loadedCanonGra
             "terminal": {
               "$type": "RuleCall",
               "rule": {
-                "$ref": "#/rules@26"
+                "$ref": "#/rules@30"
               },
               "arguments": []
             }
@@ -289,7 +296,7 @@ export const CanonGrammar = (): Grammar => loadedCanonGrammar ?? (loadedCanonGra
                 "terminal": {
                   "$type": "RuleCall",
                   "rule": {
-                    "$ref": "#/rules@19"
+                    "$ref": "#/rules@23"
                   },
                   "arguments": []
                 }
@@ -308,7 +315,7 @@ export const CanonGrammar = (): Grammar => loadedCanonGrammar ?? (loadedCanonGra
                     "terminal": {
                       "$type": "RuleCall",
                       "rule": {
-                        "$ref": "#/rules@19"
+                        "$ref": "#/rules@23"
                       },
                       "arguments": []
                     }
@@ -334,7 +341,7 @@ export const CanonGrammar = (): Grammar => loadedCanonGrammar ?? (loadedCanonGra
             "terminal": {
               "$type": "RuleCall",
               "rule": {
-                "$ref": "#/rules@20"
+                "$ref": "#/rules@24"
               },
               "arguments": []
             }
@@ -395,7 +402,7 @@ export const CanonGrammar = (): Grammar => loadedCanonGrammar ?? (loadedCanonGra
             "terminal": {
               "$type": "RuleCall",
               "rule": {
-                "$ref": "#/rules@26"
+                "$ref": "#/rules@30"
               },
               "arguments": []
             }
@@ -414,7 +421,7 @@ export const CanonGrammar = (): Grammar => loadedCanonGrammar ?? (loadedCanonGra
                 "terminal": {
                   "$type": "RuleCall",
                   "rule": {
-                    "$ref": "#/rules@19"
+                    "$ref": "#/rules@23"
                   },
                   "arguments": []
                 }
@@ -433,7 +440,7 @@ export const CanonGrammar = (): Grammar => loadedCanonGrammar ?? (loadedCanonGra
                     "terminal": {
                       "$type": "RuleCall",
                       "rule": {
-                        "$ref": "#/rules@19"
+                        "$ref": "#/rules@23"
                       },
                       "arguments": []
                     }
@@ -462,7 +469,7 @@ export const CanonGrammar = (): Grammar => loadedCanonGrammar ?? (loadedCanonGra
                 "terminal": {
                   "$type": "RuleCall",
                   "rule": {
-                    "$ref": "#/rules@20"
+                    "$ref": "#/rules@24"
                   },
                   "arguments": []
                 }
@@ -478,95 +485,13 @@ export const CanonGrammar = (): Grammar => loadedCanonGrammar ?? (loadedCanonGra
     },
     {
       "$type": "ParserRule",
-      "name": "Operation",
+      "name": "Gateways",
       "definition": {
         "$type": "Group",
         "elements": [
           {
             "$type": "Keyword",
-            "value": "operation"
-          },
-          {
-            "$type": "Assignment",
-            "feature": "name",
-            "operator": "=",
-            "terminal": {
-              "$type": "RuleCall",
-              "rule": {
-                "$ref": "#/rules@26"
-              },
-              "arguments": []
-            }
-          },
-          {
-            "$type": "Keyword",
-            "value": "("
-          },
-          {
-            "$type": "Group",
-            "elements": [
-              {
-                "$type": "Assignment",
-                "feature": "params",
-                "operator": "+=",
-                "terminal": {
-                  "$type": "RuleCall",
-                  "rule": {
-                    "$ref": "#/rules@19"
-                  },
-                  "arguments": []
-                }
-              },
-              {
-                "$type": "Group",
-                "elements": [
-                  {
-                    "$type": "Keyword",
-                    "value": ","
-                  },
-                  {
-                    "$type": "Assignment",
-                    "feature": "params",
-                    "operator": "+=",
-                    "terminal": {
-                      "$type": "RuleCall",
-                      "rule": {
-                        "$ref": "#/rules@19"
-                      },
-                      "arguments": []
-                    }
-                  }
-                ],
-                "cardinality": "*"
-              }
-            ],
-            "cardinality": "?"
-          },
-          {
-            "$type": "Keyword",
-            "value": ")"
-          },
-          {
-            "$type": "Group",
-            "elements": [
-              {
-                "$type": "Keyword",
-                "value": ":"
-              },
-              {
-                "$type": "Assignment",
-                "feature": "returnType",
-                "operator": "=",
-                "terminal": {
-                  "$type": "RuleCall",
-                  "rule": {
-                    "$ref": "#/rules@20"
-                  },
-                  "arguments": []
-                }
-              }
-            ],
-            "cardinality": "?"
+            "value": "gateways"
           },
           {
             "$type": "Keyword",
@@ -574,28 +499,16 @@ export const CanonGrammar = (): Grammar => loadedCanonGrammar ?? (loadedCanonGra
           },
           {
             "$type": "Assignment",
-            "feature": "init",
-            "operator": "=",
+            "feature": "functions",
+            "operator": "+=",
             "terminal": {
               "$type": "RuleCall",
               "rule": {
-                "$ref": "#/rules@10"
+                "$ref": "#/rules@9"
               },
               "arguments": []
             },
-            "cardinality": "?"
-          },
-          {
-            "$type": "Assignment",
-            "feature": "choose",
-            "operator": "=",
-            "terminal": {
-              "$type": "RuleCall",
-              "rule": {
-                "$ref": "#/rules@12"
-              },
-              "arguments": []
-            }
+            "cardinality": "*"
           },
           {
             "$type": "Keyword",
@@ -609,14 +522,10 @@ export const CanonGrammar = (): Grammar => loadedCanonGrammar ?? (loadedCanonGra
     },
     {
       "$type": "ParserRule",
-      "name": "Read",
+      "name": "GatewayFunction",
       "definition": {
         "$type": "Group",
         "elements": [
-          {
-            "$type": "Keyword",
-            "value": "read"
-          },
           {
             "$type": "Assignment",
             "feature": "name",
@@ -624,7 +533,7 @@ export const CanonGrammar = (): Grammar => loadedCanonGrammar ?? (loadedCanonGra
             "terminal": {
               "$type": "RuleCall",
               "rule": {
-                "$ref": "#/rules@26"
+                "$ref": "#/rules@30"
               },
               "arguments": []
             }
@@ -643,7 +552,7 @@ export const CanonGrammar = (): Grammar => loadedCanonGrammar ?? (loadedCanonGra
                 "terminal": {
                   "$type": "RuleCall",
                   "rule": {
-                    "$ref": "#/rules@19"
+                    "$ref": "#/rules@23"
                   },
                   "arguments": []
                 }
@@ -662,7 +571,7 @@ export const CanonGrammar = (): Grammar => loadedCanonGrammar ?? (loadedCanonGra
                     "terminal": {
                       "$type": "RuleCall",
                       "rule": {
-                        "$ref": "#/rules@19"
+                        "$ref": "#/rules@23"
                       },
                       "arguments": []
                     }
@@ -688,7 +597,230 @@ export const CanonGrammar = (): Grammar => loadedCanonGrammar ?? (loadedCanonGra
             "terminal": {
               "$type": "RuleCall",
               "rule": {
-                "$ref": "#/rules@23"
+                "$ref": "#/rules@24"
+              },
+              "arguments": []
+            }
+          }
+        ]
+      },
+      "entry": false,
+      "fragment": false,
+      "parameters": []
+    },
+    {
+      "$type": "ParserRule",
+      "name": "Command",
+      "definition": {
+        "$type": "Group",
+        "elements": [
+          {
+            "$type": "Keyword",
+            "value": "command"
+          },
+          {
+            "$type": "Assignment",
+            "feature": "name",
+            "operator": "=",
+            "terminal": {
+              "$type": "RuleCall",
+              "rule": {
+                "$ref": "#/rules@30"
+              },
+              "arguments": []
+            }
+          },
+          {
+            "$type": "Keyword",
+            "value": "("
+          },
+          {
+            "$type": "Group",
+            "elements": [
+              {
+                "$type": "Assignment",
+                "feature": "params",
+                "operator": "+=",
+                "terminal": {
+                  "$type": "RuleCall",
+                  "rule": {
+                    "$ref": "#/rules@23"
+                  },
+                  "arguments": []
+                }
+              },
+              {
+                "$type": "Group",
+                "elements": [
+                  {
+                    "$type": "Keyword",
+                    "value": ","
+                  },
+                  {
+                    "$type": "Assignment",
+                    "feature": "params",
+                    "operator": "+=",
+                    "terminal": {
+                      "$type": "RuleCall",
+                      "rule": {
+                        "$ref": "#/rules@23"
+                      },
+                      "arguments": []
+                    }
+                  }
+                ],
+                "cardinality": "*"
+              }
+            ],
+            "cardinality": "?"
+          },
+          {
+            "$type": "Keyword",
+            "value": ")"
+          },
+          {
+            "$type": "Group",
+            "elements": [
+              {
+                "$type": "Keyword",
+                "value": ":"
+              },
+              {
+                "$type": "Assignment",
+                "feature": "returnType",
+                "operator": "=",
+                "terminal": {
+                  "$type": "RuleCall",
+                  "rule": {
+                    "$ref": "#/rules@24"
+                  },
+                  "arguments": []
+                }
+              }
+            ],
+            "cardinality": "?"
+          },
+          {
+            "$type": "Keyword",
+            "value": "{"
+          },
+          {
+            "$type": "Assignment",
+            "feature": "init",
+            "operator": "=",
+            "terminal": {
+              "$type": "RuleCall",
+              "rule": {
+                "$ref": "#/rules@12"
+              },
+              "arguments": []
+            },
+            "cardinality": "?"
+          },
+          {
+            "$type": "Assignment",
+            "feature": "choose",
+            "operator": "=",
+            "terminal": {
+              "$type": "RuleCall",
+              "rule": {
+                "$ref": "#/rules@14"
+              },
+              "arguments": []
+            }
+          },
+          {
+            "$type": "Keyword",
+            "value": "}"
+          }
+        ]
+      },
+      "entry": false,
+      "fragment": false,
+      "parameters": []
+    },
+    {
+      "$type": "ParserRule",
+      "name": "Query",
+      "definition": {
+        "$type": "Group",
+        "elements": [
+          {
+            "$type": "Keyword",
+            "value": "query"
+          },
+          {
+            "$type": "Assignment",
+            "feature": "name",
+            "operator": "=",
+            "terminal": {
+              "$type": "RuleCall",
+              "rule": {
+                "$ref": "#/rules@30"
+              },
+              "arguments": []
+            }
+          },
+          {
+            "$type": "Keyword",
+            "value": "("
+          },
+          {
+            "$type": "Group",
+            "elements": [
+              {
+                "$type": "Assignment",
+                "feature": "params",
+                "operator": "+=",
+                "terminal": {
+                  "$type": "RuleCall",
+                  "rule": {
+                    "$ref": "#/rules@23"
+                  },
+                  "arguments": []
+                }
+              },
+              {
+                "$type": "Group",
+                "elements": [
+                  {
+                    "$type": "Keyword",
+                    "value": ","
+                  },
+                  {
+                    "$type": "Assignment",
+                    "feature": "params",
+                    "operator": "+=",
+                    "terminal": {
+                      "$type": "RuleCall",
+                      "rule": {
+                        "$ref": "#/rules@23"
+                      },
+                      "arguments": []
+                    }
+                  }
+                ],
+                "cardinality": "*"
+              }
+            ],
+            "cardinality": "?"
+          },
+          {
+            "$type": "Keyword",
+            "value": ")"
+          },
+          {
+            "$type": "Keyword",
+            "value": ":"
+          },
+          {
+            "$type": "Assignment",
+            "feature": "returnType",
+            "operator": "=",
+            "terminal": {
+              "$type": "RuleCall",
+              "rule": {
+                "$ref": "#/rules@27"
               },
               "arguments": []
             }
@@ -704,7 +836,7 @@ export const CanonGrammar = (): Grammar => loadedCanonGrammar ?? (loadedCanonGra
             "terminal": {
               "$type": "RuleCall",
               "rule": {
-                "$ref": "#/rules@10"
+                "$ref": "#/rules@12"
               },
               "arguments": []
             },
@@ -717,7 +849,7 @@ export const CanonGrammar = (): Grammar => loadedCanonGrammar ?? (loadedCanonGra
             "terminal": {
               "$type": "RuleCall",
               "rule": {
-                "$ref": "#/rules@13"
+                "$ref": "#/rules@15"
               },
               "arguments": []
             },
@@ -754,7 +886,7 @@ export const CanonGrammar = (): Grammar => loadedCanonGrammar ?? (loadedCanonGra
             "terminal": {
               "$type": "RuleCall",
               "rule": {
-                "$ref": "#/rules@11"
+                "$ref": "#/rules@13"
               },
               "arguments": []
             },
@@ -787,7 +919,7 @@ export const CanonGrammar = (): Grammar => loadedCanonGrammar ?? (loadedCanonGra
             "terminal": {
               "$type": "RuleCall",
               "rule": {
-                "$ref": "#/rules@26"
+                "$ref": "#/rules@30"
               },
               "arguments": []
             }
@@ -815,7 +947,7 @@ export const CanonGrammar = (): Grammar => loadedCanonGrammar ?? (loadedCanonGra
                 "terminal": {
                   "$type": "RuleCall",
                   "rule": {
-                    "$ref": "#/rules@20"
+                    "$ref": "#/rules@24"
                   },
                   "arguments": []
                 }
@@ -849,11 +981,24 @@ export const CanonGrammar = (): Grammar => loadedCanonGrammar ?? (loadedCanonGra
             "terminal": {
               "$type": "RuleCall",
               "rule": {
-                "$ref": "#/rules@13"
+                "$ref": "#/rules@15"
               },
               "arguments": []
             },
             "cardinality": "*"
+          },
+          {
+            "$type": "Assignment",
+            "feature": "gatewayList",
+            "operator": "=",
+            "terminal": {
+              "$type": "RuleCall",
+              "rule": {
+                "$ref": "#/rules@16"
+              },
+              "arguments": []
+            },
+            "cardinality": "?"
           },
           {
             "$type": "Assignment",
@@ -862,7 +1007,7 @@ export const CanonGrammar = (): Grammar => loadedCanonGrammar ?? (loadedCanonGra
             "terminal": {
               "$type": "RuleCall",
               "rule": {
-                "$ref": "#/rules@14"
+                "$ref": "#/rules@18"
               },
               "arguments": []
             },
@@ -895,7 +1040,7 @@ export const CanonGrammar = (): Grammar => loadedCanonGrammar ?? (loadedCanonGra
             "terminal": {
               "$type": "RuleCall",
               "rule": {
-                "$ref": "#/rules@26"
+                "$ref": "#/rules@30"
               },
               "arguments": []
             }
@@ -911,9 +1056,129 @@ export const CanonGrammar = (): Grammar => loadedCanonGrammar ?? (loadedCanonGra
             "terminal": {
               "$type": "RuleCall",
               "rule": {
-                "$ref": "#/rules@20"
+                "$ref": "#/rules@24"
               },
               "arguments": []
+            }
+          }
+        ]
+      },
+      "entry": false,
+      "fragment": false,
+      "parameters": []
+    },
+    {
+      "$type": "ParserRule",
+      "name": "ChooseGateways",
+      "definition": {
+        "$type": "Group",
+        "elements": [
+          {
+            "$type": "Keyword",
+            "value": "gateways"
+          },
+          {
+            "$type": "Keyword",
+            "value": "{"
+          },
+          {
+            "$type": "Assignment",
+            "feature": "calls",
+            "operator": "+=",
+            "terminal": {
+              "$type": "RuleCall",
+              "rule": {
+                "$ref": "#/rules@17"
+              },
+              "arguments": []
+            }
+          },
+          {
+            "$type": "Group",
+            "elements": [
+              {
+                "$type": "Keyword",
+                "value": ","
+              },
+              {
+                "$type": "Assignment",
+                "feature": "calls",
+                "operator": "+=",
+                "terminal": {
+                  "$type": "RuleCall",
+                  "rule": {
+                    "$ref": "#/rules@17"
+                  },
+                  "arguments": []
+                }
+              }
+            ],
+            "cardinality": "*"
+          },
+          {
+            "$type": "Keyword",
+            "value": "}"
+          }
+        ]
+      },
+      "entry": false,
+      "fragment": false,
+      "parameters": []
+    },
+    {
+      "$type": "ParserRule",
+      "name": "GatewayCall",
+      "definition": {
+        "$type": "Group",
+        "elements": [
+          {
+            "$type": "Group",
+            "elements": [
+              {
+                "$type": "Assignment",
+                "feature": "module",
+                "operator": "=",
+                "terminal": {
+                  "$type": "CrossReference",
+                  "type": {
+                    "$ref": "#/rules@0"
+                  },
+                  "terminal": {
+                    "$type": "RuleCall",
+                    "rule": {
+                      "$ref": "#/rules@30"
+                    },
+                    "arguments": []
+                  },
+                  "deprecatedSyntax": false,
+                  "isMulti": false
+                }
+              },
+              {
+                "$type": "Keyword",
+                "value": "."
+              }
+            ],
+            "cardinality": "?"
+          },
+          {
+            "$type": "Assignment",
+            "feature": "gateway",
+            "operator": "=",
+            "terminal": {
+              "$type": "CrossReference",
+              "type": {
+                "$ref": "#/rules@9"
+              },
+              "terminal": {
+                "$type": "RuleCall",
+                "rule": {
+                  "$ref": "#/rules@30"
+                },
+                "arguments": []
+              },
+              "deprecatedSyntax": false,
+              "isMulti": false
             }
           }
         ]
@@ -939,7 +1204,7 @@ export const CanonGrammar = (): Grammar => loadedCanonGrammar ?? (loadedCanonGra
             "terminal": {
               "$type": "RuleCall",
               "rule": {
-                "$ref": "#/rules@26"
+                "$ref": "#/rules@30"
               },
               "arguments": []
             }
@@ -955,7 +1220,7 @@ export const CanonGrammar = (): Grammar => loadedCanonGrammar ?? (loadedCanonGra
             "terminal": {
               "$type": "RuleCall",
               "rule": {
-                "$ref": "#/rules@15"
+                "$ref": "#/rules@19"
               },
               "arguments": []
             },
@@ -968,7 +1233,7 @@ export const CanonGrammar = (): Grammar => loadedCanonGrammar ?? (loadedCanonGra
             "terminal": {
               "$type": "RuleCall",
               "rule": {
-                "$ref": "#/rules@17"
+                "$ref": "#/rules@21"
               },
               "arguments": []
             },
@@ -1005,7 +1270,7 @@ export const CanonGrammar = (): Grammar => loadedCanonGrammar ?? (loadedCanonGra
             "terminal": {
               "$type": "RuleCall",
               "rule": {
-                "$ref": "#/rules@16"
+                "$ref": "#/rules@20"
               },
               "arguments": []
             }
@@ -1024,7 +1289,7 @@ export const CanonGrammar = (): Grammar => loadedCanonGrammar ?? (loadedCanonGra
                 "terminal": {
                   "$type": "RuleCall",
                   "rule": {
-                    "$ref": "#/rules@16"
+                    "$ref": "#/rules@20"
                   },
                   "arguments": []
                 }
@@ -1063,7 +1328,7 @@ export const CanonGrammar = (): Grammar => loadedCanonGrammar ?? (loadedCanonGra
                   "terminal": {
                     "$type": "RuleCall",
                     "rule": {
-                      "$ref": "#/rules@26"
+                      "$ref": "#/rules@30"
                     },
                     "arguments": []
                   },
@@ -1090,7 +1355,7 @@ export const CanonGrammar = (): Grammar => loadedCanonGrammar ?? (loadedCanonGra
               "terminal": {
                 "$type": "RuleCall",
                 "rule": {
-                  "$ref": "#/rules@26"
+                  "$ref": "#/rules@30"
                 },
                 "arguments": []
               },
@@ -1125,7 +1390,7 @@ export const CanonGrammar = (): Grammar => loadedCanonGrammar ?? (loadedCanonGra
             "terminal": {
               "$type": "RuleCall",
               "rule": {
-                "$ref": "#/rules@18"
+                "$ref": "#/rules@22"
               },
               "arguments": []
             }
@@ -1144,7 +1409,7 @@ export const CanonGrammar = (): Grammar => loadedCanonGrammar ?? (loadedCanonGra
                 "terminal": {
                   "$type": "RuleCall",
                   "rule": {
-                    "$ref": "#/rules@18"
+                    "$ref": "#/rules@22"
                   },
                   "arguments": []
                 }
@@ -1164,7 +1429,7 @@ export const CanonGrammar = (): Grammar => loadedCanonGrammar ?? (loadedCanonGra
     },
     {
       "$type": "ParserRule",
-      "name": "OperationLink",
+      "name": "CommandLink",
       "definition": {
         "$type": "Group",
         "elements": [
@@ -1183,7 +1448,7 @@ export const CanonGrammar = (): Grammar => loadedCanonGrammar ?? (loadedCanonGra
                   "terminal": {
                     "$type": "RuleCall",
                     "rule": {
-                      "$ref": "#/rules@26"
+                      "$ref": "#/rules@30"
                     },
                     "arguments": []
                   },
@@ -1200,17 +1465,17 @@ export const CanonGrammar = (): Grammar => loadedCanonGrammar ?? (loadedCanonGra
           },
           {
             "$type": "Assignment",
-            "feature": "operation",
+            "feature": "command",
             "operator": "=",
             "terminal": {
               "$type": "CrossReference",
               "type": {
-                "$ref": "#/rules@8"
+                "$ref": "#/rules@10"
               },
               "terminal": {
                 "$type": "RuleCall",
                 "rule": {
-                  "$ref": "#/rules@26"
+                  "$ref": "#/rules@30"
                 },
                 "arguments": []
               },
@@ -1237,7 +1502,7 @@ export const CanonGrammar = (): Grammar => loadedCanonGrammar ?? (loadedCanonGra
             "terminal": {
               "$type": "RuleCall",
               "rule": {
-                "$ref": "#/rules@26"
+                "$ref": "#/rules@30"
               },
               "arguments": []
             }
@@ -1253,7 +1518,7 @@ export const CanonGrammar = (): Grammar => loadedCanonGrammar ?? (loadedCanonGra
             "terminal": {
               "$type": "RuleCall",
               "rule": {
-                "$ref": "#/rules@20"
+                "$ref": "#/rules@24"
               },
               "arguments": []
             }
@@ -1287,7 +1552,7 @@ export const CanonGrammar = (): Grammar => loadedCanonGrammar ?? (loadedCanonGra
             "terminal": {
               "$type": "RuleCall",
               "rule": {
-                "$ref": "#/rules@21"
+                "$ref": "#/rules@25"
               },
               "arguments": []
             }
@@ -1317,21 +1582,21 @@ export const CanonGrammar = (): Grammar => loadedCanonGrammar ?? (loadedCanonGra
           {
             "$type": "RuleCall",
             "rule": {
-              "$ref": "#/rules@22"
+              "$ref": "#/rules@26"
             },
             "arguments": []
           },
           {
             "$type": "RuleCall",
             "rule": {
-              "$ref": "#/rules@23"
+              "$ref": "#/rules@27"
             },
             "arguments": []
           },
           {
             "$type": "RuleCall",
             "rule": {
-              "$ref": "#/rules@24"
+              "$ref": "#/rules@28"
             },
             "arguments": []
           }
@@ -1395,7 +1660,7 @@ export const CanonGrammar = (): Grammar => loadedCanonGrammar ?? (loadedCanonGra
             "terminal": {
               "$type": "RuleCall",
               "rule": {
-                "$ref": "#/rules@19"
+                "$ref": "#/rules@23"
               },
               "arguments": []
             },
@@ -1432,7 +1697,7 @@ export const CanonGrammar = (): Grammar => loadedCanonGrammar ?? (loadedCanonGra
                   "terminal": {
                     "$type": "RuleCall",
                     "rule": {
-                      "$ref": "#/rules@26"
+                      "$ref": "#/rules@30"
                     },
                     "arguments": []
                   },
@@ -1459,7 +1724,7 @@ export const CanonGrammar = (): Grammar => loadedCanonGrammar ?? (loadedCanonGra
               "terminal": {
                 "$type": "RuleCall",
                 "rule": {
-                  "$ref": "#/rules@26"
+                  "$ref": "#/rules@30"
                 },
                 "arguments": []
               },

@@ -3,17 +3,17 @@ import * as path from 'node:path';
 import * as vscode from 'vscode';
 
 export function registerCreateDemoWorkspaceCommand(context: vscode.ExtensionContext): void {
-    const disposable = vscode.commands.registerCommand('canon.createDemoWorkspace', async () => {
+    const disposable = vscode.commands.registerCommand('metacode.createDemoWorkspace', async () => {
         const targetUri = await pickDemoWorkspaceTarget();
         if (!targetUri) {
             return;
         }
 
         const targetDir = targetUri.fsPath;
-        const marker = path.join(targetDir, 'todo.canon');
+        const marker = path.join(targetDir, 'todo.mcode');
         if (fs.existsSync(marker)) {
             const overwrite = await vscode.window.showWarningMessage(
-                'Canon: Target folder already contains todo.canon. Overwrite demo files?',
+                'Metacode: Target folder already contains todo.mcode. Overwrite demo files?',
                 { modal: true },
                 'Overwrite'
             );
@@ -25,7 +25,7 @@ export function registerCreateDemoWorkspaceCommand(context: vscode.ExtensionCont
         const sourceDir = context.asAbsolutePath(path.join('examples', 'todo'));
         if (!fs.existsSync(sourceDir)) {
             void vscode.window.showErrorMessage(
-                'Canon: Bundled examples/todo folder missing. Reinstall the extension or rebuild the VSIX.'
+                'Metacode: Bundled examples/todo folder missing. Reinstall the extension or rebuild the VSIX.'
             );
             return;
         }
@@ -43,14 +43,14 @@ export function registerCreateDemoWorkspaceCommand(context: vscode.ExtensionCont
         } catch (error) {
             const message = error instanceof Error ? error.message : String(error);
             void vscode.window.showErrorMessage(
-                `Canon: Failed to create demo workspace: ${message}`
+                `Metacode: Failed to create demo workspace: ${message}`
             );
             return;
         }
 
         const openFolder = 'Open folder';
         const choice = await vscode.window.showInformationMessage(
-            `Canon: Todo demo ready in ${targetDir}. Open todo.canon with the Canon extension to (re)generate src/generated.`,
+            `Metacode: Todo demo ready in ${targetDir}. Open todo.mcode with the Metacode extension to (re)generate src/generated.`,
             openFolder
         );
         if (choice === openFolder) {
@@ -67,14 +67,14 @@ async function pickDemoWorkspaceTarget(): Promise<vscode.Uri | undefined> {
         canSelectFiles: false,
         canSelectFolders: true,
         canSelectMany: false,
-        openLabel: 'Create Canon demo workspace here'
+        openLabel: 'Create Metacode demo workspace here'
     });
     if (picked?.[0]) {
         return picked[0];
     }
 
     const folder = vscode.workspace.workspaceFolders?.[0];
-    if (folder && !fs.existsSync(path.join(folder.uri.fsPath, 'todo.canon'))) {
+    if (folder && !fs.existsSync(path.join(folder.uri.fsPath, 'todo.mcode'))) {
         const useWorkspace = await vscode.window.showQuickPick(
             [{ label: 'Use current workspace folder', folder }],
             { placeHolder: 'No folder selected — use open workspace?' }

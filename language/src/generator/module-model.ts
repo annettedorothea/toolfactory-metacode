@@ -1,15 +1,17 @@
 import {
-    type CanonFile,
+    type MetacodeFile,
     type EffectFunction,
-    type Operation,
-    type Read,
+    type GatewayFunction,
+    type Command,
+    type Query,
     type TypeDecl,
-    type ViewFunction,
+    type LookupFunction,
     isEffects,
-    isOperation,
-    isRead,
+    isGateways,
+    isCommand,
+    isQuery,
     isTypeDecl,
-    isViews
+    isLookups
 } from '../generated/ast.js';
 import { pascal, pinMethodName, pinTsType, tsTypeBody, tsTypeFromExpr } from './ts-type.js';
 import type { BagFieldShape } from './bag-versions.js';
@@ -19,30 +21,34 @@ export type ModuleModel = {
     pascalName: string;
     version: string;
     types: TypeDecl[];
-    views: ViewFunction[];
+    lookups: LookupFunction[];
     effects: EffectFunction[];
-    operations: Operation[];
-    reads: Read[];
+    gateways: GatewayFunction[];
+    commands: Command[];
+    queries: Query[];
 };
 
-export function buildModuleModel(file: CanonFile): ModuleModel {
+export function buildModuleModel(file: MetacodeFile): ModuleModel {
     const types: TypeDecl[] = [];
-    const views: ViewFunction[] = [];
+    const lookups: LookupFunction[] = [];
     const effects: EffectFunction[] = [];
-    const operations: Operation[] = [];
-    const reads: Read[] = [];
+    const gateways: GatewayFunction[] = [];
+    const commands: Command[] = [];
+    const queries: Query[] = [];
 
     for (const member of file.members) {
         if (isTypeDecl(member)) {
             types.push(member);
-        } else if (isViews(member)) {
-            views.push(...member.functions);
+        } else if (isLookups(member)) {
+            lookups.push(...member.functions);
         } else if (isEffects(member)) {
             effects.push(...member.functions);
-        } else if (isOperation(member)) {
-            operations.push(member);
-        } else if (isRead(member)) {
-            reads.push(member);
+        } else if (isGateways(member)) {
+            gateways.push(...member.functions);
+        } else if (isCommand(member)) {
+            commands.push(member);
+        } else if (isQuery(member)) {
+            queries.push(member);
         }
     }
 
@@ -51,59 +57,76 @@ export function buildModuleModel(file: CanonFile): ModuleModel {
         pascalName: pascal(file.name),
         version: file.version ?? 'v1',
         types,
-        views,
+        lookups,
         effects,
-        operations,
-        reads
+        gateways,
+        commands,
+        queries
     };
 }
 
-export function outcomeUnion(operation: Operation): string {
-    const names = operation.choose.outcomes.map((o) => `'${o.name}'`);
+export function outcomeUnion(command: Command): string {
+    const names = command.choose.outcomes.map((o) => `'${o.name}'`);
     return names.length === 1 ? names[0]! : names.join(' | ');
 }
 
-export function bagFieldsForOperation(operation: Operation): BagFieldShape[] {
+export function bagFieldsForCommand(command: Command): BagFieldShape[] {
     const fields: BagFieldShape[] = [
         { name: 'id', ts: 'string', optional: false },
         { name: 'timestamp', ts: 'string', optional: false },
         { name: 'version', ts: 'string', optional: false }
     ];
-    for (const p of operation.params) {
+    for (const p of command.params) {
         fields.push({
             name: p.name,
             ts: tsTypeFromExpr(p.type),
             optional: Boolean(p.optional)
         });
     }
-    for (const pin of operation.init?.pins ?? []) {
+    for (const pin of command.init?.pins ?? []) {
         fields.push({ name: pin.name, ts: pinTsType(pin), optional: true });
     }
-    for (const set of operation.choose.sets) {
+    for (const set of command.choose.sets) {
+        fields.push({ name: set.name, ts: tsTypeFromExpr(set.type), optional: true });
+    }
+    for (const call of command.choose.gatewayList?.calls ?? []) {
+        const gateway = call.gateway.ref;
+        if (!gateway) {
+            continue;
+        }
+        fields.push({
+            name: gateway.name,
+            ts: tsTypeFromExpr(gateway.returnType),
+            optional: true
+        });
+    }
+    return fields;
+}
+
+export function bagFieldsForQuery(query: Query): BagFieldShape[] {
+    const fields: BagFieldShape[] = [
+        { name: 'id', ts: 'string', optional: false },
+        { name: 'timestamp', ts: 'string', optional: false }
+    ];
+    for (const p of query.params) {
+        fields.push({
+            name: p.name,
+            ts: tsTypeFromExpr(p.type),
+            optional: Boolean(p.optional)
+        });
+    }
+    for (const pin of query.init?.pins ?? []) {
+        fields.push({ name: pin.name, ts: pinTsType(pin), optional: true });
+    }
+    for (const set of query.sets) {
         fields.push({ name: set.name, ts: tsTypeFromExpr(set.type), optional: true });
     }
     return fields;
 }
 
-export function bagFieldsForRead(read: Read): BagFieldShape[] {
-    const fields: BagFieldShape[] = [
-        { name: 'id', ts: 'string', optional: false },
-        { name: 'timestamp', ts: 'string', optional: false }
-    ];
-    for (const p of read.params) {
-        fields.push({
-            name: p.name,
-            ts: tsTypeFromExpr(p.type),
-            optional: Boolean(p.optional)
-        });
-    }
-    for (const pin of read.init?.pins ?? []) {
-        fields.push({ name: pin.name, ts: pinTsType(pin), optional: true });
-    }
-    for (const set of read.sets) {
-        fields.push({ name: set.name, ts: tsTypeFromExpr(set.type), optional: true });
-    }
-    return fields;
-}
+/** @deprecated */
+export const bagFieldsForOperation = bagFieldsForCommand;
+/** @deprecated */
+export const bagFieldsForRead = bagFieldsForQuery;
 
 export { pinMethodName, tsTypeBody, tsTypeFromExpr, pinTsType, pascal };

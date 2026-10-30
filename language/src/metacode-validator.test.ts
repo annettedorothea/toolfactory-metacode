@@ -3,9 +3,9 @@ import { describe, it } from 'node:test';
 import { EmptyFileSystem } from 'langium';
 import { validationHelper } from 'langium/test';
 import { DiagnosticSeverity, type Diagnostic } from 'vscode-languageserver-types';
-import { createCanonServices } from './canon-module.js';
+import { createMetacodeServices } from './metacode-module.js';
 
-const services = createCanonServices(EmptyFileSystem).Canon;
+const services = createMetacodeServices(EmptyFileSystem).Metacode;
 const validate = validationHelper(services);
 
 function errorMessages(diagnostics: Diagnostic[]): string[] {
@@ -15,7 +15,7 @@ function errorMessages(diagnostics: Diagnostic[]): string[] {
 }
 
 describe('return bag', () => {
-    it('accepts an operation return that is one effect return', async () => {
+    it('accepts a command return that is one effect return', async () => {
         const { diagnostics, dispose } = await validate(`
 module m
 type Item {
@@ -24,7 +24,7 @@ type Item {
 effects {
   add(itemId: String): Item
 }
-operation create(itemId: String): Item {
+command create(itemId: String): Item {
   choose {
     outcome success {
       effects { add }
@@ -51,7 +51,7 @@ effects {
   add(itemId: String): Item
   notify(itemId: String): String
 }
-operation create(itemId: String): { add: Item notify: String } {
+command create(itemId: String): { add: Item notify: String } {
   choose {
     outcome success {
       effects { add, notify }
@@ -72,7 +72,7 @@ module m
 effects {
   add(itemId: String): String
 }
-operation create(itemId: String): { missing: String } {
+command create(itemId: String): { missing: String } {
   choose {
     outcome success {
       effects { add }
@@ -96,7 +96,7 @@ describe('reserved bag fields', () => {
     it('rejects pin id', async () => {
         const { diagnostics, dispose } = await validate(`
 module m
-operation op() {
+command op() {
   init {
     pin id: Uuid
   }
@@ -118,7 +118,7 @@ operation op() {
     it('rejects pin timestamp', async () => {
         const { diagnostics, dispose } = await validate(`
 module m
-operation op() {
+command op() {
   init {
     pin timestamp: DateTime
   }
@@ -142,7 +142,7 @@ operation op() {
     it('rejects parameter id', async () => {
         const { diagnostics, dispose } = await validate(`
 module m
-operation op(id: String) {
+command op(id: String) {
   choose {
     outcome success {
     }
@@ -161,7 +161,7 @@ operation op(id: String) {
     it('rejects set timestamp', async () => {
         const { diagnostics, dispose } = await validate(`
 module m
-operation op() {
+command op() {
   choose {
     set timestamp: DateTime
     outcome success {
@@ -186,7 +186,7 @@ module m
 effects {
   e(id: String, timestamp: DateTime)
 }
-operation op() {
+command op() {
   choose {
     outcome success {
       effects { e }
@@ -207,7 +207,7 @@ module m
 type Item {
   id: String
 }
-operation op() {
+command op() {
   choose {
     outcome success {
     }

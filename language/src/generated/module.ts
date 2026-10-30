@@ -4,22 +4,22 @@
  ******************************************************************************/
 
 import type { LangiumSharedCoreServices, LangiumCoreServices, LangiumGeneratedCoreServices, LangiumGeneratedSharedCoreServices, LanguageMetaData, Module } from 'langium';
-import { CanonAstReflection } from './ast.js';
-import { CanonGrammar } from './grammar.js';
+import { MetacodeAstReflection } from './ast.js';
+import { MetacodeGrammar } from './grammar.js';
 
-export const CanonLanguageMetaData = {
-    languageId: 'canon',
-    fileExtensions: ['.canon'],
+export const MetacodeLanguageMetaData = {
+    languageId: 'metacode',
+    fileExtensions: ['.mcode'],
     caseInsensitive: false,
     mode: 'development'
 } as const satisfies LanguageMetaData;
 
-export const CanonGeneratedSharedModule: Module<LangiumSharedCoreServices, LangiumGeneratedSharedCoreServices> = {
-    AstReflection: () => new CanonAstReflection()
+export const MetacodeGeneratedSharedModule: Module<LangiumSharedCoreServices, LangiumGeneratedSharedCoreServices> = {
+    AstReflection: () => new MetacodeAstReflection()
 };
 
-export const CanonGeneratedModule: Module<LangiumCoreServices, LangiumGeneratedCoreServices> = {
-    Grammar: () => CanonGrammar(),
-    LanguageMetaData: () => CanonLanguageMetaData,
+export const MetacodeGeneratedModule: Module<LangiumCoreServices, LangiumGeneratedCoreServices> = {
+    Grammar: () => MetacodeGrammar(),
+    LanguageMetaData: () => MetacodeLanguageMetaData,
     parser: {}
 };

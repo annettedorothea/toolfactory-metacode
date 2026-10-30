@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import path from 'node:path';
 import { generateProject } from '../generator/generate.js';
-import { hasErrors, loadCanonPaths } from './load.js';
+import { hasErrors, loadMetacodePaths } from './load.js';
 
 async function main(): Promise<void> {
     const args = process.argv.slice(2);
@@ -14,13 +14,13 @@ async function main(): Promise<void> {
 
     const { inputs, outDir } = parseArgs(args.slice(1));
     if (inputs.length === 0) {
-        console.error('Missing path to .canon file or directory.');
+        console.error('Missing path to .mcode file or directory.');
         printHelp();
         process.exit(1);
         return;
     }
 
-    const loaded = await loadCanonPaths(inputs);
+    const loaded = await loadMetacodePaths(inputs);
     for (const d of loaded.diagnostics) {
         const level = d.severity === 1 ? 'error' : 'warning';
         console.error(`${level}: ${d.uri}: ${d.message}`);
@@ -59,13 +59,13 @@ function parseArgs(args: string[]): { inputs: string[]; outDir?: string } {
 
 function defaultProjectRoot(input: string): string {
     const resolved = path.resolve(input);
-    return resolved.endsWith('.canon') ? path.dirname(resolved) : resolved;
+    return resolved.endsWith('.mcode') ? path.dirname(resolved) : resolved;
 }
 
 function printHelp(): void {
     console.log(`Usage:
-  canon check <file-or-dir>
-  canon generate <file-or-dir> [--out <projectRoot>]
+  metacode check <file-or-dir>
+  metacode generate <file-or-dir> [--out <projectRoot>]
 
 generate writes src/generated/** (always) and src/<module>/*Functions.ts (only if missing).
 All artefacts are emitted from templates — nothing is copied from disk.`);

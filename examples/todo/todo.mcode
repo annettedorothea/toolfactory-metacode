@@ -14,7 +14,7 @@ type Category {
   description: String
 }
 
-views {
+lookups {
   byCategory(categoryId: String?): TodoItem[]
   hasCategory(categoryId: String): Boolean
   hasCategoryDescription(description: String): Boolean
@@ -25,7 +25,7 @@ effects {
   addCategory(categoryId: String, description: String): Category
 }
 
-operation createCategory(categoryId: String, description: String): Category {
+command createCategory(categoryId: String, description: String): Category {
   choose {
     outcome success {
       effects { addCategory }
@@ -33,7 +33,7 @@ operation createCategory(categoryId: String, description: String): Category {
   }
 }
 
-operation createTodo(description: String, categoryId: String?): TodoItem {
+command createTodo(description: String, categoryId: String?): TodoItem {
   init {
     pin createdAt: DateTime
     pin todoId: String
@@ -46,6 +46,6 @@ operation createTodo(description: String, categoryId: String?): TodoItem {
   }
 }
 
-read listTodos(categoryId: String?): { items: TodoItem[] } {
+query listTodos(categoryId: String?): { items: TodoItem[] } {
   set items: TodoItem[]
 }

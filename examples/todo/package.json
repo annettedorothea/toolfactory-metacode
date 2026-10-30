@@ -1,6 +1,6 @@
 {
-    "name": "canon-todo-example",
-    "description": "Canon Todo example (self-contained). Code under src/generated is produced by the Canon extension when todo.canon validates.",
+    "name": "metacode-todo-example",
+    "description": "Metacode Todo example (self-contained). Code under src/generated is produced by the Metacode extension when todo.mcode validates.",
     "version": "0.0.1",
     "private": true,
     "type": "module",

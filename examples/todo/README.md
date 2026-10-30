@@ -1,10 +1,10 @@
-# Canon Todo example
+# Metacode Todo example
 
-Self-contained demo: no paths into the Canon monorepo.
+Self-contained demo: no paths into the Metacode monorepo.
 
-1. Install the **Canon** VS Code / Cursor extension.
-2. Open this folder (or create it via **Canon: Create Todo demo workspace**).
-3. Open `todo.canon` — after it validates, the language server writes `src/generated/`.
+1. Install the **Metacode** VS Code / Cursor extension.
+2. Open this folder (or create it via **Metacode: Create Todo demo workspace**).
+3. Open `todo.mcode` — after it validates, the language server writes `src/generated/`.
 4. Handwritten logic lives in `src/todo/*Functions.ts`.
 5. `npm install && npm test` runs the unit tests.
 

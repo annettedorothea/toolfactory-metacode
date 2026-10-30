@@ -6,16 +6,16 @@
 /* eslint-disable */
 import * as langium from 'langium';
 
-export const CanonTerminals = {
+export const MetacodeTerminals = {
     WS: /\s+/,
     ID: /[_a-zA-Z][\w_]*/,
     ML_COMMENT: /\/\*[\s\S]*?\*\//,
     SL_COMMENT: /\/\/[^\n\r]*/,
 };
 
-export type CanonTerminalNames = keyof typeof CanonTerminals;
+export type MetacodeTerminalNames = keyof typeof MetacodeTerminals;
 
-export type CanonKeywordNames =
+export type MetacodeKeywordNames =
     | "("
     | ")"
     | ","
@@ -30,53 +30,36 @@ export type CanonKeywordNames =
     | "Uuid"
     | "[]"
     | "choose"
+    | "command"
     | "effects"
+    | "gateways"
     | "import"
     | "init"
+    | "lookups"
     | "module"
-    | "operation"
     | "outcome"
     | "pin"
-    | "read"
+    | "query"
     | "set"
     | "triggers"
     | "type"
     | "version"
-    | "views"
     | "{"
     | "}";
 
-export type CanonTokenNames = CanonTerminalNames | CanonKeywordNames;
-
-export interface CanonFile extends langium.AstNode {
-    readonly $type: 'CanonFile';
-    imports: Array<Import>;
-    members: Array<Member>;
-    name: string;
-    version?: string;
-}
-
-export const CanonFile = {
-    $type: 'CanonFile',
-    imports: 'imports',
-    members: 'members',
-    name: 'name',
-    version: 'version'
-} as const;
-
-export function isCanonFile(item: unknown): item is CanonFile {
-    return reflection.isInstance(item, CanonFile.$type);
-}
+export type MetacodeTokenNames = MetacodeTerminalNames | MetacodeKeywordNames;
 
 export interface Choose extends langium.AstNode {
-    readonly $container: Operation;
+    readonly $container: Command;
     readonly $type: 'Choose';
+    gatewayList?: ChooseGateways;
     outcomes: Array<Outcome>;
     sets: Array<SetField>;
 }
 
 export const Choose = {
     $type: 'Choose',
+    gatewayList: 'gatewayList',
     outcomes: 'outcomes',
     sets: 'sets'
 } as const;
@@ -85,11 +68,66 @@ export function isChoose(item: unknown): item is Choose {
     return reflection.isInstance(item, Choose.$type);
 }
 
+export interface ChooseGateways extends langium.AstNode {
+    readonly $container: Choose;
+    readonly $type: 'ChooseGateways';
+    calls: Array<GatewayCall>;
+}
+
+export const ChooseGateways = {
+    $type: 'ChooseGateways',
+    calls: 'calls'
+} as const;
+
+export function isChooseGateways(item: unknown): item is ChooseGateways {
+    return reflection.isInstance(item, ChooseGateways.$type);
+}
+
+export interface Command extends langium.AstNode {
+    readonly $container: MetacodeFile;
+    readonly $type: 'Command';
+    choose: Choose;
+    init?: Init;
+    name: string;
+    params: Array<Field>;
+    returnType?: TypeExpr;
+}
+
+export const Command = {
+    $type: 'Command',
+    choose: 'choose',
+    init: 'init',
+    name: 'name',
+    params: 'params',
+    returnType: 'returnType'
+} as const;
+
+export function isCommand(item: unknown): item is Command {
+    return reflection.isInstance(item, Command.$type);
+}
+
+export interface CommandLink extends langium.AstNode {
+    readonly $container: Triggers;
+    readonly $type: 'CommandLink';
+    command: langium.Reference<Command>;
+    module?: langium.Reference<MetacodeFile>;
+}
+
+export const CommandLink = {
+    $type: 'CommandLink',
+    command: 'command',
+    module: 'module'
+} as const;
+
+export function isCommandLink(item: unknown): item is CommandLink {
+    return reflection.isInstance(item, CommandLink.$type);
+}
+
 export interface EffectCall extends langium.AstNode {
     readonly $container: OutcomeEffects;
     readonly $type: 'EffectCall';
     effect: langium.Reference<EffectFunction>;
-    module?: langium.Reference<CanonFile>;
+    module?: langium.Reference<MetacodeFile>;
 }
 
 export const EffectCall = {
@@ -122,7 +160,7 @@ export function isEffectFunction(item: unknown): item is EffectFunction {
 }
 
 export interface Effects extends langium.AstNode {
-    readonly $container: CanonFile;
+    readonly $container: MetacodeFile;
     readonly $type: 'Effects';
     functions: Array<EffectFunction>;
 }
@@ -137,7 +175,7 @@ export function isEffects(item: unknown): item is Effects {
 }
 
 export interface Field extends langium.AstNode {
-    readonly $container: EffectFunction | Operation | Read | TypeBody | TypeDecl | ViewFunction;
+    readonly $container: Command | EffectFunction | GatewayFunction | LookupFunction | Query | TypeBody | TypeDecl;
     readonly $type: 'Field';
     name: string;
     optional: boolean;
@@ -155,10 +193,61 @@ export function isField(item: unknown): item is Field {
     return reflection.isInstance(item, Field.$type);
 }
 
+export interface GatewayCall extends langium.AstNode {
+    readonly $container: ChooseGateways;
+    readonly $type: 'GatewayCall';
+    gateway: langium.Reference<GatewayFunction>;
+    module?: langium.Reference<MetacodeFile>;
+}
+
+export const GatewayCall = {
+    $type: 'GatewayCall',
+    gateway: 'gateway',
+    module: 'module'
+} as const;
+
+export function isGatewayCall(item: unknown): item is GatewayCall {
+    return reflection.isInstance(item, GatewayCall.$type);
+}
+
+export interface GatewayFunction extends langium.AstNode {
+    readonly $container: Gateways;
+    readonly $type: 'GatewayFunction';
+    name: string;
+    params: Array<Field>;
+    returnType: TypeExpr;
+}
+
+export const GatewayFunction = {
+    $type: 'GatewayFunction',
+    name: 'name',
+    params: 'params',
+    returnType: 'returnType'
+} as const;
+
+export function isGatewayFunction(item: unknown): item is GatewayFunction {
+    return reflection.isInstance(item, GatewayFunction.$type);
+}
+
+export interface Gateways extends langium.AstNode {
+    readonly $container: MetacodeFile;
+    readonly $type: 'Gateways';
+    functions: Array<GatewayFunction>;
+}
+
+export const Gateways = {
+    $type: 'Gateways',
+    functions: 'functions'
+} as const;
+
+export function isGateways(item: unknown): item is Gateways {
+    return reflection.isInstance(item, Gateways.$type);
+}
+
 export interface Import extends langium.AstNode {
-    readonly $container: CanonFile;
+    readonly $container: MetacodeFile;
     readonly $type: 'Import';
-    module: langium.Reference<CanonFile>;
+    module: langium.Reference<MetacodeFile>;
 }
 
 export const Import = {
@@ -171,7 +260,7 @@ export function isImport(item: unknown): item is Import {
 }
 
 export interface Init extends langium.AstNode {
-    readonly $container: Operation | Read;
+    readonly $container: Command | Query;
     readonly $type: 'Init';
     pins: Array<Pin>;
 }
@@ -185,7 +274,41 @@ export function isInit(item: unknown): item is Init {
     return reflection.isInstance(item, Init.$type);
 }
 
-export type Member = Effects | Operation | Read | TypeDecl | Views;
+export interface LookupFunction extends langium.AstNode {
+    readonly $container: Lookups;
+    readonly $type: 'LookupFunction';
+    name: string;
+    params: Array<Field>;
+    returnType: TypeExpr;
+}
+
+export const LookupFunction = {
+    $type: 'LookupFunction',
+    name: 'name',
+    params: 'params',
+    returnType: 'returnType'
+} as const;
+
+export function isLookupFunction(item: unknown): item is LookupFunction {
+    return reflection.isInstance(item, LookupFunction.$type);
+}
+
+export interface Lookups extends langium.AstNode {
+    readonly $container: MetacodeFile;
+    readonly $type: 'Lookups';
+    functions: Array<LookupFunction>;
+}
+
+export const Lookups = {
+    $type: 'Lookups',
+    functions: 'functions'
+} as const;
+
+export function isLookups(item: unknown): item is Lookups {
+    return reflection.isInstance(item, Lookups.$type);
+}
+
+export type Member = Command | Effects | Gateways | Lookups | Query | TypeDecl;
 
 export const Member = {
     $type: 'Member'
@@ -195,11 +318,31 @@ export function isMember(item: unknown): item is Member {
     return reflection.isInstance(item, Member.$type);
 }
 
+export interface MetacodeFile extends langium.AstNode {
+    readonly $type: 'MetacodeFile';
+    imports: Array<Import>;
+    members: Array<Member>;
+    name: string;
+    version?: string;
+}
+
+export const MetacodeFile = {
+    $type: 'MetacodeFile',
+    imports: 'imports',
+    members: 'members',
+    name: 'name',
+    version: 'version'
+} as const;
+
+export function isMetacodeFile(item: unknown): item is MetacodeFile {
+    return reflection.isInstance(item, MetacodeFile.$type);
+}
+
 export interface NamedType extends langium.AstNode {
     readonly $container: TypeExpr;
     readonly $type: 'NamedType';
     decl: langium.Reference<TypeDecl>;
-    module?: langium.Reference<CanonFile>;
+    module?: langium.Reference<MetacodeFile>;
 }
 
 export const NamedType = {
@@ -210,46 +353,6 @@ export const NamedType = {
 
 export function isNamedType(item: unknown): item is NamedType {
     return reflection.isInstance(item, NamedType.$type);
-}
-
-export interface Operation extends langium.AstNode {
-    readonly $container: CanonFile;
-    readonly $type: 'Operation';
-    choose: Choose;
-    init?: Init;
-    name: string;
-    params: Array<Field>;
-    returnType?: TypeExpr;
-}
-
-export const Operation = {
-    $type: 'Operation',
-    choose: 'choose',
-    init: 'init',
-    name: 'name',
-    params: 'params',
-    returnType: 'returnType'
-} as const;
-
-export function isOperation(item: unknown): item is Operation {
-    return reflection.isInstance(item, Operation.$type);
-}
-
-export interface OperationLink extends langium.AstNode {
-    readonly $container: Triggers;
-    readonly $type: 'OperationLink';
-    module?: langium.Reference<CanonFile>;
-    operation: langium.Reference<Operation>;
-}
-
-export const OperationLink = {
-    $type: 'OperationLink',
-    module: 'module',
-    operation: 'operation'
-} as const;
-
-export function isOperationLink(item: unknown): item is OperationLink {
-    return reflection.isInstance(item, OperationLink.$type);
 }
 
 export interface Outcome extends langium.AstNode {
@@ -330,9 +433,9 @@ export function isPrimitive(item: unknown): item is Primitive {
     return reflection.isInstance(item, Primitive.$type);
 }
 
-export interface Read extends langium.AstNode {
-    readonly $container: CanonFile;
-    readonly $type: 'Read';
+export interface Query extends langium.AstNode {
+    readonly $container: MetacodeFile;
+    readonly $type: 'Query';
     init?: Init;
     name: string;
     params: Array<Field>;
@@ -340,8 +443,8 @@ export interface Read extends langium.AstNode {
     sets: Array<SetField>;
 }
 
-export const Read = {
-    $type: 'Read',
+export const Query = {
+    $type: 'Query',
     init: 'init',
     name: 'name',
     params: 'params',
@@ -349,12 +452,12 @@ export const Read = {
     sets: 'sets'
 } as const;
 
-export function isRead(item: unknown): item is Read {
-    return reflection.isInstance(item, Read.$type);
+export function isQuery(item: unknown): item is Query {
+    return reflection.isInstance(item, Query.$type);
 }
 
 export interface SetField extends langium.AstNode {
-    readonly $container: Choose | Read;
+    readonly $container: Choose | Query;
     readonly $type: 'SetField';
     name: string;
     type: TypeExpr;
@@ -373,7 +476,7 @@ export function isSetField(item: unknown): item is SetField {
 export interface Triggers extends langium.AstNode {
     readonly $container: Outcome;
     readonly $type: 'Triggers';
-    targets: Array<OperationLink>;
+    targets: Array<CommandLink>;
 }
 
 export const Triggers = {
@@ -386,7 +489,7 @@ export function isTriggers(item: unknown): item is Triggers {
 }
 
 export interface TypeBody extends langium.AstNode {
-    readonly $container: Read | TypeExpr;
+    readonly $container: Query | TypeExpr;
     readonly $type: 'TypeBody';
     fields: Array<Field>;
 }
@@ -401,7 +504,7 @@ export function isTypeBody(item: unknown): item is TypeBody {
 }
 
 export interface TypeDecl extends langium.AstNode {
-    readonly $container: CanonFile;
+    readonly $container: MetacodeFile;
     readonly $type: 'TypeDecl';
     fields: Array<Field>;
     name: string;
@@ -418,7 +521,7 @@ export function isTypeDecl(item: unknown): item is TypeDecl {
 }
 
 export interface TypeExpr extends langium.AstNode {
-    readonly $container: EffectFunction | Field | Operation | Pin | SetField | ViewFunction;
+    readonly $container: Command | EffectFunction | Field | GatewayFunction | LookupFunction | Pin | SetField;
     readonly $type: 'TypeExpr';
     arrays: Array<'[]'>;
     primary: PrimaryType;
@@ -434,96 +537,47 @@ export function isTypeExpr(item: unknown): item is TypeExpr {
     return reflection.isInstance(item, TypeExpr.$type);
 }
 
-export interface ViewFunction extends langium.AstNode {
-    readonly $container: Views;
-    readonly $type: 'ViewFunction';
-    name: string;
-    params: Array<Field>;
-    returnType: TypeExpr;
-}
-
-export const ViewFunction = {
-    $type: 'ViewFunction',
-    name: 'name',
-    params: 'params',
-    returnType: 'returnType'
-} as const;
-
-export function isViewFunction(item: unknown): item is ViewFunction {
-    return reflection.isInstance(item, ViewFunction.$type);
-}
-
-export interface Views extends langium.AstNode {
-    readonly $container: CanonFile;
-    readonly $type: 'Views';
-    functions: Array<ViewFunction>;
-}
-
-export const Views = {
-    $type: 'Views',
-    functions: 'functions'
-} as const;
-
-export function isViews(item: unknown): item is Views {
-    return reflection.isInstance(item, Views.$type);
-}
-
-export type CanonAstType = {
-    CanonFile: CanonFile
+export type MetacodeAstType = {
     Choose: Choose
+    ChooseGateways: ChooseGateways
+    Command: Command
+    CommandLink: CommandLink
     EffectCall: EffectCall
     EffectFunction: EffectFunction
     Effects: Effects
     Field: Field
+    GatewayCall: GatewayCall
+    GatewayFunction: GatewayFunction
+    Gateways: Gateways
     Import: Import
     Init: Init
+    LookupFunction: LookupFunction
+    Lookups: Lookups
     Member: Member
+    MetacodeFile: MetacodeFile
     NamedType: NamedType
-    Operation: Operation
-    OperationLink: OperationLink
     Outcome: Outcome
     OutcomeEffects: OutcomeEffects
     Pin: Pin
     PrimaryType: PrimaryType
     Primitive: Primitive
-    Read: Read
+    Query: Query
     SetField: SetField
     Triggers: Triggers
     TypeBody: TypeBody
     TypeDecl: TypeDecl
     TypeExpr: TypeExpr
-    ViewFunction: ViewFunction
-    Views: Views
 }
 
-export class CanonAstReflection extends langium.AbstractAstReflection {
+export class MetacodeAstReflection extends langium.AbstractAstReflection {
     override readonly types = {
-        CanonFile: {
-            name: CanonFile.$type,
-            properties: {
-                imports: {
-                    name: CanonFile.imports,
-                    defaultValue: [],
-                    optional: true
-                },
-                members: {
-                    name: CanonFile.members,
-                    defaultValue: [],
-                    optional: true
-                },
-                name: {
-                    name: CanonFile.name
-                },
-                version: {
-                    name: CanonFile.version,
-                    optional: true
-                }
-            },
-            superTypes: []
-        },
         Choose: {
             name: Choose.$type,
             properties: {
+                gatewayList: {
+                    name: Choose.gatewayList,
+                    optional: true
+                },
                 outcomes: {
                     name: Choose.outcomes,
                     defaultValue: []
@@ -531,6 +585,56 @@ export class CanonAstReflection extends langium.AbstractAstReflection {
                 sets: {
                     name: Choose.sets,
                     defaultValue: [],
+                    optional: true
+                }
+            },
+            superTypes: []
+        },
+        ChooseGateways: {
+            name: ChooseGateways.$type,
+            properties: {
+                calls: {
+                    name: ChooseGateways.calls,
+                    defaultValue: []
+                }
+            },
+            superTypes: []
+        },
+        Command: {
+            name: Command.$type,
+            properties: {
+                choose: {
+                    name: Command.choose
+                },
+                init: {
+                    name: Command.init,
+                    optional: true
+                },
+                name: {
+                    name: Command.name
+                },
+                params: {
+                    name: Command.params,
+                    defaultValue: [],
+                    optional: true
+                },
+                returnType: {
+                    name: Command.returnType,
+                    optional: true
+                }
+            },
+            superTypes: [Member.$type]
+        },
+        CommandLink: {
+            name: CommandLink.$type,
+            properties: {
+                command: {
+                    name: CommandLink.command,
+                    referenceType: Command.$type
+                },
+                module: {
+                    name: CommandLink.module,
+                    referenceType: MetacodeFile.$type,
                     optional: true
                 }
             },
@@ -545,7 +649,7 @@ export class CanonAstReflection extends langium.AbstractAstReflection {
                 },
                 module: {
                     name: EffectCall.module,
-                    referenceType: CanonFile.$type,
+                    referenceType: MetacodeFile.$type,
                     optional: true
                 }
             },
@@ -597,12 +701,55 @@ export class CanonAstReflection extends langium.AbstractAstReflection {
             },
             superTypes: []
         },
+        GatewayCall: {
+            name: GatewayCall.$type,
+            properties: {
+                gateway: {
+                    name: GatewayCall.gateway,
+                    referenceType: GatewayFunction.$type
+                },
+                module: {
+                    name: GatewayCall.module,
+                    referenceType: MetacodeFile.$type,
+                    optional: true
+                }
+            },
+            superTypes: []
+        },
+        GatewayFunction: {
+            name: GatewayFunction.$type,
+            properties: {
+                name: {
+                    name: GatewayFunction.name
+                },
+                params: {
+                    name: GatewayFunction.params,
+                    defaultValue: [],
+                    optional: true
+                },
+                returnType: {
+                    name: GatewayFunction.returnType
+                }
+            },
+            superTypes: []
+        },
+        Gateways: {
+            name: Gateways.$type,
+            properties: {
+                functions: {
+                    name: Gateways.functions,
+                    defaultValue: [],
+                    optional: true
+                }
+            },
+            superTypes: [Member.$type]
+        },
         Import: {
             name: Import.$type,
             properties: {
                 module: {
                     name: Import.module,
-                    referenceType: CanonFile.$type
+                    referenceType: MetacodeFile.$type
                 }
             },
             superTypes: []
@@ -618,9 +765,60 @@ export class CanonAstReflection extends langium.AbstractAstReflection {
             },
             superTypes: []
         },
+        LookupFunction: {
+            name: LookupFunction.$type,
+            properties: {
+                name: {
+                    name: LookupFunction.name
+                },
+                params: {
+                    name: LookupFunction.params,
+                    defaultValue: [],
+                    optional: true
+                },
+                returnType: {
+                    name: LookupFunction.returnType
+                }
+            },
+            superTypes: []
+        },
+        Lookups: {
+            name: Lookups.$type,
+            properties: {
+                functions: {
+                    name: Lookups.functions,
+                    defaultValue: [],
+                    optional: true
+                }
+            },
+            superTypes: [Member.$type]
+        },
         Member: {
             name: Member.$type,
             properties: {
+            },
+            superTypes: []
+        },
+        MetacodeFile: {
+            name: MetacodeFile.$type,
+            properties: {
+                imports: {
+                    name: MetacodeFile.imports,
+                    defaultValue: [],
+                    optional: true
+                },
+                members: {
+                    name: MetacodeFile.members,
+                    defaultValue: [],
+                    optional: true
+                },
+                name: {
+                    name: MetacodeFile.name
+                },
+                version: {
+                    name: MetacodeFile.version,
+                    optional: true
+                }
             },
             superTypes: []
         },
@@ -633,51 +831,11 @@ export class CanonAstReflection extends langium.AbstractAstReflection {
                 },
                 module: {
                     name: NamedType.module,
-                    referenceType: CanonFile.$type,
+                    referenceType: MetacodeFile.$type,
                     optional: true
                 }
             },
             superTypes: [PrimaryType.$type]
-        },
-        Operation: {
-            name: Operation.$type,
-            properties: {
-                choose: {
-                    name: Operation.choose
-                },
-                init: {
-                    name: Operation.init,
-                    optional: true
-                },
-                name: {
-                    name: Operation.name
-                },
-                params: {
-                    name: Operation.params,
-                    defaultValue: [],
-                    optional: true
-                },
-                returnType: {
-                    name: Operation.returnType,
-                    optional: true
-                }
-            },
-            superTypes: [Member.$type]
-        },
-        OperationLink: {
-            name: OperationLink.$type,
-            properties: {
-                module: {
-                    name: OperationLink.module,
-                    referenceType: CanonFile.$type,
-                    optional: true
-                },
-                operation: {
-                    name: OperationLink.operation,
-                    referenceType: Operation.$type
-                }
-            },
-            superTypes: []
         },
         Outcome: {
             name: Outcome.$type,
@@ -738,26 +896,26 @@ export class CanonAstReflection extends langium.AbstractAstReflection {
             },
             superTypes: [PrimaryType.$type]
         },
-        Read: {
-            name: Read.$type,
+        Query: {
+            name: Query.$type,
             properties: {
                 init: {
-                    name: Read.init,
+                    name: Query.init,
                     optional: true
                 },
                 name: {
-                    name: Read.name
+                    name: Query.name
                 },
                 params: {
-                    name: Read.params,
+                    name: Query.params,
                     defaultValue: [],
                     optional: true
                 },
                 returnType: {
-                    name: Read.returnType
+                    name: Query.returnType
                 },
                 sets: {
-                    name: Read.sets,
+                    name: Query.sets,
                     defaultValue: [],
                     optional: true
                 }
@@ -824,36 +982,8 @@ export class CanonAstReflection extends langium.AbstractAstReflection {
                 }
             },
             superTypes: []
-        },
-        ViewFunction: {
-            name: ViewFunction.$type,
-            properties: {
-                name: {
-                    name: ViewFunction.name
-                },
-                params: {
-                    name: ViewFunction.params,
-                    defaultValue: [],
-                    optional: true
-                },
-                returnType: {
-                    name: ViewFunction.returnType
-                }
-            },
-            superTypes: []
-        },
-        Views: {
-            name: Views.$type,
-            properties: {
-                functions: {
-                    name: Views.functions,
-                    defaultValue: [],
-                    optional: true
-                }
-            },
-            superTypes: [Member.$type]
         }
     } as const satisfies langium.AstMetaData
 }
 
-export const reflection = new CanonAstReflection();
+export const reflection = new MetacodeAstReflection();

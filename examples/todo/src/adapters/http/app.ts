@@ -1,9 +1,9 @@
 import { Hono } from 'hono';
 import { DomainError } from '../../generated/utils/domainError.js';
 import type { DomainErrorKind } from '../../generated/utils/domainError.js';
-import { createCategory } from '../../generated/todo/operations/createCategory.js';
-import { createTodo } from '../../generated/todo/operations/createTodo.js';
-import { listTodos } from '../../generated/todo/reads/listTodos.js';
+import { createCategory } from '../../generated/todo/commands/createCategory.js';
+import { createTodo } from '../../generated/todo/commands/createTodo.js';
+import { listTodos } from '../../generated/todo/queries/listTodos.js';
 import { openTodoDb, type TodoSqlite } from '../sqlite/todoDb.js';
 
 const statusByKind: Record<DomainErrorKind, number> = {
@@ -22,8 +22,9 @@ export type TodoApp = {
 export function createTodoApp(sqlite: TodoSqlite = openTodoDb()): TodoApp {
     const app = new Hono();
     const deps = {
-        views: sqlite.views,
+        lookups: sqlite.lookups,
         effects: sqlite.effects,
+        gateways: sqlite.gateways,
         journal: sqlite.journal
     };
 
@@ -71,7 +72,7 @@ export function createTodoApp(sqlite: TodoSqlite = openTodoDb()): TodoApp {
         const raw = c.req.query('categoryId');
         const categoryId =
             typeof raw === 'string' && raw.length > 0 ? raw : undefined;
-        const result = await listTodos(categoryId, { views: deps.views });
+        const result = await listTodos(categoryId, { lookups: deps.lookups });
         return c.json(result);
     });
 

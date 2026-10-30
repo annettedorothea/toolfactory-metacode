@@ -1,24 +1,24 @@
-grammar Canon
+grammar Metacode
 
-entry CanonFile:
+entry MetacodeFile:
     'module' name=ID
     ('version' version=ID)?
     imports+=Import*
     members+=Member*;
 
 Import:
-    'import' module=[CanonFile:ID];
+    'import' module=[MetacodeFile:ID];
 
 Member:
-    TypeDecl | Views | Effects | Operation | Read;
+    TypeDecl | Lookups | Effects | Gateways | Command | Query;
 
 TypeDecl:
     'type' name=ID '{' fields+=Field* '}';
 
-Views:
-    'views' '{' functions+=ViewFunction* '}';
+Lookups:
+    'lookups' '{' functions+=LookupFunction* '}';
 
-ViewFunction:
+LookupFunction:
     name=ID '(' (params+=Field (',' params+=Field)*)? ')' ':' returnType=TypeExpr;
 
 Effects:
@@ -27,14 +27,20 @@ Effects:
 EffectFunction:
     name=ID '(' (params+=Field (',' params+=Field)*)? ')' (':' returnType=TypeExpr)?;
 
-Operation:
-    'operation' name=ID '(' (params+=Field (',' params+=Field)*)? ')' (':' returnType=TypeExpr)? '{'
+Gateways:
+    'gateways' '{' functions+=GatewayFunction* '}';
+
+GatewayFunction:
+    name=ID '(' (params+=Field (',' params+=Field)*)? ')' ':' returnType=TypeExpr;
+
+Command:
+    'command' name=ID '(' (params+=Field (',' params+=Field)*)? ')' (':' returnType=TypeExpr)? '{'
         init=Init?
         choose=Choose
     '}';
 
-Read:
-    'read' name=ID '(' (params+=Field (',' params+=Field)*)? ')' ':' returnType=TypeBody '{'
+Query:
+    'query' name=ID '(' (params+=Field (',' params+=Field)*)? ')' ':' returnType=TypeBody '{'
         init=Init?
         sets+=SetField*
     '}';
@@ -48,11 +54,18 @@ Pin:
 Choose:
     'choose' '{'
         sets+=SetField*
+        gatewayList=ChooseGateways?
         outcomes+=Outcome+
     '}';
 
 SetField:
     'set' name=ID ':' type=TypeExpr;
+
+ChooseGateways:
+    'gateways' '{' calls+=GatewayCall (',' calls+=GatewayCall)* '}';
+
+GatewayCall:
+    (module=[MetacodeFile:ID] '.')? gateway=[GatewayFunction:ID];
 
 Outcome:
     'outcome' name=ID '{'
@@ -64,13 +77,13 @@ OutcomeEffects:
     'effects' '{' calls+=EffectCall (',' calls+=EffectCall)* '}';
 
 EffectCall:
-    (module=[CanonFile:ID] '.')? effect=[EffectFunction:ID];
+    (module=[MetacodeFile:ID] '.')? effect=[EffectFunction:ID];
 
 Triggers:
-    'triggers' '{' targets+=OperationLink (',' targets+=OperationLink)* '}';
+    'triggers' '{' targets+=CommandLink (',' targets+=CommandLink)* '}';
 
-OperationLink:
-    (module=[CanonFile:ID] '.')? operation=[Operation:ID];
+CommandLink:
+    (module=[MetacodeFile:ID] '.')? command=[Command:ID];
 
 Field:
     name=ID ':' type=TypeExpr optional?='?'?;
@@ -88,7 +101,7 @@ TypeBody:
     '{' fields+=Field* '}';
 
 NamedType:
-    (module=[CanonFile:ID] '.')? decl=[TypeDecl:ID];
+    (module=[MetacodeFile:ID] '.')? decl=[TypeDecl:ID];
 
 hidden terminal WS: /\s+/;
 terminal ID: /[_a-zA-Z][\w_]*/;

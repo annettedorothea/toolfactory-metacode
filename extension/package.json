@@ -1,7 +1,7 @@
 {
-    "name": "canon-extension",
-    "displayName": "Canon",
-    "description": "Language support for Canon",
+    "name": "metacode-extension",
+    "displayName": "Metacode",
+    "description": "Language support for Metacode",
     "publisher": "toolfactory",
     "version": "0.0.1",
     "private": true,
@@ -16,45 +16,45 @@
     "contributes": {
         "languages": [
             {
-                "id": "canon",
+                "id": "metacode",
                 "aliases": [
-                    "Canon",
-                    "canon"
+                    "Metacode",
+                    "metacode"
                 ],
                 "extensions": [
-                    ".canon"
+                    ".mcode"
                 ],
                 "configuration": "./language-configuration.json"
             }
         ],
         "grammars": [
             {
-                "language": "canon",
-                "scopeName": "source.canon",
-                "path": "syntaxes/canon.tmLanguage.json"
+                "language": "metacode",
+                "scopeName": "source.metacode",
+                "path": "syntaxes/metacode.tmLanguage.json"
             }
         ],
         "commands": [
             {
-                "command": "canon.createDemoWorkspace",
-                "title": "Canon: Create Todo demo workspace"
+                "command": "metacode.createDemoWorkspace",
+                "title": "Metacode: Create Todo demo workspace"
             }
         ]
     },
     "activationEvents": [
-        "onLanguage:canon",
-        "onCommand:canon.createDemoWorkspace"
+        "onLanguage:metacode",
+        "onCommand:metacode.createDemoWorkspace"
     ],
     "main": "./out/extension/main.cjs",
     "scripts": {
         "clean": "shx rm -fr *.tsbuildinfo out syntaxes examples",
         "vscode:prepublish": "npm run build",
-        "build:prepare": "shx mkdir -p ./syntaxes/ && shx cp -f ../language/syntaxes/canon.tmLanguage.json ./syntaxes/canon.tmLanguage.json && shx rm -rf ./examples/todo && shx cp -R ../examples/todo ./examples/todo && shx rm -rf ./examples/todo/out ./examples/todo/node_modules ./examples/todo/*.tsbuildinfo",
+        "build:prepare": "shx mkdir -p ./syntaxes/ && shx cp -f ../language/syntaxes/metacode.tmLanguage.json ./syntaxes/metacode.tmLanguage.json && shx rm -rf ./examples/todo && shx cp -R ../examples/todo ./examples/todo && shx rm -rf ./examples/todo/out ./examples/todo/node_modules ./examples/todo/*.tsbuildinfo",
         "build": "npm run build:prepare && tsc -b tsconfig.json && node esbuild.mjs",
         "package": "vsce package --allow-missing-repository --skip-license"
     },
     "dependencies": {
-        "canon-language": "0.0.1",
+        "metacode-language": "0.0.1",
         "vscode-languageclient": "~10.1.0",
         "vscode-languageserver": "~10.1.0"
     },

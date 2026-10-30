@@ -1,23 +1,25 @@
 import { mkdir, readFile, rm, writeFile, access } from 'node:fs/promises';
 import path from 'node:path';
-import type { CanonFile } from '../generated/ast.js';
-import { isCanonFile } from '../generated/ast.js';
+import type { MetacodeFile } from '../generated/ast.js';
+import { isMetacodeFile } from '../generated/ast.js';
 import {
     type BagVersionEntry,
     type BagVersionsFile,
     upsertOperationBagVersion
 } from './bag-versions.js';
 import {
+    emitCommandFunctionsInterface,
+    emitCommandOrchestration,
+    emitHandwrittenCommandSkeleton,
     emitHandwrittenMigrateSkeleton,
-    emitHandwrittenOperationSkeleton,
-    emitHandwrittenReadSkeleton,
-    emitModulePorts,
+    emitHandwrittenQuerySkeleton,
+    emitModuleEffects,
+    emitModuleGateways,
+    emitModuleLookups,
     emitModuleReplay,
     emitModuleTypes,
-    emitOperationFunctionsInterface,
-    emitOperationOrchestration,
-    emitReadFunctionsInterface,
-    emitReadOrchestration
+    emitQueryFunctionsInterface,
+    emitQueryOrchestration
 } from './emit-module.js';
 import {
     emitDomainError,
@@ -27,18 +29,18 @@ import {
     emitRequireBagFields,
     emitUuid
 } from './emit-static.js';
-import { bagFieldsForOperation, buildModuleModel } from './module-model.js';
+import { bagFieldsForCommand, buildModuleModel } from './module-model.js';
 
 export type GenerateResult = {
     written: string[];
     skippedHandwritten: string[];
 };
 
-const BAG_VERSIONS_FILE = 'canon-bag-versions.json';
+const BAG_VERSIONS_FILE = 'metacode-bag-versions.json';
 
 export async function generateProject(options: {
     projectRoot: string;
-    modules: CanonFile[];
+    modules: MetacodeFile[];
 }): Promise<GenerateResult> {
     const { projectRoot, modules } = options;
     const written: string[] = [];
@@ -66,18 +68,18 @@ export async function generateProject(options: {
     await writeGenerated(path.join(projectRoot, 'src', 'index.ts'), emitIndex(), written);
 
     for (const file of modules) {
-        if (!isCanonFile(file)) {
+        if (!isMetacodeFile(file)) {
             continue;
         }
         const model = buildModuleModel(file);
         const modGen = path.join(generatedRoot, model.name);
         const moduleVersions = versionsFile.modules[model.name] ?? {};
 
-        const operationVersions: Record<string, BagVersionEntry[]> = {};
-        for (const op of model.operations) {
-            const fields = bagFieldsForOperation(op);
-            const previous = moduleVersions[op.name] ?? [];
-            operationVersions[op.name] = upsertOperationBagVersion(
+        const commandVersions: Record<string, BagVersionEntry[]> = {};
+        for (const command of model.commands) {
+            const fields = bagFieldsForCommand(command);
+            const previous = moduleVersions[command.name] ?? [];
+            commandVersions[command.name] = upsertOperationBagVersion(
                 previous,
                 model.version,
                 fields
@@ -85,65 +87,80 @@ export async function generateProject(options: {
         }
         versionsFile.modules[model.name] = {
             ...moduleVersions,
-            ...operationVersions
+            ...commandVersions
         };
 
         await writeGenerated(
             path.join(modGen, `${model.name}Types.ts`),
-            emitModuleTypes(model, operationVersions),
+            emitModuleTypes(model, commandVersions),
             written
         );
         await writeGenerated(
-            path.join(modGen, `${model.name}Ports.ts`),
-            emitModulePorts(model),
+            path.join(modGen, `${model.name}Lookups.ts`),
+            emitModuleLookups(model),
+            written
+        );
+        await writeGenerated(
+            path.join(modGen, `${model.name}Effects.ts`),
+            emitModuleEffects(model),
+            written
+        );
+        await writeGenerated(
+            path.join(modGen, `${model.name}Gateways.ts`),
+            emitModuleGateways(model),
             written
         );
 
-        for (const op of model.operations) {
+        for (const command of model.commands) {
             await writeGenerated(
-                path.join(modGen, `${op.name}Functions.ts`),
-                emitOperationFunctionsInterface(model, op),
+                path.join(modGen, `${command.name}Functions.ts`),
+                emitCommandFunctionsInterface(model, command),
                 written
             );
             await writeGenerated(
-                path.join(modGen, 'operations', `${op.name}.ts`),
-                emitOperationOrchestration(model, op),
+                path.join(modGen, 'commands', `${command.name}.ts`),
+                emitCommandOrchestration(model, command),
                 written
             );
 
-            const handPath = path.join(projectRoot, 'src', model.name, `${op.name}Functions.ts`);
+            const handPath = path.join(
+                projectRoot,
+                'src',
+                model.name,
+                `${command.name}Functions.ts`
+            );
             if (await exists(handPath)) {
                 skippedHandwritten.push(handPath);
             } else {
                 await writeGenerated(
                     handPath,
-                    emitHandwrittenOperationSkeleton(model, op),
+                    emitHandwrittenCommandSkeleton(model, command),
                     written
                 );
             }
         }
 
-        for (const read of model.reads) {
+        for (const query of model.queries) {
             await writeGenerated(
-                path.join(modGen, `${read.name}Functions.ts`),
-                emitReadFunctionsInterface(model, read),
+                path.join(modGen, `${query.name}Functions.ts`),
+                emitQueryFunctionsInterface(model, query),
                 written
             );
             await writeGenerated(
-                path.join(modGen, 'reads', `${read.name}.ts`),
-                emitReadOrchestration(model, read),
+                path.join(modGen, 'queries', `${query.name}.ts`),
+                emitQueryOrchestration(model, query),
                 written
             );
 
-            const handPath = path.join(projectRoot, 'src', model.name, `${read.name}Functions.ts`);
+            const handPath = path.join(projectRoot, 'src', model.name, `${query.name}Functions.ts`);
             if (await exists(handPath)) {
                 skippedHandwritten.push(handPath);
             } else {
-                await writeGenerated(handPath, emitHandwrittenReadSkeleton(model, read), written);
+                await writeGenerated(handPath, emitHandwrittenQuerySkeleton(model, query), written);
             }
         }
 
-        if (model.operations.length > 0) {
+        if (model.commands.length > 0) {
             await writeGenerated(
                 path.join(modGen, 'replay.ts'),
                 emitModuleReplay(model),

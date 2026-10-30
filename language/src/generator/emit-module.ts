@@ -1,6 +1,14 @@
-import type { EffectFunction, Field, Operation, Read, TypeExpr } from '../generated/ast.js';
+import type {
+    Command,
+    EffectFunction,
+    Field,
+    GatewayFunction,
+    LookupFunction,
+    Query,
+    TypeExpr
+} from '../generated/ast.js';
 import { isTypeBody } from '../generated/ast.js';
-import { matchOperationReturn, returningEffects } from '../return-bag.js';
+import { matchCommandReturn, returningEffects } from '../return-bag.js';
 import {
     bagTypeName,
     type BagFieldShape,
@@ -8,7 +16,7 @@ import {
     versionTypeSuffix
 } from './bag-versions.js';
 import {
-    bagFieldsForRead,
+    bagFieldsForQuery,
     type ModuleModel,
     outcomeUnion,
     pascal,
@@ -20,7 +28,7 @@ import {
 
 export function emitModuleTypes(
     model: ModuleModel,
-    operationVersions: Record<string, BagVersionEntry[]>
+    commandVersions: Record<string, BagVersionEntry[]>
 ): string {
     const lines: string[] = [];
     for (const type of model.types) {
@@ -40,28 +48,31 @@ export function emitModuleTypes(
 
     lines.push(`export const MODULE_VERSION = '${model.version}';`, ``);
 
-    for (const op of model.operations) {
-        const entries = operationVersions[op.name] ?? [];
+    for (const command of model.commands) {
+        const entries = commandVersions[command.name] ?? [];
         for (const entry of entries) {
-            const typeName = bagTypeName(op.name, entry.id);
+            const typeName = bagTypeName(command.name, entry.id);
             if (entry.kind === 'alias' && entry.aliasOf) {
-                lines.push(`export type ${typeName} = ${bagTypeName(op.name, entry.aliasOf)};`, ``);
+                lines.push(
+                    `export type ${typeName} = ${bagTypeName(command.name, entry.aliasOf)};`,
+                    ``
+                );
             } else if (entry.fields) {
                 lines.push(...emitBagInterface(typeName, entry.fields));
             }
         }
-        const currentName = bagTypeName(op.name, model.version);
-        const unversioned = `${pascal(op.name)}Bag`;
+        const currentName = bagTypeName(command.name, model.version);
+        const unversioned = `${pascal(command.name)}Bag`;
         if (currentName !== unversioned) {
             lines.push(`export type ${unversioned} = ${currentName};`, ``);
         }
-        lines.push(`export type ${pascal(op.name)}Outcome = ${outcomeUnion(op)};`, ``);
-        lines.push(...emitReturnBagType(op));
+        lines.push(`export type ${pascal(command.name)}Outcome = ${outcomeUnion(command)};`, ``);
+        lines.push(...emitReturnBagType(command));
     }
 
-    for (const read of model.reads) {
-        const bagName = `${pascal(read.name)}Bag`;
-        const fields = bagFieldsForRead(read);
+    for (const query of model.queries) {
+        const bagName = `${pascal(query.name)}Bag`;
+        const fields = bagFieldsForQuery(query);
         lines.push(...emitBagInterface(bagName, fields));
     }
 
@@ -77,52 +88,80 @@ function emitBagInterface(typeName: string, fields: BagFieldShape[]): string[] {
     return lines;
 }
 
-export function emitModulePorts(model: ModuleModel): string {
-    const viewsName = `${model.pascalName}Views`;
-    const effectsName = `${model.pascalName}Effects`;
-    const lines: string[] = [];
-
-    const usedNamedTypes = new Set<string>();
+function typesImportLine(
+    model: ModuleModel,
+    fields: Field[],
+    returnTypes: Array<TypeExpr | undefined>
+): string[] {
+    const used = new Set<string>();
     const collectNamed = (ts: string) => {
         const base = ts.replace(/\[\]/g, '');
         if (model.types.some((t) => t.name === base)) {
-            usedNamedTypes.add(base);
+            used.add(base);
         }
     };
-    for (const view of model.views) {
-        collectNamed(tsTypeFromExpr(view.returnType));
-        for (const p of view.params) {
-            collectNamed(tsTypeFromExpr(p.type));
+    for (const field of fields) {
+        collectExprNamed(field.type, collectNamed);
+    }
+    for (const returnType of returnTypes) {
+        if (returnType) {
+            collectExprNamed(returnType, collectNamed);
         }
     }
-    for (const effect of model.effects) {
-        for (const p of effect.params) {
-            collectNamed(tsTypeFromExpr(p.type));
-        }
-        if (effect.returnType) {
-            collectExprNamed(effect.returnType, collectNamed);
-        }
+    if (used.size === 0) {
+        return [];
     }
-    if (usedNamedTypes.size > 0) {
-        lines.push(
-            `import type { ${[...usedNamedTypes].join(', ')} } from './${model.name}Types.js';`,
-            ``
-        );
-    }
+    return [`import type { ${[...used].join(', ')} } from './${model.name}Types.js';`, ``];
+}
 
-    lines.push(`export interface ${viewsName} {`);
-    for (const view of model.views) {
-        const params = view.params.map((p) => fieldParam(p)).join(', ');
-        lines.push(`    ${view.name}(${params}): Promise<${tsTypeFromExpr(view.returnType)}>`);
+export function emitModuleLookups(model: ModuleModel): string {
+    const name = `${model.pascalName}Lookups`;
+    const lines: string[] = [
+        ...typesImportLine(
+            model,
+            model.lookups.flatMap((l) => l.params),
+            model.lookups.map((l) => l.returnType)
+        )
+    ];
+    lines.push(`export interface ${name} {`);
+    for (const lookup of model.lookups) {
+        lines.push(`    ${positionalMethod(lookup)}`);
     }
     lines.push(`}`, ``);
+    return lines.join('\n');
+}
 
-    lines.push(`export interface ${effectsName} {`);
+export function emitModuleEffects(model: ModuleModel): string {
+    const name = `${model.pascalName}Effects`;
+    const lines: string[] = [
+        ...typesImportLine(
+            model,
+            model.effects.flatMap((e) => e.params),
+            model.effects.map((e) => e.returnType)
+        )
+    ];
+    lines.push(`export interface ${name} {`);
     for (const effect of model.effects) {
         lines.push(`    ${effectMethod(effect)}`);
     }
     lines.push(`}`, ``);
+    return lines.join('\n');
+}
 
+export function emitModuleGateways(model: ModuleModel): string {
+    const name = `${model.pascalName}Gateways`;
+    const lines: string[] = [
+        ...typesImportLine(
+            model,
+            model.gateways.flatMap((g) => g.params),
+            model.gateways.map((g) => g.returnType)
+        )
+    ];
+    lines.push(`export interface ${name} {`);
+    for (const gateway of model.gateways) {
+        lines.push(`    ${positionalMethod(gateway)}`);
+    }
+    lines.push(`}`, ``);
     return lines.join('\n');
 }
 
@@ -138,6 +177,11 @@ function callParam(field: Field): string {
     return `${field.name}: ${ts}`;
 }
 
+function positionalMethod(fn: LookupFunction | GatewayFunction): string {
+    const params = fn.params.map((p) => fieldParam(p)).join(', ');
+    return `${fn.name}(${params}): Promise<${tsTypeFromExpr(fn.returnType)}>`;
+}
+
 function effectMethod(effect: EffectFunction): string {
     const ret = effect.returnType ? tsTypeFromExpr(effect.returnType) : 'void';
     if (effect.params.length === 0) {
@@ -147,9 +191,9 @@ function effectMethod(effect: EffectFunction): string {
     return `${effect.name}(args: ${argsType}): Promise<${ret}>`;
 }
 
-function emitReturnBagType(operation: Operation): string[] {
-    const name = `${pascal(operation.name)}ReturnBag`;
-    const effects = returningEffects(operation);
+function emitReturnBagType(command: Command): string[] {
+    const name = `${pascal(command.name)}ReturnBag`;
+    const effects = returningEffects(command);
     if (effects.length === 0) {
         return [`export type ${name} = Record<string, never>;`, ``];
     }
@@ -161,67 +205,72 @@ function emitReturnBagType(operation: Operation): string[] {
     return lines;
 }
 
-export function emitOperationFunctionsInterface(model: ModuleModel, operation: Operation): string {
-    const opPascal = pascal(operation.name);
-    const viewsName = `${model.pascalName}Views`;
-    const bagName = `${opPascal}Bag`;
-    const outcomeName = `${opPascal}Outcome`;
-    const iface = `${opPascal}Functions`;
+export function emitCommandFunctionsInterface(model: ModuleModel, command: Command): string {
+    const cmdPascal = pascal(command.name);
+    const lookupsName = `${model.pascalName}Lookups`;
+    const gatewaysName = `${model.pascalName}Gateways`;
+    const bagName = `${cmdPascal}Bag`;
+    const outcomeName = `${cmdPascal}Outcome`;
+    const iface = `${cmdPascal}Functions`;
 
     const lines: string[] = [
-        `import type { ${viewsName} } from './${model.name}Ports.js';`,
+        `import type { ${lookupsName} } from './${model.name}Lookups.js';`,
+        `import type { ${gatewaysName} } from './${model.name}Gateways.js';`,
         `import type { ${bagName}, ${outcomeName} } from './${model.name}Types.js';`,
         ``,
         `export interface ${iface} {`
     ];
 
-    for (const pin of operation.init?.pins ?? []) {
+    for (const pin of command.init?.pins ?? []) {
         lines.push(
-            `    ${pinMethodName(pin.name)}(bag: ${bagName}, views: ${viewsName}): Promise<${pinTsType(pin)}>`
+            `    ${pinMethodName(pin.name)}(bag: ${bagName}, lookups: ${lookupsName}): Promise<${pinTsType(pin)}>`
         );
     }
-    lines.push(`    choose(bag: ${bagName}, views: ${viewsName}): Promise<${outcomeName}>`);
+    lines.push(
+        `    choose(bag: ${bagName}, lookups: ${lookupsName}, gateways: ${gatewaysName}): Promise<${outcomeName}>`
+    );
     lines.push(`}`, ``);
     return lines.join('\n');
 }
 
-export function emitReadFunctionsInterface(model: ModuleModel, read: Read): string {
-    const readPascal = pascal(read.name);
-    const viewsName = `${model.pascalName}Views`;
-    const bagName = `${readPascal}Bag`;
-    const iface = `${readPascal}Functions`;
+export function emitQueryFunctionsInterface(model: ModuleModel, query: Query): string {
+    const queryPascal = pascal(query.name);
+    const lookupsName = `${model.pascalName}Lookups`;
+    const bagName = `${queryPascal}Bag`;
+    const iface = `${queryPascal}Functions`;
 
     const lines: string[] = [
-        `import type { ${viewsName} } from './${model.name}Ports.js';`,
+        `import type { ${lookupsName} } from './${model.name}Lookups.js';`,
         `import type { ${bagName} } from './${model.name}Types.js';`,
         ``,
         `export interface ${iface} {`
     ];
 
-    for (const pin of read.init?.pins ?? []) {
+    for (const pin of query.init?.pins ?? []) {
         lines.push(
-            `    ${pinMethodName(pin.name)}(bag: ${bagName}, views: ${viewsName}): Promise<${pinTsType(pin)}>`
+            `    ${pinMethodName(pin.name)}(bag: ${bagName}, lookups: ${lookupsName}): Promise<${pinTsType(pin)}>`
         );
     }
-    lines.push(`    read(bag: ${bagName}, views: ${viewsName}): Promise<void>`);
+    lines.push(`    query(bag: ${bagName}, lookups: ${lookupsName}): Promise<void>`);
     lines.push(`}`, ``);
     return lines.join('\n');
 }
 
-export function emitOperationOrchestration(model: ModuleModel, operation: Operation): string {
-    const opPascal = pascal(operation.name);
-    const viewsName = `${model.pascalName}Views`;
+export function emitCommandOrchestration(model: ModuleModel, command: Command): string {
+    const cmdPascal = pascal(command.name);
+    const lookupsName = `${model.pascalName}Lookups`;
     const effectsName = `${model.pascalName}Effects`;
-    const bagName = `${opPascal}Bag`;
-    const outcomeName = `${opPascal}Outcome`;
-    const functionsName = `${operation.name}Functions`;
-    const depsName = `${opPascal}Deps`;
-    const applyName = `apply${opPascal}Effects`;
+    const gatewaysName = `${model.pascalName}Gateways`;
+    const bagName = `${cmdPascal}Bag`;
+    const outcomeName = `${cmdPascal}Outcome`;
+    const functionsName = `${command.name}Functions`;
+    const depsName = `${cmdPascal}Deps`;
+    const applyName = `apply${cmdPascal}Effects`;
 
-    const triggerOps = new Set<string>();
+    const triggerCommands = new Set<string>();
     let needsRequireBagFields = false;
-    const returnMatch = matchOperationReturn(operation);
-    for (const outcome of operation.choose.outcomes) {
+    const returnMatch = matchCommandReturn(command);
+    for (const outcome of command.choose.outcomes) {
         for (const call of outcome.effectList?.calls ?? []) {
             const required = (call.effect.ref?.params ?? []).filter((p) => !p.optional);
             if (required.length > 0) {
@@ -229,19 +278,19 @@ export function emitOperationOrchestration(model: ModuleModel, operation: Operat
             }
         }
         for (const link of outcome.triggers?.targets ?? []) {
-            const target = link.operation.ref?.name ?? link.operation.$refText;
+            const target = link.command.ref?.name ?? link.command.$refText;
             if (target) {
-                triggerOps.add(target);
+                triggerCommands.add(target);
             }
-            const targetOp = model.operations.find((o) => o.name === target);
-            if ((targetOp?.params ?? []).some((p) => !p.optional)) {
+            const targetCommand = model.commands.find((c) => c.name === target);
+            if ((targetCommand?.params ?? []).some((p) => !p.optional)) {
                 needsRequireBagFields = true;
             }
         }
     }
 
-    const returnBagName = `${opPascal}ReturnBag`;
-    const returnImports = collectReturnMatchImports(operation);
+    const returnBagName = `${cmdPascal}ReturnBag`;
+    const returnImports = collectReturnMatchImports(command);
     const typeImports = [bagName, outcomeName, returnBagName, ...returnImports];
 
     const lines: string[] = [
@@ -254,36 +303,39 @@ export function emitOperationOrchestration(model: ModuleModel, operation: Operat
     lines.push(
         `import { uuid } from '../../utils/uuid.js';`,
         `import { ${functionsName} } from '../../../${model.name}/${functionsName}.js';`,
-        `import type { ${effectsName}, ${viewsName} } from '../${model.name}Ports.js';`,
+        `import type { ${lookupsName} } from '../${model.name}Lookups.js';`,
+        `import type { ${effectsName} } from '../${model.name}Effects.js';`,
+        `import type { ${gatewaysName} } from '../${model.name}Gateways.js';`,
         `import type { ${typeImports.join(', ')} } from '../${model.name}Types.js';`,
         `import { MODULE_VERSION } from '../${model.name}Types.js';`
     );
 
-    for (const trigger of triggerOps) {
+    for (const trigger of triggerCommands) {
         lines.push(`import { ${trigger} } from './${trigger}.js';`);
     }
 
     lines.push(
         ``,
         `const MODULE = '${model.name}';`,
-        `const OPERATION = '${operation.name}';`,
+        `const COMMAND = '${command.name}';`,
         ``,
         `export type ${depsName} = {`,
-        `    views: ${viewsName}`,
+        `    lookups: ${lookupsName}`,
         `    effects: ${effectsName}`,
+        `    gateways: ${gatewaysName}`,
         `    journal: Journal`,
         `};`,
         ``
     );
 
     lines.push(
-        ...emitApplyEffects(operation, applyName, effectsName, bagName, outcomeName, returnBagName)
+        ...emitApplyEffects(command, applyName, effectsName, bagName, outcomeName, returnBagName)
     );
 
-    const returnTs = `: Promise<${operationReturnTs(operation)}>`;
+    const returnTs = `: Promise<${commandReturnTs(command)}>`;
 
-    lines.push(`export async function ${operation.name}(`);
-    for (const p of operation.params) {
+    lines.push(`export async function ${command.name}(`);
+    for (const p of command.params) {
         lines.push(`    ${callParam(p)},`);
     }
     lines.push(`    deps: ${depsName}`);
@@ -293,7 +345,7 @@ export function emitOperationOrchestration(model: ModuleModel, operation: Operat
     lines.push(`        id: uuid(),`);
     lines.push(`        timestamp: now(),`);
     lines.push(`        version: MODULE_VERSION,`);
-    for (const p of operation.params) {
+    for (const p of command.params) {
         lines.push(`        ${p.name},`);
     }
     lines.push(`    };`);
@@ -304,23 +356,23 @@ export function emitOperationOrchestration(model: ModuleModel, operation: Operat
         ...emitJournalWrite([
             'stage',
             'module: MODULE',
-            'operation: OPERATION',
+            'command: COMMAND',
             'version: bag.version',
             'bag'
         ])
     );
     lines.push(``, `        stage = 'beforeChoose';`);
 
-    for (const pin of operation.init?.pins ?? []) {
+    for (const pin of command.init?.pins ?? []) {
         const method = pinMethodName(pin.name);
-        lines.push(`        bag.${pin.name} = await ${functionsName}.${method}(bag, deps.views);`);
+        lines.push(`        bag.${pin.name} = await ${functionsName}.${method}(bag, deps.lookups);`);
     }
 
     lines.push(
         ...emitJournalWrite([
             'stage',
             'module: MODULE',
-            'operation: OPERATION',
+            'command: COMMAND',
             'version: bag.version',
             'bag'
         ])
@@ -328,38 +380,38 @@ export function emitOperationOrchestration(model: ModuleModel, operation: Operat
     lines.push(
         ``,
         `        stage = 'beforeEffects';`,
-        `        const outcome: ${outcomeName} = await ${functionsName}.choose(bag, deps.views);`
+        `        const outcome: ${outcomeName} = await ${functionsName}.choose(bag, deps.lookups, deps.gateways);`
     );
     lines.push(
         ...emitJournalWrite([
             'stage',
             'module: MODULE',
-            'operation: OPERATION',
+            'command: COMMAND',
             'version: bag.version',
             'bag',
             'outcome'
         ])
     );
 
-    for (const outcome of operation.choose.outcomes) {
+    for (const outcome of command.choose.outcomes) {
         lines.push(`        if (outcome === '${outcome.name}') {`);
         lines.push(`            const returnBag = await ${applyName}(outcome, bag, deps.effects);`);
 
         for (const link of outcome.triggers?.targets ?? []) {
-            const target = link.operation.ref?.name ?? link.operation.$refText;
-            const targetOp = model.operations.find((o) => o.name === target);
-            if (!targetOp) {
+            const target = link.command.ref?.name ?? link.command.$refText;
+            const targetCommand = model.commands.find((c) => c.name === target);
+            if (!targetCommand) {
                 continue;
             }
-            const requiredParams = targetOp.params.filter((p) => !p.optional);
-            if (targetOp.params.length === 0) {
+            const requiredParams = targetCommand.params.filter((p) => !p.optional);
+            if (targetCommand.params.length === 0) {
                 lines.push(`            await ${target}(deps);`);
             } else {
                 if (requiredParams.length > 0) {
                     const fieldList = requiredParams.map((p) => `'${p.name}'`).join(', ');
                     lines.push(`            requireBagFields(bag, [${fieldList}] as const);`);
                 }
-                const args = targetOp.params.map((p) => `bag.${p.name}`).join(', ');
+                const args = targetCommand.params.map((p) => `bag.${p.name}`).join(', ');
                 lines.push(`            await ${target}(${args}, deps);`);
             }
         }
@@ -370,7 +422,7 @@ export function emitOperationOrchestration(model: ModuleModel, operation: Operat
                 [
                     'stage',
                     'module: MODULE',
-                    'operation: OPERATION',
+                    'command: COMMAND',
                     'version: bag.version',
                     'bag',
                     'outcome',
@@ -379,7 +431,7 @@ export function emitOperationOrchestration(model: ModuleModel, operation: Operat
                 '            '
             )
         );
-        lines.push(...emitOperationReturn(returnMatch));
+        lines.push(...emitCommandReturn(returnMatch));
         lines.push(`        }`);
     }
 
@@ -392,7 +444,7 @@ export function emitOperationOrchestration(model: ModuleModel, operation: Operat
         ...emitJournalWrite([
             'stage',
             'module: MODULE',
-            'operation: OPERATION',
+            'command: COMMAND',
             'version: bag.version',
             'bag',
             'error'
@@ -404,7 +456,7 @@ export function emitOperationOrchestration(model: ModuleModel, operation: Operat
 }
 
 function emitApplyEffects(
-    operation: Operation,
+    command: Command,
     applyName: string,
     effectsName: string,
     bagName: string,
@@ -420,7 +472,7 @@ function emitApplyEffects(
         `    const returns: ${returnBagName} = {};`
     ];
 
-    for (const outcome of operation.choose.outcomes) {
+    for (const outcome of command.choose.outcomes) {
         lines.push(`    if (outcome === '${outcome.name}') {`);
         for (const call of outcome.effectList?.calls ?? []) {
             const effect = call.effect.ref;
@@ -464,7 +516,7 @@ function emitJournalWrite(fields: string[], indent = '        '): string[] {
     ];
 }
 
-function emitOperationReturn(match: ReturnType<typeof matchOperationReturn>): string[] {
+function emitCommandReturn(match: ReturnType<typeof matchCommandReturn>): string[] {
     if (match.kind === 'value') {
         return [`            return returnBag.${match.effectName};`];
     }
@@ -475,12 +527,12 @@ function emitOperationReturn(match: ReturnType<typeof matchOperationReturn>): st
     return [`            return;`];
 }
 
-function operationReturnTs(operation: Operation): string {
-    const match = matchOperationReturn(operation);
+function commandReturnTs(command: Command): string {
+    const match = matchCommandReturn(command);
     if (match.kind === 'none' || match.kind === 'error') {
         return 'void';
     }
-    const effects = returningEffects(operation);
+    const effects = returningEffects(command);
     if (match.kind === 'value') {
         const effect = effects.find((item) => item.name === match.effectName);
         return `${tsTypeFromExpr(effect!.effect.returnType!)} | undefined`;
@@ -492,10 +544,10 @@ function operationReturnTs(operation: Operation): string {
     return `{ ${fields.join('; ')} }`;
 }
 
-function collectReturnMatchImports(operation: Operation): string[] {
+function collectReturnMatchImports(command: Command): string[] {
     const names = new Set<string>();
-    const match = matchOperationReturn(operation);
-    const effects = returningEffects(operation);
+    const match = matchCommandReturn(command);
+    const effects = returningEffects(command);
     const selected =
         match.kind === 'value'
             ? effects.filter((effect) => effect.name === match.effectName)
@@ -524,14 +576,14 @@ function collectExprNamed(type: TypeExpr, collect: (ts: string) => void): void {
     }
 }
 
-export function emitReadOrchestration(model: ModuleModel, read: Read): string {
-    const readPascal = pascal(read.name);
-    const viewsName = `${model.pascalName}Views`;
-    const bagName = `${readPascal}Bag`;
-    const functionsName = `${read.name}Functions`;
+export function emitQueryOrchestration(model: ModuleModel, query: Query): string {
+    const queryPascal = pascal(query.name);
+    const lookupsName = `${model.pascalName}Lookups`;
+    const bagName = `${queryPascal}Bag`;
+    const functionsName = `${query.name}Functions`;
 
     const returnImports = new Set<string>();
-    for (const field of read.returnType.fields) {
+    for (const field of query.returnType.fields) {
         const ts = tsTypeFromExpr(field.type).replace(/\[\]/g, '');
         if (/^[A-Z]/.test(ts)) {
             returnImports.add(ts);
@@ -544,48 +596,48 @@ export function emitReadOrchestration(model: ModuleModel, read: Read): string {
         `import { now } from '../../utils/now.js';`,
         `import { uuid } from '../../utils/uuid.js';`,
         `import { ${functionsName} } from '../../../${model.name}/${functionsName}.js';`,
-        `import type { ${viewsName} } from '../${model.name}Ports.js';`,
+        `import type { ${lookupsName} } from '../${model.name}Lookups.js';`,
         `import type { ${typeImportList.join(', ')} } from '../${model.name}Types.js';`,
         ``,
-        `export type ${readPascal}Deps = {`,
-        `    views: ${viewsName}`,
+        `export type ${queryPascal}Deps = {`,
+        `    lookups: ${lookupsName}`,
         `};`,
         ``,
-        `export async function ${read.name}(`
+        `export async function ${query.name}(`
     ];
 
-    for (const p of read.params) {
+    for (const p of query.params) {
         lines.push(`    ${callParam(p)},`);
     }
-    lines.push(`    deps: ${readPascal}Deps`);
-    lines.push(`): Promise<${tsTypeBody(read.returnType)}> {`);
+    lines.push(`    deps: ${queryPascal}Deps`);
+    lines.push(`): Promise<${tsTypeBody(query.returnType)}> {`);
     lines.push(`    const bag: ${bagName} = {`);
     lines.push(`        id: uuid(),`);
     lines.push(`        timestamp: now(),`);
-    for (const p of read.params) {
+    for (const p of query.params) {
         lines.push(`        ${p.name},`);
     }
     lines.push(`    };`, ``);
 
-    for (const pin of read.init?.pins ?? []) {
+    for (const pin of query.init?.pins ?? []) {
         lines.push(
-            `    bag.${pin.name} = await ${functionsName}.${pinMethodName(pin.name)}(bag, deps.views);`
+            `    bag.${pin.name} = await ${functionsName}.${pinMethodName(pin.name)}(bag, deps.lookups);`
         );
     }
 
-    lines.push(`    await ${functionsName}.read(bag, deps.views);`);
-    const retFields = read.returnType.fields.map((f) => `${f.name}: bag.${f.name}!`).join(', ');
+    lines.push(`    await ${functionsName}.query(bag, deps.lookups);`);
+    const retFields = query.returnType.fields.map((f) => `${f.name}: bag.${f.name}!`).join(', ');
     lines.push(`    return { ${retFields} };`);
     lines.push(`}`, ``);
 
     return lines.join('\n');
 }
 
-export function emitHandwrittenOperationSkeleton(model: ModuleModel, operation: Operation): string {
-    const opPascal = pascal(operation.name);
-    const iface = `${opPascal}Functions`;
-    const functionsName = `${operation.name}Functions`;
-    const firstOutcome = operation.choose.outcomes[0]?.name ?? 'success';
+export function emitHandwrittenCommandSkeleton(model: ModuleModel, command: Command): string {
+    const cmdPascal = pascal(command.name);
+    const iface = `${cmdPascal}Functions`;
+    const functionsName = `${command.name}Functions`;
+    const firstOutcome = command.choose.outcomes[0]?.name ?? 'success';
 
     const lines: string[] = [
         `import type { ${iface} } from '../generated/${model.name}/${functionsName}.js';`,
@@ -593,7 +645,7 @@ export function emitHandwrittenOperationSkeleton(model: ModuleModel, operation: 
         `export const ${functionsName}: ${iface} = {`
     ];
 
-    for (const pin of operation.init?.pins ?? []) {
+    for (const pin of command.init?.pins ?? []) {
         const method = pinMethodName(pin.name);
         const ts = pinTsType(pin);
         const stubReturn =
@@ -604,13 +656,13 @@ export function emitHandwrittenOperationSkeleton(model: ModuleModel, operation: 
                   : ts === 'number'
                     ? `0`
                     : `undefined as never`;
-        lines.push(`    async ${method}(_bag, _views) {`);
+        lines.push(`    async ${method}(_bag, _lookups) {`);
         lines.push(`        return ${stubReturn};`);
         lines.push(`    },`, ``);
     }
 
-    lines.push(`    async choose(_bag, _views) {`);
-    for (const set of operation.choose.sets) {
+    lines.push(`    async choose(_bag, _lookups, _gateways) {`);
+    for (const set of command.choose.sets) {
         const ts = tsTypeFromExpr(set.type);
         const stub =
             ts === 'string'
@@ -628,10 +680,10 @@ export function emitHandwrittenOperationSkeleton(model: ModuleModel, operation: 
     return lines.join('\n');
 }
 
-export function emitHandwrittenReadSkeleton(model: ModuleModel, read: Read): string {
-    const readPascal = pascal(read.name);
-    const iface = `${readPascal}Functions`;
-    const functionsName = `${read.name}Functions`;
+export function emitHandwrittenQuerySkeleton(model: ModuleModel, query: Query): string {
+    const queryPascal = pascal(query.name);
+    const iface = `${queryPascal}Functions`;
+    const functionsName = `${query.name}Functions`;
 
     const lines: string[] = [
         `import type { ${iface} } from '../generated/${model.name}/${functionsName}.js';`,
@@ -639,7 +691,7 @@ export function emitHandwrittenReadSkeleton(model: ModuleModel, read: Read): str
         `export const ${functionsName}: ${iface} = {`
     ];
 
-    for (const pin of read.init?.pins ?? []) {
+    for (const pin of query.init?.pins ?? []) {
         const method = pinMethodName(pin.name);
         const ts = pinTsType(pin);
         const stubReturn =
@@ -650,13 +702,13 @@ export function emitHandwrittenReadSkeleton(model: ModuleModel, read: Read): str
                   : ts === 'number'
                     ? `0`
                     : `undefined as never`;
-        lines.push(`    async ${method}(_bag, _views) {`);
+        lines.push(`    async ${method}(_bag, _lookups) {`);
         lines.push(`        return ${stubReturn};`);
         lines.push(`    },`, ``);
     }
 
-    lines.push(`    async read(_bag, _views) {`);
-    for (const set of read.sets) {
+    lines.push(`    async query(_bag, _lookups) {`);
+    for (const set of query.sets) {
         const ts = tsTypeFromExpr(set.type);
         const stub = ts.endsWith('[]')
             ? `[]`
@@ -676,15 +728,15 @@ export function emitModuleReplay(model: ModuleModel): string {
     const effectsName = `${model.pascalName}Effects`;
     const lines: string[] = [
         `import type { JournalRecord } from '../journal/journal.js';`,
-        `import type { ${effectsName} } from './${model.name}Ports.js';`,
+        `import type { ${effectsName} } from './${model.name}Effects.js';`,
         `import { migrateBag } from '../../${model.name}/migrate.js';`
     ];
 
-    for (const op of model.operations) {
-        const opPascal = pascal(op.name);
+    for (const command of model.commands) {
+        const cmdPascal = pascal(command.name);
         lines.push(
-            `import { apply${opPascal}Effects } from './operations/${op.name}.js';`,
-            `import type { ${opPascal}Bag, ${opPascal}Outcome } from './${model.name}Types.js';`
+            `import { apply${cmdPascal}Effects } from './commands/${command.name}.js';`,
+            `import type { ${cmdPascal}Bag, ${cmdPascal}Outcome } from './${model.name}Types.js';`
         );
     }
 
@@ -699,18 +751,18 @@ export function emitModuleReplay(model: ModuleModel): string {
         `    );`,
         ``,
         `    for (const record of successful) {`,
-        `        const migrated = migrateBag(record.operation, record.version, record.bag);`,
+        `        const migrated = migrateBag(record.command, record.version, record.bag);`,
         `        const outcome = record.outcome!;`,
         ``
     );
 
-    for (const op of model.operations) {
-        const opPascal = pascal(op.name);
+    for (const command of model.commands) {
+        const cmdPascal = pascal(command.name);
         lines.push(
-            `        if (migrated.operation === '${op.name}') {`,
-            `            await apply${opPascal}Effects(`,
-            `                outcome as ${opPascal}Outcome,`,
-            `                migrated.bag as ${opPascal}Bag,`,
+            `        if (migrated.command === '${command.name}') {`,
+            `            await apply${cmdPascal}Effects(`,
+            `                outcome as ${cmdPascal}Outcome,`,
+            `                migrated.bag as ${cmdPascal}Bag,`,
             `                effects`,
             `            );`,
             `            continue;`,
@@ -719,7 +771,7 @@ export function emitModuleReplay(model: ModuleModel): string {
     }
 
     lines.push(
-        `        throw new Error(\`No replay handler for operation '\${migrated.operation}'\`);`,
+        `        throw new Error(\`No replay handler for command '\${migrated.command}'\`);`,
         `    }`,
         `}`,
         ``
@@ -730,11 +782,11 @@ export function emitModuleReplay(model: ModuleModel): string {
 
 export function emitHandwrittenMigrateSkeleton(_model: ModuleModel): string {
     return `export function migrateBag(
-    operation: string,
+    command: string,
     _version: string,
     bag: object
-): { operation: string; bag: object } {
-    return { operation, bag };
+): { command: string; bag: object } {
+    return { command, bag };
 }
 `;
 }

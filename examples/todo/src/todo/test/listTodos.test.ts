@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { openTodoDb, readJournal } from '../../adapters/sqlite/todoDb.js';
-import { listTodos } from '../../generated/todo/reads/listTodos.js';
+import { listTodos } from '../../generated/todo/queries/listTodos.js';
 
 describe('listTodos', () => {
     it('with categoryId: items in category, no journal', async () => {
-        const { db, views, effects } = openTodoDb();
+        const { db, lookups, effects } = openTodoDb();
 
         await effects.addCategory({ categoryId: 'inbox', description: 'Inbox' });
         await effects.addTodo({
@@ -22,7 +22,7 @@ describe('listTodos', () => {
             createdAt: '2024-01-01T00:00:00.000Z'
         });
 
-        const listed = await listTodos('inbox', { views });
+        const listed = await listTodos('inbox', { lookups });
         assert.equal(listed.items.length, 1);
         assert.equal(listed.items[0]?.description, 'a');
         assert.equal(listed.items[0]?.todoId, 't1');
@@ -30,7 +30,7 @@ describe('listTodos', () => {
     });
 
     it('without categoryId: only uncategorized', async () => {
-        const { views, effects } = openTodoDb();
+        const { lookups, effects } = openTodoDb();
 
         await effects.addCategory({ categoryId: 'inbox', description: 'Inbox' });
         await effects.addTodo({
@@ -47,7 +47,7 @@ describe('listTodos', () => {
             createdAt: '2024-01-01T00:00:00.000Z'
         });
 
-        const listed = await listTodos(undefined, { views });
+        const listed = await listTodos(undefined, { lookups });
         assert.equal(listed.items.length, 1);
         assert.equal(listed.items[0]?.todoId, 't2');
         assert.equal(listed.items[0]?.categoryId, undefined);

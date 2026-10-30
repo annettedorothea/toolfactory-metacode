@@ -1,11 +1,11 @@
 import path from 'node:path';
 import { DocumentState, type LangiumDocument } from 'langium';
 import type { LangiumSharedServices } from 'langium/lsp';
-import { isCanonFile, type CanonFile } from '../generated/ast.js';
+import { isMetacodeFile, type MetacodeFile } from '../generated/ast.js';
 import { generateProject } from '../generator/generate.js';
 
 /**
- * After a .canon document validates cleanly, regenerate into the file's directory.
+ * After a .mcode document validates cleanly, regenerate into the file's directory.
  * Debounced so typing does not thrash the filesystem.
  */
 export function registerGenerateOnValidate(shared: LangiumSharedServices): void {
@@ -13,7 +13,7 @@ export function registerGenerateOnValidate(shared: LangiumSharedServices): void 
 
     shared.workspace.DocumentBuilder.onBuildPhase(DocumentState.Validated, (documents) => {
         for (const document of documents) {
-            if (!document.uri.path.endsWith('.canon')) {
+            if (!document.uri.path.endsWith('.mcode')) {
                 continue;
             }
             const key = document.uri.toString();
@@ -26,7 +26,7 @@ export function registerGenerateOnValidate(shared: LangiumSharedServices): void 
                 setTimeout(() => {
                     timers.delete(key);
                     void runGenerate(document).catch((error) => {
-                        console.error('[canon] generate failed:', error);
+                        console.error('[metacode] generate failed:', error);
                     });
                 }, 400)
             );
@@ -40,11 +40,11 @@ async function runGenerate(document: LangiumDocument): Promise<void> {
         return;
     }
     const ast = document.parseResult.value;
-    if (!isCanonFile(ast)) {
+    if (!isMetacodeFile(ast)) {
         return;
     }
 
     const projectRoot = path.dirname(document.uri.fsPath);
-    const modules: CanonFile[] = [ast];
+    const modules: MetacodeFile[] = [ast];
     await generateProject({ projectRoot, modules });
 }

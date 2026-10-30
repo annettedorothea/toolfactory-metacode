@@ -1,4 +1,4 @@
-import { type EffectFunction, type Operation, isTypeBody } from './generated/ast.js';
+import { type EffectFunction, type Command, isTypeBody } from './generated/ast.js';
 import { typeSignature } from './type-signature.js';
 
 export type ReturningEffect = {
@@ -18,9 +18,9 @@ export type ReturnMatch =
     | { kind: 'props'; effectNames: string[] }
     | { kind: 'error'; messages: ReturnProblem[] };
 
-export function returningEffects(operation: Operation): ReturningEffect[] {
+export function returningEffects(command: Command): ReturningEffect[] {
     const byName = new Map<string, ReturningEffect>();
-    for (const outcome of operation.choose.outcomes) {
+    for (const outcome of command.choose.outcomes) {
         for (const call of outcome.effectList?.calls ?? []) {
             const effect = call.effect.ref;
             if (!effect?.returnType) {
@@ -35,13 +35,13 @@ export function returningEffects(operation: Operation): ReturningEffect[] {
     return [...byName.values()];
 }
 
-export function matchOperationReturn(operation: Operation): ReturnMatch {
-    if (!operation.returnType) {
+export function matchCommandReturn(command: Command): ReturnMatch {
+    if (!command.returnType) {
         return { kind: 'none' };
     }
-    const effects = returningEffects(operation);
+    const effects = returningEffects(command);
     const byName = new Map(effects.map((effect) => [effect.name, effect]));
-    const returnType = operation.returnType;
+    const returnType = command.returnType;
     const body =
         returnType.arrays.length === 0 && isTypeBody(returnType.primary)
             ? returnType.primary
@@ -85,7 +85,7 @@ export function matchOperationReturn(operation: Operation): ReturnMatch {
         const messages = body.fields
             .filter((field) => !byName.has(field.name))
             .map((field) => ({
-                message: `Return field '${field.name}' is not an effect return of this operation.`,
+                message: `Return field '${field.name}' is not an effect return of this command.`,
                 fieldName: field.name
             }));
         if (messages.length > 0) {
@@ -95,6 +95,9 @@ export function matchOperationReturn(operation: Operation): ReturnMatch {
 
     return {
         kind: 'error',
-        messages: [{ message: 'Return type is not an effect return of this operation.' }]
+        messages: [{ message: 'Return type is not an effect return of this command.' }]
     };
 }
+
+/** @deprecated use matchCommandReturn */
+export const matchOperationReturn = matchCommandReturn;

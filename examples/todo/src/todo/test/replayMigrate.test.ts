@@ -6,16 +6,16 @@ import {
     readJournal
 } from '../../adapters/sqlite/todoDb.js';
 import type { CreateTodoBagV1 } from '../../generated/todo/todoTypes.js';
-import { createCategory } from '../../generated/todo/operations/createCategory.js';
-import { createTodo } from '../../generated/todo/operations/createTodo.js';
-import { listTodos } from '../../generated/todo/reads/listTodos.js';
+import { createCategory } from '../../generated/todo/commands/createCategory.js';
+import { createTodo } from '../../generated/todo/commands/createTodo.js';
+import { listTodos } from '../../generated/todo/queries/listTodos.js';
 import { MODULE_VERSION } from '../../generated/todo/todoTypes.js';
 import { replayBeforeEffects } from '../../generated/todo/replay.js';
 
 describe('replay + migrate', () => {
     it('rebuilds projection from v1 beforeEffects bags', async () => {
-        const { db, views, effects, journal } = openTodoDb();
-        const deps = { views, effects, journal };
+        const { db, lookups, effects, gateways, journal } = openTodoDb();
+        const deps = { lookups, effects, gateways, journal };
 
         const v1Bags: CreateTodoBagV1[] = [
             {
@@ -40,7 +40,7 @@ describe('replay + migrate', () => {
 
         for (const bag of v1Bags) {
             db.prepare(
-                `INSERT INTO journal (stage, module, operation, version, bag, outcome, error)
+                `INSERT INTO journal (stage, module, command, version, bag, outcome, error)
                  VALUES (?, ?, ?, ?, ?, ?, ?)`
             ).run(
                 'beforeEffects',
@@ -56,7 +56,7 @@ describe('replay + migrate', () => {
         clearProjection(db);
         await replayBeforeEffects(readJournal(db), effects);
 
-        const uncategorized = await listTodos(undefined, { views });
+        const uncategorized = await listTodos(undefined, { lookups });
         assert.equal(uncategorized.items.length, 2);
         assert.deepEqual(
             uncategorized.items.map((i) => i.description).sort(),
@@ -67,16 +67,16 @@ describe('replay + migrate', () => {
         await createCategory('inbox', 'Inbox', deps);
         await createTodo('eggs', 'inbox', deps);
 
-        const inbox = await listTodos('inbox', { views });
+        const inbox = await listTodos('inbox', { lookups });
         assert.equal(inbox.items.length, 1);
         assert.equal(inbox.items[0]?.description, 'eggs');
         assert.equal(inbox.items[0]?.categoryId, 'inbox');
 
-        const stillUncategorized = await listTodos(undefined, { views });
+        const stillUncategorized = await listTodos(undefined, { lookups });
         assert.equal(stillUncategorized.items.length, 2);
 
         const createTodoWrites = readJournal(db).filter(
-            (r) => r.operation === 'createTodo' && r.stage === 'beforeEffects' && !r.error
+            (r) => r.command === 'createTodo' && r.stage === 'beforeEffects' && !r.error
         );
         const liveWrite = createTodoWrites.find((r) => r.version === MODULE_VERSION);
         assert.ok(liveWrite);

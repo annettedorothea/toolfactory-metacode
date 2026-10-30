@@ -33,10 +33,10 @@ async function startLanguageClient(context: vscode.ExtensionContext): Promise<La
     };
 
     const clientOptions: LanguageClientOptions = {
-        documentSelector: [{ scheme: '*', language: 'canon' }]
+        documentSelector: [{ scheme: '*', language: 'metacode' }]
     };
 
-    const languageClient = new LanguageClient('canon', 'Canon', serverOptions, clientOptions);
+    const languageClient = new LanguageClient('metacode', 'Metacode', serverOptions, clientOptions);
 
     await languageClient.start();
     return languageClient;

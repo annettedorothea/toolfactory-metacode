@@ -1,6 +1,6 @@
 {
-    "name": "canon-language",
-    "description": "Canon language services",
+    "name": "metacode-language",
+    "description": "Metacode language services",
     "version": "0.0.1",
     "private": true,
     "type": "module",
@@ -15,7 +15,7 @@
     ],
     "main": "./out/index.js",
     "bin": {
-        "canon": "./bin/canon.js"
+        "metacode": "./bin/metacode.js"
     },
     "exports": {
         ".": {

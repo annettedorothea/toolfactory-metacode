@@ -1,31 +1,31 @@
 {
-    "name": "canon",
-    "scopeName": "source.canon",
-    "fileTypes": [".canon"],
+    "name": "metacode",
+    "scopeName": "source.metacode",
+    "fileTypes": [".mcode"],
     "patterns": [
         {
             "include": "#comments"
         },
         {
-            "name": "keyword.control.canon",
-            "match": "\\b(operation|DateTime|triggers|Boolean|effects|Integer|outcome|version|choose|import|module|String|Float|views|init|read|type|Uuid|pin|set)\\b"
+            "name": "keyword.control.metacode",
+            "match": "\\b(DateTime|gateways|triggers|Boolean|command|effects|Integer|lookups|outcome|version|choose|import|module|String|Float|query|init|type|Uuid|pin|set)\\b"
         }
     ],
     "repository": {
         "comments": {
             "patterns": [
                 {
-                    "name": "comment.block.canon",
+                    "name": "comment.block.metacode",
                     "begin": "/\\*",
                     "beginCaptures": {
                         "0": {
-                            "name": "punctuation.definition.comment.canon"
+                            "name": "punctuation.definition.comment.metacode"
                         }
                     },
                     "end": "\\*/",
                     "endCaptures": {
                         "0": {
-                            "name": "punctuation.definition.comment.canon"
+                            "name": "punctuation.definition.comment.metacode"
                         }
                     }
                 },
@@ -33,11 +33,11 @@
                     "begin": "//",
                     "beginCaptures": {
                         "1": {
-                            "name": "punctuation.whitespace.comment.leading.canon"
+                            "name": "punctuation.whitespace.comment.leading.metacode"
                         }
                     },
                     "end": "(?=$)",
-                    "name": "comment.line.canon"
+                    "name": "comment.line.metacode"
                 }
             ]
         }

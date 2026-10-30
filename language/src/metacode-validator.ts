@@ -1,40 +1,44 @@
 import type { AstNode, ValidationAcceptor, ValidationChecks } from 'langium';
-import type { CanonServices } from './canon-module.js';
+import type { MetacodeServices } from './metacode-module.js';
 import {
-    type CanonAstType,
-    type CanonFile,
+    type MetacodeAstType,
+    type MetacodeFile,
     type EffectCall,
     type EffectFunction,
     type Field,
-    type Operation,
+    type Command,
+    type GatewayCall,
+    type GatewayFunction,
+    type LookupFunction,
     type Outcome,
     type Pin,
-    type Read,
+    type Query,
     type SetField,
     type TypeBody,
     type TypeDecl,
-    type ViewFunction,
     isEffects,
-    isOperation,
-    isRead,
+    isGateways,
+    isLookups,
+    isCommand,
+    isQuery,
     isTypeBody,
-    isTypeDecl,
-    isViews
+    isTypeDecl
 } from './generated/ast.js';
-import { matchOperationReturn } from './return-bag.js';
+import { matchCommandReturn } from './return-bag.js';
 import { pinSignature, typeSignature } from './type-signature.js';
 
-export function registerValidationChecks(services: CanonServices) {
+export function registerValidationChecks(services: MetacodeServices) {
     const registry = services.validation.ValidationRegistry;
-    const validator = services.validation.CanonValidator;
-    const checks: ValidationChecks<CanonAstType> = {
-        CanonFile: validator.checkCanonFile,
-        Operation: validator.checkOperation,
-        Read: validator.checkRead,
+    const validator = services.validation.MetacodeValidator;
+    const checks: ValidationChecks<MetacodeAstType> = {
+        MetacodeFile: validator.checkMetacodeFile,
+        Command: validator.checkCommand,
+        Query: validator.checkQuery,
         Outcome: validator.checkOutcome,
         TypeDecl: validator.checkTypeDecl,
         EffectFunction: validator.checkEffectFunction,
-        ViewFunction: validator.checkViewFunction
+        LookupFunction: validator.checkLookupFunction,
+        GatewayFunction: validator.checkGatewayFunction
     };
     registry.register(checks, validator);
 }
@@ -47,21 +51,22 @@ type BagEntry = {
 
 const RESERVED_BAG_NAMES = new Set(['id', 'timestamp']);
 
-export class CanonValidator {
-    checkCanonFile = (file: CanonFile, accept: ValidationAcceptor): void => {
-        let viewsCount = 0;
+export class MetacodeValidator {
+    checkMetacodeFile = (file: MetacodeFile, accept: ValidationAcceptor): void => {
+        let lookupsCount = 0;
         let effectsCount = 0;
+        let gatewaysCount = 0;
         const namedMembers = new Map<string, AstNode>();
         const portFunctions = new Map<string, AstNode>();
 
         for (const member of file.members) {
-            if (isViews(member)) {
-                viewsCount += 1;
-                if (viewsCount > 1) {
-                    accept('error', 'A module may have at most one views list.', { node: member });
+            if (isLookups(member)) {
+                lookupsCount += 1;
+                if (lookupsCount > 1) {
+                    accept('error', 'A module may have at most one lookups list.', { node: member });
                 }
                 for (const fn of member.functions) {
-                    this.claimName(portFunctions, fn.name, fn, accept, 'views/effects');
+                    this.claimName(portFunctions, fn.name, fn, accept, 'lookups/effects/gateways');
                 }
             } else if (isEffects(member)) {
                 effectsCount += 1;
@@ -71,9 +76,19 @@ export class CanonValidator {
                     });
                 }
                 for (const fn of member.functions) {
-                    this.claimName(portFunctions, fn.name, fn, accept, 'views/effects');
+                    this.claimName(portFunctions, fn.name, fn, accept, 'lookups/effects/gateways');
                 }
-            } else if (isTypeDecl(member) || isOperation(member) || isRead(member)) {
+            } else if (isGateways(member)) {
+                gatewaysCount += 1;
+                if (gatewaysCount > 1) {
+                    accept('error', 'A module may have at most one gateways list.', {
+                        node: member
+                    });
+                }
+                for (const fn of member.functions) {
+                    this.claimName(portFunctions, fn.name, fn, accept, 'lookups/effects/gateways');
+                }
+            } else if (isTypeDecl(member) || isCommand(member) || isQuery(member)) {
                 this.claimName(namedMembers, member.name, member, accept, 'module member');
             }
         }
@@ -104,25 +119,33 @@ export class CanonValidator {
         this.checkUniqueFieldNames(fn.params, accept, 'effect parameter');
     };
 
-    checkViewFunction = (fn: ViewFunction, accept: ValidationAcceptor): void => {
-        this.checkUniqueFieldNames(fn.params, accept, 'view parameter');
+    checkLookupFunction = (fn: LookupFunction, accept: ValidationAcceptor): void => {
+        this.checkUniqueFieldNames(fn.params, accept, 'lookup parameter');
     };
 
-    checkOperation = (operation: Operation, accept: ValidationAcceptor): void => {
-        this.checkReservedFieldNames(operation.params, accept, 'parameter');
-        this.checkReservedPins(operation.init?.pins ?? [], accept);
-        this.checkReservedSets(operation.choose.sets, accept);
+    checkGatewayFunction = (fn: GatewayFunction, accept: ValidationAcceptor): void => {
+        this.checkUniqueFieldNames(fn.params, accept, 'gateway parameter');
+    };
+
+    checkCommand = (command: Command, accept: ValidationAcceptor): void => {
+        this.checkReservedFieldNames(command.params, accept, 'parameter');
+        this.checkReservedPins(command.init?.pins ?? [], accept);
+        this.checkReservedSets(command.choose.sets, accept);
+
+        const gatewayCalls = command.choose.gatewayList?.calls ?? [];
+        this.checkChooseGateways(command, gatewayCalls, accept);
 
         const base = this.baseBag(
-            operation.params,
-            operation.init?.pins ?? [],
-            operation.choose.sets,
-            operation
+            command.params,
+            command.init?.pins ?? [],
+            command.choose.sets,
+            gatewayCalls,
+            command
         );
         this.reportDuplicateBagNames(base, accept);
 
         const outcomeNames = new Map<string, Outcome>();
-        for (const outcome of operation.choose.outcomes) {
+        for (const outcome of command.choose.outcomes) {
             const previous = outcomeNames.get(outcome.name);
             if (previous) {
                 accept('error', `Duplicate outcome name '${outcome.name}'.`, {
@@ -134,44 +157,46 @@ export class CanonValidator {
             }
         }
 
-        if (operation.returnType) {
-            const match = matchOperationReturn(operation);
+        if (command.returnType) {
+            const match = matchCommandReturn(command);
             if (match.kind === 'error') {
                 const body =
-                    operation.returnType.arrays.length === 0 &&
-                    isTypeBody(operation.returnType.primary)
-                        ? operation.returnType.primary
+                    command.returnType.arrays.length === 0 &&
+                    isTypeBody(command.returnType.primary)
+                        ? command.returnType.primary
                         : undefined;
                 for (const problem of match.messages) {
                     const field = body?.fields.find((item) => item.name === problem.fieldName);
                     accept('error', problem.message, {
-                        node: field ?? operation.returnType,
+                        node: field ?? command.returnType,
                         property: field ? 'name' : undefined
                     });
                 }
             }
         }
 
-        this.checkTriggerCycles(operation, accept);
+        this.checkTriggerCycles(command, accept);
     };
 
-    checkRead = (read: Read, accept: ValidationAcceptor): void => {
-        this.checkReservedFieldNames(read.params, accept, 'parameter');
-        this.checkReservedPins(read.init?.pins ?? [], accept);
-        this.checkReservedSets(read.sets, accept);
+    checkQuery = (query: Query, accept: ValidationAcceptor): void => {
+        this.checkReservedFieldNames(query.params, accept, 'parameter');
+        this.checkReservedPins(query.init?.pins ?? [], accept);
+        this.checkReservedSets(query.sets, accept);
 
-        const bag = this.baseBag(read.params, read.init?.pins ?? [], read.sets, read);
+        const bag = this.baseBag(query.params, query.init?.pins ?? [], query.sets, [], query);
         this.reportDuplicateBagNames(bag, accept);
-        this.checkReturnFieldsInBag(read.returnType, bag, accept);
+        this.checkReturnFieldsInBag(query.returnType, bag, accept);
     };
 
     checkOutcome = (outcome: Outcome, accept: ValidationAcceptor): void => {
-        const operation = outcome.$container.$container;
+        const command = outcome.$container.$container;
+        const gatewayCalls = command.choose.gatewayList?.calls ?? [];
         const base = this.baseBag(
-            operation.params,
-            operation.init?.pins ?? [],
-            operation.choose.sets,
-            operation
+            command.params,
+            command.init?.pins ?? [],
+            command.choose.sets,
+            gatewayCalls,
+            command
         );
         const bag = new Map(base.map((entry) => [entry.name, entry]));
 
@@ -181,19 +206,72 @@ export class CanonValidator {
 
         if (outcome.triggers) {
             for (const link of outcome.triggers.targets) {
-                const target = link.operation.ref;
+                const target = link.command.ref;
                 if (!target) {
                     continue;
                 }
-                if (target === operation) {
-                    accept('error', `Operation '${operation.name}' cannot trigger itself.`, {
+                if (target === command) {
+                    accept('error', `Command '${command.name}' cannot trigger itself.`, {
                         node: link,
-                        property: 'operation'
+                        property: 'command'
                     });
                 }
             }
         }
     };
+
+    private checkChooseGateways(
+        command: Command,
+        calls: GatewayCall[],
+        accept: ValidationAcceptor
+    ): void {
+        const seen = new Set<string>();
+        for (const call of calls) {
+            const name = call.gateway.$refText;
+            if (!name) {
+                continue;
+            }
+            if (seen.has(name)) {
+                accept('error', `Duplicate gateway '${name}' in choose.`, {
+                    node: call,
+                    property: 'gateway'
+                });
+            } else {
+                seen.add(name);
+            }
+            if (RESERVED_BAG_NAMES.has(name)) {
+                accept(
+                    'error',
+                    `'${name}' is reserved for the automatic bag and cannot be a gateway return.`,
+                    { node: call, property: 'gateway' }
+                );
+            }
+            for (const param of command.params) {
+                if (param.name === name) {
+                    accept('error', `Gateway '${name}' collides with parameter '${name}'.`, {
+                        node: call,
+                        property: 'gateway'
+                    });
+                }
+            }
+            for (const pin of command.init?.pins ?? []) {
+                if (pin.name === name) {
+                    accept('error', `Gateway '${name}' collides with pin '${name}'.`, {
+                        node: call,
+                        property: 'gateway'
+                    });
+                }
+            }
+            for (const set of command.choose.sets) {
+                if (set.name === name) {
+                    accept('error', `Gateway '${name}' collides with set '${name}'.`, {
+                        node: call,
+                        property: 'gateway'
+                    });
+                }
+            }
+        }
+    }
 
     private checkEffectCall(
         call: EffectCall,
@@ -253,13 +331,13 @@ export class CanonValidator {
         }
     }
 
-    private checkTriggerCycles(operation: Operation, accept: ValidationAcceptor): void {
-        const visiting = new Set<Operation>();
-        const visited = new Set<Operation>();
+    private checkTriggerCycles(command: Command, accept: ValidationAcceptor): void {
+        const visiting = new Set<Command>();
+        const visited = new Set<Command>();
 
-        const visit = (current: Operation, from: Operation, reportOn: AstNode): boolean => {
+        const visit = (current: Command, from: Command, reportOn: AstNode): boolean => {
             if (visiting.has(current)) {
-                accept('error', `Trigger cycle involving operation '${current.name}'.`, {
+                accept('error', `Trigger cycle involving command '${current.name}'.`, {
                     node: reportOn
                 });
                 return true;
@@ -270,7 +348,7 @@ export class CanonValidator {
             visiting.add(current);
             for (const outcome of current.choose.outcomes) {
                 for (const link of outcome.triggers?.targets ?? []) {
-                    const target = link.operation.ref;
+                    const target = link.command.ref;
                     if (!target) {
                         continue;
                     }
@@ -286,21 +364,27 @@ export class CanonValidator {
             return false;
         };
 
-        for (const outcome of operation.choose.outcomes) {
+        for (const outcome of command.choose.outcomes) {
             for (const link of outcome.triggers?.targets ?? []) {
-                const target = link.operation.ref;
-                if (!target || target === operation) {
+                const target = link.command.ref;
+                if (!target || target === command) {
                     continue;
                 }
                 visiting.clear();
-                visiting.add(operation);
-                visit(target, operation, link);
-                visiting.delete(operation);
+                visiting.add(command);
+                visit(target, command, link);
+                visiting.delete(command);
             }
         }
     }
 
-    private baseBag(params: Field[], pins: Pin[], sets: SetField[], owner: AstNode): BagEntry[] {
+    private baseBag(
+        params: Field[],
+        pins: Pin[],
+        sets: SetField[],
+        gatewayCalls: GatewayCall[],
+        owner: AstNode
+    ): BagEntry[] {
         const entries: BagEntry[] = [
             { name: 'id', signature: 'String', node: owner },
             { name: 'timestamp', signature: 'DateTime', node: owner }
@@ -321,6 +405,17 @@ export class CanonValidator {
         }
         for (const set of sets) {
             entries.push({ name: set.name, signature: typeSignature(set.type), node: set });
+        }
+        for (const call of gatewayCalls) {
+            const gateway = call.gateway.ref;
+            if (!gateway) {
+                continue;
+            }
+            entries.push({
+                name: gateway.name,
+                signature: typeSignature(gateway.returnType),
+                node: call
+            });
         }
         return entries;
     }

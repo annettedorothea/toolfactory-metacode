@@ -83,7 +83,7 @@ export function emitJournal(): string {
 export type JournalRecord<TBag extends object = object> = {
     stage: JournalStage
     module: string
-    operation: string
+    command: string
     version: string
     bag: TBag
     outcome?: string

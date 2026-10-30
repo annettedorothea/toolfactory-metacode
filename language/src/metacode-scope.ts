@@ -17,40 +17,48 @@ import {
     MultiMap
 } from 'langium';
 import {
-    type CanonFile,
+    type MetacodeFile,
     type EffectCall,
+    type GatewayCall,
     type NamedType,
-    type OperationLink,
-    CanonFile as CanonFileType,
+    type CommandLink,
+    MetacodeFile as MetacodeFileType,
     EffectCall as EffectCallType,
+    GatewayCall as GatewayCallType,
     EffectFunction,
+    GatewayFunction,
     Import,
     isEffects,
-    isOperation,
-    isRead,
+    isGateways,
+    isCommand,
+    isQuery,
     isTypeDecl,
     NamedType as NamedTypeType,
-    Operation,
-    OperationLink as OperationLinkType,
+    Command,
+    CommandLink as CommandLinkType,
     TypeDecl
 } from './generated/ast.js';
-import type { CanonServices } from './canon-module.js';
+import type { MetacodeServices } from './metacode-module.js';
 
-export class CanonScopeComputation extends DefaultScopeComputation {
+export class MetacodeScopeComputation extends DefaultScopeComputation {
     override async collectExportedSymbols(
         document: LangiumDocument,
         cancelToken = Cancellation.CancellationToken.None
     ): Promise<AstNodeDescription[]> {
-        const model = document.parseResult.value as CanonFile;
+        const model = document.parseResult.value as MetacodeFile;
         const exports: AstNodeDescription[] = [];
 
         this.addExportedSymbol(model, exports, document);
 
         for (const member of model.members) {
             await interruptAndCheck(cancelToken);
-            if (isTypeDecl(member) || isOperation(member) || isRead(member)) {
+            if (isTypeDecl(member) || isCommand(member) || isQuery(member)) {
                 this.addExportedSymbol(member, exports, document);
             } else if (isEffects(member)) {
+                for (const fn of member.functions) {
+                    this.addExportedSymbol(fn, exports, document);
+                }
+            } else if (isGateways(member)) {
                 for (const fn of member.functions) {
                     this.addExportedSymbol(fn, exports, document);
                 }
@@ -64,17 +72,17 @@ export class CanonScopeComputation extends DefaultScopeComputation {
         document: LangiumDocument,
         cancelToken = Cancellation.CancellationToken.None
     ): Promise<LocalSymbols> {
-        const model = document.parseResult.value as CanonFile;
+        const model = document.parseResult.value as MetacodeFile;
         const symbols = new MultiMap<AstNode, AstNodeDescription>();
 
         for (const member of model.members) {
             await interruptAndCheck(cancelToken);
-            if (isTypeDecl(member) || isOperation(member) || isRead(member)) {
+            if (isTypeDecl(member) || isCommand(member) || isQuery(member)) {
                 symbols.add(
                     model,
                     this.descriptions.createDescription(member, member.name, document)
                 );
-            } else if (isEffects(member)) {
+            } else if (isEffects(member) || isGateways(member)) {
                 for (const fn of member.functions) {
                     symbols.add(model, this.descriptions.createDescription(fn, fn.name, document));
                 }
@@ -85,8 +93,8 @@ export class CanonScopeComputation extends DefaultScopeComputation {
     }
 }
 
-export class CanonScopeProvider extends DefaultScopeProvider {
-    constructor(services: CanonServices) {
+export class MetacodeScopeProvider extends DefaultScopeProvider {
+    constructor(services: MetacodeServices) {
         super(services);
     }
 
@@ -94,7 +102,7 @@ export class CanonScopeProvider extends DefaultScopeProvider {
         const { container, property } = context;
 
         if (this.isModuleReference(container, property)) {
-            return this.getGlobalScope(CanonFileType.$type, context);
+            return this.getGlobalScope(MetacodeFileType.$type, context);
         }
 
         if (EffectCallType.$type === container.$type && property === EffectCallType.effect) {
@@ -104,14 +112,18 @@ export class CanonScopeProvider extends DefaultScopeProvider {
                 (container as EffectCall).module
             );
         }
+        if (GatewayCallType.$type === container.$type && property === GatewayCallType.gateway) {
+            return this.scopeMembers(
+                context,
+                GatewayFunction.$type,
+                (container as GatewayCall).module
+            );
+        }
         if (NamedTypeType.$type === container.$type && property === NamedTypeType.decl) {
             return this.scopeMembers(context, TypeDecl.$type, (container as NamedType).module);
         }
-        if (
-            OperationLinkType.$type === container.$type &&
-            property === OperationLinkType.operation
-        ) {
-            return this.scopeMembers(context, Operation.$type, (container as OperationLink).module);
+        if (CommandLinkType.$type === container.$type && property === CommandLinkType.command) {
+            return this.scopeMembers(context, Command.$type, (container as CommandLink).module);
         }
 
         return super.getScope(context);
@@ -121,15 +133,16 @@ export class CanonScopeProvider extends DefaultScopeProvider {
         return (
             (Import.$type === container.$type && property === Import.module) ||
             (EffectCallType.$type === container.$type && property === EffectCallType.module) ||
+            (GatewayCallType.$type === container.$type && property === GatewayCallType.module) ||
             (NamedTypeType.$type === container.$type && property === NamedTypeType.module) ||
-            (OperationLinkType.$type === container.$type && property === OperationLinkType.module)
+            (CommandLinkType.$type === container.$type && property === CommandLinkType.module)
         );
     }
 
     private scopeMembers(
         context: ReferenceInfo,
         nodeType: string,
-        moduleRef: Reference<CanonFile> | undefined
+        moduleRef: Reference<MetacodeFile> | undefined
     ): Scope {
         if (moduleRef) {
             const uri = this.resolveModuleUri(moduleRef);
@@ -145,7 +158,7 @@ export class CanonScopeProvider extends DefaultScopeProvider {
 
     private visibleModuleUris(node: AstNode): Set<string> {
         const document = AstUtils.getDocument(node);
-        const file = document.parseResult.value as CanonFile;
+        const file = document.parseResult.value as MetacodeFile;
         const uris = new Set<string>([document.uri.toString()]);
 
         for (const imp of file.imports) {
@@ -158,7 +171,7 @@ export class CanonScopeProvider extends DefaultScopeProvider {
         return uris;
     }
 
-    private resolveModuleUri(moduleRef: Reference<CanonFile>): string | undefined {
+    private resolveModuleUri(moduleRef: Reference<MetacodeFile>): string | undefined {
         if (moduleRef.ref) {
             return AstUtils.getDocument(moduleRef.ref).uri.toString();
         }
@@ -169,7 +182,7 @@ export class CanonScopeProvider extends DefaultScopeProvider {
         }
 
         const match = this.indexManager
-            .allElements(CanonFileType.$type)
+            .allElements(MetacodeFileType.$type)
             .find((d) => d.name === name);
         return match?.documentUri.toString();
     }

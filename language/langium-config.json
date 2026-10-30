@@ -1,12 +1,12 @@
 {
-    "projectName": "Canon",
+    "projectName": "Metacode",
     "languages": [
         {
-            "id": "canon",
-            "grammar": "src/canon.langium",
-            "fileExtensions": [".canon"],
+            "id": "metacode",
+            "grammar": "src/metacode.langium",
+            "fileExtensions": [".mcode"],
             "textMate": {
-                "out": "syntaxes/canon.tmLanguage.json"
+                "out": "syntaxes/metacode.tmLanguage.json"
             }
         }
     ],

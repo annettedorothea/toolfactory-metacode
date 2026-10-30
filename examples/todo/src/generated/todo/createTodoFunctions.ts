@@ -1,8 +1,9 @@
-import type { TodoViews } from './todoPorts.js';
+import type { TodoLookups } from './todoLookups.js';
+import type { TodoGateways } from './todoGateways.js';
 import type { CreateTodoBag, CreateTodoOutcome } from './todoTypes.js';
 
 export interface CreateTodoFunctions {
-    pinCreatedAt(bag: CreateTodoBag, views: TodoViews): Promise<string>
-    pinTodoId(bag: CreateTodoBag, views: TodoViews): Promise<string>
-    choose(bag: CreateTodoBag, views: TodoViews): Promise<CreateTodoOutcome>
+    pinCreatedAt(bag: CreateTodoBag, lookups: TodoLookups): Promise<string>
+    pinTodoId(bag: CreateTodoBag, lookups: TodoLookups): Promise<string>
+    choose(bag: CreateTodoBag, lookups: TodoLookups, gateways: TodoGateways): Promise<CreateTodoOutcome>
 }
