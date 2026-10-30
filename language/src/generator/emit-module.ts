@@ -23,7 +23,6 @@ export function emitModuleTypes(model: ModuleModel): string {
         lines.push(`};`, ``);
     }
 
-    lines.push(`/** Auto fields every bag always has. */`);
     lines.push(`export type BagAuto = {`);
     lines.push(`    id: string`);
     lines.push(`    timestamp: string`);
@@ -64,7 +63,6 @@ export function emitModulePorts(model: ModuleModel): string {
         lines.push(`import type { ${namedTypes.join(', ')} } from './${model.name}Types.js';`, ``);
     }
 
-    lines.push(`/** All views are async by default (no DSL flag). */`);
     lines.push(`export interface ${viewsName} {`);
     for (const view of model.views) {
         const params = view.params.map((p) => `${p.name}: ${tsTypeFromExpr(p.type)}`).join(', ');
@@ -74,7 +72,6 @@ export function emitModulePorts(model: ModuleModel): string {
     }
     lines.push(`}`, ``);
 
-    lines.push(`/** All effects are async by default (no DSL flag). */`);
     lines.push(`export interface ${effectsName} {`);
     for (const effect of model.effects) {
         lines.push(`    ${effectMethod(effect)}`);
@@ -85,14 +82,11 @@ export function emitModulePorts(model: ModuleModel): string {
 }
 
 function effectMethod(effect: EffectFunction): string {
-    const ret = effect.returnType
-        ? `: Promise<${tsTypeBody(effect.returnType)}>`
-        : ': Promise<void>';
     if (effect.params.length === 0) {
-        return `${effect.name}()${ret}`;
+        return `${effect.name}(): Promise<void>`;
     }
     const argsType = `{ ${effect.params.map((p) => `${p.name}: ${tsTypeFromExpr(p.type)}`).join('; ')} }`;
-    return `${effect.name}(args: ${argsType})${ret}`;
+    return `${effect.name}(args: ${argsType}): Promise<void>`;
 }
 
 export function emitOperationFunctionsInterface(model: ModuleModel, operation: Operation): string {
@@ -106,7 +100,6 @@ export function emitOperationFunctionsInterface(model: ModuleModel, operation: O
         `import type { ${viewsName} } from './${model.name}Ports.js';`,
         `import type { ${bagName}, ${outcomeName} } from './${model.name}Types.js';`,
         ``,
-        `/** Generated contract for handwritten ${operation.name} logic. */`,
         `export interface ${iface} {`
     ];
 
@@ -132,7 +125,6 @@ export function emitReadFunctionsInterface(model: ModuleModel, read: Read): stri
         `import type { ${viewsName} } from './${model.name}Ports.js';`,
         `import type { ${bagName} } from './${model.name}Types.js';`,
         ``,
-        `/** Generated contract for handwritten ${read.name} logic. */`,
         `export interface ${iface} {`
     ];
 
@@ -153,27 +145,41 @@ export function emitOperationOrchestration(model: ModuleModel, operation: Operat
     const bagName = `${opPascal}Bag`;
     const outcomeName = `${opPascal}Outcome`;
     const functionsName = `${operation.name}Functions`;
-    const ifaceName = `${opPascal}Functions`;
     const depsName = `${opPascal}Deps`;
 
     const triggerOps = new Set<string>();
+    let needsRequireBagFields = (operation.returnType?.fields.length ?? 0) > 0;
     for (const outcome of operation.choose.outcomes) {
+        for (const call of outcome.effectList?.calls ?? []) {
+            if ((call.effect.ref?.params.length ?? 0) > 0) {
+                needsRequireBagFields = true;
+            }
+        }
         for (const link of outcome.triggers?.targets ?? []) {
             const target = link.operation.ref?.name ?? link.operation.$refText;
             if (target) {
                 triggerOps.add(target);
             }
+            const targetOp = model.operations.find((o) => o.name === target);
+            if ((targetOp?.params.length ?? 0) > 0) {
+                needsRequireBagFields = true;
+            }
         }
     }
 
     const lines: string[] = [
-        `import type { Journal } from '../../journal/journal.js';`,
-        `import { now } from '../../utils/now.js';`,
+        `import type { Journal, JournalStage } from '../../journal/journal.js';`,
+        `import { now } from '../../utils/now.js';`
+    ];
+    if (needsRequireBagFields) {
+        lines.push(`import { requireBagFields } from '../../utils/requireBagFields.js';`);
+    }
+    lines.push(
         `import { uuid } from '../../utils/uuid.js';`,
         `import { ${functionsName} } from '../../../${model.name}/${functionsName}.js';`,
         `import type { ${effectsName}, ${viewsName} } from '../${model.name}Ports.js';`,
         `import type { ${bagName}, ${outcomeName}${operation.returnType ? `, ${collectReturnTypeImports(operation).join(', ')}` : ''} } from '../${model.name}Types.js';`
-    ];
+    );
 
     for (const trigger of triggerOps) {
         lines.push(`import { ${trigger} } from './${trigger}.js';`);
@@ -192,9 +198,6 @@ export function emitOperationOrchestration(model: ModuleModel, operation: Operat
         ``
     );
 
-    const paramList = operation.params
-        .map((p) => `${p.name}: ${tsTypeFromExpr(p.type)}`)
-        .join(', ');
     const returnTs = operation.returnType
         ? `: Promise<${tsTypeBody(operation.returnType)}>`
         : `: Promise<void>`;
@@ -214,84 +217,66 @@ export function emitOperationOrchestration(model: ModuleModel, operation: Operat
     for (const p of operation.params) {
         lines.push(`        ${p.name},`);
     }
-    lines.push(`    };`, ``);
+    lines.push(`    };`);
+    lines.push(`    let stage: JournalStage = 'beforeInit';`);
+    lines.push(`    try {`);
+
+    lines.push(
+        `        await deps.journal.write({`,
+        `            stage,`,
+        `            module: MODULE,`,
+        `            operation: OPERATION,`,
+        `            bag`,
+        `        });`,
+        ``,
+        `        stage = 'beforeChoose';`
+    );
 
     for (const pin of operation.init?.pins ?? []) {
         const method = pinMethodName(pin.name);
-        lines.push(`    bag.${pin.name} = await ${functionsName}.${method}(bag, deps.views);`);
-    }
-    if ((operation.init?.pins.length ?? 0) > 0) {
-        lines.push(``);
+        lines.push(
+            `        bag.${pin.name} = await ${functionsName}.${method}(bag, deps.views);`
+        );
     }
 
     lines.push(
-        `    await deps.journal.init({`,
-        `        module: MODULE,`,
-        `        operation: OPERATION,`,
-        `        bag: { ...bag }`,
-        `    });`,
-        ``,
-        `    let outcome: ${outcomeName};`,
-        `    try {`,
-        `        outcome = await ${functionsName}.choose(bag, deps.views);`,
-        ``,
-        `        await deps.journal.choose({`,
+        `        await deps.journal.write({`,
+        `            stage,`,
         `            module: MODULE,`,
         `            operation: OPERATION,`,
-        `            bag: { ...bag },`,
+        `            bag`,
+        `        });`,
+        ``,
+        `        stage = 'beforeEffects';`,
+        `        const outcome: ${outcomeName} = await ${functionsName}.choose(bag, deps.views);`,
+        `        await deps.journal.write({`,
+        `            stage,`,
+        `            module: MODULE,`,
+        `            operation: OPERATION,`,
+        `            bag,`,
         `            outcome`,
-        `        });`,
-        `    } catch (error) {`,
-        `        await deps.journal.choose({`,
-        `            module: MODULE,`,
-        `            operation: OPERATION,`,
-        `            bag: { ...bag },`,
-        `            error`,
-        `        });`,
-        `        throw error;`,
-        `    }`,
-        ``
+        `        });`
     );
 
     for (const outcome of operation.choose.outcomes) {
-        lines.push(`    if (outcome === '${outcome.name}') {`);
-        for (const call of outcome.effects) {
+        lines.push(`        if (outcome === '${outcome.name}') {`);
+        for (const call of outcome.effectList?.calls ?? []) {
             const effect = call.effect.ref;
             if (!effect) {
                 continue;
             }
             if (effect.params.length === 0) {
-                lines.push(`        await deps.effects.${effect.name}();`);
-            } else if (effect.returnType) {
-                lines.push(
-                    `        const ${effect.name}Result = await deps.effects.${effect.name}({`
-                );
-                for (const param of effect.params) {
-                    lines.push(`            ${param.name}: bag.${param.name}!,`);
-                }
-                lines.push(`        });`);
-                for (const field of effect.returnType.fields) {
-                    lines.push(`        bag.${field.name} = ${effect.name}Result.${field.name};`);
-                }
+                lines.push(`            await deps.effects.${effect.name}();`);
             } else {
-                lines.push(`        await deps.effects.${effect.name}({`);
+                const fieldList = effect.params.map((p) => `'${p.name}'`).join(', ');
+                lines.push(`            requireBagFields(bag, [${fieldList}] as const);`);
+                lines.push(`            await deps.effects.${effect.name}({`);
                 for (const param of effect.params) {
-                    lines.push(`            ${param.name}: bag.${param.name}!,`);
+                    lines.push(`                ${param.name}: bag.${param.name},`);
                 }
-                lines.push(`        });`);
+                lines.push(`            });`);
             }
         }
-
-        lines.push(
-            ``,
-            `        await deps.journal.effect({`,
-            `            module: MODULE,`,
-            `            operation: OPERATION,`,
-            `            bag: { ...bag },`,
-            `            outcome`,
-            `        });`,
-            ``
-        );
 
         for (const link of outcome.triggers?.targets ?? []) {
             const target = link.operation.ref?.name ?? link.operation.$refText;
@@ -300,35 +285,43 @@ export function emitOperationOrchestration(model: ModuleModel, operation: Operat
                 continue;
             }
             if (targetOp.params.length === 0) {
-                lines.push(`        await ${target}(deps);`);
+                lines.push(`            await ${target}(deps);`);
             } else {
-                // Triggers get input from outside — not yet wired; call with bag fields of same name when present.
-                const args = targetOp.params.map((p) => `bag.${p.name}!`).join(', ');
-                lines.push(`        await ${target}(${args}, deps);`);
+                const fieldList = targetOp.params.map((p) => `'${p.name}'`).join(', ');
+                lines.push(`            requireBagFields(bag, [${fieldList}] as const);`);
+                const args = targetOp.params.map((p) => `bag.${p.name}`).join(', ');
+                lines.push(`            await ${target}(${args}, deps);`);
             }
         }
 
         if (operation.returnType) {
-            const fields = operation.returnType.fields
-                .map((f) => `${f.name}: bag.${f.name}!`)
-                .join(', ');
-            lines.push(`        return { ${fields} };`);
+            const retNames = operation.returnType.fields.map((f) => f.name);
+            const fieldList = retNames.map((n) => `'${n}'`).join(', ');
+            lines.push(`            requireBagFields(bag, [${fieldList}] as const);`);
+            const fields = retNames.map((n) => `${n}: bag.${n}`).join(', ');
+            lines.push(`            return { ${fields} };`);
         } else {
-            lines.push(`        return;`);
+            lines.push(`            return;`);
         }
-        lines.push(`    }`, ``);
+        lines.push(`        }`);
     }
 
     lines.push(
-        `    const _exhaustive: never = outcome;`,
-        `    throw new Error(\`Unhandled outcome '\${_exhaustive}'\`);`,
+        `        const _exhaustive: never = outcome;`,
+        `        throw new Error(\`Unhandled outcome '\${_exhaustive}'\`);`,
+        `    } catch (error) {`,
+        `        await deps.journal.write({`,
+        `            stage,`,
+        `            module: MODULE,`,
+        `            operation: OPERATION,`,
+        `            bag,`,
+        `            error`,
+        `        });`,
+        `        throw error;`,
+        `    }`,
         `}`,
         ``
     );
-
-    // silence unused if paramList empty warning - paramList was unused variable
-    void paramList;
-    void ifaceName;
 
     return lines.join('\n');
 }

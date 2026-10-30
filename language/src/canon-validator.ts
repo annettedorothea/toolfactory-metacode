@@ -103,10 +103,6 @@ export class CanonValidator {
 
     checkEffectFunction = (fn: EffectFunction, accept: ValidationAcceptor): void => {
         this.checkUniqueFieldNames(fn.params, accept, 'effect parameter');
-        if (fn.returnType) {
-            this.checkUniqueFieldNames(fn.returnType.fields, accept, 'effect return field');
-            this.checkReservedFieldNames(fn.returnType.fields, accept, 'effect return field');
-        }
     };
 
     checkViewFunction = (fn: ViewFunction, accept: ValidationAcceptor): void => {
@@ -117,9 +113,6 @@ export class CanonValidator {
         this.checkReservedFieldNames(operation.params, accept, 'parameter');
         this.checkReservedPins(operation.init?.pins ?? [], accept);
         this.checkReservedSets(operation.choose.sets, accept);
-        if (operation.returnType) {
-            this.checkReservedFieldNames(operation.returnType.fields, accept, 'return field');
-        }
 
         const base = this.baseBag(
             operation.params,
@@ -161,7 +154,6 @@ export class CanonValidator {
         this.checkReservedFieldNames(read.params, accept, 'parameter');
         this.checkReservedPins(read.init?.pins ?? [], accept);
         this.checkReservedSets(read.sets, accept);
-        this.checkReservedFieldNames(read.returnType.fields, accept, 'return field');
 
         const bag = this.baseBag(read.params, read.init?.pins ?? [], read.sets, read);
         this.reportDuplicateBagNames(bag, accept);
@@ -178,7 +170,7 @@ export class CanonValidator {
         );
         const bag = new Map(base.map((entry) => [entry.name, entry]));
 
-        for (const call of outcome.effects) {
+        for (const call of outcome.effectList?.calls ?? []) {
             this.checkEffectCall(call, bag, accept);
         }
 
@@ -225,24 +217,6 @@ export class CanonValidator {
                     { node: call, property: 'effect' }
                 );
             }
-        }
-
-        if (!effect.returnType) {
-            return;
-        }
-
-        for (const field of effect.returnType.fields) {
-            const signature = this.typeSignature(field.type);
-            const existing = bag.get(field.name);
-            if (existing) {
-                accept(
-                    'error',
-                    `Effect return field '${field.name}' collides with existing bag field.`,
-                    { node: call, property: 'effect' }
-                );
-                continue;
-            }
-            bag.set(field.name, { name: field.name, signature, node: call });
         }
     }
 
@@ -386,25 +360,8 @@ export class CanonValidator {
         }
     }
 
-    private outcomeBag(base: BagEntry[], outcome: Outcome): BagEntry[] {
-        const bag = new Map(base.map((entry) => [entry.name, entry]));
-        for (const call of outcome.effects) {
-            const effect = call.effect.ref;
-            if (!effect?.returnType) {
-                continue;
-            }
-            for (const field of effect.returnType.fields) {
-                if (bag.has(field.name)) {
-                    continue;
-                }
-                bag.set(field.name, {
-                    name: field.name,
-                    signature: this.typeSignature(field.type),
-                    node: call
-                });
-            }
-        }
-        return [...bag.values()];
+    private outcomeBag(base: BagEntry[], _outcome: Outcome): BagEntry[] {
+        return base;
     }
 
     private reportDuplicateBagNames(entries: BagEntry[], accept: ValidationAcceptor): void {

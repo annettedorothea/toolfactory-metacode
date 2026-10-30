@@ -1,43 +1,62 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { createTodoTestHarness } from '../../generated/todo/test/todoTestHarness.js';
+import { journalStages, openTodoDb, readJournal } from '../../adapters/sqlite/todoDb.js';
+import { createTodo } from '../../generated/todo/operations/createTodo.js';
 
 describe('createTodo', () => {
-    it('success: return, effects, journal stages, trigger', async () => {
-        const ctx = createTodoTestHarness({ categories: ['inbox'] });
+    it('success: return, todo row, journal stages', async () => {
+        const { db, views, effects, journal } = openTodoDb();
+        const deps = { views, effects, journal };
 
-        const result = await ctx.createTodo('buy milk', 'inbox');
+        await effects.addCategory({ categoryId: 'inbox' });
 
-        assert.equal(result.todo.description, 'buy milk');
-        assert.equal(result.todo.done, false);
-        assert.ok(result.todo.id);
-        assert.ok(result.todo.createdAt);
+        const result = await createTodo('buy milk', 'inbox', deps);
 
-        assert.equal(ctx.effects.calls.addTodo.length, 1);
-        const addArgs = ctx.effects.calls.addTodo[0]!;
-        assert.equal(addArgs.description, 'buy milk');
-        assert.equal(addArgs.categoryId, 'inbox');
-        assert.equal(addArgs.done, false);
-        assert.equal(addArgs.id, result.todo.id);
+        assert.equal(result.description, 'buy milk');
+        assert.equal(result.done, false);
+        assert.ok(result.todoId);
+        assert.ok(result.createdAt);
 
-        assert.equal(ctx.effects.calls.markTodoCreated, 1);
-        assert.deepEqual(ctx.journalStages('createTodo'), ['init', 'choose', 'effect']);
-        assert.deepEqual(ctx.journalStages('notifyCreated'), ['init', 'choose', 'effect']);
+        const items = await views.byCategory('inbox');
+        assert.equal(items.length, 1);
+        assert.equal(items[0]?.todoId, result.todoId);
+        assert.equal(items[0]?.description, 'buy milk');
+        assert.equal(items[0]?.done, false);
+        assert.equal(items[0]?.createdAt, result.createdAt);
+
+        assert.deepEqual(journalStages(db, 'createTodo'), [
+            'beforeInit',
+            'beforeChoose',
+            'beforeEffects'
+        ]);
+        const createRecords = readJournal(db).filter((r) => r.operation === 'createTodo');
+        assert.equal(createRecords[2]?.outcome, 'success');
+        assert.equal(createRecords[2]?.error, undefined);
+        assert.equal(
+            readJournal(db).some((r) => r.operation !== 'createTodo'),
+            false
+        );
     });
 
-    it('exception: no effects, no trigger, no effect journal', async () => {
-        const ctx = createTodoTestHarness();
+    it('exception: no todo, journal error at beforeEffects', async () => {
+        const { db, views, effects, journal } = openTodoDb();
+        const deps = { views, effects, journal };
 
-        await assert.rejects(() => ctx.createTodo('orphan', 'missing'), /Unknown category/);
+        await assert.rejects(() => createTodo('orphan', 'missing', deps), /Unknown category/);
 
-        assert.equal(ctx.effects.calls.addTodo.length, 0);
-        assert.equal(ctx.effects.calls.markTodoCreated, 0);
+        assert.equal((await views.byCategory('missing')).length, 0);
         assert.deepEqual(
-            ctx.journal.records.map((r) => ({ op: r.operation, stage: r.stage, error: !!r.error })),
+            readJournal(db).map((r) => ({
+                op: r.operation,
+                stage: r.stage,
+                error: !!r.error
+            })),
             [
-                { op: 'createTodo', stage: 'init', error: false },
-                { op: 'createTodo', stage: 'choose', error: true }
+                { op: 'createTodo', stage: 'beforeInit', error: false },
+                { op: 'createTodo', stage: 'beforeChoose', error: false },
+                { op: 'createTodo', stage: 'beforeEffects', error: true }
             ]
         );
+        assert.match(String(readJournal(db)[2]?.error), /Unknown category/);
     });
 });

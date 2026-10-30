@@ -83,7 +83,7 @@ export function isChoose(item: unknown): item is Choose {
 }
 
 export interface EffectCall extends langium.AstNode {
-    readonly $container: Outcome;
+    readonly $container: OutcomeEffects;
     readonly $type: 'EffectCall';
     effect: langium.Reference<EffectFunction>;
     module?: langium.Reference<CanonFile>;
@@ -104,14 +104,12 @@ export interface EffectFunction extends langium.AstNode {
     readonly $type: 'EffectFunction';
     name: string;
     params: Array<Field>;
-    returnType?: TypeBody;
 }
 
 export const EffectFunction = {
     $type: 'EffectFunction',
     name: 'name',
-    params: 'params',
-    returnType: 'returnType'
+    params: 'params'
 } as const;
 
 export function isEffectFunction(item: unknown): item is EffectFunction {
@@ -252,20 +250,35 @@ export function isOperationLink(item: unknown): item is OperationLink {
 export interface Outcome extends langium.AstNode {
     readonly $container: Choose;
     readonly $type: 'Outcome';
-    effects: Array<EffectCall>;
+    effectList?: OutcomeEffects;
     name: string;
     triggers?: Triggers;
 }
 
 export const Outcome = {
     $type: 'Outcome',
-    effects: 'effects',
+    effectList: 'effectList',
     name: 'name',
     triggers: 'triggers'
 } as const;
 
 export function isOutcome(item: unknown): item is Outcome {
     return reflection.isInstance(item, Outcome.$type);
+}
+
+export interface OutcomeEffects extends langium.AstNode {
+    readonly $container: Outcome;
+    readonly $type: 'OutcomeEffects';
+    calls: Array<EffectCall>;
+}
+
+export const OutcomeEffects = {
+    $type: 'OutcomeEffects',
+    calls: 'calls'
+} as const;
+
+export function isOutcomeEffects(item: unknown): item is OutcomeEffects {
+    return reflection.isInstance(item, OutcomeEffects.$type);
 }
 
 export interface Pin extends langium.AstNode {
@@ -368,7 +381,7 @@ export function isTriggers(item: unknown): item is Triggers {
 }
 
 export interface TypeBody extends langium.AstNode {
-    readonly $container: EffectFunction | Operation | Read | TypeExpr;
+    readonly $container: Operation | Read | TypeExpr;
     readonly $type: 'TypeBody';
     fields: Array<Field>;
 }
@@ -464,6 +477,7 @@ export type CanonAstType = {
     Operation: Operation
     OperationLink: OperationLink
     Outcome: Outcome
+    OutcomeEffects: OutcomeEffects
     Pin: Pin
     PrimaryType: PrimaryType
     Primitive: Primitive
@@ -537,10 +551,6 @@ export class CanonAstReflection extends langium.AbstractAstReflection {
                 params: {
                     name: EffectFunction.params,
                     defaultValue: [],
-                    optional: true
-                },
-                returnType: {
-                    name: EffectFunction.returnType,
                     optional: true
                 }
             },
@@ -659,9 +669,8 @@ export class CanonAstReflection extends langium.AbstractAstReflection {
         Outcome: {
             name: Outcome.$type,
             properties: {
-                effects: {
-                    name: Outcome.effects,
-                    defaultValue: [],
+                effectList: {
+                    name: Outcome.effectList,
                     optional: true
                 },
                 name: {
@@ -670,6 +679,16 @@ export class CanonAstReflection extends langium.AbstractAstReflection {
                 triggers: {
                     name: Outcome.triggers,
                     optional: true
+                }
+            },
+            superTypes: []
+        },
+        OutcomeEffects: {
+            name: OutcomeEffects.$type,
+            properties: {
+                calls: {
+                    name: OutcomeEffects.calls,
+                    defaultValue: []
                 }
             },
             superTypes: []

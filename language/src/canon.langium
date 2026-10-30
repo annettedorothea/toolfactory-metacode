@@ -24,7 +24,7 @@ Effects:
     'effects' '{' functions+=EffectFunction* '}';
 
 EffectFunction:
-    name=ID '(' (params+=Field (',' params+=Field)*)? ')' (':' returnType=TypeBody)?;
+    name=ID '(' (params+=Field (',' params+=Field)*)? ')';
 
 Operation:
     'operation' name=ID '(' (params+=Field (',' params+=Field)*)? ')' (':' returnType=TypeBody)? '{'
@@ -54,15 +54,19 @@ SetField:
     'set' name=ID ':' type=TypeExpr;
 
 Outcome:
-    'outcome' name=ID ':'
-    effects+=EffectCall*
-    triggers=Triggers?;
+    'outcome' name=ID '{'
+        effectList=OutcomeEffects?
+        triggers=Triggers?
+    '}';
+
+OutcomeEffects:
+    'effects' '{' calls+=EffectCall (',' calls+=EffectCall)* '}';
 
 EffectCall:
     (module=[CanonFile:ID] '.')? effect=[EffectFunction:ID];
 
 Triggers:
-    'triggers' '(' targets+=OperationLink (',' targets+=OperationLink)* ')';
+    'triggers' '{' targets+=OperationLink (',' targets+=OperationLink)* '}';
 
 OperationLink:
     (module=[CanonFile:ID] '.')? operation=[Operation:ID];

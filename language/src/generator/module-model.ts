@@ -76,20 +76,6 @@ export function bagFieldsForOperation(
     for (const set of operation.choose.sets) {
         fields.push({ name: set.name, ts: tsTypeFromExpr(set.type), optional: true });
     }
-    for (const outcome of operation.choose.outcomes) {
-        for (const call of outcome.effects) {
-            const effect = call.effect.ref;
-            if (!effect?.returnType) {
-                continue;
-            }
-            for (const field of effect.returnType.fields) {
-                if (fields.some((f) => f.name === field.name)) {
-                    continue;
-                }
-                fields.push({ name: field.name, ts: tsTypeFromExpr(field.type), optional: true });
-            }
-        }
-    }
     return fields;
 }
 

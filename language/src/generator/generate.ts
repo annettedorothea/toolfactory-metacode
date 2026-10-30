@@ -1,4 +1,4 @@
-import { mkdir, readdir, rm, writeFile, access } from 'node:fs/promises';
+import { mkdir, rm, writeFile, access } from 'node:fs/promises';
 import path from 'node:path';
 import type { CanonFile } from '../generated/ast.js';
 import { isCanonFile } from '../generated/ast.js';
@@ -12,14 +12,7 @@ import {
     emitReadFunctionsInterface,
     emitReadOrchestration
 } from './emit-module.js';
-import { emitTestHarness } from './emit-harness.js';
-import {
-    emitIndex,
-    emitJournal,
-    emitJournalTestHelpers,
-    emitNow,
-    emitUuid
-} from './emit-static.js';
+import { emitIndex, emitJournal, emitNow, emitRequireBagFields, emitUuid } from './emit-static.js';
 import { buildModuleModel } from './module-model.js';
 
 export type GenerateResult = {
@@ -40,12 +33,12 @@ export async function generateProject(options: {
 
     await writeGenerated(path.join(generatedRoot, 'utils', 'uuid.ts'), emitUuid(), written);
     await writeGenerated(path.join(generatedRoot, 'utils', 'now.ts'), emitNow(), written);
-    await writeGenerated(path.join(generatedRoot, 'journal', 'journal.ts'), emitJournal(), written);
     await writeGenerated(
-        path.join(generatedRoot, 'journal', 'testHelpers.ts'),
-        emitJournalTestHelpers(),
+        path.join(generatedRoot, 'utils', 'requireBagFields.ts'),
+        emitRequireBagFields(),
         written
     );
+    await writeGenerated(path.join(generatedRoot, 'journal', 'journal.ts'), emitJournal(), written);
     await writeGenerated(path.join(projectRoot, 'src', 'index.ts'), emitIndex(), written);
 
     for (const file of modules) {
@@ -109,17 +102,8 @@ export async function generateProject(options: {
                 await writeGenerated(handPath, emitHandwrittenReadSkeleton(model, read), written);
             }
         }
-
-        await writeGenerated(
-            path.join(modGen, 'test', `${model.name}TestHarness.ts`),
-            emitTestHarness(model),
-            written
-        );
     }
 
-    // Drop stale module folders under generated that were not part of this run? already rm'd whole generated.
-
-    void readdir;
     return { written, skippedHandwritten };
 }
 

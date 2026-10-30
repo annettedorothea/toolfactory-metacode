@@ -1,11 +1,10 @@
 export type TodoItem = {
-    id: string
+    todoId: string
     description: string
     done: boolean
     createdAt: string
 };
 
-/** Auto fields every bag always has. */
 export type BagAuto = {
     id: string
     timestamp: string
@@ -25,18 +24,11 @@ export type CreateTodoBag = {
     description: string
     categoryId: string
     createdAt?: string
+    todoId?: string
     done?: boolean
-    todo?: TodoItem
 };
 
 export type CreateTodoOutcome = 'success';
-
-export type NotifyCreatedBag = {
-    id: string
-    timestamp: string
-};
-
-export type NotifyCreatedOutcome = 'success';
 
 export type ListTodosBag = {
     id: string

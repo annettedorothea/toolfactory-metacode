@@ -9,7 +9,11 @@
         "build": "tsc -b tsconfig.src.json",
         "test": "npm run build && node --test 'out/**/*.test.js'"
     },
+    "dependencies": {
+        "better-sqlite3": "^12.4.1"
+    },
     "devDependencies": {
+        "@types/better-sqlite3": "^7.6.13",
         "@types/node": "~24.10.0",
         "typescript": "~5.9.3"
     }

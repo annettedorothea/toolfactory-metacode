@@ -1,7 +1,7 @@
 module todo
 
 type TodoItem {
-  id: String
+  todoId: String
   description: String
   done: Boolean
   createdAt: DateTime
@@ -13,34 +13,28 @@ views {
 }
 
 effects {
-  addTodo(id: String, description: String, done: Boolean, categoryId: String, createdAt: DateTime): { todo: TodoItem }
+  addTodo(todoId: String, description: String, done: Boolean, categoryId: String, createdAt: DateTime)
   addCategory(categoryId: String)
-  markTodoCreated()
 }
 
 operation createCategory(categoryId: String) {
   choose {
-    outcome success:
-      addCategory
+    outcome success {
+      effects { addCategory }
+    }
   }
 }
 
-operation createTodo(description: String, categoryId: String): { todo: TodoItem } {
+operation createTodo(description: String, categoryId: String): { todoId: String description: String done: Boolean createdAt: DateTime } {
   init {
     pin createdAt: DateTime
+    pin todoId: String
   }
   choose {
     set done: Boolean
-    outcome success:
-      addTodo
-      triggers (notifyCreated)
-  }
-}
-
-operation notifyCreated() {
-  choose {
-    outcome success:
-      markTodoCreated
+    outcome success {
+      effects { addTodo }
+    }
   }
 }
 

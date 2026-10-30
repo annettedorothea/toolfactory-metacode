@@ -23,7 +23,8 @@ operation op() {
     pin id: Uuid
   }
   choose {
-    outcome success:
+    outcome success {
+    }
   }
 }
 `);
@@ -44,7 +45,8 @@ operation op() {
     pin timestamp: DateTime
   }
   choose {
-    outcome success:
+    outcome success {
+    }
   }
 }
 `);
@@ -64,7 +66,8 @@ operation op() {
 module m
 operation op(id: String) {
   choose {
-    outcome success:
+    outcome success {
+    }
   }
 }
 `);
@@ -83,7 +86,8 @@ module m
 operation op() {
   choose {
     set timestamp: DateTime
-    outcome success:
+    outcome success {
+    }
   }
 }
 `);
@@ -98,28 +102,6 @@ operation op() {
         }
     });
 
-    it('rejects effect return field id', async () => {
-        const { diagnostics, dispose } = await validate(`
-module m
-effects {
-  e(): { id: String }
-}
-operation op() {
-  choose {
-    outcome success:
-      e
-  }
-}
-`);
-        try {
-            assert.ok(
-                errorMessages(diagnostics).some((m) => m.includes("'id'") && m.includes('reserved'))
-            );
-        } finally {
-            await dispose();
-        }
-    });
-
     it('allows auto id for effect parameters without declaring pin id', async () => {
         const { diagnostics, dispose } = await validate(`
 module m
@@ -128,8 +110,9 @@ effects {
 }
 operation op() {
   choose {
-    outcome success:
-      e
+    outcome success {
+      effects { e }
+    }
   }
 }
 `);
@@ -148,7 +131,8 @@ type Item {
 }
 operation op() {
   choose {
-    outcome success:
+    outcome success {
+    }
   }
 }
 `);

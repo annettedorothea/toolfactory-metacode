@@ -1,5 +1,6 @@
-import type { Journal } from '../../journal/journal.js';
+import type { Journal, JournalStage } from '../../journal/journal.js';
 import { now } from '../../utils/now.js';
+import { requireBagFields } from '../../utils/requireBagFields.js';
 import { uuid } from '../../utils/uuid.js';
 import { createCategoryFunctions } from '../../../todo/createCategoryFunctions.js';
 import type { TodoEffects, TodoViews } from '../todoPorts.js';
@@ -23,48 +24,49 @@ export async function createCategory(
         timestamp: now(),
         categoryId,
     };
-
-    await deps.journal.init({
-        module: MODULE,
-        operation: OPERATION,
-        bag: { ...bag }
-    });
-
-    let outcome: CreateCategoryOutcome;
+    let stage: JournalStage = 'beforeInit';
     try {
-        outcome = await createCategoryFunctions.choose(bag, deps.views);
-
-        await deps.journal.choose({
+        await deps.journal.write({
+            stage,
             module: MODULE,
             operation: OPERATION,
-            bag: { ...bag },
+            bag
+        });
+
+        stage = 'beforeChoose';
+        await deps.journal.write({
+            stage,
+            module: MODULE,
+            operation: OPERATION,
+            bag
+        });
+
+        stage = 'beforeEffects';
+        const outcome: CreateCategoryOutcome = await createCategoryFunctions.choose(bag, deps.views);
+        await deps.journal.write({
+            stage,
+            module: MODULE,
+            operation: OPERATION,
+            bag,
             outcome
         });
+        if (outcome === 'success') {
+            requireBagFields(bag, ['categoryId'] as const);
+            await deps.effects.addCategory({
+                categoryId: bag.categoryId,
+            });
+            return;
+        }
+        const _exhaustive: never = outcome;
+        throw new Error(`Unhandled outcome '${_exhaustive}'`);
     } catch (error) {
-        await deps.journal.choose({
+        await deps.journal.write({
+            stage,
             module: MODULE,
             operation: OPERATION,
-            bag: { ...bag },
+            bag,
             error
         });
         throw error;
     }
-
-    if (outcome === 'success') {
-        await deps.effects.addCategory({
-            categoryId: bag.categoryId!,
-        });
-
-        await deps.journal.effect({
-            module: MODULE,
-            operation: OPERATION,
-            bag: { ...bag },
-            outcome
-        });
-
-        return;
-    }
-
-    const _exhaustive: never = outcome;
-    throw new Error(`Unhandled outcome '${_exhaustive}'`);
 }

@@ -1,18 +1,25 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { createTodoTestHarness } from '../../generated/todo/test/todoTestHarness.js';
+import { openTodoDb, readJournal } from '../../adapters/sqlite/todoDb.js';
+import { listTodos } from '../../generated/todo/reads/listTodos.js';
 
 describe('listTodos', () => {
     it('return items, no journal, uses views', async () => {
-        const ctx = createTodoTestHarness({ categories: ['inbox'] });
+        const { db, views, effects } = openTodoDb();
 
-        await ctx.createTodo('a', 'inbox');
-        ctx.clearJournal();
+        await effects.addCategory({ categoryId: 'inbox' });
+        await effects.addTodo({
+            todoId: 't1',
+            description: 'a',
+            done: false,
+            categoryId: 'inbox',
+            createdAt: '2024-01-01T00:00:00.000Z'
+        });
 
-        const listed = await ctx.listTodos('inbox');
+        const listed = await listTodos('inbox', { views });
         assert.equal(listed.items.length, 1);
         assert.equal(listed.items[0]?.description, 'a');
-        assert.equal(ctx.store.items.length, 1);
-        assert.equal(ctx.journal.records.length, 0);
+        assert.equal(listed.items[0]?.todoId, 't1');
+        assert.equal(readJournal(db).length, 0);
     });
 });
