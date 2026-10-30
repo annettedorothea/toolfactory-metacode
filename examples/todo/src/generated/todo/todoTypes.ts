@@ -30,6 +30,10 @@ export type CreateCategoryBag = CreateCategoryBagV2;
 
 export type CreateCategoryOutcome = 'success';
 
+export type CreateCategoryReturnBag = {
+    addCategory?: Category
+};
+
 export type CreateTodoBagV1 = {
     id: string
     timestamp: string
@@ -54,6 +58,10 @@ export type CreateTodoBagV2 = {
 export type CreateTodoBag = CreateTodoBagV2;
 
 export type CreateTodoOutcome = 'success';
+
+export type CreateTodoReturnBag = {
+    addTodo?: TodoItem
+};
 
 export type ListTodosBag = {
     id: string

@@ -12,6 +12,7 @@ describe('createTodo', () => {
         await effects.addCategory({ categoryId: 'inbox', description: 'Inbox' });
 
         const result = await createTodo('buy milk', 'inbox', deps);
+        assert.ok(result);
 
         assert.equal(result.description, 'buy milk');
         assert.equal(result.done, false);
@@ -29,11 +30,14 @@ describe('createTodo', () => {
         assert.deepEqual(journalStages(db, 'createTodo'), [
             'beforeInit',
             'beforeChoose',
-            'beforeEffects'
+            'beforeEffects',
+            'afterEffects'
         ]);
         const createRecords = readJournal(db).filter((r) => r.operation === 'createTodo');
         assert.equal(createRecords[2]?.outcome, 'success');
         assert.equal(createRecords[2]?.error, undefined);
+        assert.equal(createRecords[3]?.stage, 'afterEffects');
+        assert.deepEqual(createRecords[3]?.returns, { addTodo: result });
         assert.equal(createRecords[2]?.version, 'v2');
         assert.equal(
             readJournal(db).some((r) => r.operation !== 'createTodo'),
@@ -46,6 +50,7 @@ describe('createTodo', () => {
         const deps = { views, effects, journal };
 
         const result = await createTodo('loose end', undefined, deps);
+        assert.ok(result);
         const items = await views.byCategory(undefined);
         assert.equal(items.length, 1);
         assert.equal(items[0]?.todoId, result.todoId);

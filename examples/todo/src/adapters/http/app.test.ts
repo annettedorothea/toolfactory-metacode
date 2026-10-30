@@ -12,8 +12,9 @@ describe('todo http api', () => {
             body: JSON.stringify({ categoryId: 'inbox', description: 'Inbox' })
         });
         assert.equal(res.status, 201);
-        const body = (await res.json()) as { categoryId: string };
+        const body = (await res.json()) as { categoryId: string; description: string };
         assert.equal(body.categoryId, 'inbox');
+        assert.equal(body.description, 'Inbox');
     });
 
     it('POST /categories duplicate description → 409', async () => {

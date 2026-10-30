@@ -107,12 +107,14 @@ export interface EffectFunction extends langium.AstNode {
     readonly $type: 'EffectFunction';
     name: string;
     params: Array<Field>;
+    returnType?: TypeExpr;
 }
 
 export const EffectFunction = {
     $type: 'EffectFunction',
     name: 'name',
-    params: 'params'
+    params: 'params',
+    returnType: 'returnType'
 } as const;
 
 export function isEffectFunction(item: unknown): item is EffectFunction {
@@ -217,7 +219,7 @@ export interface Operation extends langium.AstNode {
     init?: Init;
     name: string;
     params: Array<Field>;
-    returnType?: TypeBody;
+    returnType?: TypeExpr;
 }
 
 export const Operation = {
@@ -384,7 +386,7 @@ export function isTriggers(item: unknown): item is Triggers {
 }
 
 export interface TypeBody extends langium.AstNode {
-    readonly $container: Operation | Read | TypeExpr;
+    readonly $container: Read | TypeExpr;
     readonly $type: 'TypeBody';
     fields: Array<Field>;
 }
@@ -416,7 +418,7 @@ export function isTypeDecl(item: unknown): item is TypeDecl {
 }
 
 export interface TypeExpr extends langium.AstNode {
-    readonly $container: Field | Pin | SetField | ViewFunction;
+    readonly $container: EffectFunction | Field | Operation | Pin | SetField | ViewFunction;
     readonly $type: 'TypeExpr';
     arrays: Array<'[]'>;
     primary: PrimaryType;
@@ -558,6 +560,10 @@ export class CanonAstReflection extends langium.AbstractAstReflection {
                 params: {
                     name: EffectFunction.params,
                     defaultValue: [],
+                    optional: true
+                },
+                returnType: {
+                    name: EffectFunction.returnType,
                     optional: true
                 }
             },

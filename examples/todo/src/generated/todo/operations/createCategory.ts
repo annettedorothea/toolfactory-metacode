@@ -4,7 +4,7 @@ import { requireBagFields } from '../../utils/requireBagFields.js';
 import { uuid } from '../../utils/uuid.js';
 import { createCategoryFunctions } from '../../../todo/createCategoryFunctions.js';
 import type { TodoEffects, TodoViews } from '../todoPorts.js';
-import type { CreateCategoryBag, CreateCategoryOutcome } from '../todoTypes.js';
+import type { CreateCategoryBag, CreateCategoryOutcome, CreateCategoryReturnBag, Category } from '../todoTypes.js';
 import { MODULE_VERSION } from '../todoTypes.js';
 
 const MODULE = 'todo';
@@ -20,14 +20,15 @@ export async function applyCreateCategoryEffects(
     outcome: CreateCategoryOutcome,
     bag: CreateCategoryBag,
     effects: TodoEffects
-): Promise<void> {
+): Promise<CreateCategoryReturnBag> {
+    const returns: CreateCategoryReturnBag = {};
     if (outcome === 'success') {
         requireBagFields(bag, ['categoryId', 'description'] as const);
-        await effects.addCategory({
+        returns.addCategory = await effects.addCategory({
             categoryId: bag.categoryId,
             description: bag.description,
         });
-        return;
+        return returns;
     }
     const _exhaustive: never = outcome;
     throw new Error(`Unhandled outcome '${_exhaustive}'`);
@@ -37,7 +38,7 @@ export async function createCategory(
     categoryId: string,
     description: string,
     deps: CreateCategoryDeps
-): Promise<{ categoryId: string }> {
+): Promise<Category | undefined> {
     const bag: CreateCategoryBag = {
         id: uuid(),
         timestamp: now(),
@@ -75,9 +76,18 @@ export async function createCategory(
             outcome,
         });
         if (outcome === 'success') {
-            await applyCreateCategoryEffects(outcome, bag, deps.effects);
-            requireBagFields(bag, ['categoryId'] as const);
-            return { categoryId: bag.categoryId };
+            const returnBag = await applyCreateCategoryEffects(outcome, bag, deps.effects);
+            stage = 'afterEffects';
+            await deps.journal.write({
+                stage,
+                module: MODULE,
+                operation: OPERATION,
+                version: bag.version,
+                bag,
+                outcome,
+                returns: returnBag,
+            });
+            return returnBag.addCategory;
         }
         const _exhaustive: never = outcome;
         throw new Error(`Unhandled outcome '${_exhaustive}'`);

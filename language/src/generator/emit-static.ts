@@ -78,7 +78,7 @@ export function conflict(bag: BagIds, message?: string): never {
 }
 
 export function emitJournal(): string {
-    return `export type JournalStage = 'beforeInit' | 'beforeChoose' | 'beforeEffects';
+    return `export type JournalStage = 'beforeInit' | 'beforeChoose' | 'beforeEffects' | 'afterEffects';
 
 export type JournalRecord<TBag extends object = object> = {
     stage: JournalStage
@@ -88,6 +88,7 @@ export type JournalRecord<TBag extends object = object> = {
     bag: TBag
     outcome?: string
     error?: unknown
+    returns?: object
 };
 
 export interface Journal {

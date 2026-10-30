@@ -447,6 +447,28 @@ export const CanonGrammar = (): Grammar => loadedCanonGrammar ?? (loadedCanonGra
           {
             "$type": "Keyword",
             "value": ")"
+          },
+          {
+            "$type": "Group",
+            "elements": [
+              {
+                "$type": "Keyword",
+                "value": ":"
+              },
+              {
+                "$type": "Assignment",
+                "feature": "returnType",
+                "operator": "=",
+                "terminal": {
+                  "$type": "RuleCall",
+                  "rule": {
+                    "$ref": "#/rules@20"
+                  },
+                  "arguments": []
+                }
+              }
+            ],
+            "cardinality": "?"
           }
         ]
       },
@@ -538,7 +560,7 @@ export const CanonGrammar = (): Grammar => loadedCanonGrammar ?? (loadedCanonGra
                 "terminal": {
                   "$type": "RuleCall",
                   "rule": {
-                    "$ref": "#/rules@23"
+                    "$ref": "#/rules@20"
                   },
                   "arguments": []
                 }

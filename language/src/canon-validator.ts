@@ -13,17 +13,16 @@ import {
     type SetField,
     type TypeBody,
     type TypeDecl,
-    type TypeExpr,
     type ViewFunction,
     isEffects,
-    isNamedType,
     isOperation,
-    isPrimitive,
     isRead,
     isTypeBody,
     isTypeDecl,
     isViews
 } from './generated/ast.js';
+import { matchOperationReturn } from './return-bag.js';
+import { pinSignature, typeSignature } from './type-signature.js';
 
 export function registerValidationChecks(services: CanonServices) {
     const registry = services.validation.ValidationRegistry;
@@ -136,14 +135,20 @@ export class CanonValidator {
         }
 
         if (operation.returnType) {
-            for (const outcome of operation.choose.outcomes) {
-                const bag = this.outcomeBag(base, outcome);
-                this.checkReturnFieldsInBag(
-                    operation.returnType,
-                    bag,
-                    accept,
-                    `outcome '${outcome.name}'`
-                );
+            const match = matchOperationReturn(operation);
+            if (match.kind === 'error') {
+                const body =
+                    operation.returnType.arrays.length === 0 &&
+                    isTypeBody(operation.returnType.primary)
+                        ? operation.returnType.primary
+                        : undefined;
+                for (const problem of match.messages) {
+                    const field = body?.fields.find((item) => item.name === problem.fieldName);
+                    accept('error', problem.message, {
+                        node: field ?? operation.returnType,
+                        property: field ? 'name' : undefined
+                    });
+                }
             }
         }
 
@@ -209,7 +214,7 @@ export class CanonValidator {
                 });
                 continue;
             }
-            const expected = this.typeSignature(param.type);
+            const expected = typeSignature(param.type);
             if (entry.signature !== expected) {
                 accept(
                     'error',
@@ -237,7 +242,7 @@ export class CanonValidator {
                 });
                 continue;
             }
-            const expected = this.typeSignature(field.type);
+            const expected = typeSignature(field.type);
             if (entry.signature !== expected) {
                 accept(
                     'error',
@@ -303,19 +308,19 @@ export class CanonValidator {
         for (const param of params) {
             entries.push({
                 name: param.name,
-                signature: this.typeSignature(param.type),
+                signature: typeSignature(param.type),
                 node: param
             });
         }
         for (const pin of pins) {
             entries.push({
                 name: pin.name,
-                signature: this.pinSignature(pin),
+                signature: pinSignature(pin),
                 node: pin
             });
         }
         for (const set of sets) {
-            entries.push({ name: set.name, signature: this.typeSignature(set.type), node: set });
+            entries.push({ name: set.name, signature: typeSignature(set.type), node: set });
         }
         return entries;
     }
@@ -360,10 +365,6 @@ export class CanonValidator {
         }
     }
 
-    private outcomeBag(base: BagEntry[], _outcome: Outcome): BagEntry[] {
-        return base;
-    }
-
     private reportDuplicateBagNames(entries: BagEntry[], accept: ValidationAcceptor): void {
         const seen = new Map<string, BagEntry>();
         for (const entry of entries) {
@@ -404,41 +405,5 @@ export class CanonValidator {
         } else {
             names.set(name, node);
         }
-    }
-
-    private pinSignature(pin: Pin): string {
-        if (pin.kind === 'Uuid') {
-            return 'String';
-        }
-        if (pin.type) {
-            return this.typeSignature(pin.type);
-        }
-        return '?';
-    }
-
-    private typeSignature(type: TypeExpr): string {
-        return this.primarySignature(type.primary) + '[]'.repeat(type.arrays.length);
-    }
-
-    private primarySignature(primary: TypeExpr['primary']): string {
-        if (isPrimitive(primary)) {
-            return primary.kind;
-        }
-        if (isNamedType(primary)) {
-            const decl = primary.decl.ref;
-            const moduleName = primary.module?.ref?.name ?? decl?.$container.name;
-            const typeName = decl?.name ?? primary.decl.$refText;
-            return moduleName ? `${moduleName}.${typeName}` : typeName;
-        }
-        if (isTypeBody(primary)) {
-            const fields = primary.fields
-                .map(
-                    (field) =>
-                        `${field.name}:${this.typeSignature(field.type)}${field.optional ? '?' : ''}`
-                )
-                .join(',');
-            return `{${fields}}`;
-        }
-        return '?';
     }
 }

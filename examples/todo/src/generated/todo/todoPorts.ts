@@ -1,4 +1,4 @@
-import type { TodoItem } from './todoTypes.js';
+import type { TodoItem, Category } from './todoTypes.js';
 
 export interface TodoViews {
     byCategory(categoryId?: string): Promise<TodoItem[]>
@@ -7,6 +7,6 @@ export interface TodoViews {
 }
 
 export interface TodoEffects {
-    addTodo(args: { todoId: string; description: string; done: boolean; categoryId?: string; createdAt: string }): Promise<void>
-    addCategory(args: { categoryId: string; description: string }): Promise<void>
+    addTodo(args: { todoId: string; description: string; done: boolean; categoryId?: string; createdAt: string }): Promise<TodoItem>
+    addCategory(args: { categoryId: string; description: string }): Promise<Category>
 }

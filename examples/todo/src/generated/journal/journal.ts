@@ -1,4 +1,4 @@
-export type JournalStage = 'beforeInit' | 'beforeChoose' | 'beforeEffects';
+export type JournalStage = 'beforeInit' | 'beforeChoose' | 'beforeEffects' | 'afterEffects';
 
 export type JournalRecord<TBag extends object = object> = {
     stage: JournalStage
@@ -8,6 +8,7 @@ export type JournalRecord<TBag extends object = object> = {
     bag: TBag
     outcome?: string
     error?: unknown
+    returns?: object
 };
 
 export interface Journal {

@@ -1,4 +1,6 @@
-import type { EffectFunction, Field, Operation, Read } from '../generated/ast.js';
+import type { EffectFunction, Field, Operation, Read, TypeExpr } from '../generated/ast.js';
+import { isTypeBody } from '../generated/ast.js';
+import { matchOperationReturn, returningEffects } from '../return-bag.js';
 import {
     bagTypeName,
     type BagFieldShape,
@@ -43,10 +45,7 @@ export function emitModuleTypes(
         for (const entry of entries) {
             const typeName = bagTypeName(op.name, entry.id);
             if (entry.kind === 'alias' && entry.aliasOf) {
-                lines.push(
-                    `export type ${typeName} = ${bagTypeName(op.name, entry.aliasOf)};`,
-                    ``
-                );
+                lines.push(`export type ${typeName} = ${bagTypeName(op.name, entry.aliasOf)};`, ``);
             } else if (entry.fields) {
                 lines.push(...emitBagInterface(typeName, entry.fields));
             }
@@ -57,6 +56,7 @@ export function emitModuleTypes(
             lines.push(`export type ${unversioned} = ${currentName};`, ``);
         }
         lines.push(`export type ${pascal(op.name)}Outcome = ${outcomeUnion(op)};`, ``);
+        lines.push(...emitReturnBagType(op));
     }
 
     for (const read of model.reads) {
@@ -99,6 +99,9 @@ export function emitModulePorts(model: ModuleModel): string {
         for (const p of effect.params) {
             collectNamed(tsTypeFromExpr(p.type));
         }
+        if (effect.returnType) {
+            collectExprNamed(effect.returnType, collectNamed);
+        }
     }
     if (usedNamedTypes.size > 0) {
         lines.push(
@@ -136,11 +139,26 @@ function callParam(field: Field): string {
 }
 
 function effectMethod(effect: EffectFunction): string {
+    const ret = effect.returnType ? tsTypeFromExpr(effect.returnType) : 'void';
     if (effect.params.length === 0) {
-        return `${effect.name}(): Promise<void>`;
+        return `${effect.name}(): Promise<${ret}>`;
     }
     const argsType = `{ ${effect.params.map((p) => `${p.name}${p.optional ? '?' : ''}: ${tsTypeFromExpr(p.type)}`).join('; ')} }`;
-    return `${effect.name}(args: ${argsType}): Promise<void>`;
+    return `${effect.name}(args: ${argsType}): Promise<${ret}>`;
+}
+
+function emitReturnBagType(operation: Operation): string[] {
+    const name = `${pascal(operation.name)}ReturnBag`;
+    const effects = returningEffects(operation);
+    if (effects.length === 0) {
+        return [`export type ${name} = Record<string, never>;`, ``];
+    }
+    const lines = [`export type ${name} = {`];
+    for (const effect of effects) {
+        lines.push(`    ${effect.name}?: ${tsTypeFromExpr(effect.effect.returnType!)}`);
+    }
+    lines.push(`};`, ``);
+    return lines;
 }
 
 export function emitOperationFunctionsInterface(model: ModuleModel, operation: Operation): string {
@@ -201,7 +219,8 @@ export function emitOperationOrchestration(model: ModuleModel, operation: Operat
     const applyName = `apply${opPascal}Effects`;
 
     const triggerOps = new Set<string>();
-    let needsRequireBagFields = (operation.returnType?.fields.length ?? 0) > 0;
+    let needsRequireBagFields = false;
+    const returnMatch = matchOperationReturn(operation);
     for (const outcome of operation.choose.outcomes) {
         for (const call of outcome.effectList?.calls ?? []) {
             const required = (call.effect.ref?.params ?? []).filter((p) => !p.optional);
@@ -221,8 +240,9 @@ export function emitOperationOrchestration(model: ModuleModel, operation: Operat
         }
     }
 
-    const returnImports = operation.returnType ? collectReturnTypeImports(operation) : [];
-    const typeImports = [bagName, outcomeName, ...returnImports];
+    const returnBagName = `${opPascal}ReturnBag`;
+    const returnImports = collectReturnMatchImports(operation);
+    const typeImports = [bagName, outcomeName, returnBagName, ...returnImports];
 
     const lines: string[] = [
         `import type { Journal, JournalStage } from '../../journal/journal.js';`,
@@ -256,11 +276,11 @@ export function emitOperationOrchestration(model: ModuleModel, operation: Operat
         ``
     );
 
-    lines.push(...emitApplyEffects(operation, applyName, effectsName, bagName, outcomeName));
+    lines.push(
+        ...emitApplyEffects(operation, applyName, effectsName, bagName, outcomeName, returnBagName)
+    );
 
-    const returnTs = operation.returnType
-        ? `: Promise<${tsTypeBody(operation.returnType)}>`
-        : `: Promise<void>`;
+    const returnTs = `: Promise<${operationReturnTs(operation)}>`;
 
     lines.push(`export async function ${operation.name}(`);
     for (const p of operation.params) {
@@ -280,7 +300,15 @@ export function emitOperationOrchestration(model: ModuleModel, operation: Operat
     lines.push(`    let stage: JournalStage = 'beforeInit';`);
     lines.push(`    try {`);
 
-    lines.push(...emitJournalWrite(['stage', 'module: MODULE', 'operation: OPERATION', 'version: bag.version', 'bag']));
+    lines.push(
+        ...emitJournalWrite([
+            'stage',
+            'module: MODULE',
+            'operation: OPERATION',
+            'version: bag.version',
+            'bag'
+        ])
+    );
     lines.push(``, `        stage = 'beforeChoose';`);
 
     for (const pin of operation.init?.pins ?? []) {
@@ -288,7 +316,15 @@ export function emitOperationOrchestration(model: ModuleModel, operation: Operat
         lines.push(`        bag.${pin.name} = await ${functionsName}.${method}(bag, deps.views);`);
     }
 
-    lines.push(...emitJournalWrite(['stage', 'module: MODULE', 'operation: OPERATION', 'version: bag.version', 'bag']));
+    lines.push(
+        ...emitJournalWrite([
+            'stage',
+            'module: MODULE',
+            'operation: OPERATION',
+            'version: bag.version',
+            'bag'
+        ])
+    );
     lines.push(
         ``,
         `        stage = 'beforeEffects';`,
@@ -307,7 +343,7 @@ export function emitOperationOrchestration(model: ModuleModel, operation: Operat
 
     for (const outcome of operation.choose.outcomes) {
         lines.push(`        if (outcome === '${outcome.name}') {`);
-        lines.push(`            await ${applyName}(outcome, bag, deps.effects);`);
+        lines.push(`            const returnBag = await ${applyName}(outcome, bag, deps.effects);`);
 
         for (const link of outcome.triggers?.targets ?? []) {
             const target = link.operation.ref?.name ?? link.operation.$refText;
@@ -328,15 +364,22 @@ export function emitOperationOrchestration(model: ModuleModel, operation: Operat
             }
         }
 
-        if (operation.returnType) {
-            const retNames = operation.returnType.fields.map((f) => f.name);
-            const fieldList = retNames.map((n) => `'${n}'`).join(', ');
-            lines.push(`            requireBagFields(bag, [${fieldList}] as const);`);
-            const fields = retNames.map((n) => `${n}: bag.${n}`).join(', ');
-            lines.push(`            return { ${fields} };`);
-        } else {
-            lines.push(`            return;`);
-        }
+        lines.push(`            stage = 'afterEffects';`);
+        lines.push(
+            ...emitJournalWrite(
+                [
+                    'stage',
+                    'module: MODULE',
+                    'operation: OPERATION',
+                    'version: bag.version',
+                    'bag',
+                    'outcome',
+                    'returns: returnBag'
+                ],
+                '            '
+            )
+        );
+        lines.push(...emitOperationReturn(returnMatch));
         lines.push(`        }`);
     }
 
@@ -365,14 +408,16 @@ function emitApplyEffects(
     applyName: string,
     effectsName: string,
     bagName: string,
-    outcomeName: string
+    outcomeName: string,
+    returnBagName: string
 ): string[] {
     const lines: string[] = [
         `export async function ${applyName}(`,
         `    outcome: ${outcomeName},`,
         `    bag: ${bagName},`,
         `    effects: ${effectsName}`,
-        `): Promise<void> {`
+        `): Promise<${returnBagName}> {`,
+        `    const returns: ${returnBagName} = {};`
     ];
 
     for (const outcome of operation.choose.outcomes) {
@@ -382,22 +427,23 @@ function emitApplyEffects(
             if (!effect) {
                 continue;
             }
+            const assign = effect.returnType ? `returns.${effect.name} = ` : '';
             if (effect.params.length === 0) {
-                lines.push(`        await effects.${effect.name}();`);
+                lines.push(`        ${assign}await effects.${effect.name}();`);
             } else {
                 const required = effect.params.filter((p) => !p.optional);
                 if (required.length > 0) {
                     const fieldList = required.map((p) => `'${p.name}'`).join(', ');
                     lines.push(`        requireBagFields(bag, [${fieldList}] as const);`);
                 }
-                lines.push(`        await effects.${effect.name}({`);
+                lines.push(`        ${assign}await effects.${effect.name}({`);
                 for (const param of effect.params) {
                     lines.push(`            ${param.name}: bag.${param.name},`);
                 }
                 lines.push(`        });`);
             }
         }
-        lines.push(`        return;`);
+        lines.push(`        return returns;`);
         lines.push(`    }`);
     }
 
@@ -410,27 +456,72 @@ function emitApplyEffects(
     return lines;
 }
 
-function emitJournalWrite(fields: string[]): string[] {
+function emitJournalWrite(fields: string[], indent = '        '): string[] {
     return [
-        `        await deps.journal.write({`,
-        ...fields.map((f) => `            ${f},`),
-        `        });`
+        `${indent}await deps.journal.write({`,
+        ...fields.map((f) => `${indent}    ${f},`),
+        `${indent}});`
     ];
 }
 
-function collectReturnTypeImports(operation: Operation): string[] {
-    const names = new Set<string>();
-    if (!operation.returnType) {
-        return [];
+function emitOperationReturn(match: ReturnType<typeof matchOperationReturn>): string[] {
+    if (match.kind === 'value') {
+        return [`            return returnBag.${match.effectName};`];
     }
-    for (const field of operation.returnType.fields) {
-        const ts = tsTypeFromExpr(field.type);
-        const base = ts.replace(/\[\]/g, '');
-        if (/^[A-Z]/.test(base) && base !== 'Record') {
-            names.add(base.split(' ')[0]!);
+    if (match.kind === 'props') {
+        const fields = match.effectNames.map((name) => `${name}: returnBag.${name}`).join(', ');
+        return [`            return { ${fields} };`];
+    }
+    return [`            return;`];
+}
+
+function operationReturnTs(operation: Operation): string {
+    const match = matchOperationReturn(operation);
+    if (match.kind === 'none' || match.kind === 'error') {
+        return 'void';
+    }
+    const effects = returningEffects(operation);
+    if (match.kind === 'value') {
+        const effect = effects.find((item) => item.name === match.effectName);
+        return `${tsTypeFromExpr(effect!.effect.returnType!)} | undefined`;
+    }
+    const fields = match.effectNames.map((name) => {
+        const effect = effects.find((item) => item.name === name);
+        return `${name}?: ${tsTypeFromExpr(effect!.effect.returnType!)}`;
+    });
+    return `{ ${fields.join('; ')} }`;
+}
+
+function collectReturnMatchImports(operation: Operation): string[] {
+    const names = new Set<string>();
+    const match = matchOperationReturn(operation);
+    const effects = returningEffects(operation);
+    const selected =
+        match.kind === 'value'
+            ? effects.filter((effect) => effect.name === match.effectName)
+            : match.kind === 'props'
+              ? effects.filter((effect) => match.effectNames.includes(effect.name))
+              : [];
+    for (const effect of selected) {
+        if (effect.effect.returnType) {
+            collectExprNamed(effect.effect.returnType, (ts) => {
+                const base = ts.replace(/\[\]/g, '');
+                if (/^[A-Z]/.test(base) && !base.startsWith('{')) {
+                    names.add(base.split(' ')[0]!);
+                }
+            });
         }
     }
     return [...names];
+}
+
+function collectExprNamed(type: TypeExpr, collect: (ts: string) => void): void {
+    collect(tsTypeFromExpr(type));
+    if (isTypeBody(type.primary)) {
+        for (const field of type.primary.fields) {
+            collectExprNamed(field.type, collect);
+        }
+    }
 }
 
 export function emitReadOrchestration(model: ModuleModel, read: Read): string {

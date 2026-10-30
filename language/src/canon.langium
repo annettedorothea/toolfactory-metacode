@@ -25,10 +25,10 @@ Effects:
     'effects' '{' functions+=EffectFunction* '}';
 
 EffectFunction:
-    name=ID '(' (params+=Field (',' params+=Field)*)? ')';
+    name=ID '(' (params+=Field (',' params+=Field)*)? ')' (':' returnType=TypeExpr)?;
 
 Operation:
-    'operation' name=ID '(' (params+=Field (',' params+=Field)*)? ')' (':' returnType=TypeBody)? '{'
+    'operation' name=ID '(' (params+=Field (',' params+=Field)*)? ')' (':' returnType=TypeExpr)? '{'
         init=Init?
         choose=Choose
     '}';

@@ -32,7 +32,8 @@ export function openTodoDb(path: string = ':memory:'): TodoSqlite {
             version TEXT NOT NULL,
             bag TEXT NOT NULL,
             outcome TEXT,
-            error TEXT
+            error TEXT,
+            returns TEXT
         );
     `);
 
@@ -64,15 +65,13 @@ export function openTodoDb(path: string = ':memory:'): TodoSqlite {
                           category_id: string | null;
                           created_at: string;
                       }>);
-            return rows.map(
-                (row): TodoItem => ({
-                    todoId: row.todo_id,
-                    description: row.description,
-                    done: row.done === 1,
-                    createdAt: row.created_at,
-                    ...(row.category_id !== null ? { categoryId: row.category_id } : {})
-                })
-            );
+            return rows.map((row): TodoItem => ({
+                todoId: row.todo_id,
+                description: row.description,
+                done: row.done === 1,
+                createdAt: row.created_at,
+                ...(row.category_id !== null ? { categoryId: row.category_id } : {})
+            }));
         },
         async hasCategory(categoryId) {
             const row = db
@@ -100,12 +99,20 @@ export function openTodoDb(path: string = ':memory:'): TodoSqlite {
                 args.categoryId ?? null,
                 args.createdAt
             );
+            return {
+                todoId: args.todoId,
+                description: args.description,
+                done: args.done,
+                createdAt: args.createdAt,
+                ...(args.categoryId !== undefined ? { categoryId: args.categoryId } : {})
+            };
         },
         async addCategory(args) {
             db.prepare(`INSERT INTO categories (category_id, description) VALUES (?, ?)`).run(
                 args.categoryId,
                 args.description
             );
+            return { categoryId: args.categoryId, description: args.description };
         }
     };
 
@@ -118,8 +125,8 @@ export function openTodoDb(path: string = ':memory:'): TodoSqlite {
                       ? record.error.message
                       : String(record.error);
             db.prepare(
-                `INSERT INTO journal (stage, module, operation, version, bag, outcome, error)
-                 VALUES (?, ?, ?, ?, ?, ?, ?)`
+                `INSERT INTO journal (stage, module, operation, version, bag, outcome, error, returns)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
             ).run(
                 record.stage,
                 record.module,
@@ -127,7 +134,8 @@ export function openTodoDb(path: string = ':memory:'): TodoSqlite {
                 record.version,
                 JSON.stringify(record.bag),
                 record.outcome ?? null,
-                error
+                error,
+                record.returns === undefined ? null : JSON.stringify(record.returns)
             );
         }
     };
@@ -142,7 +150,7 @@ export function clearProjection(db: Database.Database): void {
 export function readJournal(db: Database.Database): JournalRecord[] {
     const rows = db
         .prepare(
-            `SELECT stage, module, operation, version, bag, outcome, error
+            `SELECT stage, module, operation, version, bag, outcome, error, returns
              FROM journal ORDER BY id`
         )
         .all() as Array<{
@@ -153,6 +161,7 @@ export function readJournal(db: Database.Database): JournalRecord[] {
         bag: string;
         outcome: string | null;
         error: string | null;
+        returns: string | null;
     }>;
     return rows.map((row) => {
         const record: JournalRecord = {
@@ -167,6 +176,9 @@ export function readJournal(db: Database.Database): JournalRecord[] {
         }
         if (row.error !== null) {
             record.error = row.error;
+        }
+        if (row.returns !== null) {
+            record.returns = JSON.parse(row.returns) as object;
         }
         return record;
     });

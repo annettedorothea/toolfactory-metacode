@@ -4,7 +4,7 @@ import { requireBagFields } from '../../utils/requireBagFields.js';
 import { uuid } from '../../utils/uuid.js';
 import { createTodoFunctions } from '../../../todo/createTodoFunctions.js';
 import type { TodoEffects, TodoViews } from '../todoPorts.js';
-import type { CreateTodoBag, CreateTodoOutcome } from '../todoTypes.js';
+import type { CreateTodoBag, CreateTodoOutcome, CreateTodoReturnBag, TodoItem } from '../todoTypes.js';
 import { MODULE_VERSION } from '../todoTypes.js';
 
 const MODULE = 'todo';
@@ -20,17 +20,18 @@ export async function applyCreateTodoEffects(
     outcome: CreateTodoOutcome,
     bag: CreateTodoBag,
     effects: TodoEffects
-): Promise<void> {
+): Promise<CreateTodoReturnBag> {
+    const returns: CreateTodoReturnBag = {};
     if (outcome === 'success') {
         requireBagFields(bag, ['todoId', 'description', 'done', 'createdAt'] as const);
-        await effects.addTodo({
+        returns.addTodo = await effects.addTodo({
             todoId: bag.todoId,
             description: bag.description,
             done: bag.done,
             categoryId: bag.categoryId,
             createdAt: bag.createdAt,
         });
-        return;
+        return returns;
     }
     const _exhaustive: never = outcome;
     throw new Error(`Unhandled outcome '${_exhaustive}'`);
@@ -40,7 +41,7 @@ export async function createTodo(
     description: string,
     categoryId: string | undefined,
     deps: CreateTodoDeps
-): Promise<{ todoId: string; description: string; done: boolean; createdAt: string }> {
+): Promise<TodoItem | undefined> {
     const bag: CreateTodoBag = {
         id: uuid(),
         timestamp: now(),
@@ -80,9 +81,18 @@ export async function createTodo(
             outcome,
         });
         if (outcome === 'success') {
-            await applyCreateTodoEffects(outcome, bag, deps.effects);
-            requireBagFields(bag, ['todoId', 'description', 'done', 'createdAt'] as const);
-            return { todoId: bag.todoId, description: bag.description, done: bag.done, createdAt: bag.createdAt };
+            const returnBag = await applyCreateTodoEffects(outcome, bag, deps.effects);
+            stage = 'afterEffects';
+            await deps.journal.write({
+                stage,
+                module: MODULE,
+                operation: OPERATION,
+                version: bag.version,
+                bag,
+                outcome,
+                returns: returnBag,
+            });
+            return returnBag.addTodo;
         }
         const _exhaustive: never = outcome;
         throw new Error(`Unhandled outcome '${_exhaustive}'`);
