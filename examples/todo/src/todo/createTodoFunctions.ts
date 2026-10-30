@@ -1,5 +1,6 @@
 import { now } from '../generated/utils/now.js';
 import { uuid } from '../generated/utils/uuid.js';
+import { missing } from '../generated/utils/domainError.js';
 import type { CreateTodoFunctions } from '../generated/todo/createTodoFunctions.js';
 
 export const createTodoFunctions: CreateTodoFunctions = {
@@ -13,7 +14,7 @@ export const createTodoFunctions: CreateTodoFunctions = {
 
     async choose(bag, views) {
         if (!(await views.hasCategory(bag.categoryId))) {
-            throw new Error(`Unknown category '${bag.categoryId}'`);
+            missing(bag, `Unknown category '${bag.categoryId}'`);
         }
         bag.done = false;
         return 'success';

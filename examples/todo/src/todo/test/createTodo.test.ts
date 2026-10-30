@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { journalStages, openTodoDb, readJournal } from '../../adapters/sqlite/todoDb.js';
+import { DomainError } from '../../generated/utils/domainError.js';
 import { createTodo } from '../../generated/todo/operations/createTodo.js';
 
 describe('createTodo', () => {
@@ -42,7 +43,15 @@ describe('createTodo', () => {
         const { db, views, effects, journal } = openTodoDb();
         const deps = { views, effects, journal };
 
-        await assert.rejects(() => createTodo('orphan', 'missing', deps), /Unknown category/);
+        await assert.rejects(
+            () => createTodo('orphan', 'missing', deps),
+            (err: unknown) => {
+                assert.ok(err instanceof DomainError);
+                assert.equal(err.kind, 'missing');
+                assert.match(err.message, /Unknown category/);
+                return true;
+            }
+        );
 
         assert.equal((await views.byCategory('missing')).length, 0);
         assert.deepEqual(

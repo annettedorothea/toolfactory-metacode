@@ -17,7 +17,7 @@ effects {
   addCategory(categoryId: String)
 }
 
-operation createCategory(categoryId: String) {
+operation createCategory(categoryId: String): { categoryId: String } {
   choose {
     outcome success {
       effects { addCategory }

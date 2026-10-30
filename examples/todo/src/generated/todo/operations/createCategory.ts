@@ -4,7 +4,7 @@ import { requireBagFields } from '../../utils/requireBagFields.js';
 import { uuid } from '../../utils/uuid.js';
 import { createCategoryFunctions } from '../../../todo/createCategoryFunctions.js';
 import type { TodoEffects, TodoViews } from '../todoPorts.js';
-import type { CreateCategoryBag, CreateCategoryOutcome } from '../todoTypes.js';
+import type { CreateCategoryBag, CreateCategoryOutcome,  } from '../todoTypes.js';
 
 const MODULE = 'todo';
 const OPERATION = 'createCategory';
@@ -18,7 +18,7 @@ export type CreateCategoryDeps = {
 export async function createCategory(
     categoryId: string,
     deps: CreateCategoryDeps
-): Promise<void> {
+): Promise<{ categoryId: string }> {
     const bag: CreateCategoryBag = {
         id: uuid(),
         timestamp: now(),
@@ -55,7 +55,8 @@ export async function createCategory(
             await deps.effects.addCategory({
                 categoryId: bag.categoryId,
             });
-            return;
+            requireBagFields(bag, ['categoryId'] as const);
+            return { categoryId: bag.categoryId };
         }
         const _exhaustive: never = outcome;
         throw new Error(`Unhandled outcome '${_exhaustive}'`);

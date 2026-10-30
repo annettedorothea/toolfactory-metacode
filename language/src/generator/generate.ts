@@ -12,7 +12,14 @@ import {
     emitReadFunctionsInterface,
     emitReadOrchestration
 } from './emit-module.js';
-import { emitIndex, emitJournal, emitNow, emitRequireBagFields, emitUuid } from './emit-static.js';
+import {
+    emitDomainError,
+    emitIndex,
+    emitJournal,
+    emitNow,
+    emitRequireBagFields,
+    emitUuid
+} from './emit-static.js';
 import { buildModuleModel } from './module-model.js';
 
 export type GenerateResult = {
@@ -36,6 +43,11 @@ export async function generateProject(options: {
     await writeGenerated(
         path.join(generatedRoot, 'utils', 'requireBagFields.ts'),
         emitRequireBagFields(),
+        written
+    );
+    await writeGenerated(
+        path.join(generatedRoot, 'utils', 'domainError.ts'),
+        emitDomainError(),
         written
     );
     await writeGenerated(path.join(generatedRoot, 'journal', 'journal.ts'), emitJournal(), written);

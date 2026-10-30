@@ -7,10 +7,13 @@
     "scripts": {
         "clean": "shx rm -fr *.tsbuildinfo out",
         "build": "tsc -b tsconfig.src.json",
-        "test": "npm run build && node --test 'out/**/*.test.js'"
+        "test": "npm run build && node --test 'out/**/*.test.js'",
+        "start": "npm run build && node out/adapters/http/start.js"
     },
     "dependencies": {
-        "better-sqlite3": "^12.4.1"
+        "@hono/node-server": "^2.1.5",
+        "better-sqlite3": "^12.4.1",
+        "hono": "^4.13.14"
     },
     "devDependencies": {
         "@types/better-sqlite3": "^7.6.13",
