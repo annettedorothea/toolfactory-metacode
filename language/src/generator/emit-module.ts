@@ -66,9 +66,7 @@ export function emitModulePorts(model: ModuleModel): string {
     lines.push(`export interface ${viewsName} {`);
     for (const view of model.views) {
         const params = view.params.map((p) => `${p.name}: ${tsTypeFromExpr(p.type)}`).join(', ');
-        lines.push(
-            `    ${view.name}(${params}): Promise<${tsTypeFromExpr(view.returnType)}>`
-        );
+        lines.push(`    ${view.name}(${params}): Promise<${tsTypeFromExpr(view.returnType)}>`);
     }
     lines.push(`}`, ``);
 
@@ -108,9 +106,7 @@ export function emitOperationFunctionsInterface(model: ModuleModel, operation: O
             `    ${pinMethodName(pin.name)}(bag: ${bagName}, views: ${viewsName}): Promise<${pinTsType(pin)}>`
         );
     }
-    lines.push(
-        `    choose(bag: ${bagName}, views: ${viewsName}): Promise<${outcomeName}>`
-    );
+    lines.push(`    choose(bag: ${bagName}, views: ${viewsName}): Promise<${outcomeName}>`);
     lines.push(`}`, ``);
     return lines.join('\n');
 }
@@ -234,9 +230,7 @@ export function emitOperationOrchestration(model: ModuleModel, operation: Operat
 
     for (const pin of operation.init?.pins ?? []) {
         const method = pinMethodName(pin.name);
-        lines.push(
-            `        bag.${pin.name} = await ${functionsName}.${method}(bag, deps.views);`
-        );
+        lines.push(`        bag.${pin.name} = await ${functionsName}.${method}(bag, deps.views);`);
     }
 
     lines.push(

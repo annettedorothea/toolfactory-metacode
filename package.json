@@ -7,14 +7,15 @@
     "scripts": {
         "clean": "npm run clean --workspaces",
         "build": "npm run langium:generate && tsc -b tsconfig.build.json && npm run build --workspaces",
-        "langium:generate": "npm run langium:generate -w canon-language",
-        "typecheck": "tsc -b tsconfig.build.json --pretty false",
+        "langium:generate": "npm run langium:generate -w canon-language && prettier --write language/syntaxes/canon.tmLanguage.json",
+        "tc": "tsc -b tsconfig.build.json --pretty false",
         "lint": "eslint .",
         "lint:fix": "eslint . --fix",
         "format": "prettier --write .",
         "format:check": "prettier --check .",
         "generate:todo": "npx tsc -b language/tsconfig.src.json && node language/bin/canon.js generate examples/todo/todo.canon --out examples/todo",
-        "test": "npm run build && npm run generate:todo && npm run typecheck && npm run lint && npm run format:check && npm run test -w canon-language && npm run test -w canon-todo-example",
+        "test": "npm run test -w canon-language && npm run test -w canon-todo-example",
+        "qa": "npm run build && npm run generate:todo && npm run tc && npm run lint && npm run format:check && npm run test",
         "package": "npm run build && npm run package -w canon-extension"
     },
     "devDependencies": {
