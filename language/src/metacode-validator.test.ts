@@ -226,3 +226,92 @@ command op() {
         }
     });
 });
+
+describe('calls', () => {
+    it('accepts calls when target params are on the bag', async () => {
+        const { diagnostics, dispose } = await validate(`
+module m
+command createCategory(categoryId: String) {
+  on success {
+  }
+}
+command loadTodos(categoryId: String) {
+  on success {
+  }
+}
+command bootstrap(categoryId: String) {
+  on success {
+    calls (createCategory, loadTodos)
+  }
+}
+`);
+        try {
+            assert.deepEqual(errorMessages(diagnostics), []);
+        } finally {
+            await dispose();
+        }
+    });
+
+    it('rejects calling itself', async () => {
+        const { diagnostics, dispose } = await validate(`
+module m
+command loop(categoryId: String) {
+  on success {
+    calls (loop)
+  }
+}
+`);
+        try {
+            assert.ok(
+                errorMessages(diagnostics).some((m) => m.includes('cannot call itself'))
+            );
+        } finally {
+            await dispose();
+        }
+    });
+
+    it('rejects calls when a target param is missing from the bag', async () => {
+        const { diagnostics, dispose } = await validate(`
+module m
+command createCategory(categoryId: String) {
+  on success {
+  }
+}
+command bootstrap() {
+  on success {
+    calls (createCategory)
+  }
+}
+`);
+        try {
+            assert.ok(
+                errorMessages(diagnostics).some((m) =>
+                    m.includes("needs bag field 'categoryId'")
+                )
+            );
+        } finally {
+            await dispose();
+        }
+    });
+
+    it('rejects a call cycle', async () => {
+        const { diagnostics, dispose } = await validate(`
+module m
+command a(x: String) {
+  on success {
+    calls (b)
+  }
+}
+command b(x: String) {
+  on success {
+    calls (a)
+  }
+}
+`);
+        try {
+            assert.ok(errorMessages(diagnostics).some((m) => m.includes('Call cycle')));
+        } finally {
+            await dispose();
+        }
+    });
+});

@@ -5,6 +5,7 @@ import type {
     Field,
     GatewayFunction,
     LookupFunction,
+    On,
     Query,
     TypeExpr
 } from '../generated/ast.js';
@@ -271,6 +272,8 @@ export function emitCommandOrchestration(model: ModuleModel, command: Command): 
     const returnImports = collectReturnMatchImports(command);
     const typeImports = [bagName, outcomeName, ...returnImports];
 
+    const callTargets = collectCallTargets(command);
+
     const lines: string[] = [
         `import { APP_VERSION, type Journal, type JournalStage } from '../../journal/journal.js';`
     ];
@@ -280,7 +283,12 @@ export function emitCommandOrchestration(model: ModuleModel, command: Command): 
     lines.push(
         `import type { Runtime } from '../../utils/runtime.js';`,
         `import type { Transaction } from '../../utils/transaction.js';`,
-        `import { ${functionsName} } from '../../../${model.name}/${functionsName}.js';`,
+        `import { ${functionsName} } from '../../../${model.name}/${functionsName}.js';`
+    );
+    for (const target of callTargets) {
+        lines.push(`import { ${target.name} } from './${target.name}.js';`);
+    }
+    lines.push(
         `import type { ${lookupsName} } from '../${model.name}Lookups.js';`,
         `import type { ${effectsName} } from '../${model.name}Effects.js';`,
         `import type { ${gatewaysName} } from '../${model.name}Gateways.js';`,
@@ -390,6 +398,7 @@ export function emitCommandOrchestration(model: ModuleModel, command: Command): 
             )
         );
         lines.push(`            await deps.transaction.commit();`);
+        lines.push(...emitOutcomeCalls(outcome));
         lines.push(...emitCommandReturn(returnMatch));
         lines.push(`        }`);
     }
@@ -498,6 +507,36 @@ function emitCommandReturn(match: ReturnType<typeof matchCommandReturn>): string
         return [`            return { ${fields} };`];
     }
     return [`            return;`];
+}
+
+function collectCallTargets(command: Command): Command[] {
+    const byName = new Map<string, Command>();
+    for (const outcome of command.outcomes) {
+        for (const targetRef of outcome.calls?.targets ?? []) {
+            const target = targetRef.ref;
+            if (target) {
+                byName.set(target.name, target);
+            }
+        }
+    }
+    return [...byName.values()];
+}
+
+function emitOutcomeCalls(outcome: On): string[] {
+    const lines: string[] = [];
+    for (const targetRef of outcome.calls?.targets ?? []) {
+        const target = targetRef.ref;
+        if (!target) {
+            continue;
+        }
+        if (target.params.length === 0) {
+            lines.push(`            await ${target.name}(deps);`);
+        } else {
+            const args = target.params.map((p) => `bag.${p.name}`).join(', ');
+            lines.push(`            await ${target.name}(${args}, deps);`);
+        }
+    }
+    return lines;
 }
 
 function commandReturnTs(command: Command): string {

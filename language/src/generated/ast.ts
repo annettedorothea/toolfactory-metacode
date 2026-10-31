@@ -29,6 +29,7 @@ export type MetacodeKeywordNames =
     | "String"
     | "Uuid"
     | "[]"
+    | "calls"
     | "command"
     | "effects"
     | "gateways"
@@ -45,6 +46,21 @@ export type MetacodeKeywordNames =
     | "}";
 
 export type MetacodeTokenNames = MetacodeTerminalNames | MetacodeKeywordNames;
+
+export interface Calls extends langium.AstNode {
+    readonly $container: On;
+    readonly $type: 'Calls';
+    targets: Array<langium.Reference<Command>>;
+}
+
+export const Calls = {
+    $type: 'Calls',
+    targets: 'targets'
+} as const;
+
+export function isCalls(item: unknown): item is Calls {
+    return reflection.isInstance(item, Calls.$type);
+}
 
 export interface Command extends langium.AstNode {
     readonly $container: MetacodeFile;
@@ -278,12 +294,14 @@ export function isNamedType(item: unknown): item is NamedType {
 export interface On extends langium.AstNode {
     readonly $container: Command;
     readonly $type: 'On';
+    calls?: Calls;
     effects: Array<EffectBinding>;
     name: string;
 }
 
 export const On = {
     $type: 'On',
+    calls: 'calls',
     effects: 'effects',
     name: 'name'
 } as const;
@@ -426,6 +444,7 @@ export function isTypeExpr(item: unknown): item is TypeExpr {
 }
 
 export type MetacodeAstType = {
+    Calls: Calls
     Command: Command
     EffectBinding: EffectBinding
     EffectFunction: EffectFunction
@@ -452,6 +471,17 @@ export type MetacodeAstType = {
 
 export class MetacodeAstReflection extends langium.AbstractAstReflection {
     override readonly types = {
+        Calls: {
+            name: Calls.$type,
+            properties: {
+                targets: {
+                    name: Calls.targets,
+                    defaultValue: [],
+                    referenceType: Command.$type
+                }
+            },
+            superTypes: []
+        },
         Command: {
             name: Command.$type,
             properties: {
@@ -666,6 +696,10 @@ export class MetacodeAstReflection extends langium.AbstractAstReflection {
         On: {
             name: On.$type,
             properties: {
+                calls: {
+                    name: On.calls,
+                    optional: true
+                },
                 effects: {
                     name: On.effects,
                     defaultValue: [],

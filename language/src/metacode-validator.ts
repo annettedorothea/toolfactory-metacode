@@ -166,6 +166,7 @@ export class MetacodeValidator {
             }
         }
 
+        this.checkCallCycles(command, accept);
     };
 
     checkQuery = (query: Query, accept: ValidationAcceptor): void => {
@@ -185,8 +186,89 @@ export class MetacodeValidator {
 
         for (const binding of outcome.effects) {
             this.checkEffectBinding(binding, bag, accept);
+            if (binding.bagName && binding.bagType) {
+                bag.set(binding.bagName, {
+                    name: binding.bagName,
+                    signature: typeSignature(binding.bagType),
+                    node: binding
+                });
+            }
+        }
+
+        const calls = outcome.calls;
+        if (!calls) {
+            return;
+        }
+        for (const targetRef of calls.targets) {
+            const target = targetRef.ref;
+            if (!target) {
+                continue;
+            }
+            if (target === command) {
+                accept('error', `Command '${command.name}' cannot call itself.`, {
+                    node: calls,
+                    property: 'targets'
+                });
+                continue;
+            }
+            for (const param of target.params) {
+                if (!bag.has(param.name)) {
+                    accept(
+                        'error',
+                        `Call to '${target.name}' needs bag field '${param.name}'.`,
+                        { node: calls, property: 'targets' }
+                    );
+                }
+            }
         }
     };
+
+    private checkCallCycles(command: Command, accept: ValidationAcceptor): void {
+        for (const outcome of command.outcomes) {
+            const calls = outcome.calls;
+            if (!calls) {
+                continue;
+            }
+            for (const targetRef of calls.targets) {
+                const target = targetRef.ref;
+                if (!target || target === command) {
+                    continue;
+                }
+                const stack = new Set<Command>([command]);
+                if (this.reachesCommand(target, command, stack)) {
+                    accept('error', `Call cycle involving '${command.name}'.`, {
+                        node: calls,
+                        property: 'targets'
+                    });
+                    return;
+                }
+            }
+        }
+    }
+
+    private reachesCommand(
+        current: Command,
+        goal: Command,
+        stack: Set<Command>
+    ): boolean {
+        if (current === goal) {
+            return true;
+        }
+        if (stack.has(current)) {
+            return false;
+        }
+        stack.add(current);
+        for (const outcome of current.outcomes) {
+            for (const targetRef of outcome.calls?.targets ?? []) {
+                const target = targetRef.ref;
+                if (target && this.reachesCommand(target, goal, stack)) {
+                    return true;
+                }
+            }
+        }
+        stack.delete(current);
+        return false;
+    }
 
     private checkEffectBagBindings(
         command: Command,

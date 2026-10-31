@@ -1,45 +1,47 @@
 {
-    "name": "metacode",
-    "scopeName": "source.metacode",
-    "fileTypes": [".mcode"],
-    "patterns": [
+  "name": "metacode",
+  "scopeName": "source.metacode",
+  "fileTypes": [
+    ".mcode"
+  ],
+  "patterns": [
+    {
+      "include": "#comments"
+    },
+    {
+      "name": "keyword.control.metacode",
+      "match": "\\b(DateTime|gateways|Boolean|command|effects|Integer|lookups|version|import|module|String|calls|Float|query|type|Uuid|pin|set|on)\\b"
+    }
+  ],
+  "repository": {
+    "comments": {
+      "patterns": [
         {
-            "include": "#comments"
+          "name": "comment.block.metacode",
+          "begin": "/\\*",
+          "beginCaptures": {
+            "0": {
+              "name": "punctuation.definition.comment.metacode"
+            }
+          },
+          "end": "\\*/",
+          "endCaptures": {
+            "0": {
+              "name": "punctuation.definition.comment.metacode"
+            }
+          }
         },
         {
-            "name": "keyword.control.metacode",
-            "match": "\\b(DateTime|gateways|Boolean|command|effects|Integer|lookups|version|import|module|String|Float|query|type|Uuid|pin|set|on)\\b"
+          "begin": "//",
+          "beginCaptures": {
+            "1": {
+              "name": "punctuation.whitespace.comment.leading.metacode"
+            }
+          },
+          "end": "(?=$)",
+          "name": "comment.line.metacode"
         }
-    ],
-    "repository": {
-        "comments": {
-            "patterns": [
-                {
-                    "name": "comment.block.metacode",
-                    "begin": "/\\*",
-                    "beginCaptures": {
-                        "0": {
-                            "name": "punctuation.definition.comment.metacode"
-                        }
-                    },
-                    "end": "\\*/",
-                    "endCaptures": {
-                        "0": {
-                            "name": "punctuation.definition.comment.metacode"
-                        }
-                    }
-                },
-                {
-                    "begin": "//",
-                    "beginCaptures": {
-                        "1": {
-                            "name": "punctuation.whitespace.comment.leading.metacode"
-                        }
-                    },
-                    "end": "(?=$)",
-                    "name": "comment.line.metacode"
-                }
-            ]
-        }
+      ]
     }
+  }
 }
