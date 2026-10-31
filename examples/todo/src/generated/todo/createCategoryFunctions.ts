@@ -3,5 +3,5 @@ import type { TodoGateways } from './todoGateways.js';
 import type { CreateCategoryBag, CreateCategoryOutcome } from './todoTypes.js';
 
 export interface CreateCategoryFunctions {
-    choose(bag: CreateCategoryBag, lookups: TodoLookups, gateways: TodoGateways): Promise<CreateCategoryOutcome>
+    resolve(bag: CreateCategoryBag, lookups: TodoLookups, gateways: TodoGateways): Promise<CreateCategoryOutcome>
 }

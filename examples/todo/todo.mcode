@@ -1,51 +1,94 @@
 module todo
-version v2
-
-type TodoItem {
-  todoId: String
-  description: String
-  done: Boolean
-  createdAt: DateTime
-  categoryId: String?
-}
+version v1
 
 type Category {
   categoryId: String
+}
+
+type Todo {
+  id: String
   description: String
+  done: Boolean
+  createdDateTime: DateTime
+  updatedDateTime: DateTime?
+  categoryId: String
+}
+
+type TodoItem {
+  id: String
+  description: String
+  done: Boolean
 }
 
 lookups {
-  byCategory(categoryId: String?): TodoItem[]
   hasCategory(categoryId: String): Boolean
-  hasCategoryDescription(description: String): Boolean
+  hasTodo(todoId: String): Boolean
+  isDone(todoId: String): Boolean
+  todosByCategory(categoryId: String): Todo[]
+  itemsByCategory(categoryId: String): TodoItem[]
 }
 
 effects {
-  addTodo(todoId: String, description: String, done: Boolean, categoryId: String?, createdAt: DateTime): TodoItem
-  addCategory(categoryId: String, description: String): Category
+  addCategory(categoryId: String): Category
+  addTodo(todoId: String, description: String, done: Boolean, categoryId: String, createdDateTime: DateTime): Todo
+  toggleTodo(todoId: String, done: Boolean, updatedDateTime: DateTime): Todo
+  toggleAll(ids: String[], done: Boolean, updatedDateTime: DateTime)
+  updateTodo(todoId: String, description: String, updatedDateTime: DateTime)
+  deleteTodo(todoId: String)
+  clearDone(categoryId: String)
 }
 
-command createCategory(categoryId: String, description: String): Category {
-  choose {
-    outcome success {
-      effects { addCategory }
-    }
+command createCategory(categoryId: String): { category: Category } {
+  on success {
+    addCategory category: Category
   }
 }
 
-command createTodo(description: String, categoryId: String?): TodoItem {
-  init {
-    pin createdAt: DateTime
-    pin todoId: String
-  }
-  choose {
-    set done: Boolean
-    outcome success {
-      effects { addTodo }
-    }
+command createTodo(description: String, categoryId: String, requestedId: String?): { todo: Todo } {
+  pin createdDateTime: DateTime
+  pin todoId: String
+  set done: Boolean
+  on success {
+    addTodo todo: Todo
   }
 }
 
-query listTodos(categoryId: String?): { items: TodoItem[] } {
-  set items: TodoItem[]
+command toggleTodo(todoId: String): { todo: Todo } {
+  pin updatedDateTime: DateTime
+  set done: Boolean
+  on success {
+    toggleTodo todo: Todo
+  }
+}
+
+command toggleAll(categoryId: String) {
+  pin updatedDateTime: DateTime
+  set done: Boolean
+  set ids: String[]
+  on success {
+    toggleAll
+  }
+}
+
+command updateTodo(todoId: String, description: String) {
+  pin updatedDateTime: DateTime
+  on success {
+    updateTodo
+  }
+}
+
+command deleteTodo(todoId: String) {
+  on success {
+    deleteTodo
+  }
+}
+
+command clearDone(categoryId: String) {
+  on success {
+    clearDone
+  }
+}
+
+query getAllTodos(categoryId: String): { todoList: TodoItem[] } {
+  set todoList: TodoItem[]
 }

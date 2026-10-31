@@ -1,10 +1,12 @@
-import { conflict } from '../generated/utils/domainError.js';
 import type { CreateCategoryFunctions } from '../generated/todo/createCategoryFunctions.js';
 
+const duplicateCategory =
+    'org.sqlite.SQLiteException: [SQLITE_CONSTRAINT_PRIMARYKEY] A PRIMARY KEY constraint failed (UNIQUE constraint failed: category.categoryid)';
+
 export const createCategoryFunctions: CreateCategoryFunctions = {
-    async choose(bag, lookups, _gateways) {
-        if (await lookups.hasCategoryDescription(bag.description)) {
-            conflict(bag, `Category description '${bag.description}' already exists`);
+    async resolve(bag, lookups, _gateways) {
+        if (await lookups.hasCategory(bag.categoryId)) {
+            throw new Error(duplicateCategory);
         }
         return 'success';
     }

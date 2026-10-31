@@ -15,7 +15,7 @@ function errorMessages(diagnostics: Diagnostic[]): string[] {
 }
 
 describe('return bag', () => {
-    it('accepts a command return that is one effect return', async () => {
+    it('accepts a command return that selects an effect bag field', async () => {
         const { diagnostics, dispose } = await validate(`
 module m
 type Item {
@@ -24,13 +24,11 @@ type Item {
 effects {
   add(itemId: String): Item
 }
-command create(itemId: String): Item {
-  choose {
-    outcome success {
-      effects { add }
-    }
-    outcome skipped {
-    }
+command create(itemId: String): { item: Item } {
+  on success {
+    add item: Item
+  }
+  on skipped {
   }
 }
 `);
@@ -41,7 +39,7 @@ command create(itemId: String): Item {
         }
     });
 
-    it('accepts a selection of effect returns', async () => {
+    it('accepts a selection of bag fields', async () => {
         const { diagnostics, dispose } = await validate(`
 module m
 type Item {
@@ -51,11 +49,10 @@ effects {
   add(itemId: String): Item
   notify(itemId: String): String
 }
-command create(itemId: String): { add: Item notify: String } {
-  choose {
-    outcome success {
-      effects { add, notify }
-    }
+command create(itemId: String): { item: Item message: String } {
+  on success {
+    add item: Item
+    notify message: String
   }
 }
 `);
@@ -66,24 +63,48 @@ command create(itemId: String): { add: Item notify: String } {
         }
     });
 
-    it('rejects a return prop that no outcome calls', async () => {
+    it('rejects a scalar command return', async () => {
+        const { diagnostics, dispose } = await validate(`
+module m
+type Item {
+  itemId: String
+}
+effects {
+  add(itemId: String): Item
+}
+command create(itemId: String): Item {
+  on success {
+    add item: Item
+  }
+}
+`);
+        try {
+            assert.ok(
+                errorMessages(diagnostics).some((m) =>
+                    m.includes('selection of top-level bag fields')
+                )
+            );
+        } finally {
+            await dispose();
+        }
+    });
+
+    it('rejects a return prop that is not in the bag', async () => {
         const { diagnostics, dispose } = await validate(`
 module m
 effects {
   add(itemId: String): String
 }
 command create(itemId: String): { missing: String } {
-  choose {
-    outcome success {
-      effects { add }
-    }
+  on success {
+    add result: String
   }
 }
 `);
         try {
             assert.ok(
                 errorMessages(diagnostics).some(
-                    (m) => m.includes("'missing'") && m.includes('not an effect return')
+                    (m) => m.includes("'missing'") && m.includes('not a top-level bag field')
                 )
             );
         } finally {
@@ -97,12 +118,8 @@ describe('reserved bag fields', () => {
         const { diagnostics, dispose } = await validate(`
 module m
 command op() {
-  init {
-    pin id: Uuid
-  }
-  choose {
-    outcome success {
-    }
+  pin id: Uuid
+  on success {
   }
 }
 `);
@@ -119,12 +136,8 @@ command op() {
         const { diagnostics, dispose } = await validate(`
 module m
 command op() {
-  init {
-    pin timestamp: DateTime
-  }
-  choose {
-    outcome success {
-    }
+  pin timestamp: DateTime
+  on success {
   }
 }
 `);
@@ -143,9 +156,7 @@ command op() {
         const { diagnostics, dispose } = await validate(`
 module m
 command op(id: String) {
-  choose {
-    outcome success {
-    }
+  on success {
   }
 }
 `);
@@ -162,10 +173,8 @@ command op(id: String) {
         const { diagnostics, dispose } = await validate(`
 module m
 command op() {
-  choose {
-    set timestamp: DateTime
-    outcome success {
-    }
+  set timestamp: DateTime
+  on success {
   }
 }
 `);
@@ -187,10 +196,8 @@ effects {
   e(id: String, timestamp: DateTime)
 }
 command op() {
-  choose {
-    outcome success {
-      effects { e }
-    }
+  on success {
+    e
   }
 }
 `);
@@ -208,9 +215,7 @@ type Item {
   id: String
 }
 command op() {
-  choose {
-    outcome success {
-    }
+  on success {
   }
 }
 `);

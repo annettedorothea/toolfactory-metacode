@@ -30,7 +30,7 @@ export const MetacodeGrammar = (): Grammar => loadedMetacodeGrammar ?? (loadedMe
             "terminal": {
               "$type": "RuleCall",
               "rule": {
-                "$ref": "#/rules@30"
+                "$ref": "#/rules@23"
               },
               "arguments": []
             }
@@ -49,7 +49,7 @@ export const MetacodeGrammar = (): Grammar => loadedMetacodeGrammar ?? (loadedMe
                 "terminal": {
                   "$type": "RuleCall",
                   "rule": {
-                    "$ref": "#/rules@30"
+                    "$ref": "#/rules@23"
                   },
                   "arguments": []
                 }
@@ -110,7 +110,7 @@ export const MetacodeGrammar = (): Grammar => loadedMetacodeGrammar ?? (loadedMe
               "terminal": {
                 "$type": "RuleCall",
                 "rule": {
-                  "$ref": "#/rules@30"
+                  "$ref": "#/rules@23"
                 },
                 "arguments": []
               },
@@ -195,7 +195,7 @@ export const MetacodeGrammar = (): Grammar => loadedMetacodeGrammar ?? (loadedMe
             "terminal": {
               "$type": "RuleCall",
               "rule": {
-                "$ref": "#/rules@30"
+                "$ref": "#/rules@23"
               },
               "arguments": []
             }
@@ -211,7 +211,7 @@ export const MetacodeGrammar = (): Grammar => loadedMetacodeGrammar ?? (loadedMe
             "terminal": {
               "$type": "RuleCall",
               "rule": {
-                "$ref": "#/rules@23"
+                "$ref": "#/rules@16"
               },
               "arguments": []
             },
@@ -277,7 +277,7 @@ export const MetacodeGrammar = (): Grammar => loadedMetacodeGrammar ?? (loadedMe
             "terminal": {
               "$type": "RuleCall",
               "rule": {
-                "$ref": "#/rules@30"
+                "$ref": "#/rules@23"
               },
               "arguments": []
             }
@@ -296,7 +296,7 @@ export const MetacodeGrammar = (): Grammar => loadedMetacodeGrammar ?? (loadedMe
                 "terminal": {
                   "$type": "RuleCall",
                   "rule": {
-                    "$ref": "#/rules@23"
+                    "$ref": "#/rules@16"
                   },
                   "arguments": []
                 }
@@ -315,7 +315,7 @@ export const MetacodeGrammar = (): Grammar => loadedMetacodeGrammar ?? (loadedMe
                     "terminal": {
                       "$type": "RuleCall",
                       "rule": {
-                        "$ref": "#/rules@23"
+                        "$ref": "#/rules@16"
                       },
                       "arguments": []
                     }
@@ -341,7 +341,7 @@ export const MetacodeGrammar = (): Grammar => loadedMetacodeGrammar ?? (loadedMe
             "terminal": {
               "$type": "RuleCall",
               "rule": {
-                "$ref": "#/rules@24"
+                "$ref": "#/rules@17"
               },
               "arguments": []
             }
@@ -402,7 +402,7 @@ export const MetacodeGrammar = (): Grammar => loadedMetacodeGrammar ?? (loadedMe
             "terminal": {
               "$type": "RuleCall",
               "rule": {
-                "$ref": "#/rules@30"
+                "$ref": "#/rules@23"
               },
               "arguments": []
             }
@@ -421,7 +421,7 @@ export const MetacodeGrammar = (): Grammar => loadedMetacodeGrammar ?? (loadedMe
                 "terminal": {
                   "$type": "RuleCall",
                   "rule": {
-                    "$ref": "#/rules@23"
+                    "$ref": "#/rules@16"
                   },
                   "arguments": []
                 }
@@ -440,7 +440,7 @@ export const MetacodeGrammar = (): Grammar => loadedMetacodeGrammar ?? (loadedMe
                     "terminal": {
                       "$type": "RuleCall",
                       "rule": {
-                        "$ref": "#/rules@23"
+                        "$ref": "#/rules@16"
                       },
                       "arguments": []
                     }
@@ -469,7 +469,7 @@ export const MetacodeGrammar = (): Grammar => loadedMetacodeGrammar ?? (loadedMe
                 "terminal": {
                   "$type": "RuleCall",
                   "rule": {
-                    "$ref": "#/rules@24"
+                    "$ref": "#/rules@17"
                   },
                   "arguments": []
                 }
@@ -533,7 +533,7 @@ export const MetacodeGrammar = (): Grammar => loadedMetacodeGrammar ?? (loadedMe
             "terminal": {
               "$type": "RuleCall",
               "rule": {
-                "$ref": "#/rules@30"
+                "$ref": "#/rules@23"
               },
               "arguments": []
             }
@@ -552,7 +552,7 @@ export const MetacodeGrammar = (): Grammar => loadedMetacodeGrammar ?? (loadedMe
                 "terminal": {
                   "$type": "RuleCall",
                   "rule": {
-                    "$ref": "#/rules@23"
+                    "$ref": "#/rules@16"
                   },
                   "arguments": []
                 }
@@ -571,7 +571,7 @@ export const MetacodeGrammar = (): Grammar => loadedMetacodeGrammar ?? (loadedMe
                     "terminal": {
                       "$type": "RuleCall",
                       "rule": {
-                        "$ref": "#/rules@23"
+                        "$ref": "#/rules@16"
                       },
                       "arguments": []
                     }
@@ -597,7 +597,7 @@ export const MetacodeGrammar = (): Grammar => loadedMetacodeGrammar ?? (loadedMe
             "terminal": {
               "$type": "RuleCall",
               "rule": {
-                "$ref": "#/rules@24"
+                "$ref": "#/rules@17"
               },
               "arguments": []
             }
@@ -625,7 +625,7 @@ export const MetacodeGrammar = (): Grammar => loadedMetacodeGrammar ?? (loadedMe
             "terminal": {
               "$type": "RuleCall",
               "rule": {
-                "$ref": "#/rules@30"
+                "$ref": "#/rules@23"
               },
               "arguments": []
             }
@@ -644,7 +644,7 @@ export const MetacodeGrammar = (): Grammar => loadedMetacodeGrammar ?? (loadedMe
                 "terminal": {
                   "$type": "RuleCall",
                   "rule": {
-                    "$ref": "#/rules@23"
+                    "$ref": "#/rules@16"
                   },
                   "arguments": []
                 }
@@ -663,7 +663,7 @@ export const MetacodeGrammar = (): Grammar => loadedMetacodeGrammar ?? (loadedMe
                     "terminal": {
                       "$type": "RuleCall",
                       "rule": {
-                        "$ref": "#/rules@23"
+                        "$ref": "#/rules@16"
                       },
                       "arguments": []
                     }
@@ -692,7 +692,7 @@ export const MetacodeGrammar = (): Grammar => loadedMetacodeGrammar ?? (loadedMe
                 "terminal": {
                   "$type": "RuleCall",
                   "rule": {
-                    "$ref": "#/rules@24"
+                    "$ref": "#/rules@17"
                   },
                   "arguments": []
                 }
@@ -706,8 +706,8 @@ export const MetacodeGrammar = (): Grammar => loadedMetacodeGrammar ?? (loadedMe
           },
           {
             "$type": "Assignment",
-            "feature": "init",
-            "operator": "=",
+            "feature": "pins",
+            "operator": "+=",
             "terminal": {
               "$type": "RuleCall",
               "rule": {
@@ -715,19 +715,33 @@ export const MetacodeGrammar = (): Grammar => loadedMetacodeGrammar ?? (loadedMe
               },
               "arguments": []
             },
-            "cardinality": "?"
+            "cardinality": "*"
           },
           {
             "$type": "Assignment",
-            "feature": "choose",
-            "operator": "=",
+            "feature": "sets",
+            "operator": "+=",
+            "terminal": {
+              "$type": "RuleCall",
+              "rule": {
+                "$ref": "#/rules@13"
+              },
+              "arguments": []
+            },
+            "cardinality": "*"
+          },
+          {
+            "$type": "Assignment",
+            "feature": "outcomes",
+            "operator": "+=",
             "terminal": {
               "$type": "RuleCall",
               "rule": {
                 "$ref": "#/rules@14"
               },
               "arguments": []
-            }
+            },
+            "cardinality": "+"
           },
           {
             "$type": "Keyword",
@@ -756,7 +770,7 @@ export const MetacodeGrammar = (): Grammar => loadedMetacodeGrammar ?? (loadedMe
             "terminal": {
               "$type": "RuleCall",
               "rule": {
-                "$ref": "#/rules@30"
+                "$ref": "#/rules@23"
               },
               "arguments": []
             }
@@ -775,7 +789,7 @@ export const MetacodeGrammar = (): Grammar => loadedMetacodeGrammar ?? (loadedMe
                 "terminal": {
                   "$type": "RuleCall",
                   "rule": {
-                    "$ref": "#/rules@23"
+                    "$ref": "#/rules@16"
                   },
                   "arguments": []
                 }
@@ -794,7 +808,7 @@ export const MetacodeGrammar = (): Grammar => loadedMetacodeGrammar ?? (loadedMe
                     "terminal": {
                       "$type": "RuleCall",
                       "rule": {
-                        "$ref": "#/rules@23"
+                        "$ref": "#/rules@16"
                       },
                       "arguments": []
                     }
@@ -820,7 +834,7 @@ export const MetacodeGrammar = (): Grammar => loadedMetacodeGrammar ?? (loadedMe
             "terminal": {
               "$type": "RuleCall",
               "rule": {
-                "$ref": "#/rules@27"
+                "$ref": "#/rules@20"
               },
               "arguments": []
             }
@@ -831,8 +845,8 @@ export const MetacodeGrammar = (): Grammar => loadedMetacodeGrammar ?? (loadedMe
           },
           {
             "$type": "Assignment",
-            "feature": "init",
-            "operator": "=",
+            "feature": "pins",
+            "operator": "+=",
             "terminal": {
               "$type": "RuleCall",
               "rule": {
@@ -840,48 +854,11 @@ export const MetacodeGrammar = (): Grammar => loadedMetacodeGrammar ?? (loadedMe
               },
               "arguments": []
             },
-            "cardinality": "?"
+            "cardinality": "*"
           },
           {
             "$type": "Assignment",
             "feature": "sets",
-            "operator": "+=",
-            "terminal": {
-              "$type": "RuleCall",
-              "rule": {
-                "$ref": "#/rules@15"
-              },
-              "arguments": []
-            },
-            "cardinality": "*"
-          },
-          {
-            "$type": "Keyword",
-            "value": "}"
-          }
-        ]
-      },
-      "entry": false,
-      "fragment": false,
-      "parameters": []
-    },
-    {
-      "$type": "ParserRule",
-      "name": "Init",
-      "definition": {
-        "$type": "Group",
-        "elements": [
-          {
-            "$type": "Keyword",
-            "value": "init"
-          },
-          {
-            "$type": "Keyword",
-            "value": "{"
-          },
-          {
-            "$type": "Assignment",
-            "feature": "pins",
             "operator": "+=",
             "terminal": {
               "$type": "RuleCall",
@@ -919,7 +896,7 @@ export const MetacodeGrammar = (): Grammar => loadedMetacodeGrammar ?? (loadedMe
             "terminal": {
               "$type": "RuleCall",
               "rule": {
-                "$ref": "#/rules@30"
+                "$ref": "#/rules@23"
               },
               "arguments": []
             }
@@ -947,75 +924,12 @@ export const MetacodeGrammar = (): Grammar => loadedMetacodeGrammar ?? (loadedMe
                 "terminal": {
                   "$type": "RuleCall",
                   "rule": {
-                    "$ref": "#/rules@24"
+                    "$ref": "#/rules@17"
                   },
                   "arguments": []
                 }
               }
             ]
-          }
-        ]
-      },
-      "entry": false,
-      "fragment": false,
-      "parameters": []
-    },
-    {
-      "$type": "ParserRule",
-      "name": "Choose",
-      "definition": {
-        "$type": "Group",
-        "elements": [
-          {
-            "$type": "Keyword",
-            "value": "choose"
-          },
-          {
-            "$type": "Keyword",
-            "value": "{"
-          },
-          {
-            "$type": "Assignment",
-            "feature": "sets",
-            "operator": "+=",
-            "terminal": {
-              "$type": "RuleCall",
-              "rule": {
-                "$ref": "#/rules@15"
-              },
-              "arguments": []
-            },
-            "cardinality": "*"
-          },
-          {
-            "$type": "Assignment",
-            "feature": "gatewayList",
-            "operator": "=",
-            "terminal": {
-              "$type": "RuleCall",
-              "rule": {
-                "$ref": "#/rules@16"
-              },
-              "arguments": []
-            },
-            "cardinality": "?"
-          },
-          {
-            "$type": "Assignment",
-            "feature": "outcomes",
-            "operator": "+=",
-            "terminal": {
-              "$type": "RuleCall",
-              "rule": {
-                "$ref": "#/rules@18"
-              },
-              "arguments": []
-            },
-            "cardinality": "+"
-          },
-          {
-            "$type": "Keyword",
-            "value": "}"
           }
         ]
       },
@@ -1040,7 +954,7 @@ export const MetacodeGrammar = (): Grammar => loadedMetacodeGrammar ?? (loadedMe
             "terminal": {
               "$type": "RuleCall",
               "rule": {
-                "$ref": "#/rules@30"
+                "$ref": "#/rules@23"
               },
               "arguments": []
             }
@@ -1056,68 +970,10 @@ export const MetacodeGrammar = (): Grammar => loadedMetacodeGrammar ?? (loadedMe
             "terminal": {
               "$type": "RuleCall",
               "rule": {
-                "$ref": "#/rules@24"
-              },
-              "arguments": []
-            }
-          }
-        ]
-      },
-      "entry": false,
-      "fragment": false,
-      "parameters": []
-    },
-    {
-      "$type": "ParserRule",
-      "name": "ChooseGateways",
-      "definition": {
-        "$type": "Group",
-        "elements": [
-          {
-            "$type": "Keyword",
-            "value": "gateways"
-          },
-          {
-            "$type": "Keyword",
-            "value": "{"
-          },
-          {
-            "$type": "Assignment",
-            "feature": "calls",
-            "operator": "+=",
-            "terminal": {
-              "$type": "RuleCall",
-              "rule": {
                 "$ref": "#/rules@17"
               },
               "arguments": []
             }
-          },
-          {
-            "$type": "Group",
-            "elements": [
-              {
-                "$type": "Keyword",
-                "value": ","
-              },
-              {
-                "$type": "Assignment",
-                "feature": "calls",
-                "operator": "+=",
-                "terminal": {
-                  "$type": "RuleCall",
-                  "rule": {
-                    "$ref": "#/rules@17"
-                  },
-                  "arguments": []
-                }
-              }
-            ],
-            "cardinality": "*"
-          },
-          {
-            "$type": "Keyword",
-            "value": "}"
           }
         ]
       },
@@ -1127,75 +983,13 @@ export const MetacodeGrammar = (): Grammar => loadedMetacodeGrammar ?? (loadedMe
     },
     {
       "$type": "ParserRule",
-      "name": "GatewayCall",
-      "definition": {
-        "$type": "Group",
-        "elements": [
-          {
-            "$type": "Group",
-            "elements": [
-              {
-                "$type": "Assignment",
-                "feature": "module",
-                "operator": "=",
-                "terminal": {
-                  "$type": "CrossReference",
-                  "type": {
-                    "$ref": "#/rules@0"
-                  },
-                  "terminal": {
-                    "$type": "RuleCall",
-                    "rule": {
-                      "$ref": "#/rules@30"
-                    },
-                    "arguments": []
-                  },
-                  "deprecatedSyntax": false,
-                  "isMulti": false
-                }
-              },
-              {
-                "$type": "Keyword",
-                "value": "."
-              }
-            ],
-            "cardinality": "?"
-          },
-          {
-            "$type": "Assignment",
-            "feature": "gateway",
-            "operator": "=",
-            "terminal": {
-              "$type": "CrossReference",
-              "type": {
-                "$ref": "#/rules@9"
-              },
-              "terminal": {
-                "$type": "RuleCall",
-                "rule": {
-                  "$ref": "#/rules@30"
-                },
-                "arguments": []
-              },
-              "deprecatedSyntax": false,
-              "isMulti": false
-            }
-          }
-        ]
-      },
-      "entry": false,
-      "fragment": false,
-      "parameters": []
-    },
-    {
-      "$type": "ParserRule",
-      "name": "Outcome",
+      "name": "On",
       "definition": {
         "$type": "Group",
         "elements": [
           {
             "$type": "Keyword",
-            "value": "outcome"
+            "value": "on"
           },
           {
             "$type": "Assignment",
@@ -1204,7 +998,7 @@ export const MetacodeGrammar = (): Grammar => loadedMetacodeGrammar ?? (loadedMe
             "terminal": {
               "$type": "RuleCall",
               "rule": {
-                "$ref": "#/rules@30"
+                "$ref": "#/rules@23"
               },
               "arguments": []
             }
@@ -1215,86 +1009,15 @@ export const MetacodeGrammar = (): Grammar => loadedMetacodeGrammar ?? (loadedMe
           },
           {
             "$type": "Assignment",
-            "feature": "effectList",
-            "operator": "=",
-            "terminal": {
-              "$type": "RuleCall",
-              "rule": {
-                "$ref": "#/rules@19"
-              },
-              "arguments": []
-            },
-            "cardinality": "?"
-          },
-          {
-            "$type": "Assignment",
-            "feature": "triggers",
-            "operator": "=",
-            "terminal": {
-              "$type": "RuleCall",
-              "rule": {
-                "$ref": "#/rules@21"
-              },
-              "arguments": []
-            },
-            "cardinality": "?"
-          },
-          {
-            "$type": "Keyword",
-            "value": "}"
-          }
-        ]
-      },
-      "entry": false,
-      "fragment": false,
-      "parameters": []
-    },
-    {
-      "$type": "ParserRule",
-      "name": "OutcomeEffects",
-      "definition": {
-        "$type": "Group",
-        "elements": [
-          {
-            "$type": "Keyword",
-            "value": "effects"
-          },
-          {
-            "$type": "Keyword",
-            "value": "{"
-          },
-          {
-            "$type": "Assignment",
-            "feature": "calls",
+            "feature": "effects",
             "operator": "+=",
             "terminal": {
               "$type": "RuleCall",
               "rule": {
-                "$ref": "#/rules@20"
+                "$ref": "#/rules@15"
               },
               "arguments": []
-            }
-          },
-          {
-            "$type": "Group",
-            "elements": [
-              {
-                "$type": "Keyword",
-                "value": ","
-              },
-              {
-                "$type": "Assignment",
-                "feature": "calls",
-                "operator": "+=",
-                "terminal": {
-                  "$type": "RuleCall",
-                  "rule": {
-                    "$ref": "#/rules@20"
-                  },
-                  "arguments": []
-                }
-              }
-            ],
+            },
             "cardinality": "*"
           },
           {
@@ -1309,7 +1032,7 @@ export const MetacodeGrammar = (): Grammar => loadedMetacodeGrammar ?? (loadedMe
     },
     {
       "$type": "ParserRule",
-      "name": "EffectCall",
+      "name": "EffectBinding",
       "definition": {
         "$type": "Group",
         "elements": [
@@ -1328,7 +1051,7 @@ export const MetacodeGrammar = (): Grammar => loadedMetacodeGrammar ?? (loadedMe
                   "terminal": {
                     "$type": "RuleCall",
                     "rule": {
-                      "$ref": "#/rules@30"
+                      "$ref": "#/rules@23"
                     },
                     "arguments": []
                   },
@@ -1355,133 +1078,47 @@ export const MetacodeGrammar = (): Grammar => loadedMetacodeGrammar ?? (loadedMe
               "terminal": {
                 "$type": "RuleCall",
                 "rule": {
-                  "$ref": "#/rules@30"
+                  "$ref": "#/rules@23"
                 },
                 "arguments": []
               },
               "deprecatedSyntax": false,
               "isMulti": false
             }
-          }
-        ]
-      },
-      "entry": false,
-      "fragment": false,
-      "parameters": []
-    },
-    {
-      "$type": "ParserRule",
-      "name": "Triggers",
-      "definition": {
-        "$type": "Group",
-        "elements": [
-          {
-            "$type": "Keyword",
-            "value": "triggers"
-          },
-          {
-            "$type": "Keyword",
-            "value": "{"
-          },
-          {
-            "$type": "Assignment",
-            "feature": "targets",
-            "operator": "+=",
-            "terminal": {
-              "$type": "RuleCall",
-              "rule": {
-                "$ref": "#/rules@22"
-              },
-              "arguments": []
-            }
           },
           {
             "$type": "Group",
             "elements": [
               {
-                "$type": "Keyword",
-                "value": ","
-              },
-              {
                 "$type": "Assignment",
-                "feature": "targets",
-                "operator": "+=",
+                "feature": "bagName",
+                "operator": "=",
                 "terminal": {
                   "$type": "RuleCall",
                   "rule": {
-                    "$ref": "#/rules@22"
+                    "$ref": "#/rules@23"
+                  },
+                  "arguments": []
+                }
+              },
+              {
+                "$type": "Keyword",
+                "value": ":"
+              },
+              {
+                "$type": "Assignment",
+                "feature": "bagType",
+                "operator": "=",
+                "terminal": {
+                  "$type": "RuleCall",
+                  "rule": {
+                    "$ref": "#/rules@17"
                   },
                   "arguments": []
                 }
               }
             ],
-            "cardinality": "*"
-          },
-          {
-            "$type": "Keyword",
-            "value": "}"
-          }
-        ]
-      },
-      "entry": false,
-      "fragment": false,
-      "parameters": []
-    },
-    {
-      "$type": "ParserRule",
-      "name": "CommandLink",
-      "definition": {
-        "$type": "Group",
-        "elements": [
-          {
-            "$type": "Group",
-            "elements": [
-              {
-                "$type": "Assignment",
-                "feature": "module",
-                "operator": "=",
-                "terminal": {
-                  "$type": "CrossReference",
-                  "type": {
-                    "$ref": "#/rules@0"
-                  },
-                  "terminal": {
-                    "$type": "RuleCall",
-                    "rule": {
-                      "$ref": "#/rules@30"
-                    },
-                    "arguments": []
-                  },
-                  "deprecatedSyntax": false,
-                  "isMulti": false
-                }
-              },
-              {
-                "$type": "Keyword",
-                "value": "."
-              }
-            ],
             "cardinality": "?"
-          },
-          {
-            "$type": "Assignment",
-            "feature": "command",
-            "operator": "=",
-            "terminal": {
-              "$type": "CrossReference",
-              "type": {
-                "$ref": "#/rules@10"
-              },
-              "terminal": {
-                "$type": "RuleCall",
-                "rule": {
-                  "$ref": "#/rules@30"
-                },
-                "arguments": []
-              },
-              "deprecatedSyntax": false,
-              "isMulti": false
-            }
           }
         ]
       },
@@ -1502,7 +1139,7 @@ export const MetacodeGrammar = (): Grammar => loadedMetacodeGrammar ?? (loadedMe
             "terminal": {
               "$type": "RuleCall",
               "rule": {
-                "$ref": "#/rules@30"
+                "$ref": "#/rules@23"
               },
               "arguments": []
             }
@@ -1518,7 +1155,7 @@ export const MetacodeGrammar = (): Grammar => loadedMetacodeGrammar ?? (loadedMe
             "terminal": {
               "$type": "RuleCall",
               "rule": {
-                "$ref": "#/rules@24"
+                "$ref": "#/rules@17"
               },
               "arguments": []
             }
@@ -1552,7 +1189,7 @@ export const MetacodeGrammar = (): Grammar => loadedMetacodeGrammar ?? (loadedMe
             "terminal": {
               "$type": "RuleCall",
               "rule": {
-                "$ref": "#/rules@25"
+                "$ref": "#/rules@18"
               },
               "arguments": []
             }
@@ -1582,21 +1219,21 @@ export const MetacodeGrammar = (): Grammar => loadedMetacodeGrammar ?? (loadedMe
           {
             "$type": "RuleCall",
             "rule": {
-              "$ref": "#/rules@26"
+              "$ref": "#/rules@19"
             },
             "arguments": []
           },
           {
             "$type": "RuleCall",
             "rule": {
-              "$ref": "#/rules@27"
+              "$ref": "#/rules@20"
             },
             "arguments": []
           },
           {
             "$type": "RuleCall",
             "rule": {
-              "$ref": "#/rules@28"
+              "$ref": "#/rules@21"
             },
             "arguments": []
           }
@@ -1660,7 +1297,7 @@ export const MetacodeGrammar = (): Grammar => loadedMetacodeGrammar ?? (loadedMe
             "terminal": {
               "$type": "RuleCall",
               "rule": {
-                "$ref": "#/rules@23"
+                "$ref": "#/rules@16"
               },
               "arguments": []
             },
@@ -1697,7 +1334,7 @@ export const MetacodeGrammar = (): Grammar => loadedMetacodeGrammar ?? (loadedMe
                   "terminal": {
                     "$type": "RuleCall",
                     "rule": {
-                      "$ref": "#/rules@30"
+                      "$ref": "#/rules@23"
                     },
                     "arguments": []
                   },
@@ -1724,7 +1361,7 @@ export const MetacodeGrammar = (): Grammar => loadedMetacodeGrammar ?? (loadedMe
               "terminal": {
                 "$type": "RuleCall",
                 "rule": {
-                  "$ref": "#/rules@30"
+                  "$ref": "#/rules@23"
                 },
                 "arguments": []
               },

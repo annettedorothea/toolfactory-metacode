@@ -1,5 +1,6 @@
 import type {
     Command,
+    EffectBinding,
     EffectFunction,
     Field,
     GatewayFunction,
@@ -8,7 +9,7 @@ import type {
     TypeExpr
 } from '../generated/ast.js';
 import { isTypeBody } from '../generated/ast.js';
-import { matchCommandReturn, returningEffects } from '../return-bag.js';
+import { matchCommandReturn } from '../return-bag.js';
 import {
     bagTypeName,
     type BagFieldShape,
@@ -46,7 +47,7 @@ export function emitModuleTypes(
     lines.push(`    timestamp: string`);
     lines.push(`};`, ``);
 
-    lines.push(`export const MODULE_VERSION = '${model.version}';`, ``);
+    lines.push(`export const BAG_VERSION = '${model.version}';`, ``);
 
     for (const command of model.commands) {
         const entries = commandVersions[command.name] ?? [];
@@ -67,7 +68,6 @@ export function emitModuleTypes(
             lines.push(`export type ${unversioned} = ${currentName};`, ``);
         }
         lines.push(`export type ${pascal(command.name)}Outcome = ${outcomeUnion(command)};`, ``);
-        lines.push(...emitReturnBagType(command));
     }
 
     for (const query of model.queries) {
@@ -191,20 +191,6 @@ function effectMethod(effect: EffectFunction): string {
     return `${effect.name}(args: ${argsType}): Promise<${ret}>`;
 }
 
-function emitReturnBagType(command: Command): string[] {
-    const name = `${pascal(command.name)}ReturnBag`;
-    const effects = returningEffects(command);
-    if (effects.length === 0) {
-        return [`export type ${name} = Record<string, never>;`, ``];
-    }
-    const lines = [`export type ${name} = {`];
-    for (const effect of effects) {
-        lines.push(`    ${effect.name}?: ${tsTypeFromExpr(effect.effect.returnType!)}`);
-    }
-    lines.push(`};`, ``);
-    return lines;
-}
-
 export function emitCommandFunctionsInterface(model: ModuleModel, command: Command): string {
     const cmdPascal = pascal(command.name);
     const lookupsName = `${model.pascalName}Lookups`;
@@ -221,13 +207,13 @@ export function emitCommandFunctionsInterface(model: ModuleModel, command: Comma
         `export interface ${iface} {`
     ];
 
-    for (const pin of command.init?.pins ?? []) {
+    for (const pin of command.pins) {
         lines.push(
             `    ${pinMethodName(pin.name)}(bag: ${bagName}, lookups: ${lookupsName}): Promise<${pinTsType(pin)}>`
         );
     }
     lines.push(
-        `    choose(bag: ${bagName}, lookups: ${lookupsName}, gateways: ${gatewaysName}): Promise<${outcomeName}>`
+        `    resolve(bag: ${bagName}, lookups: ${lookupsName}, gateways: ${gatewaysName}): Promise<${outcomeName}>`
     );
     lines.push(`}`, ``);
     return lines.join('\n');
@@ -236,22 +222,26 @@ export function emitCommandFunctionsInterface(model: ModuleModel, command: Comma
 export function emitQueryFunctionsInterface(model: ModuleModel, query: Query): string {
     const queryPascal = pascal(query.name);
     const lookupsName = `${model.pascalName}Lookups`;
+    const gatewaysName = `${model.pascalName}Gateways`;
     const bagName = `${queryPascal}Bag`;
     const iface = `${queryPascal}Functions`;
 
     const lines: string[] = [
+        `import type { ${gatewaysName} } from './${model.name}Gateways.js';`,
         `import type { ${lookupsName} } from './${model.name}Lookups.js';`,
         `import type { ${bagName} } from './${model.name}Types.js';`,
         ``,
         `export interface ${iface} {`
     ];
 
-    for (const pin of query.init?.pins ?? []) {
+    for (const pin of query.pins) {
         lines.push(
             `    ${pinMethodName(pin.name)}(bag: ${bagName}, lookups: ${lookupsName}): Promise<${pinTsType(pin)}>`
         );
     }
-    lines.push(`    query(bag: ${bagName}, lookups: ${lookupsName}): Promise<void>`);
+    lines.push(
+        `    query(bag: ${bagName}, lookups: ${lookupsName}, gateways: ${gatewaysName}): Promise<void>`
+    );
     lines.push(`}`, ``);
     return lines.join('\n');
 }
@@ -267,52 +257,37 @@ export function emitCommandOrchestration(model: ModuleModel, command: Command): 
     const depsName = `${cmdPascal}Deps`;
     const applyName = `apply${cmdPascal}Effects`;
 
-    const triggerCommands = new Set<string>();
     let needsRequireBagFields = false;
     const returnMatch = matchCommandReturn(command);
-    for (const outcome of command.choose.outcomes) {
-        for (const call of outcome.effectList?.calls ?? []) {
-            const required = (call.effect.ref?.params ?? []).filter((p) => !p.optional);
+    for (const outcome of command.outcomes) {
+        for (const binding of outcome.effects) {
+            const required = (binding.effect.ref?.params ?? []).filter((p) => !p.optional);
             if (required.length > 0) {
-                needsRequireBagFields = true;
-            }
-        }
-        for (const link of outcome.triggers?.targets ?? []) {
-            const target = link.command.ref?.name ?? link.command.$refText;
-            if (target) {
-                triggerCommands.add(target);
-            }
-            const targetCommand = model.commands.find((c) => c.name === target);
-            if ((targetCommand?.params ?? []).some((p) => !p.optional)) {
                 needsRequireBagFields = true;
             }
         }
     }
 
-    const returnBagName = `${cmdPascal}ReturnBag`;
     const returnImports = collectReturnMatchImports(command);
-    const typeImports = [bagName, outcomeName, returnBagName, ...returnImports];
+    const typeImports = [bagName, outcomeName, ...returnImports];
 
     const lines: string[] = [
-        `import type { Journal, JournalStage } from '../../journal/journal.js';`,
+        `import { APP_VERSION, type Journal, type JournalStage } from '../../journal/journal.js';`,
         `import { now } from '../../utils/now.js';`
     ];
     if (needsRequireBagFields) {
         lines.push(`import { requireBagFields } from '../../utils/requireBagFields.js';`);
     }
     lines.push(
+        `import type { Transaction } from '../../utils/transaction.js';`,
         `import { uuid } from '../../utils/uuid.js';`,
         `import { ${functionsName} } from '../../../${model.name}/${functionsName}.js';`,
         `import type { ${lookupsName} } from '../${model.name}Lookups.js';`,
         `import type { ${effectsName} } from '../${model.name}Effects.js';`,
         `import type { ${gatewaysName} } from '../${model.name}Gateways.js';`,
         `import type { ${typeImports.join(', ')} } from '../${model.name}Types.js';`,
-        `import { MODULE_VERSION } from '../${model.name}Types.js';`
+        `import { BAG_VERSION } from '../${model.name}Types.js';`
     );
-
-    for (const trigger of triggerCommands) {
-        lines.push(`import { ${trigger} } from './${trigger}.js';`);
-    }
 
     lines.push(
         ``,
@@ -324,12 +299,9 @@ export function emitCommandOrchestration(model: ModuleModel, command: Command): 
         `    effects: ${effectsName}`,
         `    gateways: ${gatewaysName}`,
         `    journal: Journal`,
+        `    transaction: Transaction`,
         `};`,
         ``
-    );
-
-    lines.push(
-        ...emitApplyEffects(command, applyName, effectsName, bagName, outcomeName, returnBagName)
     );
 
     const returnTs = `: Promise<${commandReturnTs(command)}>`;
@@ -344,26 +316,28 @@ export function emitCommandOrchestration(model: ModuleModel, command: Command): 
     lines.push(`    const bag: ${bagName} = {`);
     lines.push(`        id: uuid(),`);
     lines.push(`        timestamp: now(),`);
-    lines.push(`        version: MODULE_VERSION,`);
+    lines.push(`        bagVersion: BAG_VERSION,`);
     for (const p of command.params) {
         lines.push(`        ${p.name},`);
     }
     lines.push(`    };`);
-    lines.push(`    let stage: JournalStage = 'beforeInit';`);
+    lines.push(`    let stage: JournalStage = 'beforePins';`);
     lines.push(`    try {`);
+    lines.push(`        await deps.transaction.begin();`);
 
     lines.push(
         ...emitJournalWrite([
             'stage',
             'module: MODULE',
             'command: COMMAND',
-            'version: bag.version',
+            'bagVersion: bag.bagVersion',
+            'appVersion: APP_VERSION',
             'bag'
         ])
     );
-    lines.push(``, `        stage = 'beforeChoose';`);
+    lines.push(``, `        stage = 'beforeResolve';`);
 
-    for (const pin of command.init?.pins ?? []) {
+    for (const pin of command.pins) {
         const method = pinMethodName(pin.name);
         lines.push(`        bag.${pin.name} = await ${functionsName}.${method}(bag, deps.lookups);`);
     }
@@ -373,64 +347,50 @@ export function emitCommandOrchestration(model: ModuleModel, command: Command): 
             'stage',
             'module: MODULE',
             'command: COMMAND',
-            'version: bag.version',
+            'bagVersion: bag.bagVersion',
+            'appVersion: APP_VERSION',
             'bag'
         ])
     );
     lines.push(
         ``,
-        `        stage = 'beforeEffects';`,
-        `        const outcome: ${outcomeName} = await ${functionsName}.choose(bag, deps.lookups, deps.gateways);`
+        `        stage = 'afterResolve';`,
+        `        const outcome: ${outcomeName} = await ${functionsName}.resolve(bag, deps.lookups, deps.gateways);`
     );
     lines.push(
         ...emitJournalWrite([
             'stage',
             'module: MODULE',
             'command: COMMAND',
-            'version: bag.version',
+            'bagVersion: bag.bagVersion',
+            'appVersion: APP_VERSION',
             'bag',
             'outcome'
         ])
     );
 
-    for (const outcome of command.choose.outcomes) {
+    for (const outcome of command.outcomes) {
         lines.push(`        if (outcome === '${outcome.name}') {`);
-        lines.push(`            const returnBag = await ${applyName}(outcome, bag, deps.effects);`);
+        lines.push(
+            ...emitEffectCalls(outcome.effects, 'deps.effects', '            ')
+        );
 
-        for (const link of outcome.triggers?.targets ?? []) {
-            const target = link.command.ref?.name ?? link.command.$refText;
-            const targetCommand = model.commands.find((c) => c.name === target);
-            if (!targetCommand) {
-                continue;
-            }
-            const requiredParams = targetCommand.params.filter((p) => !p.optional);
-            if (targetCommand.params.length === 0) {
-                lines.push(`            await ${target}(deps);`);
-            } else {
-                if (requiredParams.length > 0) {
-                    const fieldList = requiredParams.map((p) => `'${p.name}'`).join(', ');
-                    lines.push(`            requireBagFields(bag, [${fieldList}] as const);`);
-                }
-                const args = targetCommand.params.map((p) => `bag.${p.name}`).join(', ');
-                lines.push(`            await ${target}(${args}, deps);`);
-            }
-        }
-
-        lines.push(`            stage = 'afterEffects';`);
+        lines.push(`            stage = 'beforeReturn';`);
         lines.push(
             ...emitJournalWrite(
                 [
                     'stage',
                     'module: MODULE',
                     'command: COMMAND',
-                    'version: bag.version',
+                    'bagVersion: bag.bagVersion',
+                    'appVersion: APP_VERSION',
                     'bag',
-                    'outcome',
-                    'returns: returnBag'
+                    'outcome'
                 ],
                 '            '
             )
         );
+        lines.push(`            await deps.transaction.commit();`);
         lines.push(...emitCommandReturn(returnMatch));
         lines.push(`        }`);
     }
@@ -445,14 +405,53 @@ export function emitCommandOrchestration(model: ModuleModel, command: Command): 
             'stage',
             'module: MODULE',
             'command: COMMAND',
-            'version: bag.version',
+            'bagVersion: bag.bagVersion',
+            'appVersion: APP_VERSION',
             'bag',
             'error'
         ])
     );
-    lines.push(`        throw error;`, `    }`, `}`, ``);
+    lines.push(
+        `        await deps.transaction.rollback();`,
+        `        throw error;`,
+        `    }`,
+        `}`,
+        ``
+    );
+
+    lines.push(...emitApplyEffects(command, applyName, effectsName, bagName, outcomeName));
 
     return lines.join('\n');
+}
+
+function emitEffectCalls(
+    bindings: EffectBinding[],
+    effectsExpr: string,
+    indent: string
+): string[] {
+    const lines: string[] = [];
+    for (const binding of bindings) {
+        const effect = binding.effect.ref;
+        if (!effect) {
+            continue;
+        }
+        const assign = binding.bagName ? `bag.${binding.bagName} = ` : '';
+        if (effect.params.length === 0) {
+            lines.push(`${indent}${assign}await ${effectsExpr}.${effect.name}();`);
+        } else {
+            const required = effect.params.filter((p) => !p.optional);
+            if (required.length > 0) {
+                const fieldList = required.map((p) => `'${p.name}'`).join(', ');
+                lines.push(`${indent}requireBagFields(bag, [${fieldList}] as const);`);
+            }
+            lines.push(`${indent}${assign}await ${effectsExpr}.${effect.name}({`);
+            for (const param of effect.params) {
+                lines.push(`${indent}    ${param.name}: bag.${param.name},`);
+            }
+            lines.push(`${indent}});`);
+        }
+    }
+    return lines;
 }
 
 function emitApplyEffects(
@@ -460,42 +459,20 @@ function emitApplyEffects(
     applyName: string,
     effectsName: string,
     bagName: string,
-    outcomeName: string,
-    returnBagName: string
+    outcomeName: string
 ): string[] {
     const lines: string[] = [
         `export async function ${applyName}(`,
         `    outcome: ${outcomeName},`,
         `    bag: ${bagName},`,
         `    effects: ${effectsName}`,
-        `): Promise<${returnBagName}> {`,
-        `    const returns: ${returnBagName} = {};`
+        `): Promise<void> {`
     ];
 
-    for (const outcome of command.choose.outcomes) {
+    for (const outcome of command.outcomes) {
         lines.push(`    if (outcome === '${outcome.name}') {`);
-        for (const call of outcome.effectList?.calls ?? []) {
-            const effect = call.effect.ref;
-            if (!effect) {
-                continue;
-            }
-            const assign = effect.returnType ? `returns.${effect.name} = ` : '';
-            if (effect.params.length === 0) {
-                lines.push(`        ${assign}await effects.${effect.name}();`);
-            } else {
-                const required = effect.params.filter((p) => !p.optional);
-                if (required.length > 0) {
-                    const fieldList = required.map((p) => `'${p.name}'`).join(', ');
-                    lines.push(`        requireBagFields(bag, [${fieldList}] as const);`);
-                }
-                lines.push(`        ${assign}await effects.${effect.name}({`);
-                for (const param of effect.params) {
-                    lines.push(`            ${param.name}: bag.${param.name},`);
-                }
-                lines.push(`        });`);
-            }
-        }
-        lines.push(`        return returns;`);
+        lines.push(...emitEffectCalls(outcome.effects, 'effects', '        '));
+        lines.push(`        return;`);
         lines.push(`    }`);
     }
 
@@ -517,11 +494,8 @@ function emitJournalWrite(fields: string[], indent = '        '): string[] {
 }
 
 function emitCommandReturn(match: ReturnType<typeof matchCommandReturn>): string[] {
-    if (match.kind === 'value') {
-        return [`            return returnBag.${match.effectName};`];
-    }
     if (match.kind === 'props') {
-        const fields = match.effectNames.map((name) => `${name}: returnBag.${name}`).join(', ');
+        const fields = match.fieldNames.map((name) => `${name}: bag.${name}!`).join(', ');
         return [`            return { ${fields} };`];
     }
     return [`            return;`];
@@ -529,41 +503,23 @@ function emitCommandReturn(match: ReturnType<typeof matchCommandReturn>): string
 
 function commandReturnTs(command: Command): string {
     const match = matchCommandReturn(command);
-    if (match.kind === 'none' || match.kind === 'error') {
+    if (match.kind === 'none' || match.kind === 'error' || !command.returnType) {
         return 'void';
     }
-    const effects = returningEffects(command);
-    if (match.kind === 'value') {
-        const effect = effects.find((item) => item.name === match.effectName);
-        return `${tsTypeFromExpr(effect!.effect.returnType!)} | undefined`;
-    }
-    const fields = match.effectNames.map((name) => {
-        const effect = effects.find((item) => item.name === name);
-        return `${name}?: ${tsTypeFromExpr(effect!.effect.returnType!)}`;
-    });
-    return `{ ${fields.join('; ')} }`;
+    return tsTypeFromExpr(command.returnType);
 }
 
 function collectReturnMatchImports(command: Command): string[] {
     const names = new Set<string>();
-    const match = matchCommandReturn(command);
-    const effects = returningEffects(command);
-    const selected =
-        match.kind === 'value'
-            ? effects.filter((effect) => effect.name === match.effectName)
-            : match.kind === 'props'
-              ? effects.filter((effect) => match.effectNames.includes(effect.name))
-              : [];
-    for (const effect of selected) {
-        if (effect.effect.returnType) {
-            collectExprNamed(effect.effect.returnType, (ts) => {
-                const base = ts.replace(/\[\]/g, '');
-                if (/^[A-Z]/.test(base) && !base.startsWith('{')) {
-                    names.add(base.split(' ')[0]!);
-                }
-            });
-        }
+    if (!command.returnType) {
+        return [];
     }
+    collectExprNamed(command.returnType, (ts) => {
+        const base = ts.replace(/\[\]/g, '');
+        if (/^[A-Z]/.test(base) && !base.startsWith('{')) {
+            names.add(base.split(' ')[0]!);
+        }
+    });
     return [...names];
 }
 
@@ -579,8 +535,10 @@ function collectExprNamed(type: TypeExpr, collect: (ts: string) => void): void {
 export function emitQueryOrchestration(model: ModuleModel, query: Query): string {
     const queryPascal = pascal(query.name);
     const lookupsName = `${model.pascalName}Lookups`;
+    const gatewaysName = `${model.pascalName}Gateways`;
     const bagName = `${queryPascal}Bag`;
     const functionsName = `${query.name}Functions`;
+    const depsName = `${queryPascal}Deps`;
 
     const returnImports = new Set<string>();
     for (const field of query.returnType.fields) {
@@ -593,14 +551,22 @@ export function emitQueryOrchestration(model: ModuleModel, query: Query): string
     const typeImportList = [bagName, ...returnImports];
 
     const lines: string[] = [
+        `import { APP_VERSION, type Journal, type JournalStage } from '../../journal/journal.js';`,
         `import { now } from '../../utils/now.js';`,
         `import { uuid } from '../../utils/uuid.js';`,
         `import { ${functionsName} } from '../../../${model.name}/${functionsName}.js';`,
+        `import type { ${gatewaysName} } from '../${model.name}Gateways.js';`,
         `import type { ${lookupsName} } from '../${model.name}Lookups.js';`,
         `import type { ${typeImportList.join(', ')} } from '../${model.name}Types.js';`,
+        `import { BAG_VERSION } from '../${model.name}Types.js';`,
         ``,
-        `export type ${queryPascal}Deps = {`,
+        `const MODULE = '${model.name}';`,
+        `const QUERY = '${query.name}';`,
+        ``,
+        `export type ${depsName} = {`,
         `    lookups: ${lookupsName}`,
+        `    gateways: ${gatewaysName}`,
+        `    journal: Journal`,
         `};`,
         ``,
         `export async function ${query.name}(`
@@ -609,26 +575,65 @@ export function emitQueryOrchestration(model: ModuleModel, query: Query): string
     for (const p of query.params) {
         lines.push(`    ${callParam(p)},`);
     }
-    lines.push(`    deps: ${queryPascal}Deps`);
+    lines.push(`    deps: ${depsName}`);
     lines.push(`): Promise<${tsTypeBody(query.returnType)}> {`);
     lines.push(`    const bag: ${bagName} = {`);
     lines.push(`        id: uuid(),`);
     lines.push(`        timestamp: now(),`);
+    lines.push(`        bagVersion: BAG_VERSION,`);
     for (const p of query.params) {
         lines.push(`        ${p.name},`);
     }
-    lines.push(`    };`, ``);
+    lines.push(`    };`);
+    lines.push(`    let stage: JournalStage = 'beforePins';`);
+    lines.push(`    try {`);
+    lines.push(
+        ...emitJournalWrite([
+            'stage',
+            'module: MODULE',
+            'query: QUERY',
+            'bagVersion: bag.bagVersion',
+            'appVersion: APP_VERSION',
+            'bag'
+        ])
+    );
 
-    for (const pin of query.init?.pins ?? []) {
+    for (const pin of query.pins) {
         lines.push(
-            `    bag.${pin.name} = await ${functionsName}.${pinMethodName(pin.name)}(bag, deps.lookups);`
+            `        bag.${pin.name} = await ${functionsName}.${pinMethodName(pin.name)}(bag, deps.lookups);`
         );
     }
 
-    lines.push(`    await ${functionsName}.query(bag, deps.lookups);`);
+    lines.push(
+        ``,
+        `        await ${functionsName}.query(bag, deps.lookups, deps.gateways);`,
+        `        stage = 'beforeReturn';`
+    );
+    lines.push(
+        ...emitJournalWrite([
+            'stage',
+            'module: MODULE',
+            'query: QUERY',
+            'bagVersion: bag.bagVersion',
+            'appVersion: APP_VERSION',
+            'bag'
+        ])
+    );
     const retFields = query.returnType.fields.map((f) => `${f.name}: bag.${f.name}!`).join(', ');
-    lines.push(`    return { ${retFields} };`);
-    lines.push(`}`, ``);
+    lines.push(`        return { ${retFields} };`);
+    lines.push(`    } catch (error) {`);
+    lines.push(
+        ...emitJournalWrite([
+            'stage',
+            'module: MODULE',
+            'query: QUERY',
+            'bagVersion: bag.bagVersion',
+            'appVersion: APP_VERSION',
+            'bag',
+            'error'
+        ])
+    );
+    lines.push(`        throw error;`, `    }`, `}`, ``);
 
     return lines.join('\n');
 }
@@ -637,7 +642,7 @@ export function emitHandwrittenCommandSkeleton(model: ModuleModel, command: Comm
     const cmdPascal = pascal(command.name);
     const iface = `${cmdPascal}Functions`;
     const functionsName = `${command.name}Functions`;
-    const firstOutcome = command.choose.outcomes[0]?.name ?? 'success';
+    const firstOutcome = command.outcomes[0]?.name ?? 'success';
 
     const lines: string[] = [
         `import type { ${iface} } from '../generated/${model.name}/${functionsName}.js';`,
@@ -645,7 +650,7 @@ export function emitHandwrittenCommandSkeleton(model: ModuleModel, command: Comm
         `export const ${functionsName}: ${iface} = {`
     ];
 
-    for (const pin of command.init?.pins ?? []) {
+    for (const pin of command.pins) {
         const method = pinMethodName(pin.name);
         const ts = pinTsType(pin);
         const stubReturn =
@@ -661,8 +666,8 @@ export function emitHandwrittenCommandSkeleton(model: ModuleModel, command: Comm
         lines.push(`    },`, ``);
     }
 
-    lines.push(`    async choose(_bag, _lookups, _gateways) {`);
-    for (const set of command.choose.sets) {
+    lines.push(`    async resolve(_bag, _lookups, _gateways) {`);
+    for (const set of command.sets) {
         const ts = tsTypeFromExpr(set.type);
         const stub =
             ts === 'string'
@@ -691,7 +696,7 @@ export function emitHandwrittenQuerySkeleton(model: ModuleModel, query: Query): 
         `export const ${functionsName}: ${iface} = {`
     ];
 
-    for (const pin of query.init?.pins ?? []) {
+    for (const pin of query.pins) {
         const method = pinMethodName(pin.name);
         const ts = pinTsType(pin);
         const stubReturn =
@@ -707,7 +712,7 @@ export function emitHandwrittenQuerySkeleton(model: ModuleModel, query: Query): 
         lines.push(`    },`, ``);
     }
 
-    lines.push(`    async query(_bag, _lookups) {`);
+    lines.push(`    async query(_bag, _lookups, _gateways) {`);
     for (const set of query.sets) {
         const ts = tsTypeFromExpr(set.type);
         const stub = ts.endsWith('[]')
@@ -742,16 +747,20 @@ export function emitModuleReplay(model: ModuleModel): string {
 
     lines.push(
         ``,
-        `export async function replayBeforeEffects(`,
+        `export async function replayAfterResolve(`,
         `    records: JournalRecord[],`,
         `    effects: ${effectsName}`,
         `): Promise<void> {`,
         `    const successful = records.filter(`,
-        `        (r) => r.stage === 'beforeEffects' && r.error === undefined && r.outcome !== undefined`,
+        `        (r) =>`,
+        `            r.stage === 'afterResolve' &&`,
+        `            r.command !== undefined &&`,
+        `            r.error === undefined &&`,
+        `            r.outcome !== undefined`,
         `    );`,
         ``,
         `    for (const record of successful) {`,
-        `        const migrated = migrateBag(record.command, record.version, record.bag);`,
+        `        const migrated = migrateBag(record.command!, record.bagVersion, record.bag);`,
         `        const outcome = record.outcome!;`,
         ``
     );
@@ -783,7 +792,7 @@ export function emitModuleReplay(model: ModuleModel): string {
 export function emitHandwrittenMigrateSkeleton(_model: ModuleModel): string {
     return `export function migrateBag(
     command: string,
-    _version: string,
+    _bagVersion: string,
     bag: object
 ): { command: string; bag: object } {
     return { command, bag };

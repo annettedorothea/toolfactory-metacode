@@ -1,6 +1,39 @@
 {
   "modules": {
     "todo": {
+      "createCategory": [
+        {
+          "id": "v1",
+          "kind": "interface",
+          "fields": [
+            {
+              "name": "id",
+              "ts": "string",
+              "optional": false
+            },
+            {
+              "name": "timestamp",
+              "ts": "string",
+              "optional": false
+            },
+            {
+              "name": "bagVersion",
+              "ts": "string",
+              "optional": false
+            },
+            {
+              "name": "categoryId",
+              "ts": "string",
+              "optional": false
+            },
+            {
+              "name": "category",
+              "ts": "Category",
+              "optional": true
+            }
+          ]
+        }
+      ],
       "createTodo": [
         {
           "id": "v1",
@@ -17,48 +50,7 @@
               "optional": false
             },
             {
-              "name": "version",
-              "ts": "string",
-              "optional": false
-            },
-            {
-              "name": "description",
-              "ts": "string",
-              "optional": false
-            },
-            {
-              "name": "createdAt",
-              "ts": "string",
-              "optional": true
-            },
-            {
-              "name": "todoId",
-              "ts": "string",
-              "optional": true
-            },
-            {
-              "name": "done",
-              "ts": "boolean",
-              "optional": true
-            }
-          ]
-        },
-        {
-          "id": "v2",
-          "kind": "interface",
-          "fields": [
-            {
-              "name": "id",
-              "ts": "string",
-              "optional": false
-            },
-            {
-              "name": "timestamp",
-              "ts": "string",
-              "optional": false
-            },
-            {
-              "name": "version",
+              "name": "bagVersion",
               "ts": "string",
               "optional": false
             },
@@ -70,10 +62,15 @@
             {
               "name": "categoryId",
               "ts": "string",
+              "optional": false
+            },
+            {
+              "name": "requestedId",
+              "ts": "string",
               "optional": true
             },
             {
-              "name": "createdAt",
+              "name": "createdDateTime",
               "ts": "string",
               "optional": true
             },
@@ -85,14 +82,19 @@
             {
               "name": "done",
               "ts": "boolean",
+              "optional": true
+            },
+            {
+              "name": "todo",
+              "ts": "Todo",
               "optional": true
             }
           ]
         }
       ],
-      "createCategory": [
+      "toggleTodo": [
         {
-          "id": "v2",
+          "id": "v1",
           "kind": "interface",
           "fields": [
             {
@@ -106,7 +108,50 @@
               "optional": false
             },
             {
-              "name": "version",
+              "name": "bagVersion",
+              "ts": "string",
+              "optional": false
+            },
+            {
+              "name": "todoId",
+              "ts": "string",
+              "optional": false
+            },
+            {
+              "name": "updatedDateTime",
+              "ts": "string",
+              "optional": true
+            },
+            {
+              "name": "done",
+              "ts": "boolean",
+              "optional": true
+            },
+            {
+              "name": "todo",
+              "ts": "Todo",
+              "optional": true
+            }
+          ]
+        }
+      ],
+      "toggleAll": [
+        {
+          "id": "v1",
+          "kind": "interface",
+          "fields": [
+            {
+              "name": "id",
+              "ts": "string",
+              "optional": false
+            },
+            {
+              "name": "timestamp",
+              "ts": "string",
+              "optional": false
+            },
+            {
+              "name": "bagVersion",
               "ts": "string",
               "optional": false
             },
@@ -116,7 +161,111 @@
               "optional": false
             },
             {
+              "name": "updatedDateTime",
+              "ts": "string",
+              "optional": true
+            },
+            {
+              "name": "done",
+              "ts": "boolean",
+              "optional": true
+            },
+            {
+              "name": "ids",
+              "ts": "string[]",
+              "optional": true
+            }
+          ]
+        }
+      ],
+      "updateTodo": [
+        {
+          "id": "v1",
+          "kind": "interface",
+          "fields": [
+            {
+              "name": "id",
+              "ts": "string",
+              "optional": false
+            },
+            {
+              "name": "timestamp",
+              "ts": "string",
+              "optional": false
+            },
+            {
+              "name": "bagVersion",
+              "ts": "string",
+              "optional": false
+            },
+            {
+              "name": "todoId",
+              "ts": "string",
+              "optional": false
+            },
+            {
               "name": "description",
+              "ts": "string",
+              "optional": false
+            },
+            {
+              "name": "updatedDateTime",
+              "ts": "string",
+              "optional": true
+            }
+          ]
+        }
+      ],
+      "deleteTodo": [
+        {
+          "id": "v1",
+          "kind": "interface",
+          "fields": [
+            {
+              "name": "id",
+              "ts": "string",
+              "optional": false
+            },
+            {
+              "name": "timestamp",
+              "ts": "string",
+              "optional": false
+            },
+            {
+              "name": "bagVersion",
+              "ts": "string",
+              "optional": false
+            },
+            {
+              "name": "todoId",
+              "ts": "string",
+              "optional": false
+            }
+          ]
+        }
+      ],
+      "clearDone": [
+        {
+          "id": "v1",
+          "kind": "interface",
+          "fields": [
+            {
+              "name": "id",
+              "ts": "string",
+              "optional": false
+            },
+            {
+              "name": "timestamp",
+              "ts": "string",
+              "optional": false
+            },
+            {
+              "name": "bagVersion",
+              "ts": "string",
+              "optional": false
+            },
+            {
+              "name": "categoryId",
               "ts": "string",
               "optional": false
             }

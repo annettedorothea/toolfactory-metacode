@@ -1,23 +1,23 @@
 import { Hono } from 'hono';
 import { DomainError } from '../../generated/utils/domainError.js';
-import type { DomainErrorKind } from '../../generated/utils/domainError.js';
+import { clearDone } from '../../generated/todo/commands/clearDone.js';
 import { createCategory } from '../../generated/todo/commands/createCategory.js';
 import { createTodo } from '../../generated/todo/commands/createTodo.js';
-import { listTodos } from '../../generated/todo/queries/listTodos.js';
+import { deleteTodo } from '../../generated/todo/commands/deleteTodo.js';
+import { getAllTodos } from '../../generated/todo/queries/getAllTodos.js';
+import { toggleAll } from '../../generated/todo/commands/toggleAll.js';
+import { toggleTodo } from '../../generated/todo/commands/toggleTodo.js';
+import { updateTodo } from '../../generated/todo/commands/updateTodo.js';
 import { openTodoDb, type TodoSqlite } from '../sqlite/todoDb.js';
-
-const statusByKind: Record<DomainErrorKind, number> = {
-    invalid: 400,
-    unauthenticated: 401,
-    denied: 403,
-    missing: 404,
-    conflict: 409
-};
 
 export type TodoApp = {
     app: Hono;
     sqlite: TodoSqlite;
 };
+
+function emptyOk(): Response {
+    return new Response(null, { status: 200 });
+}
 
 export function createTodoApp(sqlite: TodoSqlite = openTodoDb()): TodoApp {
     const app = new Hono();
@@ -25,55 +25,88 @@ export function createTodoApp(sqlite: TodoSqlite = openTodoDb()): TodoApp {
         lookups: sqlite.lookups,
         effects: sqlite.effects,
         gateways: sqlite.gateways,
-        journal: sqlite.journal
+        journal: sqlite.journal,
+        transaction: sqlite.transaction
     };
 
     app.onError((err, c) => {
         if (err instanceof DomainError) {
-            return c.json(
-                {
-                    kind: err.kind,
-                    message: err.message,
-                    requestId: err.requestId,
-                    timestamp: err.timestamp
-                },
-                statusByKind[err.kind] as 400 | 401 | 403 | 404 | 409
-            );
+            return c.text(err.message, 400);
         }
-        return c.json({ message: 'Internal Server Error' }, 500);
+        const message = err instanceof Error ? err.message : 'Internal Server Error';
+        return c.text(message, 500);
     });
 
-    app.post('/categories', async (c) => {
-        const body = await c.req.json<{ categoryId?: string; description?: string }>();
+    app.post('/api/category/create', async (c) => {
+        const body = await c.req.json<{ categoryId?: string }>();
         if (typeof body.categoryId !== 'string' || body.categoryId.length === 0) {
-            return c.json({ message: 'categoryId required' }, 400);
+            return c.text('payload must not be null', 400);
         }
-        if (typeof body.description !== 'string' || body.description.length === 0) {
-            return c.json({ message: 'description required' }, 400);
-        }
-        const result = await createCategory(body.categoryId, body.description, deps);
-        return c.json(result, 201);
+        await createCategory(body.categoryId, deps);
+        return emptyOk();
     });
 
-    app.post('/todos', async (c) => {
+    app.post('/api/todos/create', async (c) => {
         const body = await c.req.json<{ description?: string; categoryId?: string }>();
-        if (typeof body.description !== 'string' || body.description.length === 0) {
-            return c.json({ message: 'description required' }, 400);
+        if (typeof body.description !== 'string' || typeof body.categoryId !== 'string') {
+            return c.text('payload must not be null', 400);
         }
-        const categoryId =
-            typeof body.categoryId === 'string' && body.categoryId.length > 0
-                ? body.categoryId
-                : undefined;
-        const result = await createTodo(body.description, categoryId, deps);
-        return c.json(result, 201);
+        const uuid = c.req.query('uuid');
+        const requestedId = typeof uuid === 'string' && uuid.length > 0 ? uuid : undefined;
+        await createTodo(body.description, body.categoryId, requestedId, deps);
+        return emptyOk();
     });
 
-    app.get('/todos', async (c) => {
-        const raw = c.req.query('categoryId');
-        const categoryId =
-            typeof raw === 'string' && raw.length > 0 ? raw : undefined;
-        const result = await listTodos(categoryId, { lookups: deps.lookups });
-        return c.json(result);
+    app.get('/api/todos/all', async (c) => {
+        const categoryId = c.req.query('categoryId') ?? '';
+        if (!(await sqlite.lookups.hasCategory(categoryId))) {
+            return c.json({ todoList: null });
+        }
+        const result = await getAllTodos(categoryId, {
+            lookups: deps.lookups,
+            gateways: deps.gateways,
+            journal: deps.journal
+        });
+        return c.json({ todoList: result.todoList });
+    });
+
+    app.put('/api/todos/toggle', async (c) => {
+        const id = c.req.query('id');
+        if (typeof id !== 'string' || id.length === 0) {
+            return c.text('payload must not be null', 400);
+        }
+        await toggleTodo(id, deps);
+        return emptyOk();
+    });
+
+    app.put('/api/todos/toggle-all', async (c) => {
+        const categoryId = c.req.query('categoryId') ?? '';
+        await toggleAll(categoryId, deps);
+        return emptyOk();
+    });
+
+    app.put('/api/todos/update', async (c) => {
+        const body = await c.req.json<{ id?: string; description?: string }>();
+        if (typeof body.id !== 'string' || typeof body.description !== 'string') {
+            return c.text('payload must not be null', 400);
+        }
+        await updateTodo(body.id, body.description, deps);
+        return emptyOk();
+    });
+
+    app.delete('/api/todos/delete', async (c) => {
+        const id = c.req.query('id');
+        if (typeof id !== 'string' || id.length === 0) {
+            return c.text('payload must not be null', 400);
+        }
+        await deleteTodo(id, deps);
+        return emptyOk();
+    });
+
+    app.delete('/api/todos/clear-done', async (c) => {
+        const categoryId = c.req.query('categoryId') ?? '';
+        await clearDone(categoryId, deps);
+        return emptyOk();
     });
 
     return { app, sqlite };

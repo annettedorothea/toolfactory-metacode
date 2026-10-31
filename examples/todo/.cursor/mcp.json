@@ -1,0 +1,15 @@
+{
+  "mcpServers": {
+    "todomcp": {
+      "command": "node",
+      "args": [
+        "${workspaceFolder}/mcp/dist/generated/api2ai/servers/todo-stdio-mcp-server.js",
+        "--base-url-env",
+        "TODOMVC_METACODE_BASE_URL"
+      ],
+      "env": {
+        "TODOMVC_METACODE_BASE_URL": "http://localhost:3000/api"
+      }
+    }
+  }
+}

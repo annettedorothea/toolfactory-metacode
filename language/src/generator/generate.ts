@@ -27,6 +27,7 @@ import {
     emitJournal,
     emitNow,
     emitRequireBagFields,
+    emitTransaction,
     emitUuid
 } from './emit-static.js';
 import { bagFieldsForCommand, buildModuleModel } from './module-model.js';
@@ -64,7 +65,17 @@ export async function generateProject(options: {
         emitDomainError(),
         written
     );
-    await writeGenerated(path.join(generatedRoot, 'journal', 'journal.ts'), emitJournal(), written);
+    await writeGenerated(
+        path.join(generatedRoot, 'utils', 'transaction.ts'),
+        emitTransaction(),
+        written
+    );
+    const appVersion = await readAppVersion(projectRoot);
+    await writeGenerated(
+        path.join(generatedRoot, 'journal', 'journal.ts'),
+        emitJournal(appVersion),
+        written
+    );
     await writeGenerated(path.join(projectRoot, 'src', 'index.ts'), emitIndex(), written);
 
     for (const file of modules) {
@@ -184,6 +195,20 @@ export async function generateProject(options: {
     written.push(versionsPath);
 
     return { written, skippedHandwritten };
+}
+
+async function readAppVersion(projectRoot: string): Promise<string> {
+    const packagePath = path.join(projectRoot, 'package.json');
+    try {
+        const raw = await readFile(packagePath, 'utf8');
+        const parsed = JSON.parse(raw) as { version?: unknown };
+        if (typeof parsed.version === 'string' && parsed.version.length > 0) {
+            return parsed.version;
+        }
+    } catch {
+        // fall through
+    }
+    throw new Error(`Could not read version from ${packagePath}`);
 }
 
 async function loadBagVersions(filePath: string): Promise<BagVersionsFile> {

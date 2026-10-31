@@ -1,0 +1,182 @@
+openapi: 3.0.3
+info:
+  title: TodoMVC API
+  version: "0.9.7"
+servers:
+  - url: http://localhost:3000/api
+paths:
+  /category/create:
+    post:
+      operationId: createCategory
+      summary: Create a category
+      parameters:
+        - $ref: "#/components/parameters/Uuid"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [categoryId]
+              properties:
+                categoryId:
+                  type: string
+      responses:
+        "200":
+          description: Category created. Empty body.
+        "400":
+          description: Invalid input
+  /todos/create:
+    post:
+      operationId: createTodo
+      summary: Create a todo
+      parameters:
+        - $ref: "#/components/parameters/Uuid"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [description, categoryId]
+              properties:
+                description:
+                  type: string
+                categoryId:
+                  type: string
+      responses:
+        "200":
+          description: Todo created. Empty body.
+        "400":
+          description: Unknown category or invalid input
+  /todos/all:
+    get:
+      operationId: getAllTodos
+      summary: List todos in a category
+      parameters:
+        - name: categoryId
+          in: query
+          required: false
+          schema:
+            type: string
+        - $ref: "#/components/parameters/Uuid"
+      responses:
+        "200":
+          description: Todo list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  todoList:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/TodoItem"
+        "400":
+          description: Invalid input
+  /todos/toggle:
+    put:
+      operationId: toggleTodo
+      summary: Toggle one todo
+      parameters:
+        - name: id
+          in: query
+          required: true
+          schema:
+            type: string
+        - $ref: "#/components/parameters/Uuid"
+      responses:
+        "200":
+          description: Todo toggled. Empty body.
+        "400":
+          description: Unknown todo
+  /todos/toggle-all:
+    put:
+      operationId: toggleAll
+      summary: Toggle every todo in a category
+      parameters:
+        - name: categoryId
+          in: query
+          required: false
+          schema:
+            type: string
+        - $ref: "#/components/parameters/Uuid"
+      responses:
+        "200":
+          description: Todos toggled. Empty body.
+        "400":
+          description: Unknown category
+  /todos/update:
+    put:
+      operationId: updateTodo
+      summary: Update a todo description
+      parameters:
+        - $ref: "#/components/parameters/Uuid"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [id, description]
+              properties:
+                id:
+                  type: string
+                description:
+                  type: string
+      responses:
+        "200":
+          description: Todo updated. Empty body.
+        "400":
+          description: Invalid input
+  /todos/delete:
+    delete:
+      operationId: deleteTodo
+      summary: Delete a todo
+      parameters:
+        - name: id
+          in: query
+          required: true
+          schema:
+            type: string
+        - $ref: "#/components/parameters/Uuid"
+      responses:
+        "200":
+          description: Todo deleted. Empty body.
+        "400":
+          description: Invalid input
+  /todos/clear-done:
+    delete:
+      operationId: clearDone
+      summary: Delete done todos in a category
+      parameters:
+        - name: categoryId
+          in: query
+          required: false
+          schema:
+            type: string
+        - $ref: "#/components/parameters/Uuid"
+      responses:
+        "200":
+          description: Done todos removed. Empty body.
+        "400":
+          description: Unknown category
+components:
+  parameters:
+    Uuid:
+      name: uuid
+      in: query
+      required: false
+      schema:
+        type: string
+      description: Optional id for the write. The server assigns one when it is omitted.
+  schemas:
+    TodoItem:
+      type: object
+      properties:
+        id:
+          type: string
+        description:
+          type: string
+        done:
+          type: boolean

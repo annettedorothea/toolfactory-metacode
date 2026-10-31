@@ -1,0 +1,17 @@
+{
+  "name": "metacode-todo-mcp",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "generate": "node scripts/generate.mjs",
+    "build": "tsc -p tsconfig.generated.json"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.29.0",
+    "zod": "^4.4.3"
+  },
+  "devDependencies": {
+    "@types/node": "~22.19.20",
+    "typescript": "~6.0.3"
+  }
+}

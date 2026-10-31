@@ -18,15 +18,11 @@ import {
 } from 'langium';
 import {
     type MetacodeFile,
-    type EffectCall,
-    type GatewayCall,
+    type EffectBinding,
     type NamedType,
-    type CommandLink,
     MetacodeFile as MetacodeFileType,
-    EffectCall as EffectCallType,
-    GatewayCall as GatewayCallType,
+    EffectBinding as EffectBindingType,
     EffectFunction,
-    GatewayFunction,
     Import,
     isEffects,
     isGateways,
@@ -34,8 +30,6 @@ import {
     isQuery,
     isTypeDecl,
     NamedType as NamedTypeType,
-    Command,
-    CommandLink as CommandLinkType,
     TypeDecl
 } from './generated/ast.js';
 import type { MetacodeServices } from './metacode-module.js';
@@ -105,25 +99,15 @@ export class MetacodeScopeProvider extends DefaultScopeProvider {
             return this.getGlobalScope(MetacodeFileType.$type, context);
         }
 
-        if (EffectCallType.$type === container.$type && property === EffectCallType.effect) {
+        if (EffectBindingType.$type === container.$type && property === EffectBindingType.effect) {
             return this.scopeMembers(
                 context,
                 EffectFunction.$type,
-                (container as EffectCall).module
-            );
-        }
-        if (GatewayCallType.$type === container.$type && property === GatewayCallType.gateway) {
-            return this.scopeMembers(
-                context,
-                GatewayFunction.$type,
-                (container as GatewayCall).module
+                (container as EffectBinding).module
             );
         }
         if (NamedTypeType.$type === container.$type && property === NamedTypeType.decl) {
             return this.scopeMembers(context, TypeDecl.$type, (container as NamedType).module);
-        }
-        if (CommandLinkType.$type === container.$type && property === CommandLinkType.command) {
-            return this.scopeMembers(context, Command.$type, (container as CommandLink).module);
         }
 
         return super.getScope(context);
@@ -132,10 +116,8 @@ export class MetacodeScopeProvider extends DefaultScopeProvider {
     private isModuleReference(container: AstNode, property: string): boolean {
         return (
             (Import.$type === container.$type && property === Import.module) ||
-            (EffectCallType.$type === container.$type && property === EffectCallType.module) ||
-            (GatewayCallType.$type === container.$type && property === GatewayCallType.module) ||
-            (NamedTypeType.$type === container.$type && property === NamedTypeType.module) ||
-            (CommandLinkType.$type === container.$type && property === CommandLinkType.module)
+            (EffectBindingType.$type === container.$type && property === EffectBindingType.module) ||
+            (NamedTypeType.$type === container.$type && property === NamedTypeType.module)
         );
     }
 

@@ -3,19 +3,18 @@ import type { MetacodeServices } from './metacode-module.js';
 import {
     type MetacodeAstType,
     type MetacodeFile,
-    type EffectCall,
+    type EffectBinding,
     type EffectFunction,
     type Field,
     type Command,
-    type GatewayCall,
-    type GatewayFunction,
     type LookupFunction,
-    type Outcome,
+    type On,
     type Pin,
     type Query,
     type SetField,
     type TypeBody,
     type TypeDecl,
+    type GatewayFunction,
     isEffects,
     isGateways,
     isLookups,
@@ -34,7 +33,7 @@ export function registerValidationChecks(services: MetacodeServices) {
         MetacodeFile: validator.checkMetacodeFile,
         Command: validator.checkCommand,
         Query: validator.checkQuery,
-        Outcome: validator.checkOutcome,
+        On: validator.checkOn,
         TypeDecl: validator.checkTypeDecl,
         EffectFunction: validator.checkEffectFunction,
         LookupFunction: validator.checkLookupFunction,
@@ -49,7 +48,7 @@ type BagEntry = {
     node: AstNode;
 };
 
-const RESERVED_BAG_NAMES = new Set(['id', 'timestamp']);
+const RESERVED_BAG_NAMES = new Set(['id', 'timestamp', 'bagVersion']);
 
 export class MetacodeValidator {
     checkMetacodeFile = (file: MetacodeFile, accept: ValidationAcceptor): void => {
@@ -129,23 +128,15 @@ export class MetacodeValidator {
 
     checkCommand = (command: Command, accept: ValidationAcceptor): void => {
         this.checkReservedFieldNames(command.params, accept, 'parameter');
-        this.checkReservedPins(command.init?.pins ?? [], accept);
-        this.checkReservedSets(command.choose.sets, accept);
+        this.checkReservedPins(command.pins, accept);
+        this.checkReservedSets(command.sets, accept);
 
-        const gatewayCalls = command.choose.gatewayList?.calls ?? [];
-        this.checkChooseGateways(command, gatewayCalls, accept);
-
-        const base = this.baseBag(
-            command.params,
-            command.init?.pins ?? [],
-            command.choose.sets,
-            gatewayCalls,
-            command
-        );
+        const base = this.baseBag(command.params, command.pins, command.sets, command);
         this.reportDuplicateBagNames(base, accept);
+        this.checkEffectBagBindings(command, base, accept);
 
-        const outcomeNames = new Map<string, Outcome>();
-        for (const outcome of command.choose.outcomes) {
+        const outcomeNames = new Map<string, On>();
+        for (const outcome of command.outcomes) {
             const previous = outcomeNames.get(outcome.name);
             if (previous) {
                 accept('error', `Duplicate outcome name '${outcome.name}'.`, {
@@ -175,119 +166,114 @@ export class MetacodeValidator {
             }
         }
 
-        this.checkTriggerCycles(command, accept);
     };
 
     checkQuery = (query: Query, accept: ValidationAcceptor): void => {
         this.checkReservedFieldNames(query.params, accept, 'parameter');
-        this.checkReservedPins(query.init?.pins ?? [], accept);
+        this.checkReservedPins(query.pins, accept);
         this.checkReservedSets(query.sets, accept);
 
-        const bag = this.baseBag(query.params, query.init?.pins ?? [], query.sets, [], query);
+        const bag = this.baseBag(query.params, query.pins, query.sets, query);
         this.reportDuplicateBagNames(bag, accept);
         this.checkReturnFieldsInBag(query.returnType, bag, accept);
     };
 
-    checkOutcome = (outcome: Outcome, accept: ValidationAcceptor): void => {
-        const command = outcome.$container.$container;
-        const gatewayCalls = command.choose.gatewayList?.calls ?? [];
-        const base = this.baseBag(
-            command.params,
-            command.init?.pins ?? [],
-            command.choose.sets,
-            gatewayCalls,
-            command
-        );
+    checkOn = (outcome: On, accept: ValidationAcceptor): void => {
+        const command = outcome.$container;
+        const base = this.baseBag(command.params, command.pins, command.sets, command);
         const bag = new Map(base.map((entry) => [entry.name, entry]));
 
-        for (const call of outcome.effectList?.calls ?? []) {
-            this.checkEffectCall(call, bag, accept);
-        }
-
-        if (outcome.triggers) {
-            for (const link of outcome.triggers.targets) {
-                const target = link.command.ref;
-                if (!target) {
-                    continue;
-                }
-                if (target === command) {
-                    accept('error', `Command '${command.name}' cannot trigger itself.`, {
-                        node: link,
-                        property: 'command'
-                    });
-                }
-            }
+        for (const binding of outcome.effects) {
+            this.checkEffectBinding(binding, bag, accept);
         }
     };
 
-    private checkChooseGateways(
+    private checkEffectBagBindings(
         command: Command,
-        calls: GatewayCall[],
+        base: BagEntry[],
         accept: ValidationAcceptor
     ): void {
-        const seen = new Set<string>();
-        for (const call of calls) {
-            const name = call.gateway.$refText;
-            if (!name) {
-                continue;
-            }
-            if (seen.has(name)) {
-                accept('error', `Duplicate gateway '${name}' in choose.`, {
-                    node: call,
-                    property: 'gateway'
-                });
-            } else {
-                seen.add(name);
-            }
-            if (RESERVED_BAG_NAMES.has(name)) {
-                accept(
-                    'error',
-                    `'${name}' is reserved for the automatic bag and cannot be a gateway return.`,
-                    { node: call, property: 'gateway' }
-                );
-            }
-            for (const param of command.params) {
-                if (param.name === name) {
-                    accept('error', `Gateway '${name}' collides with parameter '${name}'.`, {
-                        node: call,
-                        property: 'gateway'
-                    });
+        const occupied = new Map(base.map((entry) => [entry.name, entry]));
+        const bindings = new Map<string, { signature: string; node: AstNode }>();
+
+        for (const outcome of command.outcomes) {
+            for (const binding of outcome.effects) {
+                if (!binding.bagName || !binding.bagType) {
+                    continue;
                 }
-            }
-            for (const pin of command.init?.pins ?? []) {
-                if (pin.name === name) {
-                    accept('error', `Gateway '${name}' collides with pin '${name}'.`, {
-                        node: call,
-                        property: 'gateway'
-                    });
+                if (RESERVED_BAG_NAMES.has(binding.bagName)) {
+                    accept(
+                        'error',
+                        `'${binding.bagName}' is reserved for the automatic bag and cannot be an effect return.`,
+                        { node: binding, property: 'bagName' }
+                    );
                 }
-            }
-            for (const set of command.choose.sets) {
-                if (set.name === name) {
-                    accept('error', `Gateway '${name}' collides with set '${name}'.`, {
-                        node: call,
-                        property: 'gateway'
-                    });
+                const signature = typeSignature(binding.bagType);
+                const previous = bindings.get(binding.bagName);
+                if (previous) {
+                    if (previous.signature !== signature) {
+                        accept(
+                            'error',
+                            `Effect bag field '${binding.bagName}' has conflicting types ${previous.signature} and ${signature}.`,
+                            { node: binding, property: 'bagName' }
+                        );
+                    }
+                } else {
+                    const collision = occupied.get(binding.bagName);
+                    if (collision) {
+                        accept(
+                            'error',
+                            `Effect bag field '${binding.bagName}' collides with an existing bag field.`,
+                            { node: binding, property: 'bagName' }
+                        );
+                    }
+                    bindings.set(binding.bagName, { signature, node: binding });
                 }
             }
         }
     }
 
-    private checkEffectCall(
-        call: EffectCall,
+    private checkEffectBinding(
+        binding: EffectBinding,
         bag: Map<string, BagEntry>,
         accept: ValidationAcceptor
     ): void {
-        const effect = call.effect.ref;
+        const effect = binding.effect.ref;
         if (!effect) {
             return;
+        }
+
+        if (effect.returnType) {
+            if (!binding.bagName || !binding.bagType) {
+                accept(
+                    'error',
+                    `Effect '${effect.name}' returns a value and must bind it as 'effectName bagField: Type'.`,
+                    { node: binding, property: 'effect' }
+                );
+            } else {
+                const expected = typeSignature(effect.returnType);
+                const actual = typeSignature(binding.bagType);
+                if (expected !== actual) {
+                    accept(
+                        'error',
+                        `Effect '${effect.name}' returns ${expected}, bag binding declares ${actual}.`,
+                        { node: binding, property: 'bagType' }
+                    );
+                }
+            }
+        } else if (binding.bagName || binding.bagType) {
+            accept(
+                'error',
+                `Effect '${effect.name}' has no return type and cannot bind a bag field.`,
+                { node: binding, property: 'bagName' }
+            );
         }
 
         for (const param of effect.params) {
             const entry = bag.get(param.name);
             if (!entry) {
                 accept('error', `Effect '${effect.name}' requires bag field '${param.name}'.`, {
-                    node: call,
+                    node: binding,
                     property: 'effect'
                 });
                 continue;
@@ -297,7 +283,7 @@ export class MetacodeValidator {
                 accept(
                     'error',
                     `Effect '${effect.name}' parameter '${param.name}' expects ${expected}, bag has ${entry.signature}.`,
-                    { node: call, property: 'effect' }
+                    { node: binding, property: 'effect' }
                 );
             }
         }
@@ -331,58 +317,10 @@ export class MetacodeValidator {
         }
     }
 
-    private checkTriggerCycles(command: Command, accept: ValidationAcceptor): void {
-        const visiting = new Set<Command>();
-        const visited = new Set<Command>();
-
-        const visit = (current: Command, from: Command, reportOn: AstNode): boolean => {
-            if (visiting.has(current)) {
-                accept('error', `Trigger cycle involving command '${current.name}'.`, {
-                    node: reportOn
-                });
-                return true;
-            }
-            if (visited.has(current)) {
-                return false;
-            }
-            visiting.add(current);
-            for (const outcome of current.choose.outcomes) {
-                for (const link of outcome.triggers?.targets ?? []) {
-                    const target = link.command.ref;
-                    if (!target) {
-                        continue;
-                    }
-                    const reportNode = current === from ? link : reportOn;
-                    if (visit(target, from, reportNode)) {
-                        visiting.delete(current);
-                        return true;
-                    }
-                }
-            }
-            visiting.delete(current);
-            visited.add(current);
-            return false;
-        };
-
-        for (const outcome of command.choose.outcomes) {
-            for (const link of outcome.triggers?.targets ?? []) {
-                const target = link.command.ref;
-                if (!target || target === command) {
-                    continue;
-                }
-                visiting.clear();
-                visiting.add(command);
-                visit(target, command, link);
-                visiting.delete(command);
-            }
-        }
-    }
-
     private baseBag(
         params: Field[],
         pins: Pin[],
         sets: SetField[],
-        gatewayCalls: GatewayCall[],
         owner: AstNode
     ): BagEntry[] {
         const entries: BagEntry[] = [
@@ -405,17 +343,6 @@ export class MetacodeValidator {
         }
         for (const set of sets) {
             entries.push({ name: set.name, signature: typeSignature(set.type), node: set });
-        }
-        for (const call of gatewayCalls) {
-            const gateway = call.gateway.ref;
-            if (!gateway) {
-                continue;
-            }
-            entries.push({
-                name: gateway.name,
-                signature: typeSignature(gateway.returnType),
-                node: call
-            });
         }
         return entries;
     }

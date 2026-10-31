@@ -49,7 +49,7 @@
     "scripts": {
         "clean": "shx rm -fr *.tsbuildinfo out syntaxes examples",
         "vscode:prepublish": "npm run build",
-        "build:prepare": "shx mkdir -p ./syntaxes/ && shx cp -f ../language/syntaxes/metacode.tmLanguage.json ./syntaxes/metacode.tmLanguage.json && shx rm -rf ./examples/todo && shx cp -R ../examples/todo ./examples/todo && shx rm -rf ./examples/todo/out ./examples/todo/node_modules ./examples/todo/*.tsbuildinfo",
+        "build:prepare": "shx mkdir -p ./syntaxes/ && shx cp -f ../language/syntaxes/metacode.tmLanguage.json ./syntaxes/metacode.tmLanguage.json && shx rm -rf ./examples/todo && shx cp -R ../examples/todo ./examples/todo && shx rm -rf ./examples/todo/out ./examples/todo/node_modules ./examples/todo/*.tsbuildinfo ./examples/todo/mcp/node_modules ./examples/todo/mcp/dist",
         "build": "npm run build:prepare && tsc -b tsconfig.json && node esbuild.mjs",
         "package": "vsce package --allow-missing-repository --skip-license"
     },

@@ -1,20 +1,20 @@
+import { invalid } from '../generated/utils/domainError.js';
 import { now } from '../generated/utils/now.js';
 import { uuid } from '../generated/utils/uuid.js';
-import { missing } from '../generated/utils/domainError.js';
 import type { CreateTodoFunctions } from '../generated/todo/createTodoFunctions.js';
 
 export const createTodoFunctions: CreateTodoFunctions = {
-    async pinCreatedAt(_bag, _lookups) {
+    async pinCreatedDateTime(_bag, _lookups) {
         return now();
     },
 
-    async pinTodoId(_bag, _lookups) {
-        return uuid();
+    async pinTodoId(bag, _lookups) {
+        return bag.requestedId ?? uuid();
     },
 
-    async choose(bag, lookups, _gateways) {
-        if (bag.categoryId !== undefined && !(await lookups.hasCategory(bag.categoryId))) {
-            missing(bag, `Unknown category '${bag.categoryId}'`);
+    async resolve(bag, lookups, _gateways) {
+        if (!(await lookups.hasCategory(bag.categoryId))) {
+            invalid(bag, `category ${bag.categoryId} does not exist.`);
         }
         bag.done = false;
         return 'success';

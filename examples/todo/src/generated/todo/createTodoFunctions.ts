@@ -3,7 +3,7 @@ import type { TodoGateways } from './todoGateways.js';
 import type { CreateTodoBag, CreateTodoOutcome } from './todoTypes.js';
 
 export interface CreateTodoFunctions {
-    pinCreatedAt(bag: CreateTodoBag, lookups: TodoLookups): Promise<string>
+    pinCreatedDateTime(bag: CreateTodoBag, lookups: TodoLookups): Promise<string>
     pinTodoId(bag: CreateTodoBag, lookups: TodoLookups): Promise<string>
-    choose(bag: CreateTodoBag, lookups: TodoLookups, gateways: TodoGateways): Promise<CreateTodoOutcome>
+    resolve(bag: CreateTodoBag, lookups: TodoLookups, gateways: TodoGateways): Promise<CreateTodoOutcome>
 }

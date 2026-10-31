@@ -13,6 +13,7 @@ import {
     isTypeDecl,
     isLookups
 } from '../generated/ast.js';
+import { effectBagFields } from '../return-bag.js';
 import { pascal, pinMethodName, pinTsType, tsTypeBody, tsTypeFromExpr } from './ts-type.js';
 import type { BagFieldShape } from './bag-versions.js';
 
@@ -66,7 +67,7 @@ export function buildModuleModel(file: MetacodeFile): ModuleModel {
 }
 
 export function outcomeUnion(command: Command): string {
-    const names = command.choose.outcomes.map((o) => `'${o.name}'`);
+    const names = command.outcomes.map((o) => `'${o.name}'`);
     return names.length === 1 ? names[0]! : names.join(' | ');
 }
 
@@ -74,7 +75,7 @@ export function bagFieldsForCommand(command: Command): BagFieldShape[] {
     const fields: BagFieldShape[] = [
         { name: 'id', ts: 'string', optional: false },
         { name: 'timestamp', ts: 'string', optional: false },
-        { name: 'version', ts: 'string', optional: false }
+        { name: 'bagVersion', ts: 'string', optional: false }
     ];
     for (const p of command.params) {
         fields.push({
@@ -83,20 +84,16 @@ export function bagFieldsForCommand(command: Command): BagFieldShape[] {
             optional: Boolean(p.optional)
         });
     }
-    for (const pin of command.init?.pins ?? []) {
+    for (const pin of command.pins) {
         fields.push({ name: pin.name, ts: pinTsType(pin), optional: true });
     }
-    for (const set of command.choose.sets) {
+    for (const set of command.sets) {
         fields.push({ name: set.name, ts: tsTypeFromExpr(set.type), optional: true });
     }
-    for (const call of command.choose.gatewayList?.calls ?? []) {
-        const gateway = call.gateway.ref;
-        if (!gateway) {
-            continue;
-        }
+    for (const field of effectBagFields(command)) {
         fields.push({
-            name: gateway.name,
-            ts: tsTypeFromExpr(gateway.returnType),
+            name: field.bagName,
+            ts: tsTypeFromExpr(field.binding.bagType!),
             optional: true
         });
     }
@@ -106,7 +103,8 @@ export function bagFieldsForCommand(command: Command): BagFieldShape[] {
 export function bagFieldsForQuery(query: Query): BagFieldShape[] {
     const fields: BagFieldShape[] = [
         { name: 'id', ts: 'string', optional: false },
-        { name: 'timestamp', ts: 'string', optional: false }
+        { name: 'timestamp', ts: 'string', optional: false },
+        { name: 'bagVersion', ts: 'string', optional: false }
     ];
     for (const p of query.params) {
         fields.push({
@@ -115,7 +113,7 @@ export function bagFieldsForQuery(query: Query): BagFieldShape[] {
             optional: Boolean(p.optional)
         });
     }
-    for (const pin of query.init?.pins ?? []) {
+    for (const pin of query.pins) {
         fields.push({ name: pin.name, ts: pinTsType(pin), optional: true });
     }
     for (const set of query.sets) {

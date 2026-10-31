@@ -77,22 +77,34 @@ export function conflict(bag: BagIds, message?: string): never {
 `;
 }
 
-export function emitJournal(): string {
-    return `export type JournalStage = 'beforeInit' | 'beforeChoose' | 'beforeEffects' | 'afterEffects';
+export function emitJournal(appVersion: string): string {
+    return `export const APP_VERSION = '${appVersion}';
+
+export type JournalStage = 'beforePins' | 'beforeResolve' | 'afterResolve' | 'beforeReturn';
 
 export type JournalRecord<TBag extends object = object> = {
     stage: JournalStage
     module: string
-    command: string
-    version: string
+    command?: string
+    query?: string
+    bagVersion: string
+    appVersion: string
     bag: TBag
     outcome?: string
     error?: unknown
-    returns?: object
 };
 
 export interface Journal {
     write<TBag extends object>(record: JournalRecord<TBag>): void | Promise<void>
+}
+`;
+}
+
+export function emitTransaction(): string {
+    return `export interface Transaction {
+    begin(): void | Promise<void>
+    commit(): void | Promise<void>
+    rollback(): void | Promise<void>
 }
 `;
 }
@@ -110,5 +122,7 @@ export {
 } from './generated/utils/domainError.js';
 export type { DomainErrorKind, BagIds } from './generated/utils/domainError.js';
 export type { Journal, JournalRecord, JournalStage } from './generated/journal/journal.js';
+export { APP_VERSION } from './generated/journal/journal.js';
+export type { Transaction } from './generated/utils/transaction.js';
 `;
 }

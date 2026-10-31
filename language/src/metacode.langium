@@ -35,55 +35,30 @@ GatewayFunction:
 
 Command:
     'command' name=ID '(' (params+=Field (',' params+=Field)*)? ')' (':' returnType=TypeExpr)? '{'
-        init=Init?
-        choose=Choose
+        pins+=Pin*
+        sets+=SetField*
+        outcomes+=On+
     '}';
 
 Query:
     'query' name=ID '(' (params+=Field (',' params+=Field)*)? ')' ':' returnType=TypeBody '{'
-        init=Init?
+        pins+=Pin*
         sets+=SetField*
     '}';
-
-Init:
-    'init' '{' pins+=Pin* '}';
 
 Pin:
     'pin' name=ID ':' (kind='Uuid' | type=TypeExpr);
 
-Choose:
-    'choose' '{'
-        sets+=SetField*
-        gatewayList=ChooseGateways?
-        outcomes+=Outcome+
-    '}';
-
 SetField:
     'set' name=ID ':' type=TypeExpr;
 
-ChooseGateways:
-    'gateways' '{' calls+=GatewayCall (',' calls+=GatewayCall)* '}';
-
-GatewayCall:
-    (module=[MetacodeFile:ID] '.')? gateway=[GatewayFunction:ID];
-
-Outcome:
-    'outcome' name=ID '{'
-        effectList=OutcomeEffects?
-        triggers=Triggers?
+On:
+    'on' name=ID '{'
+        effects+=EffectBinding*
     '}';
 
-OutcomeEffects:
-    'effects' '{' calls+=EffectCall (',' calls+=EffectCall)* '}';
-
-EffectCall:
-    (module=[MetacodeFile:ID] '.')? effect=[EffectFunction:ID];
-
-Triggers:
-    'triggers' '{' targets+=CommandLink (',' targets+=CommandLink)* '}';
-
-CommandLink:
-    (module=[MetacodeFile:ID] '.')? command=[Command:ID];
+EffectBinding:
+    (module=[MetacodeFile:ID] '.')? effect=[EffectFunction:ID] (bagName=ID ':' bagType=TypeExpr)?;
 
 Field:
     name=ID ':' type=TypeExpr optional?='?'?;

@@ -29,19 +29,16 @@ export type MetacodeKeywordNames =
     | "String"
     | "Uuid"
     | "[]"
-    | "choose"
     | "command"
     | "effects"
     | "gateways"
     | "import"
-    | "init"
     | "lookups"
     | "module"
-    | "outcome"
+    | "on"
     | "pin"
     | "query"
     | "set"
-    | "triggers"
     | "type"
     | "version"
     | "{"
@@ -49,95 +46,50 @@ export type MetacodeKeywordNames =
 
 export type MetacodeTokenNames = MetacodeTerminalNames | MetacodeKeywordNames;
 
-export interface Choose extends langium.AstNode {
-    readonly $container: Command;
-    readonly $type: 'Choose';
-    gatewayList?: ChooseGateways;
-    outcomes: Array<Outcome>;
-    sets: Array<SetField>;
-}
-
-export const Choose = {
-    $type: 'Choose',
-    gatewayList: 'gatewayList',
-    outcomes: 'outcomes',
-    sets: 'sets'
-} as const;
-
-export function isChoose(item: unknown): item is Choose {
-    return reflection.isInstance(item, Choose.$type);
-}
-
-export interface ChooseGateways extends langium.AstNode {
-    readonly $container: Choose;
-    readonly $type: 'ChooseGateways';
-    calls: Array<GatewayCall>;
-}
-
-export const ChooseGateways = {
-    $type: 'ChooseGateways',
-    calls: 'calls'
-} as const;
-
-export function isChooseGateways(item: unknown): item is ChooseGateways {
-    return reflection.isInstance(item, ChooseGateways.$type);
-}
-
 export interface Command extends langium.AstNode {
     readonly $container: MetacodeFile;
     readonly $type: 'Command';
-    choose: Choose;
-    init?: Init;
     name: string;
+    outcomes: Array<On>;
     params: Array<Field>;
+    pins: Array<Pin>;
     returnType?: TypeExpr;
+    sets: Array<SetField>;
 }
 
 export const Command = {
     $type: 'Command',
-    choose: 'choose',
-    init: 'init',
     name: 'name',
+    outcomes: 'outcomes',
     params: 'params',
-    returnType: 'returnType'
+    pins: 'pins',
+    returnType: 'returnType',
+    sets: 'sets'
 } as const;
 
 export function isCommand(item: unknown): item is Command {
     return reflection.isInstance(item, Command.$type);
 }
 
-export interface CommandLink extends langium.AstNode {
-    readonly $container: Triggers;
-    readonly $type: 'CommandLink';
-    command: langium.Reference<Command>;
-    module?: langium.Reference<MetacodeFile>;
-}
-
-export const CommandLink = {
-    $type: 'CommandLink',
-    command: 'command',
-    module: 'module'
-} as const;
-
-export function isCommandLink(item: unknown): item is CommandLink {
-    return reflection.isInstance(item, CommandLink.$type);
-}
-
-export interface EffectCall extends langium.AstNode {
-    readonly $container: OutcomeEffects;
-    readonly $type: 'EffectCall';
+export interface EffectBinding extends langium.AstNode {
+    readonly $container: On;
+    readonly $type: 'EffectBinding';
+    bagName?: string;
+    bagType?: TypeExpr;
     effect: langium.Reference<EffectFunction>;
     module?: langium.Reference<MetacodeFile>;
 }
 
-export const EffectCall = {
-    $type: 'EffectCall',
+export const EffectBinding = {
+    $type: 'EffectBinding',
+    bagName: 'bagName',
+    bagType: 'bagType',
     effect: 'effect',
     module: 'module'
 } as const;
 
-export function isEffectCall(item: unknown): item is EffectCall {
-    return reflection.isInstance(item, EffectCall.$type);
+export function isEffectBinding(item: unknown): item is EffectBinding {
+    return reflection.isInstance(item, EffectBinding.$type);
 }
 
 export interface EffectFunction extends langium.AstNode {
@@ -193,23 +145,6 @@ export function isField(item: unknown): item is Field {
     return reflection.isInstance(item, Field.$type);
 }
 
-export interface GatewayCall extends langium.AstNode {
-    readonly $container: ChooseGateways;
-    readonly $type: 'GatewayCall';
-    gateway: langium.Reference<GatewayFunction>;
-    module?: langium.Reference<MetacodeFile>;
-}
-
-export const GatewayCall = {
-    $type: 'GatewayCall',
-    gateway: 'gateway',
-    module: 'module'
-} as const;
-
-export function isGatewayCall(item: unknown): item is GatewayCall {
-    return reflection.isInstance(item, GatewayCall.$type);
-}
-
 export interface GatewayFunction extends langium.AstNode {
     readonly $container: Gateways;
     readonly $type: 'GatewayFunction';
@@ -257,21 +192,6 @@ export const Import = {
 
 export function isImport(item: unknown): item is Import {
     return reflection.isInstance(item, Import.$type);
-}
-
-export interface Init extends langium.AstNode {
-    readonly $container: Command | Query;
-    readonly $type: 'Init';
-    pins: Array<Pin>;
-}
-
-export const Init = {
-    $type: 'Init',
-    pins: 'pins'
-} as const;
-
-export function isInit(item: unknown): item is Init {
-    return reflection.isInstance(item, Init.$type);
 }
 
 export interface LookupFunction extends langium.AstNode {
@@ -355,42 +275,25 @@ export function isNamedType(item: unknown): item is NamedType {
     return reflection.isInstance(item, NamedType.$type);
 }
 
-export interface Outcome extends langium.AstNode {
-    readonly $container: Choose;
-    readonly $type: 'Outcome';
-    effectList?: OutcomeEffects;
+export interface On extends langium.AstNode {
+    readonly $container: Command;
+    readonly $type: 'On';
+    effects: Array<EffectBinding>;
     name: string;
-    triggers?: Triggers;
 }
 
-export const Outcome = {
-    $type: 'Outcome',
-    effectList: 'effectList',
-    name: 'name',
-    triggers: 'triggers'
+export const On = {
+    $type: 'On',
+    effects: 'effects',
+    name: 'name'
 } as const;
 
-export function isOutcome(item: unknown): item is Outcome {
-    return reflection.isInstance(item, Outcome.$type);
-}
-
-export interface OutcomeEffects extends langium.AstNode {
-    readonly $container: Outcome;
-    readonly $type: 'OutcomeEffects';
-    calls: Array<EffectCall>;
-}
-
-export const OutcomeEffects = {
-    $type: 'OutcomeEffects',
-    calls: 'calls'
-} as const;
-
-export function isOutcomeEffects(item: unknown): item is OutcomeEffects {
-    return reflection.isInstance(item, OutcomeEffects.$type);
+export function isOn(item: unknown): item is On {
+    return reflection.isInstance(item, On.$type);
 }
 
 export interface Pin extends langium.AstNode {
-    readonly $container: Init;
+    readonly $container: Command | Query;
     readonly $type: 'Pin';
     kind?: 'Uuid';
     name: string;
@@ -436,18 +339,18 @@ export function isPrimitive(item: unknown): item is Primitive {
 export interface Query extends langium.AstNode {
     readonly $container: MetacodeFile;
     readonly $type: 'Query';
-    init?: Init;
     name: string;
     params: Array<Field>;
+    pins: Array<Pin>;
     returnType: TypeBody;
     sets: Array<SetField>;
 }
 
 export const Query = {
     $type: 'Query',
-    init: 'init',
     name: 'name',
     params: 'params',
+    pins: 'pins',
     returnType: 'returnType',
     sets: 'sets'
 } as const;
@@ -457,7 +360,7 @@ export function isQuery(item: unknown): item is Query {
 }
 
 export interface SetField extends langium.AstNode {
-    readonly $container: Choose | Query;
+    readonly $container: Command | Query;
     readonly $type: 'SetField';
     name: string;
     type: TypeExpr;
@@ -471,21 +374,6 @@ export const SetField = {
 
 export function isSetField(item: unknown): item is SetField {
     return reflection.isInstance(item, SetField.$type);
-}
-
-export interface Triggers extends langium.AstNode {
-    readonly $container: Outcome;
-    readonly $type: 'Triggers';
-    targets: Array<CommandLink>;
-}
-
-export const Triggers = {
-    $type: 'Triggers',
-    targets: 'targets'
-} as const;
-
-export function isTriggers(item: unknown): item is Triggers {
-    return reflection.isInstance(item, Triggers.$type);
 }
 
 export interface TypeBody extends langium.AstNode {
@@ -521,7 +409,7 @@ export function isTypeDecl(item: unknown): item is TypeDecl {
 }
 
 export interface TypeExpr extends langium.AstNode {
-    readonly $container: Command | EffectFunction | Field | GatewayFunction | LookupFunction | Pin | SetField;
+    readonly $container: Command | EffectBinding | EffectFunction | Field | GatewayFunction | LookupFunction | Pin | SetField;
     readonly $type: 'TypeExpr';
     arrays: Array<'[]'>;
     primary: PrimaryType;
@@ -538,32 +426,25 @@ export function isTypeExpr(item: unknown): item is TypeExpr {
 }
 
 export type MetacodeAstType = {
-    Choose: Choose
-    ChooseGateways: ChooseGateways
     Command: Command
-    CommandLink: CommandLink
-    EffectCall: EffectCall
+    EffectBinding: EffectBinding
     EffectFunction: EffectFunction
     Effects: Effects
     Field: Field
-    GatewayCall: GatewayCall
     GatewayFunction: GatewayFunction
     Gateways: Gateways
     Import: Import
-    Init: Init
     LookupFunction: LookupFunction
     Lookups: Lookups
     Member: Member
     MetacodeFile: MetacodeFile
     NamedType: NamedType
-    Outcome: Outcome
-    OutcomeEffects: OutcomeEffects
+    On: On
     Pin: Pin
     PrimaryType: PrimaryType
     Primitive: Primitive
     Query: Query
     SetField: SetField
-    Triggers: Triggers
     TypeBody: TypeBody
     TypeDecl: TypeDecl
     TypeExpr: TypeExpr
@@ -571,84 +452,55 @@ export type MetacodeAstType = {
 
 export class MetacodeAstReflection extends langium.AbstractAstReflection {
     override readonly types = {
-        Choose: {
-            name: Choose.$type,
-            properties: {
-                gatewayList: {
-                    name: Choose.gatewayList,
-                    optional: true
-                },
-                outcomes: {
-                    name: Choose.outcomes,
-                    defaultValue: []
-                },
-                sets: {
-                    name: Choose.sets,
-                    defaultValue: [],
-                    optional: true
-                }
-            },
-            superTypes: []
-        },
-        ChooseGateways: {
-            name: ChooseGateways.$type,
-            properties: {
-                calls: {
-                    name: ChooseGateways.calls,
-                    defaultValue: []
-                }
-            },
-            superTypes: []
-        },
         Command: {
             name: Command.$type,
             properties: {
-                choose: {
-                    name: Command.choose
-                },
-                init: {
-                    name: Command.init,
-                    optional: true
-                },
                 name: {
                     name: Command.name
+                },
+                outcomes: {
+                    name: Command.outcomes,
+                    defaultValue: []
                 },
                 params: {
                     name: Command.params,
                     defaultValue: [],
                     optional: true
                 },
+                pins: {
+                    name: Command.pins,
+                    defaultValue: [],
+                    optional: true
+                },
                 returnType: {
                     name: Command.returnType,
+                    optional: true
+                },
+                sets: {
+                    name: Command.sets,
+                    defaultValue: [],
                     optional: true
                 }
             },
             superTypes: [Member.$type]
         },
-        CommandLink: {
-            name: CommandLink.$type,
+        EffectBinding: {
+            name: EffectBinding.$type,
             properties: {
-                command: {
-                    name: CommandLink.command,
-                    referenceType: Command.$type
-                },
-                module: {
-                    name: CommandLink.module,
-                    referenceType: MetacodeFile.$type,
+                bagName: {
+                    name: EffectBinding.bagName,
                     optional: true
-                }
-            },
-            superTypes: []
-        },
-        EffectCall: {
-            name: EffectCall.$type,
-            properties: {
+                },
+                bagType: {
+                    name: EffectBinding.bagType,
+                    optional: true
+                },
                 effect: {
-                    name: EffectCall.effect,
+                    name: EffectBinding.effect,
                     referenceType: EffectFunction.$type
                 },
                 module: {
-                    name: EffectCall.module,
+                    name: EffectBinding.module,
                     referenceType: MetacodeFile.$type,
                     optional: true
                 }
@@ -701,21 +553,6 @@ export class MetacodeAstReflection extends langium.AbstractAstReflection {
             },
             superTypes: []
         },
-        GatewayCall: {
-            name: GatewayCall.$type,
-            properties: {
-                gateway: {
-                    name: GatewayCall.gateway,
-                    referenceType: GatewayFunction.$type
-                },
-                module: {
-                    name: GatewayCall.module,
-                    referenceType: MetacodeFile.$type,
-                    optional: true
-                }
-            },
-            superTypes: []
-        },
         GatewayFunction: {
             name: GatewayFunction.$type,
             properties: {
@@ -750,17 +587,6 @@ export class MetacodeAstReflection extends langium.AbstractAstReflection {
                 module: {
                     name: Import.module,
                     referenceType: MetacodeFile.$type
-                }
-            },
-            superTypes: []
-        },
-        Init: {
-            name: Init.$type,
-            properties: {
-                pins: {
-                    name: Init.pins,
-                    defaultValue: [],
-                    optional: true
                 }
             },
             superTypes: []
@@ -837,29 +663,16 @@ export class MetacodeAstReflection extends langium.AbstractAstReflection {
             },
             superTypes: [PrimaryType.$type]
         },
-        Outcome: {
-            name: Outcome.$type,
+        On: {
+            name: On.$type,
             properties: {
-                effectList: {
-                    name: Outcome.effectList,
+                effects: {
+                    name: On.effects,
+                    defaultValue: [],
                     optional: true
                 },
                 name: {
-                    name: Outcome.name
-                },
-                triggers: {
-                    name: Outcome.triggers,
-                    optional: true
-                }
-            },
-            superTypes: []
-        },
-        OutcomeEffects: {
-            name: OutcomeEffects.$type,
-            properties: {
-                calls: {
-                    name: OutcomeEffects.calls,
-                    defaultValue: []
+                    name: On.name
                 }
             },
             superTypes: []
@@ -899,15 +712,16 @@ export class MetacodeAstReflection extends langium.AbstractAstReflection {
         Query: {
             name: Query.$type,
             properties: {
-                init: {
-                    name: Query.init,
-                    optional: true
-                },
                 name: {
                     name: Query.name
                 },
                 params: {
                     name: Query.params,
+                    defaultValue: [],
+                    optional: true
+                },
+                pins: {
+                    name: Query.pins,
                     defaultValue: [],
                     optional: true
                 },
@@ -930,16 +744,6 @@ export class MetacodeAstReflection extends langium.AbstractAstReflection {
                 },
                 type: {
                     name: SetField.type
-                }
-            },
-            superTypes: []
-        },
-        Triggers: {
-            name: Triggers.$type,
-            properties: {
-                targets: {
-                    name: Triggers.targets,
-                    defaultValue: []
                 }
             },
             superTypes: []

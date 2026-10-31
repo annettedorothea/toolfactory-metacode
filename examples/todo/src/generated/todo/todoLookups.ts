@@ -1,7 +1,9 @@
-import type { TodoItem } from './todoTypes.js';
+import type { Todo, TodoItem } from './todoTypes.js';
 
 export interface TodoLookups {
-    byCategory(categoryId?: string): Promise<TodoItem[]>
     hasCategory(categoryId: string): Promise<boolean>
-    hasCategoryDescription(description: string): Promise<boolean>
+    hasTodo(todoId: string): Promise<boolean>
+    isDone(todoId: string): Promise<boolean>
+    todosByCategory(categoryId: string): Promise<Todo[]>
+    itemsByCategory(categoryId: string): Promise<TodoItem[]>
 }

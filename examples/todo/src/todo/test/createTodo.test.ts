@@ -2,88 +2,57 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { journalStages, openTodoDb, readJournal } from '../../adapters/sqlite/todoDb.js';
 import { DomainError } from '../../generated/utils/domainError.js';
+import { createCategory } from '../../generated/todo/commands/createCategory.js';
 import { createTodo } from '../../generated/todo/commands/createTodo.js';
 
 describe('createTodo', () => {
-    it('success with category: return, todo row, journal stages', async () => {
-        const { db, lookups, effects, gateways, journal } = openTodoDb();
-        const deps = { lookups, effects, gateways, journal };
+    it('success: return, row, journal stages', async () => {
+        const { db, lookups, effects, gateways, journal, transaction } = openTodoDb();
+        const deps = { lookups, effects, gateways, journal, transaction };
 
-        await effects.addCategory({ categoryId: 'inbox', description: 'Inbox' });
+        await createCategory('work', deps);
+        const result = await createTodo('buy milk', 'work', 'todo-a', deps);
+        assert.ok(result.todo);
+        assert.equal(result.todo.id, 'todo-a');
+        assert.equal(result.todo.description, 'buy milk');
+        assert.equal(result.todo.done, false);
+        assert.equal(result.todo.categoryId, 'work');
+        assert.ok(result.todo.createdDateTime);
 
-        const result = await createTodo('buy milk', 'inbox', deps);
-        assert.ok(result);
-
-        assert.equal(result.description, 'buy milk');
-        assert.equal(result.done, false);
-        assert.ok(result.todoId);
-        assert.ok(result.createdAt);
-
-        const items = await lookups.byCategory('inbox');
+        const items = await lookups.itemsByCategory('work');
         assert.equal(items.length, 1);
-        assert.equal(items[0]?.todoId, result.todoId);
-        assert.equal(items[0]?.description, 'buy milk');
-        assert.equal(items[0]?.done, false);
-        assert.equal(items[0]?.createdAt, result.createdAt);
-        assert.equal(items[0]?.categoryId, 'inbox');
+        assert.equal(items[0]?.id, 'todo-a');
 
         assert.deepEqual(journalStages(db, 'createTodo'), [
-            'beforeInit',
-            'beforeChoose',
-            'beforeEffects',
-            'afterEffects'
+            'beforePins',
+            'beforeResolve',
+            'afterResolve',
+            'beforeReturn'
         ]);
-        const createRecords = readJournal(db).filter((r) => r.command === 'createTodo');
-        assert.equal(createRecords[2]?.outcome, 'success');
-        assert.equal(createRecords[2]?.error, undefined);
-        assert.equal(createRecords[3]?.stage, 'afterEffects');
-        assert.deepEqual(createRecords[3]?.returns, { addTodo: result });
-        assert.equal(createRecords[2]?.version, 'v2');
-        assert.equal(
-            readJournal(db).some((r) => r.command !== 'createTodo'),
-            false
-        );
+        const records = readJournal(db).filter((record) => record.command === 'createTodo');
+        assert.equal(records[2]?.outcome, 'success');
+        assert.equal(records[2]?.bagVersion, 'v1');
+        assert.equal(records[2]?.appVersion, '0.0.1');
+        assert.deepEqual((records[3]?.bag as { todo?: { id: string } }).todo?.id, 'todo-a');
     });
 
-    it('success without category: lands in uncategorized', async () => {
-        const { lookups, effects, gateways, journal } = openTodoDb();
-        const deps = { lookups, effects, gateways, journal };
-
-        const result = await createTodo('loose end', undefined, deps);
-        assert.ok(result);
-        const items = await lookups.byCategory(undefined);
-        assert.equal(items.length, 1);
-        assert.equal(items[0]?.todoId, result.todoId);
-        assert.equal(items[0]?.categoryId, undefined);
-    });
-
-    it('exception: no todo, journal error at beforeEffects', async () => {
-        const { db, lookups, effects, gateways, journal } = openTodoDb();
-        const deps = { lookups, effects, gateways, journal };
+    it('unknown category rejects before a row is written', async () => {
+        const { db, lookups, effects, gateways, journal, transaction } = openTodoDb();
+        const deps = { lookups, effects, gateways, journal, transaction };
 
         await assert.rejects(
-            () => createTodo('orphan', 'missing', deps),
+            () => createTodo('orphan', 'missing', undefined, deps),
             (err: unknown) => {
                 assert.ok(err instanceof DomainError);
-                assert.equal(err.kind, 'missing');
-                assert.match(err.message, /Unknown category/);
+                assert.equal(err.kind, 'invalid');
+                assert.equal(err.message, 'category missing does not exist.');
                 return true;
             }
         );
-
-        assert.equal((await lookups.byCategory('missing')).length, 0);
-        assert.deepEqual(
-            readJournal(db).map((r) => ({
-                op: r.command,
-                stage: r.stage,
-                error: !!r.error
-            })),
-            [
-                { op: 'createTodo', stage: 'beforeInit', error: false },
-                { op: 'createTodo', stage: 'beforeChoose', error: false },
-                { op: 'createTodo', stage: 'beforeEffects', error: true }
-            ]
+        assert.equal((await lookups.itemsByCategory('missing')).length, 0);
+        assert.equal(
+            readJournal(db).some((record) => record.stage === 'beforeReturn'),
+            false
         );
-        assert.match(String(readJournal(db)[2]?.error), /Unknown category/);
     });
 });
