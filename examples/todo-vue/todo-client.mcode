@@ -1,0 +1,165 @@
+module todoClient
+version v1
+
+type TodoItem {
+  id: String
+  description: String
+  done: Boolean
+}
+
+type TodoListResult {
+  found: Boolean
+  todoList: TodoItem[]
+}
+
+lookups {
+  draft(): String
+  currentCategoryId(): String
+  currentFilter(): String
+  todos(): TodoItem[]
+  editingId(): String
+  editedDescription(): String
+}
+
+effects {
+  setRoute(categoryId: String, filter: String)
+  setTodos(todoList: TodoItem[])
+  setDraft(value: String)
+  clearDraft()
+  beginEdit(todoId: String, description: String)
+  setEditedDescription(description: String)
+  endEdit()
+}
+
+gateways {
+  fetchTodos(categoryId: String): TodoListResult
+  apiCreateCategory(categoryId: String): Boolean
+  apiCreateTodo(description: String, categoryId: String): Boolean
+  apiToggleTodo(todoId: String): Boolean
+  apiToggleAll(categoryId: String): Boolean
+  apiUpdateTodo(todoId: String, description: String): Boolean
+  apiDeleteTodo(todoId: String): Boolean
+  apiClearDone(categoryId: String): Boolean
+}
+
+command init(categoryId: String, filter: String) {
+  on success {
+    calls (loadTodos)
+  }
+}
+
+command loadTodos(categoryId: String, filter: String) {
+  set found: Boolean
+  set todoList: TodoItem[]
+  on ok {
+    setRoute
+    setTodos
+  }
+  on missing {
+    setRoute
+    calls (ensureCategory)
+  }
+}
+
+command ensureCategory(categoryId: String, filter: String) {
+  on success {
+    calls (loadTodosReady)
+  }
+}
+
+command loadTodosReady(categoryId: String, filter: String) {
+  set todoList: TodoItem[]
+  on ok {
+    setRoute
+    setTodos
+  }
+}
+
+command changeFilter(categoryId: String, filter: String) {
+  on success {
+    setRoute
+  }
+}
+
+command newTodoChanged(value: String) {
+  on success {
+    setDraft
+  }
+}
+
+command newTodoKeyPressed(keyCode: Integer, description: String, categoryId: String, filter: String) {
+  on enter {
+    calls (createTodo)
+  }
+  on esc {
+    clearDraft
+  }
+  on other {
+  }
+}
+
+command createTodo(description: String, categoryId: String, filter: String) {
+  on empty {
+  }
+  on success {
+    clearDraft
+    calls (loadTodosReady)
+  }
+}
+
+command toggleTodo(todoId: String, categoryId: String, filter: String) {
+  on success {
+    calls (loadTodosReady)
+  }
+}
+
+command toggleAll(categoryId: String, filter: String) {
+  on success {
+    calls (loadTodosReady)
+  }
+}
+
+command editTodo(todoId: String, description: String) {
+  on success {
+    beginEdit
+  }
+}
+
+command editedTodoChanged(description: String) {
+  on success {
+    setEditedDescription
+  }
+}
+
+command editedTodoKeyPressed(keyCode: Integer, todoId: String, description: String, categoryId: String, filter: String) {
+  on enter {
+    calls (updateTodo)
+  }
+  on esc {
+    endEdit
+  }
+  on other {
+  }
+}
+
+command updateTodo(todoId: String, description: String, categoryId: String, filter: String) {
+  on empty {
+    endEdit
+  }
+  on success {
+    endEdit
+    calls (loadTodosReady)
+  }
+}
+
+command deleteTodo(todoId: String, categoryId: String, filter: String) {
+  on success {
+    calls (loadTodosReady)
+  }
+}
+
+command clearDone(categoryId: String, filter: String) {
+  on success {
+    calls (loadTodosReady)
+  }
+}

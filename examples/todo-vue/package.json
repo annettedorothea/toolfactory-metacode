@@ -1,13 +1,25 @@
 {
     "name": "metacode-todo-vue-example",
-    "description": "Metacode Todo Vue frontend example. Playwright e2e specs are the DOM contract (currently against legacy TodoMVC client on :8080).",
+    "description": "Metacode Todo Vue frontend. Playwright e2e is the DOM contract; API is examples/todo Hono server.",
     "version": "0.0.1",
     "private": true,
     "type": "module",
     "scripts": {
+        "dev": "vite",
+        "build": "vite build",
+        "preview": "vite preview",
+        "generate": "npm run generate --prefix ../.. --silent; node ../../language/bin/metacode.js generate todo-client.mcode --out .",
         "test:e2e": "playwright test"
     },
+    "dependencies": {
+        "pinia": "^3.0.3",
+        "vue": "^3.5.22"
+    },
     "devDependencies": {
-        "@playwright/test": "^1.56.1"
+        "@playwright/test": "^1.56.1",
+        "@vitejs/plugin-vue": "^6.0.1",
+        "typescript": "~5.9.3",
+        "vite": "^7.1.7",
+        "vue-tsc": "^3.1.0"
     }
 }

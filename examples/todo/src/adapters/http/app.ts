@@ -21,6 +21,13 @@ function emptyOk(): Response {
 
 export function createTodoApp(sqlite: TodoSqlite = openTodoDb()): TodoApp {
     const app = new Hono();
+    app.use('*', async (c, next) => {
+        await next();
+        c.header('Access-Control-Allow-Origin', '*');
+        c.header('Access-Control-Allow-Methods', 'GET,POST,PUT,DELETE,OPTIONS');
+        c.header('Access-Control-Allow-Headers', 'content-type');
+    });
+    app.options('*', (c) => c.body(null, 204));
     const deps = {
         lookups: sqlite.lookups,
         effects: sqlite.effects,

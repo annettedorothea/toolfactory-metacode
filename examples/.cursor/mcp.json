@@ -3,7 +3,7 @@
     "todomcp": {
       "command": "node",
       "args": [
-        "${workspaceFolder}/mcp/dist/generated/api2ai/servers/todo-stdio-mcp-server.js",
+        "${workspaceFolder}/todo/mcp/dist/generated/api2ai/servers/todo-stdio-mcp-server.js",
         "--base-url-env",
         "TODOMVC_METACODE_BASE_URL"
       ],

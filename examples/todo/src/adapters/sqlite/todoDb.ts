@@ -20,10 +20,10 @@ export type TodoSqlite = Runtime & {
 };
 
 const schema = `
-    CREATE TABLE categories (
+    CREATE TABLE IF NOT EXISTS categories (
         category_id TEXT PRIMARY KEY
     );
-    CREATE TABLE todos (
+    CREATE TABLE IF NOT EXISTS todos (
         id TEXT PRIMARY KEY,
         description TEXT NOT NULL,
         done INTEGER NOT NULL,
@@ -32,7 +32,7 @@ const schema = `
         updated_at TEXT,
         FOREIGN KEY (category_id) REFERENCES categories(category_id)
     );
-    CREATE TABLE journal (
+    CREATE TABLE IF NOT EXISTS journal (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         stage TEXT NOT NULL,
         module TEXT NOT NULL,
@@ -44,7 +44,7 @@ const schema = `
         outcome TEXT,
         error TEXT
     );
-    INSERT INTO categories (category_id) VALUES ('defaultCategory');
+    INSERT OR IGNORE INTO categories (category_id) VALUES ('defaultCategory');
 `;
 
 type JournalRow = {

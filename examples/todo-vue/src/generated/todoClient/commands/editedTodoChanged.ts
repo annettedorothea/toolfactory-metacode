@@ -1,0 +1,115 @@
+import { APP_VERSION, type Journal, type JournalStage } from '../../journal/journal.js';
+import { requireBagFields } from '../../utils/requireBagFields.js';
+import type { Runtime } from '../../utils/runtime.js';
+import type { Transaction } from '../../utils/transaction.js';
+import { editedTodoChangedFunctions } from '../../../todoClient/editedTodoChangedFunctions.js';
+import type { TodoClientLookups } from '../todoClientLookups.js';
+import type { TodoClientEffects } from '../todoClientEffects.js';
+import type { TodoClientGateways } from '../todoClientGateways.js';
+import type { EditedTodoChangedBag, EditedTodoChangedOutcome } from '../todoClientTypes.js';
+import { BAG_VERSION } from '../todoClientTypes.js';
+
+const MODULE = 'todoClient';
+const COMMAND = 'editedTodoChanged';
+
+export type EditedTodoChangedDeps = Runtime & {
+    lookups: TodoClientLookups
+    effects: TodoClientEffects
+    gateways: TodoClientGateways
+    journal: Journal
+    transaction: Transaction
+};
+
+export async function editedTodoChanged(
+    description: string,
+    deps: EditedTodoChangedDeps
+): Promise<void> {
+    const bag: EditedTodoChangedBag = {
+        id: deps.uuid(),
+        timestamp: deps.now(),
+        bagVersion: BAG_VERSION,
+        description,
+    };
+    let stage: JournalStage = 'beforePins';
+    try {
+        await deps.transaction.begin();
+        await deps.journal.write({
+            stage,
+            module: MODULE,
+            command: COMMAND,
+            bagVersion: bag.bagVersion,
+            appVersion: APP_VERSION,
+            bag,
+        });
+
+        stage = 'beforeResolve';
+        await deps.journal.write({
+            stage,
+            module: MODULE,
+            command: COMMAND,
+            bagVersion: bag.bagVersion,
+            appVersion: APP_VERSION,
+            bag,
+        });
+
+        stage = 'afterResolve';
+        const outcome: EditedTodoChangedOutcome = await editedTodoChangedFunctions.resolve(bag, deps.lookups, deps.gateways);
+        await deps.journal.write({
+            stage,
+            module: MODULE,
+            command: COMMAND,
+            bagVersion: bag.bagVersion,
+            appVersion: APP_VERSION,
+            bag,
+            outcome,
+        });
+        if (outcome === 'success') {
+            requireBagFields(bag, ['description'] as const);
+            await deps.effects.setEditedDescription({
+                description: bag.description,
+            });
+            stage = 'beforeReturn';
+            await deps.journal.write({
+                stage,
+                module: MODULE,
+                command: COMMAND,
+                bagVersion: bag.bagVersion,
+                appVersion: APP_VERSION,
+                bag,
+                outcome,
+            });
+            await deps.transaction.commit();
+            return;
+        }
+        const _exhaustive: never = outcome;
+        throw new Error(`Unhandled outcome '${_exhaustive}'`);
+    } catch (error) {
+        await deps.journal.write({
+            stage,
+            module: MODULE,
+            command: COMMAND,
+            bagVersion: bag.bagVersion,
+            appVersion: APP_VERSION,
+            bag,
+            error,
+        });
+        await deps.transaction.rollback();
+        throw error;
+    }
+}
+
+export async function applyEditedTodoChangedEffects(
+    outcome: EditedTodoChangedOutcome,
+    bag: EditedTodoChangedBag,
+    effects: TodoClientEffects
+): Promise<void> {
+    if (outcome === 'success') {
+        requireBagFields(bag, ['description'] as const);
+        await effects.setEditedDescription({
+            description: bag.description,
+        });
+        return;
+    }
+    const _exhaustive: never = outcome;
+    throw new Error(`Unhandled outcome '${_exhaustive}'`);
+}
