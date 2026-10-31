@@ -26,7 +26,9 @@ export function createTodoApp(sqlite: TodoSqlite = openTodoDb()): TodoApp {
         effects: sqlite.effects,
         gateways: sqlite.gateways,
         journal: sqlite.journal,
-        transaction: sqlite.transaction
+        transaction: sqlite.transaction,
+        uuid: sqlite.uuid,
+        now: sqlite.now
     };
 
     app.onError((err, c) => {
@@ -65,7 +67,9 @@ export function createTodoApp(sqlite: TodoSqlite = openTodoDb()): TodoApp {
         const result = await getAllTodos(categoryId, {
             lookups: deps.lookups,
             gateways: deps.gateways,
-            journal: deps.journal
+            journal: deps.journal,
+            uuid: deps.uuid,
+            now: deps.now
         });
         return c.json({ todoList: result.todoList });
     });

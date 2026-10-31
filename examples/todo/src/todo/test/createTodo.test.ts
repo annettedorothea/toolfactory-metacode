@@ -7,8 +7,8 @@ import { createTodo } from '../../generated/todo/commands/createTodo.js';
 
 describe('createTodo', () => {
     it('success: return, row, journal stages', async () => {
-        const { db, lookups, effects, gateways, journal, transaction } = openTodoDb();
-        const deps = { lookups, effects, gateways, journal, transaction };
+        const { db, lookups, effects, gateways, journal, transaction, uuid, now } = openTodoDb();
+        const deps = { lookups, effects, gateways, journal, transaction, uuid, now };
 
         await createCategory('work', deps);
         const result = await createTodo('buy milk', 'work', 'todo-a', deps);
@@ -37,8 +37,8 @@ describe('createTodo', () => {
     });
 
     it('unknown category rejects before a row is written', async () => {
-        const { db, lookups, effects, gateways, journal, transaction } = openTodoDb();
-        const deps = { lookups, effects, gateways, journal, transaction };
+        const { db, lookups, effects, gateways, journal, transaction, uuid, now } = openTodoDb();
+        const deps = { lookups, effects, gateways, journal, transaction, uuid, now };
 
         await assert.rejects(
             () => createTodo('orphan', 'missing', undefined, deps),

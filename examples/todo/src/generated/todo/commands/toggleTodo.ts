@@ -1,8 +1,7 @@
 import { APP_VERSION, type Journal, type JournalStage } from '../../journal/journal.js';
-import { now } from '../../utils/now.js';
 import { requireBagFields } from '../../utils/requireBagFields.js';
+import type { Runtime } from '../../utils/runtime.js';
 import type { Transaction } from '../../utils/transaction.js';
-import { uuid } from '../../utils/uuid.js';
 import { toggleTodoFunctions } from '../../../todo/toggleTodoFunctions.js';
 import type { TodoLookups } from '../todoLookups.js';
 import type { TodoEffects } from '../todoEffects.js';
@@ -13,7 +12,7 @@ import { BAG_VERSION } from '../todoTypes.js';
 const MODULE = 'todo';
 const COMMAND = 'toggleTodo';
 
-export type ToggleTodoDeps = {
+export type ToggleTodoDeps = Runtime & {
     lookups: TodoLookups
     effects: TodoEffects
     gateways: TodoGateways
@@ -26,8 +25,8 @@ export async function toggleTodo(
     deps: ToggleTodoDeps
 ): Promise<{ todo: Todo }> {
     const bag: ToggleTodoBag = {
-        id: uuid(),
-        timestamp: now(),
+        id: deps.uuid(),
+        timestamp: deps.now(),
         bagVersion: BAG_VERSION,
         todoId,
     };

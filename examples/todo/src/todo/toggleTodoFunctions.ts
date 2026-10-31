@@ -1,5 +1,5 @@
+import { now } from '../adapters/runtime.js';
 import { invalid } from '../generated/utils/domainError.js';
-import { now } from '../generated/utils/now.js';
 import type { ToggleTodoFunctions } from '../generated/todo/toggleTodoFunctions.js';
 
 export const toggleTodoFunctions: ToggleTodoFunctions = {

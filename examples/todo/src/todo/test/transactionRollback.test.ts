@@ -9,8 +9,8 @@ import type { TodoEffects } from '../../generated/todo/todoEffects.js';
 
 describe('command transaction', () => {
     it('rolls back domain writes but keeps journal including error', async () => {
-        const { db, lookups, effects, gateways, journal, transaction } = openTodoDb();
-        const baseDeps = { lookups, effects, gateways, journal, transaction };
+        const { db, lookups, effects, gateways, journal, transaction, uuid, now } = openTodoDb();
+        const baseDeps = { lookups, effects, gateways, journal, transaction, uuid, now };
 
         await createCategory('work', baseDeps);
         await createTodo('done item', 'work', 'todo-done', baseDeps);

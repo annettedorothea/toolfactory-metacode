@@ -3,12 +3,14 @@ import type { Journal, JournalRecord, JournalStage } from '../../generated/journ
 import type { TodoEffects } from '../../generated/todo/todoEffects.js';
 import type { TodoGateways } from '../../generated/todo/todoGateways.js';
 import type { TodoLookups } from '../../generated/todo/todoLookups.js';
+import type { Runtime } from '../../generated/utils/runtime.js';
 import type { Transaction } from '../../generated/utils/transaction.js';
+import { createNodeRuntime } from '../runtime.js';
 import { createTodoEffects } from './effects.js';
 import { createTodoGateways } from './gateways.js';
 import { createTodoLookups } from './lookups.js';
 
-export type TodoSqlite = {
+export type TodoSqlite = Runtime & {
     db: Database.Database;
     lookups: TodoLookups;
     effects: TodoEffects;
@@ -144,7 +146,7 @@ export function openTodoDb(path: string = ':memory:'): TodoSqlite {
         }
     };
 
-    return { db, lookups, effects, gateways, journal, transaction };
+    return { db, lookups, effects, gateways, journal, transaction, ...createNodeRuntime() };
 }
 
 export function clearProjection(db: Database.Database): void {

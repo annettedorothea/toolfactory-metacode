@@ -25,10 +25,9 @@ import {
     emitDomainError,
     emitIndex,
     emitJournal,
-    emitNow,
     emitRequireBagFields,
-    emitTransaction,
-    emitUuid
+    emitRuntime,
+    emitTransaction
 } from './emit-static.js';
 import { bagFieldsForCommand, buildModuleModel } from './module-model.js';
 
@@ -53,8 +52,7 @@ export async function generateProject(options: {
     const generatedRoot = path.join(projectRoot, 'src', 'generated');
     await rm(generatedRoot, { recursive: true, force: true });
 
-    await writeGenerated(path.join(generatedRoot, 'utils', 'uuid.ts'), emitUuid(), written);
-    await writeGenerated(path.join(generatedRoot, 'utils', 'now.ts'), emitNow(), written);
+    await writeGenerated(path.join(generatedRoot, 'utils', 'runtime.ts'), emitRuntime(), written);
     await writeGenerated(
         path.join(generatedRoot, 'utils', 'requireBagFields.ts'),
         emitRequireBagFields(),

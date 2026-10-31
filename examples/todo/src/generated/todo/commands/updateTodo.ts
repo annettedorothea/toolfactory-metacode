@@ -1,8 +1,7 @@
 import { APP_VERSION, type Journal, type JournalStage } from '../../journal/journal.js';
-import { now } from '../../utils/now.js';
 import { requireBagFields } from '../../utils/requireBagFields.js';
+import type { Runtime } from '../../utils/runtime.js';
 import type { Transaction } from '../../utils/transaction.js';
-import { uuid } from '../../utils/uuid.js';
 import { updateTodoFunctions } from '../../../todo/updateTodoFunctions.js';
 import type { TodoLookups } from '../todoLookups.js';
 import type { TodoEffects } from '../todoEffects.js';
@@ -13,7 +12,7 @@ import { BAG_VERSION } from '../todoTypes.js';
 const MODULE = 'todo';
 const COMMAND = 'updateTodo';
 
-export type UpdateTodoDeps = {
+export type UpdateTodoDeps = Runtime & {
     lookups: TodoLookups
     effects: TodoEffects
     gateways: TodoGateways
@@ -27,8 +26,8 @@ export async function updateTodo(
     deps: UpdateTodoDeps
 ): Promise<void> {
     const bag: UpdateTodoBag = {
-        id: uuid(),
-        timestamp: now(),
+        id: deps.uuid(),
+        timestamp: deps.now(),
         bagVersion: BAG_VERSION,
         todoId,
         description,

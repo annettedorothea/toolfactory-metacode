@@ -1,6 +1,5 @@
+import { now, uuid } from '../adapters/runtime.js';
 import { invalid } from '../generated/utils/domainError.js';
-import { now } from '../generated/utils/now.js';
-import { uuid } from '../generated/utils/uuid.js';
 import type { CreateTodoFunctions } from '../generated/todo/createTodoFunctions.js';
 
 export const createTodoFunctions: CreateTodoFunctions = {

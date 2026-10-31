@@ -272,15 +272,14 @@ export function emitCommandOrchestration(model: ModuleModel, command: Command): 
     const typeImports = [bagName, outcomeName, ...returnImports];
 
     const lines: string[] = [
-        `import { APP_VERSION, type Journal, type JournalStage } from '../../journal/journal.js';`,
-        `import { now } from '../../utils/now.js';`
+        `import { APP_VERSION, type Journal, type JournalStage } from '../../journal/journal.js';`
     ];
     if (needsRequireBagFields) {
         lines.push(`import { requireBagFields } from '../../utils/requireBagFields.js';`);
     }
     lines.push(
+        `import type { Runtime } from '../../utils/runtime.js';`,
         `import type { Transaction } from '../../utils/transaction.js';`,
-        `import { uuid } from '../../utils/uuid.js';`,
         `import { ${functionsName} } from '../../../${model.name}/${functionsName}.js';`,
         `import type { ${lookupsName} } from '../${model.name}Lookups.js';`,
         `import type { ${effectsName} } from '../${model.name}Effects.js';`,
@@ -294,7 +293,7 @@ export function emitCommandOrchestration(model: ModuleModel, command: Command): 
         `const MODULE = '${model.name}';`,
         `const COMMAND = '${command.name}';`,
         ``,
-        `export type ${depsName} = {`,
+        `export type ${depsName} = Runtime & {`,
         `    lookups: ${lookupsName}`,
         `    effects: ${effectsName}`,
         `    gateways: ${gatewaysName}`,
@@ -314,8 +313,8 @@ export function emitCommandOrchestration(model: ModuleModel, command: Command): 
     lines.push(`)${returnTs} {`);
 
     lines.push(`    const bag: ${bagName} = {`);
-    lines.push(`        id: uuid(),`);
-    lines.push(`        timestamp: now(),`);
+    lines.push(`        id: deps.uuid(),`);
+    lines.push(`        timestamp: deps.now(),`);
     lines.push(`        bagVersion: BAG_VERSION,`);
     for (const p of command.params) {
         lines.push(`        ${p.name},`);
@@ -552,8 +551,7 @@ export function emitQueryOrchestration(model: ModuleModel, query: Query): string
 
     const lines: string[] = [
         `import { APP_VERSION, type Journal, type JournalStage } from '../../journal/journal.js';`,
-        `import { now } from '../../utils/now.js';`,
-        `import { uuid } from '../../utils/uuid.js';`,
+        `import type { Runtime } from '../../utils/runtime.js';`,
         `import { ${functionsName} } from '../../../${model.name}/${functionsName}.js';`,
         `import type { ${gatewaysName} } from '../${model.name}Gateways.js';`,
         `import type { ${lookupsName} } from '../${model.name}Lookups.js';`,
@@ -563,7 +561,7 @@ export function emitQueryOrchestration(model: ModuleModel, query: Query): string
         `const MODULE = '${model.name}';`,
         `const QUERY = '${query.name}';`,
         ``,
-        `export type ${depsName} = {`,
+        `export type ${depsName} = Runtime & {`,
         `    lookups: ${lookupsName}`,
         `    gateways: ${gatewaysName}`,
         `    journal: Journal`,
@@ -578,8 +576,8 @@ export function emitQueryOrchestration(model: ModuleModel, query: Query): string
     lines.push(`    deps: ${depsName}`);
     lines.push(`): Promise<${tsTypeBody(query.returnType)}> {`);
     lines.push(`    const bag: ${bagName} = {`);
-    lines.push(`        id: uuid(),`);
-    lines.push(`        timestamp: now(),`);
+    lines.push(`        id: deps.uuid(),`);
+    lines.push(`        timestamp: deps.now(),`);
     lines.push(`        bagVersion: BAG_VERSION,`);
     for (const p of query.params) {
         lines.push(`        ${p.name},`);

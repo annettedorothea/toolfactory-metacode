@@ -1,4 +1,4 @@
-import { now } from '../generated/utils/now.js';
+import { now } from '../adapters/runtime.js';
 import type { UpdateTodoFunctions } from '../generated/todo/updateTodoFunctions.js';
 
 export const updateTodoFunctions: UpdateTodoFunctions = {

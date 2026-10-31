@@ -7,8 +7,8 @@ import { replayAfterResolve } from '../../generated/todo/replay.js';
 
 describe('replay', () => {
     it('rebuilds category and todo from afterResolve records', async () => {
-        const { db, lookups, effects, gateways, journal, transaction } = openTodoDb();
-        const deps = { lookups, effects, gateways, journal, transaction };
+        const { db, lookups, effects, gateways, journal, transaction, uuid, now } = openTodoDb();
+        const deps = { lookups, effects, gateways, journal, transaction, uuid, now };
 
         await createCategory('work', deps);
         await createTodo('buy milk', 'work', 'todo-a', deps);

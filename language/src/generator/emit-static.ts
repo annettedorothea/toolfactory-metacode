@@ -1,16 +1,8 @@
-export function emitUuid(): string {
-    return `import { randomUUID } from 'node:crypto';
-
-export function uuid(): string {
-    return randomUUID();
-}
-`;
-}
-
-export function emitNow(): string {
-    return `export function now(): string {
-    return new Date().toISOString();
-}
+export function emitRuntime(): string {
+    return `export type Runtime = {
+    uuid: () => string
+    now: () => string
+};
 `;
 }
 
@@ -110,8 +102,7 @@ export function emitTransaction(): string {
 }
 
 export function emitIndex(): string {
-    return `export { uuid } from './generated/utils/uuid.js';
-export { now } from './generated/utils/now.js';
+    return `export type { Runtime } from './generated/utils/runtime.js';
 export {
     DomainError,
     invalid,

@@ -1,6 +1,5 @@
 import { APP_VERSION, type Journal, type JournalStage } from '../../journal/journal.js';
-import { now } from '../../utils/now.js';
-import { uuid } from '../../utils/uuid.js';
+import type { Runtime } from '../../utils/runtime.js';
 import { getAllTodosFunctions } from '../../../todo/getAllTodosFunctions.js';
 import type { TodoGateways } from '../todoGateways.js';
 import type { TodoLookups } from '../todoLookups.js';
@@ -10,7 +9,7 @@ import { BAG_VERSION } from '../todoTypes.js';
 const MODULE = 'todo';
 const QUERY = 'getAllTodos';
 
-export type GetAllTodosDeps = {
+export type GetAllTodosDeps = Runtime & {
     lookups: TodoLookups
     gateways: TodoGateways
     journal: Journal
@@ -21,8 +20,8 @@ export async function getAllTodos(
     deps: GetAllTodosDeps
 ): Promise<{ todoList: TodoItem[] }> {
     const bag: GetAllTodosBag = {
-        id: uuid(),
-        timestamp: now(),
+        id: deps.uuid(),
+        timestamp: deps.now(),
         bagVersion: BAG_VERSION,
         categoryId,
     };

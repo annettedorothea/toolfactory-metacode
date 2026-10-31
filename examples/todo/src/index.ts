@@ -1,5 +1,4 @@
-export { uuid } from './generated/utils/uuid.js';
-export { now } from './generated/utils/now.js';
+export type { Runtime } from './generated/utils/runtime.js';
 export {
     DomainError,
     invalid,
