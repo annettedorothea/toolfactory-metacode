@@ -4,6 +4,8 @@ node_modules/
 *.vsix
 .DS_Store
 *.log
+*.sqlite
+*.sqlite-*
 
 # copied into the extension at build time
 extension/examples/

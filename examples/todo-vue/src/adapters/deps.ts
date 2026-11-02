@@ -42,7 +42,8 @@ export function createAppDeps(): AppDeps {
 
 export function routeFromHash(): { categoryId: string; filter: string } {
     const raw = window.location.hash.replace(/^#\/?/, '');
-    const [categoryId = 'defaultCategory', filter = 'all'] = raw.split('/');
+    const [rawCategory = '', filter = 'all'] = raw.split('/');
+    const categoryId = rawCategory.length > 0 ? rawCategory : 'defaultCategory';
     const normalized =
         filter === 'open' || filter === 'done' || filter === 'all' ? filter : 'all';
     return { categoryId, filter: normalized };

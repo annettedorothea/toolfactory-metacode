@@ -51,8 +51,8 @@ export function createTodoApp(sqlite: TodoSqlite = openTodoDb()): TodoApp {
         if (typeof body.categoryId !== 'string' || body.categoryId.length === 0) {
             return c.text('payload must not be null', 400);
         }
-        await createCategory(body.categoryId, deps);
-        return emptyOk();
+        const result = await createCategory(body.categoryId, deps);
+        return c.json(result);
     });
 
     app.post('/api/todos/create', async (c) => {
@@ -62,8 +62,8 @@ export function createTodoApp(sqlite: TodoSqlite = openTodoDb()): TodoApp {
         }
         const uuid = c.req.query('uuid');
         const requestedId = typeof uuid === 'string' && uuid.length > 0 ? uuid : undefined;
-        await createTodo(body.description, body.categoryId, requestedId, deps);
-        return emptyOk();
+        const result = await createTodo(body.description, body.categoryId, requestedId, deps);
+        return c.json(result);
     });
 
     app.get('/api/todos/all', async (c) => {
@@ -86,8 +86,8 @@ export function createTodoApp(sqlite: TodoSqlite = openTodoDb()): TodoApp {
         if (typeof id !== 'string' || id.length === 0) {
             return c.text('payload must not be null', 400);
         }
-        await toggleTodo(id, deps);
-        return emptyOk();
+        const result = await toggleTodo(id, deps);
+        return c.json(result);
     });
 
     app.put('/api/todos/toggle-all', async (c) => {

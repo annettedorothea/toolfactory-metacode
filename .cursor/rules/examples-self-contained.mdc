@@ -1,0 +1,13 @@
+---
+description: Example packages must run standalone with an installed VSIX — no parent/sibling repo paths
+alwaysApply: true
+---
+
+# Examples are self-contained
+
+Examples under `examples/` are demos for a **published/installed VSIX**, not build glue for the monorepo.
+
+- No `../…/toolfactory-*` (or other sibling/parent) paths in example `package.json` scripts, imports, or docs that are required to build/run.
+- Generate via the installed extension (validate-on-save / generate-on-validate). Commit generated sources the example needs to `tsc`/start without the language repo.
+- Example `build` = compile what is already in the tree (`tsc`), not `node …/language/bin/….js`.
+- Monorepo-only generate stays in the **repo root** scripts (e.g. `generate:demos`), never inside the example package.

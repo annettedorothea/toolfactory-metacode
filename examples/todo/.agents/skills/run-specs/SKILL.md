@@ -11,8 +11,8 @@ Lies `specs/NN-*.md` in numerischer Reihenfolge und führe aus, was dort steht. 
 
 ## MCP
 
-1. Schema des Servers `todomcp` lesen (in diesem Workspace der Namespace `project-0-todo-todomcp`), dann die Tools aufrufen.
-2. Ein Query-Parameter aus der Spec ist ein Top-Level-Argument. Ein Körper steht in `body`. Nicht unter `pathParams` oder `query` schachteln.
+1. Schema des Servers `todomcp` lesen (Namespace per `GetDynamicTools` finden), dann die Tools aufrufen.
+2. Argumente flach laut Tool-Schema (wie in der Spec): Query- und Body-Felder als Top-Level-Keys. Nicht unter `body`, `pathParams` oder `query` schachteln.
 3. Die Basis-URL steht in `.cursor/mcp.json` (`TODOMVC_METACODE_BASE_URL`). Davor eine frische API starten. Eine schon gefüllte Datenbank nicht wiederverwenden. Die Specs eines Laufs teilen sich diesen Server.
 
 ```bash
@@ -29,7 +29,7 @@ Eine Spec vollständig, dann die nächste. Eine Vorbereitung in der Spec stellt 
 
 Status und Körper aus der Erwartung mit dem Tool-Ergebnis vergleichen.
 
-- Erfolg: der Text-Content ist das JSON des Körpers. Ein leerer Körper mit Status 200 ist `{ "kind": "empty", "status": 200 }`.
-- Fehlerstatus: das Tool liefert `isError`. Der Text hat die Form `HTTP <status> while invoking <tool>. Response body: <text>`. Das ist der erwartete Ausgang, wenn die Spec diesen Status nennt, und kein Abbruch des Laufs.
+- Erfolg: der Text-Content ist das JSON des Körpers (z. B. `{ "category": … }`, `{ "todo": … }`, `{ "todoList": … }`). Ein leerer HTTP-Körper wird als JSON `null` geliefert.
+- Fehlerstatus: das Tool liefert `isError`. Der Text hat die Form `HTTP <status> <METHOD> <path>: <body>` (Body-Snippet kann fehlen). Das ist der erwartete Ausgang, wenn die Spec diesen Status nennt, und kein Abbruch des Laufs.
 
 Pro Spec Pass oder Fail melden. Bei Fail Schritt, Erwartung und tatsächliches Ergebnis nennen.

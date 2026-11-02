@@ -1,0 +1,121 @@
+openapi "./openapi/todo.openapi.yaml"
+
+public createCategory {
+    POST "/category/create"
+    title: "Create a category"
+    description: '''
+        Create a category. categoryId is required.
+        A fresh server already has the category defaultCategory.
+        Optional query uuid sets the internal id of this call. Omit it and the server assigns one.
+        Returns { category: { categoryId } }.
+    '''
+    annotations: {
+        destructiveHint: false
+        openWorldHint: true
+    }
+}
+
+public createTodo {
+    POST "/todos/create"
+    title: "Create a todo"
+    description: '''
+        Create a todo in an existing category. description and categoryId are required.
+        The category must already exist, including defaultCategory.
+        Optional query uuid becomes the todo id. Omit it and the server assigns one.
+        Returns { todo } with id, description, done, createdDateTime, and categoryId.
+    '''
+    annotations: {
+        destructiveHint: false
+        openWorldHint: true
+    }
+}
+
+public getAllTodos {
+    GET "/todos/all"
+    title: "List todos"
+    description: '''
+        List todos of one category. Pass categoryId as a query parameter.
+        The list is ordered by creation time.
+        Each item has id, description, and done.
+    '''
+    annotations: {
+        readOnlyHint: true
+        idempotentHint: true
+        openWorldHint: true
+    }
+}
+
+public toggleTodo {
+    PUT "/todos/toggle"
+    title: "Toggle a todo"
+    description: '''
+        Flip done for one todo. Pass id as a query parameter.
+        A second call flips it back.
+        The todo must already exist.
+        Returns { todo } with the updated done flag.
+    '''
+    annotations: {
+        destructiveHint: true
+        idempotentHint: false
+        openWorldHint: true
+    }
+}
+
+public toggleAll {
+    PUT "/todos/toggle-all"
+    title: "Toggle all todos in a category"
+    description: '''
+        Toggle every todo in a category. Pass categoryId as a query parameter.
+        When any todo is open, every open todo becomes done and done todos stay done.
+        When every todo is done, every todo becomes open.
+        The category must already exist.
+    '''
+    annotations: {
+        destructiveHint: true
+        idempotentHint: false
+        openWorldHint: true
+    }
+}
+
+public updateTodo {
+    PUT "/todos/update"
+    title: "Update a todo description"
+    description: '''
+        Replace the description of one todo. id and description are required in the body.
+        Call getAllTodos to see the new description.
+    '''
+    annotations: {
+        destructiveHint: true
+        idempotentHint: true
+        openWorldHint: true
+    }
+}
+
+public deleteTodo {
+    DELETE "/todos/delete"
+    title: "Delete a todo"
+    description: '''
+        Delete one todo. Pass id as a query parameter.
+        The todo no longer appears in getAllTodos.
+    '''
+    annotations: {
+        destructiveHint: true
+        idempotentHint: true
+        openWorldHint: true
+    }
+}
+
+public clearDone {
+    DELETE "/todos/clear-done"
+    title: "Clear done todos"
+    description: '''
+        Delete every done todo in a category. Open todos stay.
+        Pass categoryId as a query parameter.
+        The category must already exist.
+    '''
+    annotations: {
+        destructiveHint: true
+        idempotentHint: true
+        openWorldHint: true
+    }
+}

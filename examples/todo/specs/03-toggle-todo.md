@@ -11,7 +11,9 @@ Schritte:
 4. Lies die Todos der Kategorie "work".
 
 Erwartung:
-Schritt 1 und Schritt 3 antworten mit Status 200 und einem leeren Körper.
+Schritt 1 und Schritt 3 antworten mit Status 200.
+Der Körper von Schritt 1 enthält todo mit id "todo-a", description "buy milk" und done true.
+Der Körper von Schritt 3 enthält todo mit id "todo-a", description "buy milk" und done false.
 Nach Schritt 2 hat das Element mit id "todo-a" den Wert done true. Das Element mit id "todo-b" hat den Wert done false, sofern es noch offen war.
 Nach Schritt 4 hat das Element mit id "todo-a" den Wert done false.
 Die description bleibt "buy milk".

@@ -28,7 +28,7 @@ describe('todo http api', () => {
             ...jsonBody({ categoryId: 'work' })
         });
         assert.equal(created.status, 200);
-        assert.equal(created.text, '');
+        assert.deepEqual(JSON.parse(created.text), { category: { categoryId: 'work' } });
 
         const empty = await call(app, '/api/todos/all?categoryId=work');
         assert.equal(empty.status, 200);
@@ -43,9 +43,13 @@ describe('todo http api', () => {
             ...jsonBody({ description: 'buy bread', categoryId: 'work' })
         });
         assert.equal(first.status, 200);
-        assert.equal(first.text, '');
+        const firstBody = JSON.parse(first.text) as { todo: { id: string; description: string; done: boolean; categoryId: string } };
+        assert.equal(firstBody.todo.id, 'todo-a');
+        assert.equal(firstBody.todo.description, 'buy milk');
+        assert.equal(firstBody.todo.done, false);
+        assert.equal(firstBody.todo.categoryId, 'work');
         assert.equal(second.status, 200);
-        assert.equal(second.text, '');
+        assert.equal(JSON.parse(second.text).todo.id, 'todo-b');
 
         const listed = JSON.parse((await call(app, '/api/todos/all?categoryId=work')).text) as {
             todoList: Array<{ id: string; description: string; done: boolean }>;
@@ -60,7 +64,7 @@ describe('todo http api', () => {
             ...jsonBody({ description: 'inbox', categoryId: 'defaultCategory' })
         });
         assert.equal(inbox.status, 200);
-        assert.equal(inbox.text, '');
+        assert.equal(JSON.parse(inbox.text).todo.id, 'def-1');
         assert.deepEqual(
             JSON.parse((await call(app, '/api/todos/all?categoryId=defaultCategory')).text),
             {
