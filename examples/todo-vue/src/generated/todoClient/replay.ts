@@ -34,16 +34,34 @@ import type { DeleteTodoBag, DeleteTodoOutcome } from './todoClientTypes.js';
 import { applyClearDoneEffects } from './commands/clearDone.js';
 import type { ClearDoneBag, ClearDoneOutcome } from './todoClientTypes.js';
 
-export async function replayAfterResolve(
-    records: JournalRecord[],
-    effects: TodoClientEffects
-): Promise<void> {
+export async function replayAfterResolve(records: JournalRecord[], effects: TodoClientEffects): Promise<void> {
+    const MODULE = 'todoClient';
+    const failedIds = new Set(
+        records
+            .filter((r) => r.error !== undefined && typeof (r.bag as { id?: unknown }).id === 'string')
+            .map((r) => (r.bag as { id: string }).id)
+    );
+    const committedIds = new Set(
+        records
+            .filter(
+                (r) =>
+                    r.stage === 'beforeReturn' &&
+                    r.module === MODULE &&
+                    r.error === undefined &&
+                    typeof (r.bag as { id?: unknown }).id === 'string'
+            )
+            .map((r) => (r.bag as { id: string }).id)
+            .filter((id) => !failedIds.has(id))
+    );
     const successful = records.filter(
         (r) =>
             r.stage === 'afterResolve' &&
+            r.module === MODULE &&
             r.command !== undefined &&
             r.error === undefined &&
-            r.outcome !== undefined
+            r.outcome !== undefined &&
+            typeof (r.bag as { id?: unknown }).id === 'string' &&
+            committedIds.has((r.bag as { id: string }).id)
     );
 
     for (const record of successful) {

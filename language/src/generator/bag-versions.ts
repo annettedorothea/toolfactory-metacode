@@ -32,9 +32,7 @@ export function shapesEqual(a: BagFieldShape[], b: BagFieldShape[]): boolean {
     const right = [...b].sort((x, y) => sortKey(x).localeCompare(sortKey(y)));
     return left.every(
         (f, i) =>
-            f.name === right[i]!.name &&
-            f.ts === right[i]!.ts &&
-            f.optional === right[i]!.optional
+            f.name === right[i]!.name && f.ts === right[i]!.ts && f.optional === right[i]!.optional
     );
 }
 
@@ -71,10 +69,7 @@ export function upsertOperationBagVersion(
     if (previous) {
         const prevFields = resolveBagFields(entries, previous.id);
         if (prevFields && shapesEqual(fields, prevFields)) {
-            return [
-                ...entries,
-                { id: versionId, kind: 'alias', aliasOf: previous.id }
-            ];
+            return [...entries, { id: versionId, kind: 'alias', aliasOf: previous.id }];
         }
     }
 

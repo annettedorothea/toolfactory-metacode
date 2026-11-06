@@ -1,16 +1,16 @@
 {
-  "version": "2.0.0",
-  "tasks": [
-    {
-      "type": "npm",
-      "script": "build",
-      "group": {
-        "kind": "build",
-        "isDefault": true
-      },
-      "problemMatcher": ["$tsc", "$tsc-watch"],
-      "label": "npm: build",
-      "detail": "Build Metacode language and extension"
-    }
-  ]
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "type": "npm",
+            "script": "build",
+            "group": {
+                "kind": "build",
+                "isDefault": true
+            },
+            "problemMatcher": ["$tsc", "$tsc-watch"],
+            "label": "npm: build",
+            "detail": "Build Metacode language and extension"
+        }
+    ]
 }

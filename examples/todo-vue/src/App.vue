@@ -106,7 +106,9 @@ onUnmounted(() => {
 <template>
     <div class="shell">
         <p class="brand">todos</p>
-        <p class="lede">MetaCode client — Pinia holds state, Vue only renders and fires commands.</p>
+        <p class="lede">
+            MetaCode client — Pinia holds state, Vue only renders and fires commands.
+        </p>
 
         <section class="todoapp">
             <header class="header">
@@ -145,7 +147,10 @@ onUnmounted(() => {
                                 :checked="todo.done"
                                 @change="onToggle(todo.id)"
                             />
-                            <label :id="`edit_${todo.id}`" @dblclick="onEdit(todo.id, todo.description)">
+                            <label
+                                :id="`edit_${todo.id}`"
+                                @dblclick="onEdit(todo.id, todo.description)"
+                            >
                                 {{ todo.description }}
                             </label>
                             <button
@@ -174,21 +179,33 @@ onUnmounted(() => {
                 <span class="todo-count">{{ itemsLeftLabel }}</span>
                 <ul class="filters">
                     <li>
-                        <a :class="{ selected: filter === 'all' }" @click.prevent="onFilter('all')">All</a>
+                        <a :class="{ selected: filter === 'all' }" @click.prevent="onFilter('all')"
+                            >All</a
+                        >
                     </li>
                     <li>
-                        <a :class="{ selected: filter === 'open' }" @click.prevent="onFilter('open')">Active</a>
+                        <a
+                            :class="{ selected: filter === 'open' }"
+                            @click.prevent="onFilter('open')"
+                            >Active</a
+                        >
                     </li>
                     <li>
-                        <a :class="{ selected: filter === 'done' }" @click.prevent="onFilter('done')"
+                        <a
+                            :class="{ selected: filter === 'done' }"
+                            @click.prevent="onFilter('done')"
                             >Completed</a
                         >
                     </li>
                 </ul>
-                <button class="clear-completed" type="button" @click="onClearDone">Clear completed</button>
+                <button class="clear-completed" type="button" @click="onClearDone">
+                    Clear completed
+                </button>
             </footer>
         </section>
 
-        <p class="info">Category <code>{{ categoryId || '…' }}</code> · API via MetaCode todo server</p>
+        <p class="info">
+            Category <code>{{ categoryId || '…' }}</code> · API via MetaCode todo server
+        </p>
     </div>
 </template>

@@ -31,8 +31,9 @@ export async function newTodoChanged(
         value,
     };
     let stage: JournalStage = 'beforePins';
+    let outcome: NewTodoChangedOutcome;
+    await deps.transaction.begin();
     try {
-        await deps.transaction.begin();
         await deps.journal.write({
             stage,
             module: MODULE,
@@ -53,7 +54,7 @@ export async function newTodoChanged(
         });
 
         stage = 'afterResolve';
-        const outcome: NewTodoChangedOutcome = await newTodoChangedFunctions.resolve(bag, deps.lookups, deps.gateways);
+        outcome = await newTodoChangedFunctions.resolve(bag, deps.lookups, deps.gateways);
         await deps.journal.write({
             stage,
             module: MODULE,
@@ -79,30 +80,34 @@ export async function newTodoChanged(
                 outcome,
             });
             await deps.transaction.commit();
-            return;
+        } else {
+            const _exhaustive: never = outcome;
+            throw new Error(`Unhandled outcome '${_exhaustive}'`);
         }
-        const _exhaustive: never = outcome;
-        throw new Error(`Unhandled outcome '${_exhaustive}'`);
     } catch (error) {
-        await deps.journal.write({
-            stage,
-            module: MODULE,
-            command: COMMAND,
-            bagVersion: bag.bagVersion,
-            appVersion: APP_VERSION,
-            bag,
-            error,
-        });
+        try {
+            await deps.journal.write({
+                stage,
+                module: MODULE,
+                command: COMMAND,
+                bagVersion: bag.bagVersion,
+                appVersion: APP_VERSION,
+                bag,
+                error,
+            });
+        } catch {
+        }
         await deps.transaction.rollback();
         throw error;
     }
+    if (outcome === 'success') {
+            return;
+    }
+    const _exhaustive: never = outcome;
+    throw new Error(`Unhandled outcome '${_exhaustive}'`);
 }
 
-export async function applyNewTodoChangedEffects(
-    outcome: NewTodoChangedOutcome,
-    bag: NewTodoChangedBag,
-    effects: TodoClientEffects
-): Promise<void> {
+export async function applyNewTodoChangedEffects(outcome: NewTodoChangedOutcome, bag: NewTodoChangedBag, effects: TodoClientEffects): Promise<void> {
     if (outcome === 'success') {
         requireBagFields(bag, ['value'] as const);
         await effects.setDraft({

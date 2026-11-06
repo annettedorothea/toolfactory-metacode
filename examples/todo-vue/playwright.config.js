@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { defineConfig, devices } from '@playwright/test';
 
 const root = path.dirname(fileURLToPath(import.meta.url));
-const todoRoot = path.join(root, '../todo');
+const todoRoot = path.join(root, '../todo-api');
 const apiPort = process.env.E2E_API_PORT || '3457';
 const uiPort = process.env.E2E_UI_PORT || '5174';
 const apiUrl = `http://127.0.0.1:${apiPort}`;
@@ -19,7 +19,7 @@ export default defineConfig({
     reporter: [['list'], ['html', { open: 'never' }]],
     use: {
         baseURL: process.env.TODO_BASE_URL || uiUrl,
-        trace: 'on',
+        trace: 'on'
     },
     webServer: [
         {
@@ -28,23 +28,23 @@ export default defineConfig({
             env: {
                 ...process.env,
                 TODO_DB: ':memory:',
-                PORT: apiPort,
+                PORT: apiPort
             },
             url: `${apiUrl}/api/todos/all?categoryId=defaultCategory`,
             reuseExistingServer: !process.env.CI,
-            timeout: 120_000,
+            timeout: 120_000
         },
         {
             command: `npx vite --host 127.0.0.1 --port ${uiPort} --strictPort`,
             cwd: root,
             env: {
                 ...process.env,
-                TODO_API_URL: apiUrl,
+                TODO_API_URL: apiUrl
             },
             url: uiUrl,
             reuseExistingServer: !process.env.CI,
-            timeout: 120_000,
-        },
+            timeout: 120_000
+        }
     ],
-    projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
+    projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }]
 });

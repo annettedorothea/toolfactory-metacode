@@ -1,8 +1,7 @@
 export function migrateBag(
-    _command: string,
-    _fromVersion: string,
-    _toVersion: string,
+    command: string,
+    _bagVersion: string,
     bag: object
-): object {
-    return bag;
+): { command: string; bag: object } {
+    return { command, bag };
 }

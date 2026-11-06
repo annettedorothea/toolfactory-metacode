@@ -30,6 +30,8 @@ import {
     isQuery,
     isTypeDecl,
     NamedType as NamedTypeType,
+    Calls as CallsType,
+    Command,
     TypeDecl
 } from './generated/ast.js';
 import type { MetacodeServices } from './metacode-module.js';
@@ -109,6 +111,12 @@ export class MetacodeScopeProvider extends DefaultScopeProvider {
         if (NamedTypeType.$type === container.$type && property === NamedTypeType.decl) {
             return this.scopeMembers(context, TypeDecl.$type, (container as NamedType).module);
         }
+        if (CallsType.$type === container.$type && property === CallsType.targets) {
+            const document = AstUtils.getDocument(context.container);
+            return this.createScope(
+                this.indexManager.allElements(Command.$type, new Set([document.uri.toString()]))
+            );
+        }
 
         return super.getScope(context);
     }
@@ -116,7 +124,8 @@ export class MetacodeScopeProvider extends DefaultScopeProvider {
     private isModuleReference(container: AstNode, property: string): boolean {
         return (
             (Import.$type === container.$type && property === Import.module) ||
-            (EffectBindingType.$type === container.$type && property === EffectBindingType.module) ||
+            (EffectBindingType.$type === container.$type &&
+                property === EffectBindingType.module) ||
             (NamedTypeType.$type === container.$type && property === NamedTypeType.module)
         );
     }

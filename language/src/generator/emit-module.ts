@@ -9,7 +9,6 @@ import type {
     Query,
     TypeExpr
 } from '../generated/ast.js';
-import { isTypeBody } from '../generated/ast.js';
 import { matchCommandReturn } from '../return-bag.js';
 import {
     bagTypeName,
@@ -27,17 +26,27 @@ import {
     tsTypeBody,
     tsTypeFromExpr
 } from './module-model.js';
+import { collectNamedTypeRefs, type NamedTypeRef } from './ts-type.js';
 
 export function emitModuleTypes(
     model: ModuleModel,
     commandVersions: Record<string, BagVersionEntry[]>
 ): string {
+    const foreignImports = uniqueForeignTypeImports(collectModuleNamedTypes(model));
     const lines: string[] = [];
+    for (const ref of foreignImports) {
+        lines.push(
+            `import type { ${ref.typeName} as ${pascal(ref.moduleName)}${ref.typeName} } from '../${ref.moduleName}/${ref.moduleName}Types.js';`
+        );
+    }
+    if (foreignImports.length > 0) {
+        lines.push(``);
+    }
     for (const type of model.types) {
         lines.push(`export type ${type.name} = {`);
         for (const field of type.fields) {
             lines.push(
-                `    ${field.name}${field.optional ? '?' : ''}: ${tsTypeFromExpr(field.type)}`
+                `    ${field.name}${field.optional ? '?' : ''}: ${tsTypeFromExpr(field.type, model.name)}`
             );
         }
         lines.push(`};`, ``);
@@ -94,25 +103,35 @@ function typesImportLine(
     fields: Field[],
     returnTypes: Array<TypeExpr | undefined>
 ): string[] {
-    const used = new Set<string>();
-    const collectNamed = (ts: string) => {
-        const base = ts.replace(/\[\]/g, '');
-        if (model.types.some((t) => t.name === base)) {
-            used.add(base);
-        }
-    };
+    const refs: NamedTypeRef[] = [];
     for (const field of fields) {
-        collectExprNamed(field.type, collectNamed);
+        refs.push(...collectNamedTypeRefs(field.type, model.name));
     }
     for (const returnType of returnTypes) {
         if (returnType) {
-            collectExprNamed(returnType, collectNamed);
+            refs.push(...collectNamedTypeRefs(returnType, model.name));
         }
     }
-    if (used.size === 0) {
-        return [];
+    const local = new Set<string>();
+    const foreign = uniqueForeignTypeImports(refs);
+    for (const ref of refs) {
+        if (ref.local && model.types.some((t) => t.name === ref.typeName)) {
+            local.add(ref.typeName);
+        }
     }
-    return [`import type { ${[...used].join(', ')} } from './${model.name}Types.js';`, ``];
+    const lines: string[] = [];
+    for (const ref of foreign) {
+        lines.push(
+            `import type { ${ref.typeName} as ${pascal(ref.moduleName)}${ref.typeName} } from '../${ref.moduleName}/${ref.moduleName}Types.js';`
+        );
+    }
+    if (local.size > 0) {
+        lines.push(`import type { ${[...local].join(', ')} } from './${model.name}Types.js';`);
+    }
+    if (lines.length > 0) {
+        lines.push(``);
+    }
+    return lines;
 }
 
 export function emitModuleLookups(model: ModuleModel): string {
@@ -126,7 +145,7 @@ export function emitModuleLookups(model: ModuleModel): string {
     ];
     lines.push(`export interface ${name} {`);
     for (const lookup of model.lookups) {
-        lines.push(`    ${positionalMethod(lookup)}`);
+        lines.push(`    ${positionalMethod(lookup, model.name)}`);
     }
     lines.push(`}`, ``);
     return lines.join('\n');
@@ -143,7 +162,7 @@ export function emitModuleEffects(model: ModuleModel): string {
     ];
     lines.push(`export interface ${name} {`);
     for (const effect of model.effects) {
-        lines.push(`    ${effectMethod(effect)}`);
+        lines.push(`    ${effectMethod(effect, model.name)}`);
     }
     lines.push(`}`, ``);
     return lines.join('\n');
@@ -160,35 +179,35 @@ export function emitModuleGateways(model: ModuleModel): string {
     ];
     lines.push(`export interface ${name} {`);
     for (const gateway of model.gateways) {
-        lines.push(`    ${positionalMethod(gateway)}`);
+        lines.push(`    ${positionalMethod(gateway, model.name)}`);
     }
     lines.push(`}`, ``);
     return lines.join('\n');
 }
 
-function fieldParam(field: Field): string {
-    return `${field.name}${field.optional ? '?' : ''}: ${tsTypeFromExpr(field.type)}`;
+function fieldParam(field: Field, homeModule: string): string {
+    return `${field.name}${field.optional ? '?' : ''}: ${tsTypeFromExpr(field.type, homeModule)}`;
 }
 
-function callParam(field: Field): string {
-    const ts = tsTypeFromExpr(field.type);
+function callParam(field: Field, homeModule: string): string {
+    const ts = tsTypeFromExpr(field.type, homeModule);
     if (field.optional) {
         return `${field.name}: ${ts} | undefined`;
     }
     return `${field.name}: ${ts}`;
 }
 
-function positionalMethod(fn: LookupFunction | GatewayFunction): string {
-    const params = fn.params.map((p) => fieldParam(p)).join(', ');
-    return `${fn.name}(${params}): Promise<${tsTypeFromExpr(fn.returnType)}>`;
+function positionalMethod(fn: LookupFunction | GatewayFunction, homeModule: string): string {
+    const params = fn.params.map((p) => fieldParam(p, homeModule)).join(', ');
+    return `${fn.name}(${params}): Promise<${tsTypeFromExpr(fn.returnType, homeModule)}>`;
 }
 
-function effectMethod(effect: EffectFunction): string {
-    const ret = effect.returnType ? tsTypeFromExpr(effect.returnType) : 'void';
+function effectMethod(effect: EffectFunction, homeModule: string): string {
+    const ret = effect.returnType ? tsTypeFromExpr(effect.returnType, homeModule) : 'void';
     if (effect.params.length === 0) {
         return `${effect.name}(): Promise<${ret}>`;
     }
-    const argsType = `{ ${effect.params.map((p) => `${p.name}${p.optional ? '?' : ''}: ${tsTypeFromExpr(p.type)}`).join('; ')} }`;
+    const argsType = `{ ${effect.params.map((p) => `${p.name}${p.optional ? '?' : ''}: ${tsTypeFromExpr(p.type, homeModule)}`).join('; ')} }`;
     return `${effect.name}(args: ${argsType}): Promise<${ret}>`;
 }
 
@@ -210,7 +229,7 @@ export function emitCommandFunctionsInterface(model: ModuleModel, command: Comma
 
     for (const pin of command.pins) {
         lines.push(
-            `    ${pinMethodName(pin.name)}(bag: ${bagName}, lookups: ${lookupsName}): Promise<${pinTsType(pin)}>`
+            `    ${pinMethodName(pin.name)}(bag: ${bagName}, lookups: ${lookupsName}): Promise<${pinTsType(pin, model.name)}>`
         );
     }
     lines.push(
@@ -237,7 +256,7 @@ export function emitQueryFunctionsInterface(model: ModuleModel, query: Query): s
 
     for (const pin of query.pins) {
         lines.push(
-            `    ${pinMethodName(pin.name)}(bag: ${bagName}, lookups: ${lookupsName}): Promise<${pinTsType(pin)}>`
+            `    ${pinMethodName(pin.name)}(bag: ${bagName}, lookups: ${lookupsName}): Promise<${pinTsType(pin, model.name)}>`
         );
     }
     lines.push(
@@ -269,10 +288,16 @@ export function emitCommandOrchestration(model: ModuleModel, command: Command): 
         }
     }
 
-    const returnImports = collectReturnMatchImports(command);
-    const typeImports = [bagName, outcomeName, ...returnImports];
+    const namedRefs = collectOrchestrationNamedTypes(command, model.name);
+    const localTypeNames = new Set<string>([bagName, outcomeName]);
+    for (const ref of namedRefs) {
+        if (ref.local) {
+            localTypeNames.add(ref.typeName);
+        }
+    }
 
     const callTargets = collectCallTargets(command);
+    const foreignEffectModules = collectForeignEffectModules(command, model.name);
 
     const lines: string[] = [
         `import { APP_VERSION, type Journal, type JournalStage } from '../../journal/journal.js';`
@@ -286,13 +311,21 @@ export function emitCommandOrchestration(model: ModuleModel, command: Command): 
         `import { ${functionsName} } from '../../../${model.name}/${functionsName}.js';`
     );
     for (const target of callTargets) {
-        lines.push(`import { ${target.name} } from './${target.name}.js';`);
+        lines.push(`import { ${target.name} } from '${commandImportPath(model.name, target)}';`);
+    }
+    for (const ref of uniqueForeignTypeImports(namedRefs)) {
+        lines.push(
+            `import type { ${ref.typeName} as ${pascal(ref.moduleName)}${ref.typeName} } from '../../${ref.moduleName}/${ref.moduleName}Types.js';`
+        );
+    }
+    for (const mod of foreignEffectModules) {
+        lines.push(`import type { ${pascal(mod)}Effects } from '../../${mod}/${mod}Effects.js';`);
     }
     lines.push(
         `import type { ${lookupsName} } from '../${model.name}Lookups.js';`,
         `import type { ${effectsName} } from '../${model.name}Effects.js';`,
         `import type { ${gatewaysName} } from '../${model.name}Gateways.js';`,
-        `import type { ${typeImports.join(', ')} } from '../${model.name}Types.js';`,
+        `import type { ${[...localTypeNames].join(', ')} } from '../${model.name}Types.js';`,
         `import { BAG_VERSION } from '../${model.name}Types.js';`
     );
 
@@ -306,16 +339,18 @@ export function emitCommandOrchestration(model: ModuleModel, command: Command): 
         `    effects: ${effectsName}`,
         `    gateways: ${gatewaysName}`,
         `    journal: Journal`,
-        `    transaction: Transaction`,
-        `};`,
-        ``
+        `    transaction: Transaction`
     );
+    for (const mod of foreignEffectModules) {
+        lines.push(`    ${mod}Effects: ${pascal(mod)}Effects`);
+    }
+    lines.push(`};`, ``);
 
     const returnTs = `: Promise<${commandReturnTs(command)}>`;
 
     lines.push(`export async function ${command.name}(`);
     for (const p of command.params) {
-        lines.push(`    ${callParam(p)},`);
+        lines.push(`    ${callParam(p, model.name)},`);
     }
     lines.push(`    deps: ${depsName}`);
     lines.push(`)${returnTs} {`);
@@ -329,8 +364,9 @@ export function emitCommandOrchestration(model: ModuleModel, command: Command): 
     }
     lines.push(`    };`);
     lines.push(`    let stage: JournalStage = 'beforePins';`);
+    lines.push(`    let outcome: ${outcomeName};`);
+    lines.push(`    await deps.transaction.begin();`);
     lines.push(`    try {`);
-    lines.push(`        await deps.transaction.begin();`);
 
     lines.push(
         ...emitJournalWrite([
@@ -346,7 +382,9 @@ export function emitCommandOrchestration(model: ModuleModel, command: Command): 
 
     for (const pin of command.pins) {
         const method = pinMethodName(pin.name);
-        lines.push(`        bag.${pin.name} = await ${functionsName}.${method}(bag, deps.lookups);`);
+        lines.push(
+            `        bag.${pin.name} = await ${functionsName}.${method}(bag, deps.lookups);`
+        );
     }
 
     lines.push(
@@ -362,7 +400,7 @@ export function emitCommandOrchestration(model: ModuleModel, command: Command): 
     lines.push(
         ``,
         `        stage = 'afterResolve';`,
-        `        const outcome: ${outcomeName} = await ${functionsName}.resolve(bag, deps.lookups, deps.gateways);`
+        `        outcome = await ${functionsName}.resolve(bag, deps.lookups, deps.gateways);`
     );
     lines.push(
         ...emitJournalWrite([
@@ -376,12 +414,12 @@ export function emitCommandOrchestration(model: ModuleModel, command: Command): 
         ])
     );
 
-    for (const outcome of command.outcomes) {
-        lines.push(`        if (outcome === '${outcome.name}') {`);
+    command.outcomes.forEach((outcomeNode, index) => {
+        const keyword = index === 0 ? 'if' : '} else if';
+        lines.push(`        ${keyword} (outcome === '${outcomeNode.name}') {`);
         lines.push(
-            ...emitEffectCalls(outcome.effects, 'deps.effects', '            ')
+            ...emitEffectCalls(outcomeNode.effects, 'deps.effects', '            ', model.name)
         );
-
         lines.push(`            stage = 'beforeReturn';`);
         lines.push(
             ...emitJournalWrite(
@@ -398,36 +436,65 @@ export function emitCommandOrchestration(model: ModuleModel, command: Command): 
             )
         );
         lines.push(`            await deps.transaction.commit();`);
-        lines.push(...emitOutcomeCalls(outcome));
-        lines.push(...emitCommandReturn(returnMatch));
-        lines.push(`        }`);
+    });
+    if (command.outcomes.length > 0) {
+        lines.push(`        } else {`);
+        lines.push(
+            `            const _exhaustive: never = outcome;`,
+            `            throw new Error(\`Unhandled outcome '\${_exhaustive}'\`);`,
+            `        }`
+        );
+    } else {
+        lines.push(
+            `        const _exhaustive: never = outcome;`,
+            `        throw new Error(\`Unhandled outcome '\${_exhaustive}'\`);`
+        );
     }
 
+    lines.push(`    } catch (error) {`);
+    lines.push(`        try {`);
     lines.push(
-        `        const _exhaustive: never = outcome;`,
-        `        throw new Error(\`Unhandled outcome '\${_exhaustive}'\`);`,
-        `    } catch (error) {`
+        ...emitJournalWrite(
+            [
+                'stage',
+                'module: MODULE',
+                'command: COMMAND',
+                'bagVersion: bag.bagVersion',
+                'appVersion: APP_VERSION',
+                'bag',
+                'error'
+            ],
+            '            '
+        )
     );
+    lines.push(`        } catch {`);
+    lines.push(`        }`);
+    lines.push(`        await deps.transaction.rollback();`, `        throw error;`, `    }`);
+
+    for (const outcomeNode of command.outcomes) {
+        lines.push(`    if (outcome === '${outcomeNode.name}') {`);
+        lines.push(...emitOutcomeCalls(outcomeNode));
+        lines.push(...emitCommandReturn(returnMatch));
+        lines.push(`    }`);
+    }
     lines.push(
-        ...emitJournalWrite([
-            'stage',
-            'module: MODULE',
-            'command: COMMAND',
-            'bagVersion: bag.bagVersion',
-            'appVersion: APP_VERSION',
-            'bag',
-            'error'
-        ])
-    );
-    lines.push(
-        `        await deps.transaction.rollback();`,
-        `        throw error;`,
-        `    }`,
+        `    const _exhaustive: never = outcome;`,
+        `    throw new Error(\`Unhandled outcome '\${_exhaustive}'\`);`,
         `}`,
         ``
     );
 
-    lines.push(...emitApplyEffects(command, applyName, effectsName, bagName, outcomeName));
+    lines.push(
+        ...emitApplyEffects(
+            command,
+            applyName,
+            effectsName,
+            bagName,
+            outcomeName,
+            model.name,
+            foreignEffectModules
+        )
+    );
 
     return lines.join('\n');
 }
@@ -435,7 +502,8 @@ export function emitCommandOrchestration(model: ModuleModel, command: Command): 
 function emitEffectCalls(
     bindings: EffectBinding[],
     effectsExpr: string,
-    indent: string
+    indent: string,
+    homeModule?: string
 ): string[] {
     const lines: string[] = [];
     for (const binding of bindings) {
@@ -443,16 +511,21 @@ function emitEffectCalls(
         if (!effect) {
             continue;
         }
+        const foreign = binding.module?.ref?.name;
+        const access =
+            homeModule && foreign && foreign !== homeModule
+                ? `deps.${foreign}Effects`
+                : effectsExpr;
         const assign = binding.bagName ? `bag.${binding.bagName} = ` : '';
         if (effect.params.length === 0) {
-            lines.push(`${indent}${assign}await ${effectsExpr}.${effect.name}();`);
+            lines.push(`${indent}${assign}await ${access}.${effect.name}();`);
         } else {
             const required = effect.params.filter((p) => !p.optional);
             if (required.length > 0) {
                 const fieldList = required.map((p) => `'${p.name}'`).join(', ');
                 lines.push(`${indent}requireBagFields(bag, [${fieldList}] as const);`);
             }
-            lines.push(`${indent}${assign}await ${effectsExpr}.${effect.name}({`);
+            lines.push(`${indent}${assign}await ${access}.${effect.name}({`);
             for (const param of effect.params) {
                 lines.push(`${indent}    ${param.name}: bag.${param.name},`);
             }
@@ -467,19 +540,37 @@ function emitApplyEffects(
     applyName: string,
     effectsName: string,
     bagName: string,
-    outcomeName: string
+    outcomeName: string,
+    homeModule: string,
+    foreignEffectModules: string[]
 ): string[] {
-    const lines: string[] = [
-        `export async function ${applyName}(`,
-        `    outcome: ${outcomeName},`,
-        `    bag: ${bagName},`,
-        `    effects: ${effectsName}`,
-        `): Promise<void> {`
-    ];
+    const effectBindings = command.outcomes.flatMap((outcome) => outcome.effects);
+    const usesEffects = effectBindings.length > 0;
+    const usesBag = effectBindings.some(
+        (binding) => Boolean(binding.bagName) || (binding.effect.ref?.params.length ?? 0) > 0
+    );
+    const bagParam = usesBag ? `bag: ${bagName}` : `_bag: ${bagName}`;
+    const effectsParam = usesEffects ? `effects: ${effectsName}` : `_effects: ${effectsName}`;
+    const foreignParams = foreignEffectModules
+        .map((mod) => `${mod}Effects: ${pascal(mod)}Effects`)
+        .join(', ');
+    const paramList = foreignParams
+        ? `outcome: ${outcomeName}, ${bagParam}, ${effectsParam}, ${foreignParams}`
+        : `outcome: ${outcomeName}, ${bagParam}, ${effectsParam}`;
+    const lines: string[] = [`export async function ${applyName}(${paramList}): Promise<void> {`];
+
+    let effectsExpr = 'effects';
+    if (foreignEffectModules.length > 0) {
+        const depsFields = ['effects', ...foreignEffectModules.map((mod) => `${mod}Effects`)].join(
+            ', '
+        );
+        lines.push(`    const deps = { ${depsFields} };`);
+        effectsExpr = 'deps.effects';
+    }
 
     for (const outcome of command.outcomes) {
         lines.push(`    if (outcome === '${outcome.name}') {`);
-        lines.push(...emitEffectCalls(outcome.effects, 'effects', '        '));
+        lines.push(...emitEffectCalls(outcome.effects, effectsExpr, '        ', homeModule));
         lines.push(`        return;`);
         lines.push(`    }`);
     }
@@ -532,7 +623,9 @@ function emitOutcomeCalls(outcome: On): string[] {
         if (target.params.length === 0) {
             lines.push(`            await ${target.name}(deps);`);
         } else {
-            const args = target.params.map((p) => `bag.${p.name}`).join(', ');
+            const args = target.params
+                .map((p) => (p.optional ? `bag.${p.name}` : `bag.${p.name}!`))
+                .join(', ');
             lines.push(`            await ${target.name}(${args}, deps);`);
         }
     }
@@ -544,30 +637,132 @@ function commandReturnTs(command: Command): string {
     if (match.kind === 'none' || match.kind === 'error' || !command.returnType) {
         return 'void';
     }
-    return tsTypeFromExpr(command.returnType);
+    const home = command.$container.name;
+    return tsTypeFromExpr(command.returnType, home);
 }
 
-function collectReturnMatchImports(command: Command): string[] {
-    const names = new Set<string>();
-    if (!command.returnType) {
-        return [];
+function collectCommandNamedTypes(command: Command, homeModule: string): NamedTypeRef[] {
+    const refs: NamedTypeRef[] = [];
+    for (const param of command.params) {
+        refs.push(...collectNamedTypeRefs(param.type, homeModule));
     }
-    collectExprNamed(command.returnType, (ts) => {
-        const base = ts.replace(/\[\]/g, '');
-        if (/^[A-Z]/.test(base) && !base.startsWith('{')) {
-            names.add(base.split(' ')[0]!);
+    for (const pin of command.pins) {
+        if (pin.type) {
+            refs.push(...collectNamedTypeRefs(pin.type, homeModule));
         }
-    });
-    return [...names];
+    }
+    for (const set of command.sets) {
+        refs.push(...collectNamedTypeRefs(set.type, homeModule));
+    }
+    if (command.returnType) {
+        refs.push(...collectNamedTypeRefs(command.returnType, homeModule));
+    }
+    for (const outcome of command.outcomes) {
+        for (const binding of outcome.effects) {
+            if (binding.bagType) {
+                refs.push(...collectNamedTypeRefs(binding.bagType, homeModule));
+            }
+        }
+    }
+    return refs;
 }
 
-function collectExprNamed(type: TypeExpr, collect: (ts: string) => void): void {
-    collect(tsTypeFromExpr(type));
-    if (isTypeBody(type.primary)) {
-        for (const field of type.primary.fields) {
-            collectExprNamed(field.type, collect);
+function collectOrchestrationNamedTypes(command: Command, homeModule: string): NamedTypeRef[] {
+    const refs: NamedTypeRef[] = [];
+    for (const param of command.params) {
+        refs.push(...collectNamedTypeRefs(param.type, homeModule));
+    }
+    if (command.returnType) {
+        refs.push(...collectNamedTypeRefs(command.returnType, homeModule));
+    }
+    return refs;
+}
+
+function uniqueForeignTypeImports(refs: NamedTypeRef[]): NamedTypeRef[] {
+    const seen = new Set<string>();
+    const out: NamedTypeRef[] = [];
+    for (const ref of refs) {
+        if (ref.local) {
+            continue;
+        }
+        const key = `${ref.moduleName}.${ref.typeName}`;
+        if (seen.has(key)) {
+            continue;
+        }
+        seen.add(key);
+        out.push(ref);
+    }
+    return out;
+}
+
+function collectForeignEffectModules(command: Command, homeModule: string): string[] {
+    const mods = new Set<string>();
+    for (const outcome of command.outcomes) {
+        for (const binding of outcome.effects) {
+            const name = binding.module?.ref?.name;
+            if (name && name !== homeModule) {
+                mods.add(name);
+            }
         }
     }
+    return [...mods];
+}
+
+function collectModuleNamedTypes(model: ModuleModel): NamedTypeRef[] {
+    const refs: NamedTypeRef[] = [];
+    for (const type of model.types) {
+        for (const field of type.fields) {
+            refs.push(...collectNamedTypeRefs(field.type, model.name));
+        }
+    }
+    for (const command of model.commands) {
+        refs.push(...collectCommandNamedTypes(command, model.name));
+    }
+    for (const query of model.queries) {
+        for (const param of query.params) {
+            refs.push(...collectNamedTypeRefs(param.type, model.name));
+        }
+        for (const pin of query.pins) {
+            if (pin.type) {
+                refs.push(...collectNamedTypeRefs(pin.type, model.name));
+            }
+        }
+        for (const set of query.sets) {
+            refs.push(...collectNamedTypeRefs(set.type, model.name));
+        }
+        for (const field of query.returnType.fields) {
+            refs.push(...collectNamedTypeRefs(field.type, model.name));
+        }
+    }
+    for (const lookup of model.lookups) {
+        for (const param of lookup.params) {
+            refs.push(...collectNamedTypeRefs(param.type, model.name));
+        }
+        refs.push(...collectNamedTypeRefs(lookup.returnType, model.name));
+    }
+    for (const effect of model.effects) {
+        for (const param of effect.params) {
+            refs.push(...collectNamedTypeRefs(param.type, model.name));
+        }
+        if (effect.returnType) {
+            refs.push(...collectNamedTypeRefs(effect.returnType, model.name));
+        }
+    }
+    for (const gateway of model.gateways) {
+        for (const param of gateway.params) {
+            refs.push(...collectNamedTypeRefs(param.type, model.name));
+        }
+        refs.push(...collectNamedTypeRefs(gateway.returnType, model.name));
+    }
+    return refs;
+}
+
+function commandImportPath(homeModule: string, target: Command): string {
+    const targetModule = target.$container.name;
+    if (targetModule === homeModule) {
+        return `./${target.name}.js`;
+    }
+    return `../../${targetModule}/commands/${target.name}.js`;
 }
 
 export function emitQueryOrchestration(model: ModuleModel, query: Query): string {
@@ -578,23 +773,43 @@ export function emitQueryOrchestration(model: ModuleModel, query: Query): string
     const functionsName = `${query.name}Functions`;
     const depsName = `${queryPascal}Deps`;
 
-    const returnImports = new Set<string>();
-    for (const field of query.returnType.fields) {
-        const ts = tsTypeFromExpr(field.type).replace(/\[\]/g, '');
-        if (/^[A-Z]/.test(ts)) {
-            returnImports.add(ts);
+    const namedRefs: NamedTypeRef[] = [];
+    for (const param of query.params) {
+        namedRefs.push(...collectNamedTypeRefs(param.type, model.name));
+    }
+    for (const pin of query.pins) {
+        if (pin.type) {
+            namedRefs.push(...collectNamedTypeRefs(pin.type, model.name));
         }
     }
+    for (const set of query.sets) {
+        namedRefs.push(...collectNamedTypeRefs(set.type, model.name));
+    }
+    for (const field of query.returnType.fields) {
+        namedRefs.push(...collectNamedTypeRefs(field.type, model.name));
+    }
 
-    const typeImportList = [bagName, ...returnImports];
+    const localTypeNames = new Set<string>([bagName]);
+    for (const ref of namedRefs) {
+        if (ref.local) {
+            localTypeNames.add(ref.typeName);
+        }
+    }
 
     const lines: string[] = [
         `import { APP_VERSION, type Journal, type JournalStage } from '../../journal/journal.js';`,
         `import type { Runtime } from '../../utils/runtime.js';`,
-        `import { ${functionsName} } from '../../../${model.name}/${functionsName}.js';`,
+        `import { ${functionsName} } from '../../../${model.name}/${functionsName}.js';`
+    ];
+    for (const ref of uniqueForeignTypeImports(namedRefs)) {
+        lines.push(
+            `import type { ${ref.typeName} as ${pascal(ref.moduleName)}${ref.typeName} } from '../../${ref.moduleName}/${ref.moduleName}Types.js';`
+        );
+    }
+    lines.push(
         `import type { ${gatewaysName} } from '../${model.name}Gateways.js';`,
         `import type { ${lookupsName} } from '../${model.name}Lookups.js';`,
-        `import type { ${typeImportList.join(', ')} } from '../${model.name}Types.js';`,
+        `import type { ${[...localTypeNames].join(', ')} } from '../${model.name}Types.js';`,
         `import { BAG_VERSION } from '../${model.name}Types.js';`,
         ``,
         `const MODULE = '${model.name}';`,
@@ -607,13 +822,13 @@ export function emitQueryOrchestration(model: ModuleModel, query: Query): string
         `};`,
         ``,
         `export async function ${query.name}(`
-    ];
+    );
 
     for (const p of query.params) {
-        lines.push(`    ${callParam(p)},`);
+        lines.push(`    ${callParam(p, model.name)},`);
     }
     lines.push(`    deps: ${depsName}`);
-    lines.push(`): Promise<${tsTypeBody(query.returnType)}> {`);
+    lines.push(`): Promise<${tsTypeBody(query.returnType, model.name)}> {`);
     lines.push(`    const bag: ${bagName} = {`);
     lines.push(`        id: deps.uuid(),`);
     lines.push(`        timestamp: deps.now(),`);
@@ -689,7 +904,7 @@ export function emitHandwrittenCommandSkeleton(model: ModuleModel, command: Comm
 
     for (const pin of command.pins) {
         const method = pinMethodName(pin.name);
-        const ts = pinTsType(pin);
+        const ts = pinTsType(pin, model.name);
         const stubReturn =
             ts === 'string'
                 ? `''`
@@ -705,7 +920,7 @@ export function emitHandwrittenCommandSkeleton(model: ModuleModel, command: Comm
 
     lines.push(`    async resolve(_bag, _lookups, _gateways) {`);
     for (const set of command.sets) {
-        const ts = tsTypeFromExpr(set.type);
+        const ts = tsTypeFromExpr(set.type, model.name);
         const stub =
             ts === 'string'
                 ? `''`
@@ -735,7 +950,7 @@ export function emitHandwrittenQuerySkeleton(model: ModuleModel, query: Query): 
 
     for (const pin of query.pins) {
         const method = pinMethodName(pin.name);
-        const ts = pinTsType(pin);
+        const ts = pinTsType(pin, model.name);
         const stubReturn =
             ts === 'string'
                 ? `''`
@@ -751,7 +966,7 @@ export function emitHandwrittenQuerySkeleton(model: ModuleModel, query: Query): 
 
     lines.push(`    async query(_bag, _lookups, _gateways) {`);
     for (const set of query.sets) {
-        const ts = tsTypeFromExpr(set.type);
+        const ts = tsTypeFromExpr(set.type, model.name);
         const stub = ts.endsWith('[]')
             ? `[]`
             : ts === 'string'
@@ -768,11 +983,22 @@ export function emitHandwrittenQuerySkeleton(model: ModuleModel, query: Query): 
 
 export function emitModuleReplay(model: ModuleModel): string {
     const effectsName = `${model.pascalName}Effects`;
+    const allForeignEffects = new Set<string>();
+    for (const command of model.commands) {
+        for (const mod of collectForeignEffectModules(command, model.name)) {
+            allForeignEffects.add(mod);
+        }
+    }
+    const foreignEffectList = [...allForeignEffects];
+
     const lines: string[] = [
         `import type { JournalRecord } from '../journal/journal.js';`,
         `import type { ${effectsName} } from './${model.name}Effects.js';`,
         `import { migrateBag } from '../../${model.name}/migrate.js';`
     ];
+    for (const mod of foreignEffectList) {
+        lines.push(`import type { ${pascal(mod)}Effects } from '../${mod}/${mod}Effects.js';`);
+    }
 
     for (const command of model.commands) {
         const cmdPascal = pascal(command.name);
@@ -782,18 +1008,42 @@ export function emitModuleReplay(model: ModuleModel): string {
         );
     }
 
+    const replayParams = [
+        'records: JournalRecord[]',
+        `effects: ${effectsName}`,
+        ...foreignEffectList.map((mod) => `${mod}Effects: ${pascal(mod)}Effects`)
+    ].join(', ');
+
     lines.push(
         ``,
-        `export async function replayAfterResolve(`,
-        `    records: JournalRecord[],`,
-        `    effects: ${effectsName}`,
-        `): Promise<void> {`,
+        `export async function replayAfterResolve(${replayParams}): Promise<void> {`,
+        `    const MODULE = '${model.name}';`,
+        `    const failedIds = new Set(`,
+        `        records`,
+        `            .filter((r) => r.error !== undefined && typeof (r.bag as { id?: unknown }).id === 'string')`,
+        `            .map((r) => (r.bag as { id: string }).id)`,
+        `    );`,
+        `    const committedIds = new Set(`,
+        `        records`,
+        `            .filter(`,
+        `                (r) =>`,
+        `                    r.stage === 'beforeReturn' &&`,
+        `                    r.module === MODULE &&`,
+        `                    r.error === undefined &&`,
+        `                    typeof (r.bag as { id?: unknown }).id === 'string'`,
+        `            )`,
+        `            .map((r) => (r.bag as { id: string }).id)`,
+        `            .filter((id) => !failedIds.has(id))`,
+        `    );`,
         `    const successful = records.filter(`,
         `        (r) =>`,
         `            r.stage === 'afterResolve' &&`,
+        `            r.module === MODULE &&`,
         `            r.command !== undefined &&`,
         `            r.error === undefined &&`,
-        `            r.outcome !== undefined`,
+        `            r.outcome !== undefined &&`,
+        `            typeof (r.bag as { id?: unknown }).id === 'string' &&`,
+        `            committedIds.has((r.bag as { id: string }).id)`,
         `    );`,
         ``,
         `    for (const record of successful) {`,
@@ -804,12 +1054,17 @@ export function emitModuleReplay(model: ModuleModel): string {
 
     for (const command of model.commands) {
         const cmdPascal = pascal(command.name);
+        const foreign = collectForeignEffectModules(command, model.name);
+        const applyArgs = [
+            `outcome as ${cmdPascal}Outcome`,
+            `migrated.bag as ${cmdPascal}Bag`,
+            'effects',
+            ...foreign.map((mod) => `${mod}Effects`)
+        ].join(',\n                ');
         lines.push(
             `        if (migrated.command === '${command.name}') {`,
             `            await apply${cmdPascal}Effects(`,
-            `                outcome as ${cmdPascal}Outcome,`,
-            `                migrated.bag as ${cmdPascal}Bag,`,
-            `                effects`,
+            `                ${applyArgs}`,
             `            );`,
             `            continue;`,
             `        }`

@@ -1,0 +1,152 @@
+import assert from 'node:assert/strict';
+import { execFile } from 'node:child_process';
+import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { promisify } from 'node:util';
+import { describe, it } from 'node:test';
+import { loadMetacodePaths } from '../cli/load.js';
+import { generateProject } from './generate.js';
+
+const execFileAsync = promisify(execFile);
+const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
+const tscBin = path.join(repoRoot, 'node_modules/typescript/bin/tsc');
+
+describe('generate → tsc', () => {
+    it('compiles cross-module types, effects, calls, and empty bodies', async () => {
+        const projectRoot = await mkdtemp(path.join(os.tmpdir(), 'metacode-tsc-'));
+        try {
+            await writeFile(
+                path.join(projectRoot, 'package.json'),
+                JSON.stringify({ name: 'tsc-fixture', version: '0.0.1' })
+            );
+            await writeFile(
+                path.join(projectRoot, 'tsconfig.json'),
+                JSON.stringify({
+                    compilerOptions: {
+                        target: 'ES2022',
+                        module: 'NodeNext',
+                        moduleResolution: 'NodeNext',
+                        strict: true,
+                        noEmit: true,
+                        skipLibCheck: true,
+                        rootDir: '.',
+                        paths: {
+                            '*': ['./*']
+                        }
+                    },
+                    include: ['src/**/*.ts']
+                })
+            );
+
+            await writeFile(
+                path.join(projectRoot, 'shared.mcode'),
+                `module shared
+version v1
+type Thing {
+  label: String
+}
+effects {
+  ping(value: String): Thing
+}
+`
+            );
+            await writeFile(
+                path.join(projectRoot, 'app.mcode'),
+                `module app
+version v1
+import shared
+type Own {
+  value: String
+}
+effects {
+  local(value: String)
+}
+command follow(value: String) {
+  on success {
+  }
+}
+command start(value: String, own: Own): { value: String } {
+  on success {
+    shared.ping result: shared.Thing
+    local
+    calls (follow)
+  }
+}
+query peek(box: { nested: {} }): { value: String } {
+  set value: String
+}
+`
+            );
+
+            const loaded = await loadMetacodePaths([projectRoot]);
+            assert.equal(loaded.modules.length, 2);
+            await generateProject({ projectRoot, modules: loaded.modules });
+
+            await mkdir(path.join(projectRoot, 'src/app'), { recursive: true });
+            await mkdir(path.join(projectRoot, 'src/shared'), { recursive: true });
+            await writeFile(
+                path.join(projectRoot, 'src/app/startFunctions.ts'),
+                `import type { StartFunctions } from '../generated/app/startFunctions.js';
+
+export const startFunctions: StartFunctions = {
+    async resolve() {
+        return 'success';
+    }
+};
+`
+            );
+            await writeFile(
+                path.join(projectRoot, 'src/app/followFunctions.ts'),
+                `import type { FollowFunctions } from '../generated/app/followFunctions.js';
+
+export const followFunctions: FollowFunctions = {
+    async resolve() {
+        return 'success';
+    }
+};
+`
+            );
+            await writeFile(
+                path.join(projectRoot, 'src/app/peekFunctions.ts'),
+                `import type { PeekFunctions } from '../generated/app/peekFunctions.js';
+
+export const peekFunctions: PeekFunctions = {
+    async query(bag) {
+        bag.value = 'x';
+    }
+};
+`
+            );
+            await writeFile(
+                path.join(projectRoot, 'src/app/migrate.ts'),
+                `export function migrateBag(
+    command: string,
+    _bagVersion: string,
+    bag: object
+): { command: string; bag: object } {
+    return { command, bag };
+}
+`
+            );
+            await writeFile(
+                path.join(projectRoot, 'src/shared/migrate.ts'),
+                `export function migrateBag(
+    command: string,
+    _bagVersion: string,
+    bag: object
+): { command: string; bag: object } {
+    return { command, bag };
+}
+`
+            );
+
+            await execFileAsync(process.execPath, [tscBin, '-p', projectRoot], {
+                cwd: projectRoot
+            });
+        } finally {
+            await rm(projectRoot, { recursive: true, force: true });
+        }
+    });
+});

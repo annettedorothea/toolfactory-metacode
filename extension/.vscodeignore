@@ -2,7 +2,9 @@
 .vscode-test/**
 **/*.map
 **/*.ts
+!examples/**/*.ts
 **/*.tsbuildinfo
 tsconfig.json
 esbuild.mjs
 src/**
+*.vsix

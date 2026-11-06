@@ -1,10 +1,14 @@
 node_modules
 out
 **/out
+**/dist
+**/playwright-report
+**/test-results
 **/*.tsbuildinfo
 *.vsix
 language/src/generated
 examples/**/src/generated
+**/metacode-bag-versions.json
 extension/examples
 extension/syntaxes
 package-lock.json

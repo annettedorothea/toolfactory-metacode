@@ -10,22 +10,35 @@ export function registerCreateDemoWorkspaceCommand(context: vscode.ExtensionCont
         }
 
         const targetDir = targetUri.fsPath;
-        const marker = path.join(targetDir, 'todo.mcode');
+        const marker = path.join(targetDir, 'todo-api', 'todo.mcode');
         if (fs.existsSync(marker)) {
             const overwrite = await vscode.window.showWarningMessage(
-                'Metacode: Target folder already contains todo.mcode. Overwrite demo files?',
+                'Metacode: Target folder already contains todo-api/todo.mcode. Overwrite demo files?',
                 { modal: true },
                 'Overwrite'
             );
             if (overwrite !== 'Overwrite') {
                 return;
             }
+        } else {
+            const entries = fs.existsSync(targetDir) ? fs.readdirSync(targetDir) : [];
+            const meaningful = entries.filter((name) => name !== '.DS_Store');
+            if (meaningful.length > 0) {
+                const proceed = await vscode.window.showWarningMessage(
+                    'Metacode: Target folder is not empty. Copy demo mini-monorepo into it?',
+                    { modal: true },
+                    'Copy'
+                );
+                if (proceed !== 'Copy') {
+                    return;
+                }
+            }
         }
 
-        const sourceDir = context.asAbsolutePath(path.join('examples', 'todo'));
-        if (!fs.existsSync(sourceDir)) {
+        const sourceDir = context.asAbsolutePath('examples');
+        if (!fs.existsSync(path.join(sourceDir, 'todo-api', 'todo.mcode'))) {
             void vscode.window.showErrorMessage(
-                'Metacode: Bundled examples/todo folder missing. Reinstall the extension or rebuild the VSIX.'
+                'Metacode: Bundled examples folder missing. Reinstall the extension or rebuild the VSIX.'
             );
             return;
         }
@@ -36,7 +49,13 @@ export function registerCreateDemoWorkspaceCommand(context: vscode.ExtensionCont
                 filter: (src) => {
                     const base = path.basename(src);
                     return (
-                        base !== 'node_modules' && base !== 'out' && !base.endsWith('.tsbuildinfo')
+                        base !== 'node_modules' &&
+                        base !== 'out' &&
+                        base !== 'dist' &&
+                        base !== 'playwright-report' &&
+                        base !== 'test-results' &&
+                        !base.endsWith('.tsbuildinfo') &&
+                        !base.endsWith('.sqlite')
                     );
                 }
             });
@@ -50,7 +69,7 @@ export function registerCreateDemoWorkspaceCommand(context: vscode.ExtensionCont
 
         const openFolder = 'Open folder';
         const choice = await vscode.window.showInformationMessage(
-            `Metacode: Todo demo ready in ${targetDir}. Open todo.mcode with the Metacode extension to (re)generate src/generated.`,
+            `Metacode: Todo demo ready in ${targetDir}. Run npm run setup, then open todo-api/todo.mcode.`,
             openFolder
         );
         if (choice === openFolder) {
@@ -71,17 +90,6 @@ async function pickDemoWorkspaceTarget(): Promise<vscode.Uri | undefined> {
     });
     if (picked?.[0]) {
         return picked[0];
-    }
-
-    const folder = vscode.workspace.workspaceFolders?.[0];
-    if (folder && !fs.existsSync(path.join(folder.uri.fsPath, 'todo.mcode'))) {
-        const useWorkspace = await vscode.window.showQuickPick(
-            [{ label: 'Use current workspace folder', folder }],
-            { placeHolder: 'No folder selected — use open workspace?' }
-        );
-        if (useWorkspace) {
-            return useWorkspace.folder.uri;
-        }
     }
 
     return undefined;

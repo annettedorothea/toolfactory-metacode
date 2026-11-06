@@ -33,8 +33,9 @@ export async function changeFilter(
         filter,
     };
     let stage: JournalStage = 'beforePins';
+    let outcome: ChangeFilterOutcome;
+    await deps.transaction.begin();
     try {
-        await deps.transaction.begin();
         await deps.journal.write({
             stage,
             module: MODULE,
@@ -55,7 +56,7 @@ export async function changeFilter(
         });
 
         stage = 'afterResolve';
-        const outcome: ChangeFilterOutcome = await changeFilterFunctions.resolve(bag, deps.lookups, deps.gateways);
+        outcome = await changeFilterFunctions.resolve(bag, deps.lookups, deps.gateways);
         await deps.journal.write({
             stage,
             module: MODULE,
@@ -82,30 +83,34 @@ export async function changeFilter(
                 outcome,
             });
             await deps.transaction.commit();
-            return;
+        } else {
+            const _exhaustive: never = outcome;
+            throw new Error(`Unhandled outcome '${_exhaustive}'`);
         }
-        const _exhaustive: never = outcome;
-        throw new Error(`Unhandled outcome '${_exhaustive}'`);
     } catch (error) {
-        await deps.journal.write({
-            stage,
-            module: MODULE,
-            command: COMMAND,
-            bagVersion: bag.bagVersion,
-            appVersion: APP_VERSION,
-            bag,
-            error,
-        });
+        try {
+            await deps.journal.write({
+                stage,
+                module: MODULE,
+                command: COMMAND,
+                bagVersion: bag.bagVersion,
+                appVersion: APP_VERSION,
+                bag,
+                error,
+            });
+        } catch {
+        }
         await deps.transaction.rollback();
         throw error;
     }
+    if (outcome === 'success') {
+            return;
+    }
+    const _exhaustive: never = outcome;
+    throw new Error(`Unhandled outcome '${_exhaustive}'`);
 }
 
-export async function applyChangeFilterEffects(
-    outcome: ChangeFilterOutcome,
-    bag: ChangeFilterBag,
-    effects: TodoClientEffects
-): Promise<void> {
+export async function applyChangeFilterEffects(outcome: ChangeFilterOutcome, bag: ChangeFilterBag, effects: TodoClientEffects): Promise<void> {
     if (outcome === 'success') {
         requireBagFields(bag, ['categoryId', 'filter'] as const);
         await effects.setRoute({

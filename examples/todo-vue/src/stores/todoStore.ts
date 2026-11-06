@@ -27,9 +27,7 @@ export const useTodoStore = defineStore('todo', () => {
         return n === 1 ? '1 item left' : `${n} items left`;
     });
 
-    const allDone = computed(
-        () => todos.value.length > 0 && todos.value.every((t) => t.done)
-    );
+    const allDone = computed(() => todos.value.length > 0 && todos.value.every((t) => t.done));
 
     return {
         categoryId,

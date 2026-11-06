@@ -72,6 +72,7 @@ export function outcomeUnion(command: Command): string {
 }
 
 export function bagFieldsForCommand(command: Command): BagFieldShape[] {
+    const home = command.$container.name;
     const fields: BagFieldShape[] = [
         { name: 'id', ts: 'string', optional: false },
         { name: 'timestamp', ts: 'string', optional: false },
@@ -80,20 +81,20 @@ export function bagFieldsForCommand(command: Command): BagFieldShape[] {
     for (const p of command.params) {
         fields.push({
             name: p.name,
-            ts: tsTypeFromExpr(p.type),
+            ts: tsTypeFromExpr(p.type, home),
             optional: Boolean(p.optional)
         });
     }
     for (const pin of command.pins) {
-        fields.push({ name: pin.name, ts: pinTsType(pin), optional: true });
+        fields.push({ name: pin.name, ts: pinTsType(pin, home), optional: true });
     }
     for (const set of command.sets) {
-        fields.push({ name: set.name, ts: tsTypeFromExpr(set.type), optional: true });
+        fields.push({ name: set.name, ts: tsTypeFromExpr(set.type, home), optional: true });
     }
     for (const field of effectBagFields(command)) {
         fields.push({
             name: field.bagName,
-            ts: tsTypeFromExpr(field.binding.bagType!),
+            ts: tsTypeFromExpr(field.binding.bagType!, home),
             optional: true
         });
     }
@@ -101,6 +102,7 @@ export function bagFieldsForCommand(command: Command): BagFieldShape[] {
 }
 
 export function bagFieldsForQuery(query: Query): BagFieldShape[] {
+    const home = query.$container.name;
     const fields: BagFieldShape[] = [
         { name: 'id', ts: 'string', optional: false },
         { name: 'timestamp', ts: 'string', optional: false },
@@ -109,15 +111,15 @@ export function bagFieldsForQuery(query: Query): BagFieldShape[] {
     for (const p of query.params) {
         fields.push({
             name: p.name,
-            ts: tsTypeFromExpr(p.type),
+            ts: tsTypeFromExpr(p.type, home),
             optional: Boolean(p.optional)
         });
     }
     for (const pin of query.pins) {
-        fields.push({ name: pin.name, ts: pinTsType(pin), optional: true });
+        fields.push({ name: pin.name, ts: pinTsType(pin, home), optional: true });
     }
     for (const set of query.sets) {
-        fields.push({ name: set.name, ts: tsTypeFromExpr(set.type), optional: true });
+        fields.push({ name: set.name, ts: tsTypeFromExpr(set.type, home), optional: true });
     }
     return fields;
 }

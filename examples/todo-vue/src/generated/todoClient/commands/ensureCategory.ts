@@ -33,8 +33,9 @@ export async function ensureCategory(
         filter,
     };
     let stage: JournalStage = 'beforePins';
+    let outcome: EnsureCategoryOutcome;
+    await deps.transaction.begin();
     try {
-        await deps.transaction.begin();
         await deps.journal.write({
             stage,
             module: MODULE,
@@ -55,7 +56,7 @@ export async function ensureCategory(
         });
 
         stage = 'afterResolve';
-        const outcome: EnsureCategoryOutcome = await ensureCategoryFunctions.resolve(bag, deps.lookups, deps.gateways);
+        outcome = await ensureCategoryFunctions.resolve(bag, deps.lookups, deps.gateways);
         await deps.journal.write({
             stage,
             module: MODULE,
@@ -77,31 +78,35 @@ export async function ensureCategory(
                 outcome,
             });
             await deps.transaction.commit();
-            await loadTodosReady(bag.categoryId, bag.filter, deps);
-            return;
+        } else {
+            const _exhaustive: never = outcome;
+            throw new Error(`Unhandled outcome '${_exhaustive}'`);
         }
-        const _exhaustive: never = outcome;
-        throw new Error(`Unhandled outcome '${_exhaustive}'`);
     } catch (error) {
-        await deps.journal.write({
-            stage,
-            module: MODULE,
-            command: COMMAND,
-            bagVersion: bag.bagVersion,
-            appVersion: APP_VERSION,
-            bag,
-            error,
-        });
+        try {
+            await deps.journal.write({
+                stage,
+                module: MODULE,
+                command: COMMAND,
+                bagVersion: bag.bagVersion,
+                appVersion: APP_VERSION,
+                bag,
+                error,
+            });
+        } catch {
+        }
         await deps.transaction.rollback();
         throw error;
     }
+    if (outcome === 'success') {
+            await loadTodosReady(bag.categoryId!, bag.filter!, deps);
+            return;
+    }
+    const _exhaustive: never = outcome;
+    throw new Error(`Unhandled outcome '${_exhaustive}'`);
 }
 
-export async function applyEnsureCategoryEffects(
-    outcome: EnsureCategoryOutcome,
-    bag: EnsureCategoryBag,
-    effects: TodoClientEffects
-): Promise<void> {
+export async function applyEnsureCategoryEffects(outcome: EnsureCategoryOutcome, _bag: EnsureCategoryBag, _effects: TodoClientEffects): Promise<void> {
     if (outcome === 'success') {
         return;
     }

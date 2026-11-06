@@ -1,23 +1,19 @@
-import { readdir } from 'node:fs/promises';
 import path from 'node:path';
 import { DocumentState, URI, type LangiumDocument } from 'langium';
 import type { LangiumSharedServices } from 'langium/lsp';
 import { isMetacodeFile, type MetacodeFile } from '../generated/ast.js';
 import { generateProject } from '../generator/generate.js';
+import { listSiblingMcodeFiles } from '../project-files.js';
 
-/**
- * After a .mcode document validates cleanly, regenerate the whole project root.
- * Loads every sibling `*.mcode` in that directory (same root as CLI `--out`), so
- * multi-module projects are not wiped when only one file is saved.
- * Debounced per project root so typing does not thrash the filesystem.
- */
+export { listSiblingMcodeFiles } from '../project-files.js';
+
 export function registerGenerateOnValidate(shared: LangiumSharedServices): void {
     const timers = new Map<string, ReturnType<typeof setTimeout>>();
     const generating = new Set<string>();
 
     shared.workspace.DocumentBuilder.onBuildPhase(DocumentState.Validated, (documents) => {
         for (const document of documents) {
-            if (!document.uri.path.endsWith('.mcode')) {
+            if (document.uri.scheme !== 'file' || !document.uri.path.endsWith('.mcode')) {
                 continue;
             }
             const projectRoot = path.dirname(document.uri.fsPath);
@@ -39,14 +35,6 @@ export function registerGenerateOnValidate(shared: LangiumSharedServices): void 
             );
         }
     });
-}
-
-export async function listSiblingMcodeFiles(projectRoot: string): Promise<string[]> {
-    const entries = await readdir(projectRoot, { withFileTypes: true });
-    return entries
-        .filter((entry) => entry.isFile() && entry.name.endsWith('.mcode'))
-        .map((entry) => path.join(projectRoot, entry.name))
-        .sort();
 }
 
 async function runGenerate(

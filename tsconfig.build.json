@@ -2,7 +2,8 @@
     "files": [],
     "references": [
         { "path": "./language/tsconfig.src.json" },
-        { "path": "./examples/todo/tsconfig.src.json" },
+        { "path": "./examples/todo-api/tsconfig.src.json" },
+        { "path": "./examples/todo-mcp/tsconfig.json" },
         { "path": "./extension/tsconfig.json" }
     ]
 }

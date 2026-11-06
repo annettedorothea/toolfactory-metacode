@@ -23,7 +23,6 @@ import {
 } from './emit-module.js';
 import {
     emitDomainError,
-    emitIndex,
     emitJournal,
     emitRequireBagFields,
     emitRuntime,
@@ -47,6 +46,7 @@ export async function generateProject(options: {
     const skippedHandwritten: string[] = [];
 
     const versionsPath = path.join(projectRoot, BAG_VERSIONS_FILE);
+    const appVersion = await readAppVersion(projectRoot);
     const versionsFile = await loadBagVersions(versionsPath);
 
     const generatedRoot = path.join(projectRoot, 'src', 'generated');
@@ -68,13 +68,11 @@ export async function generateProject(options: {
         emitTransaction(),
         written
     );
-    const appVersion = await readAppVersion(projectRoot);
     await writeGenerated(
         path.join(generatedRoot, 'journal', 'journal.ts'),
         emitJournal(appVersion),
         written
     );
-    await writeGenerated(path.join(projectRoot, 'src', 'index.ts'), emitIndex(), written);
 
     for (const file of modules) {
         if (!isMetacodeFile(file)) {
@@ -170,21 +168,13 @@ export async function generateProject(options: {
         }
 
         if (model.commands.length > 0) {
-            await writeGenerated(
-                path.join(modGen, 'replay.ts'),
-                emitModuleReplay(model),
-                written
-            );
+            await writeGenerated(path.join(modGen, 'replay.ts'), emitModuleReplay(model), written);
 
             const migratePath = path.join(projectRoot, 'src', model.name, 'migrate.ts');
             if (await exists(migratePath)) {
                 skippedHandwritten.push(migratePath);
             } else {
-                await writeGenerated(
-                    migratePath,
-                    emitHandwrittenMigrateSkeleton(model),
-                    written
-                );
+                await writeGenerated(migratePath, emitHandwrittenMigrateSkeleton(model), written);
             }
         }
     }
@@ -212,14 +202,42 @@ async function readAppVersion(projectRoot: string): Promise<string> {
 async function loadBagVersions(filePath: string): Promise<BagVersionsFile> {
     try {
         const raw = await readFile(filePath, 'utf8');
-        const parsed = JSON.parse(raw) as BagVersionsFile;
-        if (!parsed.modules) {
-            return { modules: {} };
+        const parsed: unknown = JSON.parse(raw);
+        if (!isBagVersionsFile(parsed)) {
+            throw new Error(`Invalid ${path.basename(filePath)}: expected { "modules": { ... } }`);
         }
         return parsed;
-    } catch {
-        return { modules: {} };
+    } catch (error) {
+        if (isErrnoException(error) && error.code === 'ENOENT') {
+            return { modules: {} };
+        }
+        throw error;
     }
+}
+
+function isBagVersionsFile(value: unknown): value is BagVersionsFile {
+    if (value === null || typeof value !== 'object' || Array.isArray(value)) {
+        return false;
+    }
+    const modules = (value as { modules?: unknown }).modules;
+    if (modules === null || typeof modules !== 'object' || Array.isArray(modules)) {
+        return false;
+    }
+    for (const moduleEntry of Object.values(modules as Record<string, unknown>)) {
+        if (moduleEntry === null || typeof moduleEntry !== 'object' || Array.isArray(moduleEntry)) {
+            return false;
+        }
+        for (const versions of Object.values(moduleEntry as Record<string, unknown>)) {
+            if (!Array.isArray(versions)) {
+                return false;
+            }
+        }
+    }
+    return true;
+}
+
+function isErrnoException(error: unknown): error is NodeJS.ErrnoException {
+    return error instanceof Error && 'code' in error;
 }
 
 async function writeGenerated(filePath: string, content: string, written: string[]): Promise<void> {

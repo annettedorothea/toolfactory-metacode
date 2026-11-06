@@ -34,8 +34,9 @@ export async function loadTodos(
         filter,
     };
     let stage: JournalStage = 'beforePins';
+    let outcome: LoadTodosOutcome;
+    await deps.transaction.begin();
     try {
-        await deps.transaction.begin();
         await deps.journal.write({
             stage,
             module: MODULE,
@@ -56,7 +57,7 @@ export async function loadTodos(
         });
 
         stage = 'afterResolve';
-        const outcome: LoadTodosOutcome = await loadTodosFunctions.resolve(bag, deps.lookups, deps.gateways);
+        outcome = await loadTodosFunctions.resolve(bag, deps.lookups, deps.gateways);
         await deps.journal.write({
             stage,
             module: MODULE,
@@ -87,9 +88,7 @@ export async function loadTodos(
                 outcome,
             });
             await deps.transaction.commit();
-            return;
-        }
-        if (outcome === 'missing') {
+        } else if (outcome === 'missing') {
             requireBagFields(bag, ['categoryId', 'filter'] as const);
             await deps.effects.setRoute({
                 categoryId: bag.categoryId,
@@ -106,31 +105,38 @@ export async function loadTodos(
                 outcome,
             });
             await deps.transaction.commit();
-            await ensureCategory(bag.categoryId, bag.filter, deps);
-            return;
+        } else {
+            const _exhaustive: never = outcome;
+            throw new Error(`Unhandled outcome '${_exhaustive}'`);
         }
-        const _exhaustive: never = outcome;
-        throw new Error(`Unhandled outcome '${_exhaustive}'`);
     } catch (error) {
-        await deps.journal.write({
-            stage,
-            module: MODULE,
-            command: COMMAND,
-            bagVersion: bag.bagVersion,
-            appVersion: APP_VERSION,
-            bag,
-            error,
-        });
+        try {
+            await deps.journal.write({
+                stage,
+                module: MODULE,
+                command: COMMAND,
+                bagVersion: bag.bagVersion,
+                appVersion: APP_VERSION,
+                bag,
+                error,
+            });
+        } catch {
+        }
         await deps.transaction.rollback();
         throw error;
     }
+    if (outcome === 'ok') {
+            return;
+    }
+    if (outcome === 'missing') {
+            await ensureCategory(bag.categoryId!, bag.filter!, deps);
+            return;
+    }
+    const _exhaustive: never = outcome;
+    throw new Error(`Unhandled outcome '${_exhaustive}'`);
 }
 
-export async function applyLoadTodosEffects(
-    outcome: LoadTodosOutcome,
-    bag: LoadTodosBag,
-    effects: TodoClientEffects
-): Promise<void> {
+export async function applyLoadTodosEffects(outcome: LoadTodosOutcome, bag: LoadTodosBag, effects: TodoClientEffects): Promise<void> {
     if (outcome === 'ok') {
         requireBagFields(bag, ['categoryId', 'filter'] as const);
         await effects.setRoute({

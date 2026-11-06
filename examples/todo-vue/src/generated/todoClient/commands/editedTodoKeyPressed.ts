@@ -39,8 +39,9 @@ export async function editedTodoKeyPressed(
         filter,
     };
     let stage: JournalStage = 'beforePins';
+    let outcome: EditedTodoKeyPressedOutcome;
+    await deps.transaction.begin();
     try {
-        await deps.transaction.begin();
         await deps.journal.write({
             stage,
             module: MODULE,
@@ -61,7 +62,7 @@ export async function editedTodoKeyPressed(
         });
 
         stage = 'afterResolve';
-        const outcome: EditedTodoKeyPressedOutcome = await editedTodoKeyPressedFunctions.resolve(bag, deps.lookups, deps.gateways);
+        outcome = await editedTodoKeyPressedFunctions.resolve(bag, deps.lookups, deps.gateways);
         await deps.journal.write({
             stage,
             module: MODULE,
@@ -83,10 +84,7 @@ export async function editedTodoKeyPressed(
                 outcome,
             });
             await deps.transaction.commit();
-            await updateTodo(bag.todoId, bag.description, bag.categoryId, bag.filter, deps);
-            return;
-        }
-        if (outcome === 'esc') {
+        } else if (outcome === 'esc') {
             await deps.effects.endEdit();
             stage = 'beforeReturn';
             await deps.journal.write({
@@ -99,9 +97,7 @@ export async function editedTodoKeyPressed(
                 outcome,
             });
             await deps.transaction.commit();
-            return;
-        }
-        if (outcome === 'other') {
+        } else if (outcome === 'other') {
             stage = 'beforeReturn';
             await deps.journal.write({
                 stage,
@@ -113,30 +109,41 @@ export async function editedTodoKeyPressed(
                 outcome,
             });
             await deps.transaction.commit();
-            return;
+        } else {
+            const _exhaustive: never = outcome;
+            throw new Error(`Unhandled outcome '${_exhaustive}'`);
         }
-        const _exhaustive: never = outcome;
-        throw new Error(`Unhandled outcome '${_exhaustive}'`);
     } catch (error) {
-        await deps.journal.write({
-            stage,
-            module: MODULE,
-            command: COMMAND,
-            bagVersion: bag.bagVersion,
-            appVersion: APP_VERSION,
-            bag,
-            error,
-        });
+        try {
+            await deps.journal.write({
+                stage,
+                module: MODULE,
+                command: COMMAND,
+                bagVersion: bag.bagVersion,
+                appVersion: APP_VERSION,
+                bag,
+                error,
+            });
+        } catch {
+        }
         await deps.transaction.rollback();
         throw error;
     }
+    if (outcome === 'enter') {
+            await updateTodo(bag.todoId!, bag.description!, bag.categoryId!, bag.filter!, deps);
+            return;
+    }
+    if (outcome === 'esc') {
+            return;
+    }
+    if (outcome === 'other') {
+            return;
+    }
+    const _exhaustive: never = outcome;
+    throw new Error(`Unhandled outcome '${_exhaustive}'`);
 }
 
-export async function applyEditedTodoKeyPressedEffects(
-    outcome: EditedTodoKeyPressedOutcome,
-    bag: EditedTodoKeyPressedBag,
-    effects: TodoClientEffects
-): Promise<void> {
+export async function applyEditedTodoKeyPressedEffects(outcome: EditedTodoKeyPressedOutcome, _bag: EditedTodoKeyPressedBag, effects: TodoClientEffects): Promise<void> {
     if (outcome === 'enter') {
         return;
     }

@@ -44,8 +44,7 @@ export function routeFromHash(): { categoryId: string; filter: string } {
     const raw = window.location.hash.replace(/^#\/?/, '');
     const [rawCategory = '', filter = 'all'] = raw.split('/');
     const categoryId = rawCategory.length > 0 ? rawCategory : 'defaultCategory';
-    const normalized =
-        filter === 'open' || filter === 'done' || filter === 'all' ? filter : 'all';
+    const normalized = filter === 'open' || filter === 'done' || filter === 'all' ? filter : 'all';
     return { categoryId, filter: normalized };
 }
 
@@ -55,6 +54,5 @@ export function writeHash(categoryId: string, filter: string) {
         window.location.hash = next;
     }
     useTodoStore().categoryId = categoryId;
-    useTodoStore().filter =
-        filter === 'open' || filter === 'done' ? filter : 'all';
+    useTodoStore().filter = filter === 'open' || filter === 'done' ? filter : 'all';
 }

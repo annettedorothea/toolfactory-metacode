@@ -35,6 +35,7 @@ export function registerValidationChecks(services: MetacodeServices) {
         Query: validator.checkQuery,
         On: validator.checkOn,
         TypeDecl: validator.checkTypeDecl,
+        TypeBody: validator.checkTypeBody,
         EffectFunction: validator.checkEffectFunction,
         LookupFunction: validator.checkLookupFunction,
         GatewayFunction: validator.checkGatewayFunction
@@ -45,13 +46,32 @@ export function registerValidationChecks(services: MetacodeServices) {
 type BagEntry = {
     name: string;
     signature: string;
+    optional: boolean;
     node: AstNode;
 };
 
 const RESERVED_BAG_NAMES = new Set(['id', 'timestamp', 'bagVersion']);
+const RESERVED_PARAM_NAMES = new Set(['deps', 'bag', 'stage', 'outcome']);
+const RESERVED_MODULE_NAMES = new Set(['generated', 'utils', 'journal']);
+const RESERVED_TYPE_NAMES = new Set([
+    'BagAuto',
+    'Promise',
+    'Record',
+    'Journal',
+    'JournalStage',
+    'Runtime',
+    'Transaction'
+]);
 
 export class MetacodeValidator {
     checkMetacodeFile = (file: MetacodeFile, accept: ValidationAcceptor): void => {
+        if (RESERVED_MODULE_NAMES.has(file.name)) {
+            accept('error', `Module name '${file.name}' is reserved.`, {
+                node: file,
+                property: 'name'
+            });
+        }
+
         let lookupsCount = 0;
         let effectsCount = 0;
         let gatewaysCount = 0;
@@ -62,7 +82,9 @@ export class MetacodeValidator {
             if (isLookups(member)) {
                 lookupsCount += 1;
                 if (lookupsCount > 1) {
-                    accept('error', 'A module may have at most one lookups list.', { node: member });
+                    accept('error', 'A module may have at most one lookups list.', {
+                        node: member
+                    });
                 }
                 for (const fn of member.functions) {
                     this.claimName(portFunctions, fn.name, fn, accept, 'lookups/effects/gateways');
@@ -111,19 +133,32 @@ export class MetacodeValidator {
     };
 
     checkTypeDecl = (type: TypeDecl, accept: ValidationAcceptor): void => {
+        if (RESERVED_TYPE_NAMES.has(type.name) || type.name.endsWith('Bag')) {
+            accept('error', `Type name '${type.name}' is reserved.`, {
+                node: type,
+                property: 'name'
+            });
+        }
         this.checkUniqueFieldNames(type.fields, accept, 'type field');
+    };
+
+    checkTypeBody = (body: TypeBody, accept: ValidationAcceptor): void => {
+        this.checkUniqueFieldNames(body.fields, accept, 'type field');
     };
 
     checkEffectFunction = (fn: EffectFunction, accept: ValidationAcceptor): void => {
         this.checkUniqueFieldNames(fn.params, accept, 'effect parameter');
+        this.checkReservedParamNames(fn.params, accept, 'effect parameter');
     };
 
     checkLookupFunction = (fn: LookupFunction, accept: ValidationAcceptor): void => {
         this.checkUniqueFieldNames(fn.params, accept, 'lookup parameter');
+        this.checkReservedParamNames(fn.params, accept, 'lookup parameter');
     };
 
     checkGatewayFunction = (fn: GatewayFunction, accept: ValidationAcceptor): void => {
         this.checkUniqueFieldNames(fn.params, accept, 'gateway parameter');
+        this.checkReservedParamNames(fn.params, accept, 'gateway parameter');
     };
 
     checkCommand = (command: Command, accept: ValidationAcceptor): void => {
@@ -152,8 +187,7 @@ export class MetacodeValidator {
             const match = matchCommandReturn(command);
             if (match.kind === 'error') {
                 const body =
-                    command.returnType.arrays.length === 0 &&
-                    isTypeBody(command.returnType.primary)
+                    command.returnType.arrays.length === 0 && isTypeBody(command.returnType.primary)
                         ? command.returnType.primary
                         : undefined;
                 for (const problem of match.messages) {
@@ -190,6 +224,7 @@ export class MetacodeValidator {
                 bag.set(binding.bagName, {
                     name: binding.bagName,
                     signature: typeSignature(binding.bagType),
+                    optional: true,
                     node: binding
                 });
             }
@@ -212,10 +247,22 @@ export class MetacodeValidator {
                 continue;
             }
             for (const param of target.params) {
-                if (!bag.has(param.name)) {
+                const entry = bag.get(param.name);
+                if (!entry) {
+                    if (!param.optional) {
+                        accept(
+                            'error',
+                            `Call to '${target.name}' needs bag field '${param.name}'.`,
+                            { node: calls, property: 'targets' }
+                        );
+                    }
+                    continue;
+                }
+                const expected = typeSignature(param.type);
+                if (entry.signature !== expected) {
                     accept(
                         'error',
-                        `Call to '${target.name}' needs bag field '${param.name}'.`,
+                        `Call to '${target.name}' parameter '${param.name}' expects ${expected}, bag has ${entry.signature}.`,
                         { node: calls, property: 'targets' }
                     );
                 }
@@ -246,11 +293,7 @@ export class MetacodeValidator {
         }
     }
 
-    private reachesCommand(
-        current: Command,
-        goal: Command,
-        stack: Set<Command>
-    ): boolean {
+    private reachesCommand(current: Command, goal: Command, stack: Set<Command>): boolean {
         if (current === goal) {
             return true;
         }
@@ -354,10 +397,12 @@ export class MetacodeValidator {
         for (const param of effect.params) {
             const entry = bag.get(param.name);
             if (!entry) {
-                accept('error', `Effect '${effect.name}' requires bag field '${param.name}'.`, {
-                    node: binding,
-                    property: 'effect'
-                });
+                if (!param.optional) {
+                    accept('error', `Effect '${effect.name}' requires bag field '${param.name}'.`, {
+                        node: binding,
+                        property: 'effect'
+                    });
+                }
                 continue;
             }
             const expected = typeSignature(param.type);
@@ -399,20 +444,17 @@ export class MetacodeValidator {
         }
     }
 
-    private baseBag(
-        params: Field[],
-        pins: Pin[],
-        sets: SetField[],
-        owner: AstNode
-    ): BagEntry[] {
+    private baseBag(params: Field[], pins: Pin[], sets: SetField[], owner: AstNode): BagEntry[] {
         const entries: BagEntry[] = [
-            { name: 'id', signature: 'String', node: owner },
-            { name: 'timestamp', signature: 'DateTime', node: owner }
+            { name: 'id', signature: 'String', optional: false, node: owner },
+            { name: 'timestamp', signature: 'DateTime', optional: false, node: owner },
+            { name: 'bagVersion', signature: 'String', optional: false, node: owner }
         ];
         for (const param of params) {
             entries.push({
                 name: param.name,
                 signature: typeSignature(param.type),
+                optional: Boolean(param.optional),
                 node: param
             });
         }
@@ -420,11 +462,17 @@ export class MetacodeValidator {
             entries.push({
                 name: pin.name,
                 signature: pinSignature(pin),
+                optional: false,
                 node: pin
             });
         }
         for (const set of sets) {
-            entries.push({ name: set.name, signature: typeSignature(set.type), node: set });
+            entries.push({
+                name: set.name,
+                signature: typeSignature(set.type),
+                optional: true,
+                node: set
+            });
         }
         return entries;
     }
@@ -435,36 +483,48 @@ export class MetacodeValidator {
         kind: string
     ): void {
         for (const field of fields) {
-            if (RESERVED_BAG_NAMES.has(field.name)) {
-                accept(
-                    'error',
-                    `'${field.name}' is reserved for the automatic bag and cannot be a ${kind}.`,
-                    { node: field, property: 'name' }
-                );
+            if (RESERVED_BAG_NAMES.has(field.name) || RESERVED_PARAM_NAMES.has(field.name)) {
+                accept('error', `'${field.name}' is reserved and cannot be a ${kind}.`, {
+                    node: field,
+                    property: 'name'
+                });
+            }
+        }
+    }
+
+    private checkReservedParamNames(
+        fields: Field[],
+        accept: ValidationAcceptor,
+        kind: string
+    ): void {
+        for (const field of fields) {
+            if (RESERVED_PARAM_NAMES.has(field.name)) {
+                accept('error', `'${field.name}' is reserved and cannot be a ${kind}.`, {
+                    node: field,
+                    property: 'name'
+                });
             }
         }
     }
 
     private checkReservedPins(pins: Pin[], accept: ValidationAcceptor): void {
         for (const pin of pins) {
-            if (RESERVED_BAG_NAMES.has(pin.name)) {
-                accept(
-                    'error',
-                    `'${pin.name}' is reserved for the automatic bag and cannot be a pin.`,
-                    { node: pin, property: 'name' }
-                );
+            if (RESERVED_BAG_NAMES.has(pin.name) || RESERVED_PARAM_NAMES.has(pin.name)) {
+                accept('error', `'${pin.name}' is reserved and cannot be a pin.`, {
+                    node: pin,
+                    property: 'name'
+                });
             }
         }
     }
 
     private checkReservedSets(sets: SetField[], accept: ValidationAcceptor): void {
         for (const set of sets) {
-            if (RESERVED_BAG_NAMES.has(set.name)) {
-                accept(
-                    'error',
-                    `'${set.name}' is reserved for the automatic bag and cannot be a set field.`,
-                    { node: set, property: 'name' }
-                );
+            if (RESERVED_BAG_NAMES.has(set.name) || RESERVED_PARAM_NAMES.has(set.name)) {
+                accept('error', `'${set.name}' is reserved and cannot be a set field.`, {
+                    node: set,
+                    property: 'name'
+                });
             }
         }
     }

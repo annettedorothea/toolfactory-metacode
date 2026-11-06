@@ -10,7 +10,10 @@ export default tseslint.config(
     {
         ignores: [
             '**/out/**',
+            '**/dist/**',
             '**/node_modules/**',
+            '**/playwright-report/**',
+            '**/test-results/**',
             'language/src/generated/**',
             'examples/**/src/generated/**',
             'extension/examples/**',

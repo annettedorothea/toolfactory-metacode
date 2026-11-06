@@ -48,10 +48,9 @@ export function createGateways(baseUrl = ''): TodoClientGateways {
         },
 
         async apiToggleTodo(todoId) {
-            const res = await fetch(
-                api(`/api/todos/toggle?id=${encodeURIComponent(todoId)}`),
-                { method: 'PUT' }
-            );
+            const res = await fetch(api(`/api/todos/toggle?id=${encodeURIComponent(todoId)}`), {
+                method: 'PUT'
+            });
             if (!res.ok) {
                 throw new Error(`apiToggleTodo failed: ${res.status}`);
             }
@@ -82,10 +81,9 @@ export function createGateways(baseUrl = ''): TodoClientGateways {
         },
 
         async apiDeleteTodo(todoId) {
-            const res = await fetch(
-                api(`/api/todos/delete?id=${encodeURIComponent(todoId)}`),
-                { method: 'DELETE' }
-            );
+            const res = await fetch(api(`/api/todos/delete?id=${encodeURIComponent(todoId)}`), {
+                method: 'DELETE'
+            });
             if (!res.ok) {
                 throw new Error(`apiDeleteTodo failed: ${res.status}`);
             }

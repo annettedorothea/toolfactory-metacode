@@ -37,8 +37,9 @@ export async function updateTodo(
         filter,
     };
     let stage: JournalStage = 'beforePins';
+    let outcome: UpdateTodoOutcome;
+    await deps.transaction.begin();
     try {
-        await deps.transaction.begin();
         await deps.journal.write({
             stage,
             module: MODULE,
@@ -59,7 +60,7 @@ export async function updateTodo(
         });
 
         stage = 'afterResolve';
-        const outcome: UpdateTodoOutcome = await updateTodoFunctions.resolve(bag, deps.lookups, deps.gateways);
+        outcome = await updateTodoFunctions.resolve(bag, deps.lookups, deps.gateways);
         await deps.journal.write({
             stage,
             module: MODULE,
@@ -82,9 +83,7 @@ export async function updateTodo(
                 outcome,
             });
             await deps.transaction.commit();
-            return;
-        }
-        if (outcome === 'success') {
+        } else if (outcome === 'success') {
             await deps.effects.endEdit();
             stage = 'beforeReturn';
             await deps.journal.write({
@@ -97,31 +96,38 @@ export async function updateTodo(
                 outcome,
             });
             await deps.transaction.commit();
-            await loadTodosReady(bag.categoryId, bag.filter, deps);
-            return;
+        } else {
+            const _exhaustive: never = outcome;
+            throw new Error(`Unhandled outcome '${_exhaustive}'`);
         }
-        const _exhaustive: never = outcome;
-        throw new Error(`Unhandled outcome '${_exhaustive}'`);
     } catch (error) {
-        await deps.journal.write({
-            stage,
-            module: MODULE,
-            command: COMMAND,
-            bagVersion: bag.bagVersion,
-            appVersion: APP_VERSION,
-            bag,
-            error,
-        });
+        try {
+            await deps.journal.write({
+                stage,
+                module: MODULE,
+                command: COMMAND,
+                bagVersion: bag.bagVersion,
+                appVersion: APP_VERSION,
+                bag,
+                error,
+            });
+        } catch {
+        }
         await deps.transaction.rollback();
         throw error;
     }
+    if (outcome === 'empty') {
+            return;
+    }
+    if (outcome === 'success') {
+            await loadTodosReady(bag.categoryId!, bag.filter!, deps);
+            return;
+    }
+    const _exhaustive: never = outcome;
+    throw new Error(`Unhandled outcome '${_exhaustive}'`);
 }
 
-export async function applyUpdateTodoEffects(
-    outcome: UpdateTodoOutcome,
-    bag: UpdateTodoBag,
-    effects: TodoClientEffects
-): Promise<void> {
+export async function applyUpdateTodoEffects(outcome: UpdateTodoOutcome, _bag: UpdateTodoBag, effects: TodoClientEffects): Promise<void> {
     if (outcome === 'empty') {
         await effects.endEdit();
         return;

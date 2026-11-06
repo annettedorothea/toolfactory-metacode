@@ -2,16 +2,24 @@
 
 DSL (`.mcode`) → generated TypeScript app flows, plus a Todo demo and a VS Code / Cursor extension.
 
-| Path | Role |
-| --- | --- |
-| `language/` | Langium grammar, validator, CLI (`metacode generate`) |
-| `extension/` | Language support + generate-on-validate |
-| `examples/todo/` | Server Todo example |
-| `examples/todo-vue/` | Vue/Pinia client example |
+| Path         | Role                                                   |
+| ------------ | ------------------------------------------------------ |
+| `language/`  | Langium grammar, validator, CLI (`metacode generate`)  |
+| `extension/` | Language support + generate-on-validate                |
+| `examples/`  | Demo mini-monorepo: `todo-api`, `todo-vue`, `todo-mcp` |
 
 ```sh
 npm install
 npm run build
+npm test
+```
+
+Demo after copy / in `examples/`:
+
+```sh
+cd examples
+npm run setup
+npm start
 npm test
 ```
 

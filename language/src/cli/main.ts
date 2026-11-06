@@ -14,32 +14,44 @@ async function main(): Promise<void> {
 
     const { inputs, outDir } = parseArgs(args.slice(1));
     if (inputs.length === 0) {
-        console.error('Missing path to .mcode file or directory.');
+        console.error('Missing path to project directory.');
         printHelp();
         process.exit(1);
         return;
     }
-
-    const loaded = await loadMetacodePaths(inputs);
-    for (const d of loaded.diagnostics) {
-        const level = d.severity === 1 ? 'error' : 'warning';
-        console.error(`${level}: ${d.uri}: ${d.message}`);
-    }
-    if (hasErrors(loaded.diagnostics)) {
+    if (outDir !== undefined && inputs.length > 1) {
+        console.error('--out cannot be used with multiple project directories.');
         process.exit(1);
         return;
     }
 
-    if (command === 'check') {
-        console.log(`OK (${loaded.modules.length} module(s))`);
-        return;
+    let totalModules = 0;
+    for (const input of inputs) {
+        const loaded = await loadMetacodePaths([input]);
+        for (const d of loaded.diagnostics) {
+            const level = d.severity === 1 ? 'error' : 'warning';
+            console.error(`${level}: ${d.uri}: ${d.message}`);
+        }
+        if (hasErrors(loaded.diagnostics)) {
+            process.exit(1);
+            return;
+        }
+        totalModules += loaded.modules.length;
+
+        if (command === 'check') {
+            continue;
+        }
+
+        const projectRoot = path.resolve(outDir ?? loaded.projectRoots[0]!);
+        const result = await generateProject({ projectRoot, modules: loaded.modules });
+        console.log(`Generated ${result.written.length} file(s) into ${projectRoot}`);
+        if (result.skippedHandwritten.length > 0) {
+            console.log(`Kept ${result.skippedHandwritten.length} existing handwritten file(s)`);
+        }
     }
 
-    const projectRoot = path.resolve(outDir ?? defaultProjectRoot(inputs[0]!));
-    const result = await generateProject({ projectRoot, modules: loaded.modules });
-    console.log(`Generated ${result.written.length} file(s) into ${projectRoot}`);
-    if (result.skippedHandwritten.length > 0) {
-        console.log(`Kept ${result.skippedHandwritten.length} existing handwritten file(s)`);
+    if (command === 'check') {
+        console.log(`OK (${totalModules} module(s))`);
     }
 }
 
@@ -57,16 +69,12 @@ function parseArgs(args: string[]): { inputs: string[]; outDir?: string } {
     return { inputs, outDir };
 }
 
-function defaultProjectRoot(input: string): string {
-    const resolved = path.resolve(input);
-    return resolved.endsWith('.mcode') ? path.dirname(resolved) : resolved;
-}
-
 function printHelp(): void {
     console.log(`Usage:
-  metacode check <file-or-dir>
-  metacode generate <file-or-dir> [--out <projectRoot>]
+  metacode check <projectDir>
+  metacode generate <projectDir> [--out <projectRoot>]
 
+<projectDir> must be a directory containing *.mcode files (not a single .mcode file).
 generate writes src/generated/** (always) and src/<module>/*Functions.ts (only if missing).
 All artefacts are emitted from templates — nothing is copied from disk.`);
 }

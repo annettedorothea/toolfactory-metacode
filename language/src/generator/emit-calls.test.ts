@@ -29,7 +29,7 @@ command start(categoryId: String): { categoryId: String } {
 }
 `
         );
-        const loaded = await loadMetacodePaths([mcodePath]);
+        const loaded = await loadMetacodePaths([projectRoot]);
         assert.equal(loaded.modules.length, 1);
         await generateProject({ projectRoot, modules: loaded.modules });
         const start = await readFile(
@@ -37,7 +37,7 @@ command start(categoryId: String): { categoryId: String } {
             'utf8'
         );
         const commitIdx = start.indexOf('await deps.transaction.commit();');
-        const callIdx = start.indexOf('await followUp(bag.categoryId, deps);');
+        const callIdx = start.indexOf('await followUp(bag.categoryId!, deps);');
         const returnIdx = start.indexOf('return { categoryId: bag.categoryId! };');
         assert.ok(commitIdx >= 0);
         assert.ok(callIdx > commitIdx);

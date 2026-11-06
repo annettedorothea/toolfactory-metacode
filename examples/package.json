@@ -1,0 +1,21 @@
+{
+    "name": "metacode-examples",
+    "description": "Todo API + Vue + MCP demo mini-monorepo for the Metacode extension.",
+    "version": "0.0.1",
+    "private": true,
+    "type": "module",
+    "workspaces": [
+        "todo-api",
+        "todo-vue",
+        "todo-mcp"
+    ],
+    "scripts": {
+        "setup": "npm install && npm run build && npm exec --prefix todo-vue -- playwright install chromium",
+        "build": "npm run build --prefix todo-api && npm run build --prefix todo-mcp && npm run build --prefix todo-vue",
+        "tc": "npm run build --prefix todo-api && npm run build --prefix todo-mcp && npm run tc --prefix todo-vue",
+        "start": "node scripts/start-demo.mjs",
+        "test": "npm run test --prefix todo-api && npm run test:e2e --prefix todo-vue",
+        "verify": "npm run build --prefix todo-api && npm run build --prefix todo-mcp && node todo-api/scripts/verify-mcp.mjs",
+        "qa": "npm run tc && npm run test && npm run verify"
+    }
+}

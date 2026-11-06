@@ -8,11 +8,17 @@ import {
     isTypeBody
 } from '../generated/ast.js';
 
-export function tsTypeFromExpr(type: TypeExpr): string {
-    return primaryTs(type.primary) + '[]'.repeat(type.arrays.length);
+export type NamedTypeRef = {
+    moduleName: string;
+    typeName: string;
+    local: boolean;
+};
+
+export function tsTypeFromExpr(type: TypeExpr, homeModule?: string): string {
+    return primaryTs(type.primary, homeModule) + '[]'.repeat(type.arrays.length);
 }
 
-function primaryTs(primary: TypeExpr['primary']): string {
+function primaryTs(primary: TypeExpr['primary'], homeModule?: string): string {
     if (isPrimitive(primary)) {
         switch (primary.kind) {
             case 'String':
@@ -28,40 +34,71 @@ function primaryTs(primary: TypeExpr['primary']): string {
         }
     }
     if (isNamedType(primary)) {
-        const moduleName = primary.module?.ref?.name;
         const typeName = primary.decl.ref?.name ?? primary.decl.$refText;
-        return moduleName && moduleName !== primary.decl.ref?.$container.name
-            ? `${pascal(moduleName)}${typeName}`
-            : typeName;
+        const owningModule =
+            primary.module?.ref?.name ?? primary.decl.ref?.$container.name ?? homeModule;
+        if (homeModule && owningModule && owningModule !== homeModule) {
+            return `${pascal(owningModule)}${typeName}`;
+        }
+        return typeName;
     }
     if (isTypeBody(primary)) {
-        return tsTypeBody(primary);
+        return tsTypeBody(primary, homeModule);
     }
     return 'unknown';
 }
 
-export function tsTypeBody(body: TypeBody): string {
+export function tsTypeBody(body: TypeBody, homeModule?: string): string {
     if (body.fields.length === 0) {
         return 'Record<string, never>';
     }
     const fields = body.fields
-        .map((f) => `${f.name}${f.optional ? '?' : ''}: ${tsTypeFromExpr(f.type)}`)
+        .map((f) => `${f.name}${f.optional ? '?' : ''}: ${tsTypeFromExpr(f.type, homeModule)}`)
         .join('; ');
     return `{ ${fields} }`;
 }
 
-export function pinTsType(pin: Pin): string {
+export function collectNamedTypeRefs(type: TypeExpr, homeModule: string): NamedTypeRef[] {
+    const found: NamedTypeRef[] = [];
+    walkType(type, homeModule, found);
+    return found;
+}
+
+function walkType(type: TypeExpr, homeModule: string, found: NamedTypeRef[]): void {
+    const primary = type.primary;
+    if (isNamedType(primary)) {
+        const typeName = primary.decl.ref?.name ?? primary.decl.$refText;
+        if (!/^[A-Z][A-Za-z0-9]*$/.test(typeName)) {
+            return;
+        }
+        const owningModule =
+            primary.module?.ref?.name ?? primary.decl.ref?.$container.name ?? homeModule;
+        found.push({
+            moduleName: owningModule,
+            typeName,
+            local: owningModule === homeModule
+        });
+        return;
+    }
+    if (isTypeBody(primary)) {
+        for (const field of primary.fields) {
+            walkType(field.type, homeModule, found);
+        }
+    }
+}
+
+export function pinTsType(pin: Pin, homeModule?: string): string {
     if (pin.kind === 'Uuid') {
         return 'string';
     }
     if (pin.type) {
-        return tsTypeFromExpr(pin.type);
+        return tsTypeFromExpr(pin.type, homeModule);
     }
     return 'unknown';
 }
 
-export function fieldLine(field: Field): string {
-    return `${field.name}${field.optional ? '?' : ''}: ${tsTypeFromExpr(field.type)}`;
+export function fieldLine(field: Field, homeModule?: string): string {
+    return `${field.name}${field.optional ? '?' : ''}: ${tsTypeFromExpr(field.type, homeModule)}`;
 }
 
 export function pascal(name: string): string {

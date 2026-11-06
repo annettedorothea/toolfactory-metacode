@@ -8,14 +8,16 @@
         "clean": "npm run clean --workspaces",
         "build": "npm run langium:generate && npm run generate:todo && tsc -b tsconfig.build.json && npm run build --workspaces",
         "langium:generate": "npm run langium:generate -w metacode-language && prettier --write language/syntaxes/metacode.tmLanguage.json",
-        "tc": "tsc -b tsconfig.build.json --pretty false",
+        "tc": "tsc -b tsconfig.build.json --pretty false && npm run tc -w metacode-examples",
         "lint": "eslint .",
         "lint:fix": "eslint . --fix",
         "format": "prettier --write .",
         "format:check": "prettier --check .",
-        "generate:todo": "npx tsc -b language/tsconfig.src.json && node language/bin/metacode.js generate examples/todo/todo.mcode --out examples/todo",
-        "test": "npm run test -w metacode-language && npm run test -w metacode-todo-example",
+        "generate:todo": "npx tsc -b language/tsconfig.src.json && node language/bin/metacode.js generate examples/todo-api",
+        "generate:demos": "npx tsc -b language/tsconfig.src.json && node language/bin/metacode.js generate examples/todo-api examples/todo-vue",
+        "test": "npm run test -w metacode-language && npm run test -w metacode-examples",
         "qa": "npm run build && npm run tc && npm run lint && npm run format:check && npm run test",
+        "qa:examples": "npm run qa -w metacode-examples",
         "package": "npm run build && npm run package -w metacode-extension"
     },
     "devDependencies": {
@@ -31,7 +33,7 @@
     },
     "workspaces": [
         "language",
-        "examples/todo",
+        "examples",
         "extension"
     ],
     "allowScripts": {

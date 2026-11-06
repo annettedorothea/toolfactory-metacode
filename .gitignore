@@ -1,12 +1,17 @@
 node_modules/
 **/out/
+**/dist/
+**/playwright-report/
+**/test-results/
 **/*.tsbuildinfo
 *.vsix
 .DS_Store
 *.log
 *.sqlite
 *.sqlite-*
+file:metacode-todo-*
 
 # copied into the extension at build time
 extension/examples/
 extension/syntaxes/
+.cursor/plans/*

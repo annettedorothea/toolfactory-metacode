@@ -225,6 +225,63 @@ command op() {
             await dispose();
         }
     });
+
+    it('rejects parameter deps', async () => {
+        const { diagnostics, dispose } = await validate(`
+module m
+command op(deps: String) {
+  on success {
+  }
+}
+`);
+        try {
+            assert.ok(
+                errorMessages(diagnostics).some(
+                    (m) => m.includes("'deps'") && m.includes('reserved')
+                )
+            );
+        } finally {
+            await dispose();
+        }
+    });
+
+    it('rejects reserved module name', async () => {
+        const { diagnostics, dispose } = await validate(`
+module generated
+command op() {
+  on success {
+  }
+}
+`);
+        try {
+            assert.ok(
+                errorMessages(diagnostics).some(
+                    (m) => m.includes("'generated'") && m.includes('reserved')
+                )
+            );
+        } finally {
+            await dispose();
+        }
+    });
+});
+
+describe('type body uniqueness', () => {
+    it('rejects duplicate inline fields', async () => {
+        const { diagnostics, dispose } = await validate(`
+module m
+command op(a: { z: String z: Integer }) {
+  on success {
+  }
+}
+`);
+        try {
+            assert.ok(
+                errorMessages(diagnostics).some((m) => m.includes("Duplicate type field 'z'"))
+            );
+        } finally {
+            await dispose();
+        }
+    });
 });
 
 describe('calls', () => {
@@ -262,9 +319,7 @@ command loop(categoryId: String) {
 }
 `);
         try {
-            assert.ok(
-                errorMessages(diagnostics).some((m) => m.includes('cannot call itself'))
-            );
+            assert.ok(errorMessages(diagnostics).some((m) => m.includes('cannot call itself')));
         } finally {
             await dispose();
         }
@@ -285,9 +340,7 @@ command bootstrap() {
 `);
         try {
             assert.ok(
-                errorMessages(diagnostics).some((m) =>
-                    m.includes("needs bag field 'categoryId'")
-                )
+                errorMessages(diagnostics).some((m) => m.includes("needs bag field 'categoryId'"))
             );
         } finally {
             await dispose();
@@ -310,6 +363,51 @@ command b(x: String) {
 `);
         try {
             assert.ok(errorMessages(diagnostics).some((m) => m.includes('Call cycle')));
+        } finally {
+            await dispose();
+        }
+    });
+
+    it('rejects calls when bag field type mismatches', async () => {
+        const { diagnostics, dispose } = await validate(`
+module m
+command follow(n: Integer) {
+  on success {
+  }
+}
+command start(n: String) {
+  on success {
+    calls (follow)
+  }
+}
+`);
+        try {
+            assert.ok(
+                errorMessages(diagnostics).some(
+                    (m) => m.includes('expects Integer') && m.includes('bag has String')
+                )
+            );
+        } finally {
+            await dispose();
+        }
+    });
+
+    it('accepts calls when required param comes from a set field', async () => {
+        const { diagnostics, dispose } = await validate(`
+module m
+command follow(n: Integer) {
+  on success {
+  }
+}
+command start() {
+  set n: Integer
+  on success {
+    calls (follow)
+  }
+}
+`);
+        try {
+            assert.deepEqual(errorMessages(diagnostics), []);
         } finally {
             await dispose();
         }

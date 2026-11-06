@@ -33,8 +33,9 @@ export async function init(
         filter,
     };
     let stage: JournalStage = 'beforePins';
+    let outcome: InitOutcome;
+    await deps.transaction.begin();
     try {
-        await deps.transaction.begin();
         await deps.journal.write({
             stage,
             module: MODULE,
@@ -55,7 +56,7 @@ export async function init(
         });
 
         stage = 'afterResolve';
-        const outcome: InitOutcome = await initFunctions.resolve(bag, deps.lookups, deps.gateways);
+        outcome = await initFunctions.resolve(bag, deps.lookups, deps.gateways);
         await deps.journal.write({
             stage,
             module: MODULE,
@@ -77,31 +78,35 @@ export async function init(
                 outcome,
             });
             await deps.transaction.commit();
-            await loadTodos(bag.categoryId, bag.filter, deps);
-            return;
+        } else {
+            const _exhaustive: never = outcome;
+            throw new Error(`Unhandled outcome '${_exhaustive}'`);
         }
-        const _exhaustive: never = outcome;
-        throw new Error(`Unhandled outcome '${_exhaustive}'`);
     } catch (error) {
-        await deps.journal.write({
-            stage,
-            module: MODULE,
-            command: COMMAND,
-            bagVersion: bag.bagVersion,
-            appVersion: APP_VERSION,
-            bag,
-            error,
-        });
+        try {
+            await deps.journal.write({
+                stage,
+                module: MODULE,
+                command: COMMAND,
+                bagVersion: bag.bagVersion,
+                appVersion: APP_VERSION,
+                bag,
+                error,
+            });
+        } catch {
+        }
         await deps.transaction.rollback();
         throw error;
     }
+    if (outcome === 'success') {
+            await loadTodos(bag.categoryId!, bag.filter!, deps);
+            return;
+    }
+    const _exhaustive: never = outcome;
+    throw new Error(`Unhandled outcome '${_exhaustive}'`);
 }
 
-export async function applyInitEffects(
-    outcome: InitOutcome,
-    bag: InitBag,
-    effects: TodoClientEffects
-): Promise<void> {
+export async function applyInitEffects(outcome: InitOutcome, _bag: InitBag, _effects: TodoClientEffects): Promise<void> {
     if (outcome === 'success') {
         return;
     }
