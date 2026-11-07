@@ -241,23 +241,6 @@ export const catalog: CatalogEntry[] = [
             required: ['categoryId'],
             additionalProperties: true
         }
-    },
-    {
-        toolName: 'whoami',
-        title: 'Who am I',
-        description:
-            'Return the authenticated identity for the current OAuth bearer credential after resolveCredential. Shape depends on handwritten whoami.ts.',
-        access: 'protected',
-        annotations: {
-            readOnlyHint: true,
-            idempotentHint: true,
-            openWorldHint: false
-        },
-        inputSchema: {
-            type: 'object',
-            properties: {},
-            additionalProperties: true
-        }
     }
 ];
 

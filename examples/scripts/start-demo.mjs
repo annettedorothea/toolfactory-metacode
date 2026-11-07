@@ -1,10 +1,15 @@
 import { spawn } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { killDemoPorts } from './demo-kill-all.mjs';
 
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const apiPort = process.env.PORT || '3000';
 const uiPort = process.env.UI_PORT || '5173';
+const logTag = 'start';
+
+console.log(`[${logTag}] stopping previous demo processes…`);
+killDemoPorts(logTag);
 
 function run(cwd, command, args, env = {}) {
     const child = spawn(command, args, {

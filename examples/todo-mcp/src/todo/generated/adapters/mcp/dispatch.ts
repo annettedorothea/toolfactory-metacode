@@ -6,7 +6,6 @@ import { getAllTodos } from '../../tools/getAllTodos.js';
 import { toggleAll } from '../../tools/toggleAll.js';
 import { toggleTodo } from '../../tools/toggleTodo.js';
 import { updateTodo } from '../../tools/updateTodo.js';
-import { whoami } from '../../../whoami.js';
 import type { TodoGateways } from '../../types.js';
 
 export type DispatchDeps = {
@@ -78,8 +77,6 @@ export async function dispatchTool(
                 deps.credential,
                 { gateways: deps.gateways }
             );
-        case 'whoami':
-            return whoami(deps.credential);
         default:
             throw new Error(`Unknown tool: ${toolName}`);
     }

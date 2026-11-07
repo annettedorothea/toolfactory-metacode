@@ -71,15 +71,13 @@ export function createMcpAdapter(config: AdapterConfig): AdapterRuntime {
         getRequest?: () => CredentialRequest | undefined
     ): void => {
         server.setRequestHandler(ListToolsRequestSchema, async (): Promise<ListToolsResult> => ({
-            tools: catalog
-                .filter((tool) => tool.toolName !== 'whoami' || config.mode === 'oauth')
-                .map((tool) => ({
-                    name: tool.toolName,
-                    title: tool.title,
-                    description: tool.description,
-                    inputSchema: tool.inputSchema,
-                    annotations: tool.annotations
-                }))
+            tools: catalog.map((tool) => ({
+                name: tool.toolName,
+                title: tool.title,
+                description: tool.description,
+                inputSchema: tool.inputSchema,
+                annotations: tool.annotations
+            }))
         }));
 
         server.setRequestHandler(

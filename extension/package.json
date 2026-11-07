@@ -6,7 +6,7 @@
     "version": "0.0.1",
     "private": true,
     "type": "module",
-    "license": "UNLICENSED",
+    "license": "MIT",
     "engines": {
         "vscode": "^1.91.0"
     },
@@ -43,11 +43,11 @@
     },
     "main": "./out/extension/main.cjs",
     "scripts": {
-        "clean": "shx rm -fr *.tsbuildinfo out syntaxes examples",
+        "clean": "shx rm -fr *.tsbuildinfo out syntaxes examples LICENSE",
         "vscode:prepublish": "npm run build",
-        "build:prepare": "shx mkdir -p ./syntaxes && shx cp -f ../language/syntaxes/metacode.tmLanguage.json ./syntaxes/metacode.tmLanguage.json && shx rm -rf ./examples && shx mkdir -p ./examples && shx cp -R ../examples/. ./examples/ && node ./scripts/strip-examples.mjs",
+        "build:prepare": "shx cp -f ../LICENSE ./LICENSE && shx mkdir -p ./syntaxes && shx cp -f ../language/syntaxes/metacode.tmLanguage.json ./syntaxes/metacode.tmLanguage.json && shx rm -rf ./examples && shx mkdir -p ./examples && shx cp -R ../examples/. ./examples/ && node ./scripts/strip-examples.mjs",
         "build": "npm run build:prepare && tsc -b tsconfig.json && node esbuild.mjs",
-        "package": "vsce package --allow-missing-repository --skip-license"
+        "package": "vsce package --allow-missing-repository"
     },
     "dependencies": {
         "metacode-language": "0.0.1",

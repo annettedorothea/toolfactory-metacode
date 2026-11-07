@@ -1,4 +1,6 @@
 import { randomUUID } from 'node:crypto';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import Database from 'better-sqlite3';
 import type { Journal, JournalRecord, JournalStage } from '../../generated/journal/journal.js';
 import type { TodoEffects } from '../../generated/todo/todoEffects.js';
@@ -53,8 +55,8 @@ function openConnections(dbPath: string): {
     journalDb: Database.Database;
 } {
     if (dbPath === ':memory:') {
-        const uri = `file:metacode-todo-${randomUUID()}?mode=memory&cache=shared`;
-        return { domain: new Database(uri), journalDb: new Database(uri) };
+        const shared = join(tmpdir(), `metacode-todo-${randomUUID()}.sqlite`);
+        return { domain: new Database(shared), journalDb: new Database(shared) };
     }
     const domain = new Database(dbPath);
     domain.pragma('journal_mode = WAL');

@@ -10,7 +10,8 @@ Mini-monorepo shipped with the Metacode VSIX (`createDemoWorkspace`).
 
 ```sh
 npm run setup   # install + build (+ Playwright Chromium)
-npm start       # API (:memory:) + Vue
+npm start       # kill :3000/:5173, then API (:memory:) + Vue
+npm run demo:kill-all
 npm test        # API tests + Vue e2e
 npm run qa      # tc + test + MCP verify (run from this folder)
 ```
