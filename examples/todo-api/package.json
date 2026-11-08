@@ -10,8 +10,8 @@
         "test": "npm run build && node --test out/**/*.test.js",
         "start": "npm run build && node out/adapters/http/start.js",
         "start:memory": "npm run build && TODO_DB=:memory: node out/adapters/http/start.js",
-        "dev": "npm run build && TODO_DB=:memory: node scripts/dev-server.mjs",
-        "dev:file": "npm run build && node scripts/dev-server.mjs",
+        "dev": "npm run build && TODO_DB=:memory: TODO_DEV_EXECUTE=1 node scripts/dev-server.mjs",
+        "dev:file": "npm run build && TODO_DEV_EXECUTE=1 node scripts/dev-server.mjs",
         "kill:3000": "lsof -tiTCP:3000 -sTCP:LISTEN | xargs kill 2>/dev/null || true"
     },
     "dependencies": {

@@ -20,16 +20,37 @@ export type ToggleTodoDeps = Runtime & {
     transaction: Transaction
 };
 
+export type ToggleTodoCallOptions = {
+    id?: string
+    timestamp?: string
+    pins?: {
+        updatedDateTime?: string
+    }
+};
+
 export async function toggleTodo(
     todoId: string,
-    deps: ToggleTodoDeps
+    deps: ToggleTodoDeps,
+    options?: ToggleTodoCallOptions
 ): Promise<{ todo: Todo }> {
     const bag: ToggleTodoBag = {
-        id: deps.uuid(),
-        timestamp: deps.now(),
+        id: options?.id ?? deps.uuid(),
+        timestamp: options?.timestamp ?? deps.now(),
         bagVersion: BAG_VERSION,
         todoId,
     };
+    if (options?.pins) {
+        if (options.pins.updatedDateTime !== undefined) {
+            bag.updatedDateTime = options.pins.updatedDateTime;
+        }
+    }
+    return executeToggleTodo(bag, deps);
+}
+
+export async function executeToggleTodo(
+    bag: ToggleTodoBag,
+    deps: ToggleTodoDeps
+): Promise<{ todo: Todo }> {
     let stage: JournalStage = 'beforePins';
     let outcome: ToggleTodoOutcome;
     await deps.transaction.begin();
@@ -44,7 +65,9 @@ export async function toggleTodo(
         });
 
         stage = 'beforeResolve';
-        bag.updatedDateTime = await toggleTodoFunctions.pinUpdatedDateTime(bag, deps.lookups);
+        if (bag.updatedDateTime === undefined) {
+            bag.updatedDateTime = await toggleTodoFunctions.pinUpdatedDateTime(bag, deps.lookups);
+        }
         await deps.journal.write({
             stage,
             module: MODULE,
@@ -65,28 +88,18 @@ export async function toggleTodo(
             bag,
             outcome,
         });
-        if (outcome === 'success') {
-            requireBagFields(bag, ['todoId', 'done', 'updatedDateTime'] as const);
-            bag.todo = await deps.effects.toggleTodo({
-                todoId: bag.todoId,
-                done: bag.done,
-                updatedDateTime: bag.updatedDateTime,
-            });
-            stage = 'beforeReturn';
-            await deps.journal.write({
-                stage,
-                module: MODULE,
-                command: COMMAND,
-                bagVersion: bag.bagVersion,
-                appVersion: APP_VERSION,
-                bag,
-                outcome,
-            });
-            await deps.transaction.commit();
-        } else {
-            const _exhaustive: never = outcome;
-            throw new Error(`Unhandled outcome '${_exhaustive}'`);
-        }
+        await applyToggleTodoEffects(outcome, bag, deps.effects);
+        stage = 'beforeReturn';
+        await deps.journal.write({
+            stage,
+            module: MODULE,
+            command: COMMAND,
+            bagVersion: bag.bagVersion,
+            appVersion: APP_VERSION,
+            bag,
+            outcome,
+        });
+        await deps.transaction.commit();
     } catch (error) {
         try {
             await deps.journal.write({

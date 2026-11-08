@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
-import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -141,6 +141,72 @@ export const peekFunctions: PeekFunctions = {
 }
 `
             );
+
+            await execFileAsync(process.execPath, [tscBin, '-p', projectRoot], {
+                cwd: projectRoot
+            });
+        } finally {
+            await rm(projectRoot, { recursive: true, force: true });
+        }
+    });
+
+    it('emits Any as unknown in gateways, query bags, and compiles', async () => {
+        const projectRoot = await mkdtemp(path.join(os.tmpdir(), 'metacode-any-'));
+        try {
+            await writeFile(
+                path.join(projectRoot, 'package.json'),
+                JSON.stringify({ name: 'any-fixture', version: '0.0.1' })
+            );
+            await writeFile(
+                path.join(projectRoot, 'tsconfig.json'),
+                JSON.stringify({
+                    compilerOptions: {
+                        target: 'ES2022',
+                        module: 'NodeNext',
+                        moduleResolution: 'NodeNext',
+                        strict: true,
+                        noEmit: true,
+                        skipLibCheck: true,
+                        rootDir: '.',
+                        paths: {
+                            '*': ['./*']
+                        }
+                    },
+                    include: ['src/**/*.ts']
+                })
+            );
+            await writeFile(
+                path.join(projectRoot, 'sample.mcode'),
+                `module sample
+version v1
+gateways {
+  echo(value: Any): Any
+}
+query passThrough(input: Any): { output: Any } {
+  set output: Any
+}
+`
+            );
+
+            const loaded = await loadMetacodePaths([projectRoot]);
+            assert.equal(loaded.modules.length, 1);
+            assert.equal(loaded.diagnostics.filter((d) => d.severity === 1).length, 0);
+            await generateProject({ projectRoot, modules: loaded.modules });
+
+            const gateways = await readFile(
+                path.join(projectRoot, 'src/generated/sample/sampleGateways.ts'),
+                'utf8'
+            );
+            assert.match(gateways, /echo\(value: unknown\): Promise<unknown>/);
+            assert.doesNotMatch(gateways, /\bany\b/);
+
+            const types = await readFile(
+                path.join(projectRoot, 'src/generated/sample/sampleTypes.ts'),
+                'utf8'
+            );
+            assert.match(types, /input: unknown/);
+            assert.match(types, /output\?: unknown/);
+            assert.doesNotMatch(types, /\bany\b/);
 
             await execFileAsync(process.execPath, [tscBin, '-p', projectRoot], {
                 cwd: projectRoot

@@ -22,6 +22,7 @@ export type MetacodeKeywordNames =
     | "."
     | ":"
     | "?"
+    | "Any"
     | "Boolean"
     | "DateTime"
     | "Float"
@@ -342,7 +343,7 @@ export function isPrimaryType(item: unknown): item is PrimaryType {
 export interface Primitive extends langium.AstNode {
     readonly $container: TypeExpr;
     readonly $type: 'Primitive';
-    kind: 'Boolean' | 'DateTime' | 'Float' | 'Integer' | 'String';
+    kind: 'Any' | 'Boolean' | 'DateTime' | 'Float' | 'Integer' | 'String';
 }
 
 export const Primitive = {

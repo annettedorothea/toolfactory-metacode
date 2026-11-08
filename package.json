@@ -6,19 +6,22 @@
     "type": "module",
     "private": true,
     "scripts": {
-        "clean": "npm run clean --workspaces",
-        "build": "npm run langium:generate && npm run generate:todo && tsc -b tsconfig.build.json && npm run build --workspaces",
+        "clean": "npm run clean --workspaces && npm run clean --prefix examples",
+        "build": "npm run langium:generate && npm run generate:todo && tsc -b tsconfig.build.json && npm run build --workspaces && npm run build --prefix examples",
         "langium:generate": "npm run langium:generate -w metacode-language && prettier --write language/syntaxes/metacode.tmLanguage.json",
-        "tc": "tsc -b tsconfig.build.json --pretty false && npm run tc -w metacode-examples",
+        "tc": "tsc -b tsconfig.build.json --pretty false && npm run tc --prefix examples",
         "lint": "eslint .",
         "lint:fix": "eslint . --fix",
         "format": "prettier --write .",
         "format:check": "prettier --check .",
         "generate:todo": "npx tsc -b language/tsconfig.src.json && node language/bin/metacode.js generate examples/todo-api",
         "generate:demos": "npx tsc -b language/tsconfig.src.json && node language/bin/metacode.js generate examples/todo-api examples/todo-vue",
-        "test": "npm run test -w metacode-language && npm run test -w metacode-examples",
+        "start:todo-api": "npm run start --prefix examples/todo-api",
+        "dev:todo-api": "npm run dev:todo-api --prefix examples",
+        "preview:extension": "npm run generate:todo && npm run build -w metacode-extension && \"${CURSOR_BIN:-/Applications/Cursor.app/Contents/Resources/app/bin/cursor}\" --extensionDevelopmentPath=\"$PWD/extension\" --disable-extensions \"$PWD/examples\"",
+        "test": "npm run test -w metacode-language && npm run test --prefix examples",
         "qa": "npm run build && npm run tc && npm run lint && npm run format:check && npm run test",
-        "qa:examples": "npm run verify -w metacode-examples",
+        "qa:examples": "npm run verify --prefix examples",
         "package": "npm run build && npm run package -w metacode-extension"
     },
     "devDependencies": {
@@ -34,7 +37,6 @@
     },
     "workspaces": [
         "language",
-        "examples",
         "extension"
     ],
     "allowScripts": {

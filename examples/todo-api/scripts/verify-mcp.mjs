@@ -6,14 +6,19 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const todoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const mcpRoot = path.resolve(todoRoot, '..', 'todo-mcp');
+const examplesRoot = path.resolve(todoRoot, '..');
+const mcpRoot = path.resolve(examplesRoot, 'todo-mcp');
 const requireFromMcp = createRequire(path.join(mcpRoot, 'package.json'));
+const requireFromExamples = createRequire(path.join(examplesRoot, 'package.json'));
 const { Client } = requireFromMcp('@modelcontextprotocol/sdk/client/index.js');
 const { StdioClientTransport } = requireFromMcp('@modelcontextprotocol/sdk/client/stdio.js');
 
 const ownServer = process.env.TODOMVC_METACODE_BASE_URL === undefined;
 const port = Number(process.env.VERIFY_PORT ?? 3456);
 const baseUrl = process.env.TODOMVC_METACODE_BASE_URL ?? `http://127.0.0.1:${port}/api`;
+const devBaseUrl =
+    process.env.TODOMVC_METACODE_DEV_BASE_URL ??
+    (ownServer ? `http://127.0.0.1:${port}` : baseUrl.replace(/\/api\/?$/, ''));
 let passed = 0;
 
 function pass(label) {
@@ -30,6 +35,9 @@ function textOf(result) {
 }
 
 function parseJson(text) {
+    if (typeof text !== 'string' || text.trim() === '') {
+        return null;
+    }
     return JSON.parse(text);
 }
 
@@ -57,7 +65,12 @@ let server;
 if (ownServer) {
     server = spawn(process.execPath, ['out/adapters/http/start.js'], {
         cwd: todoRoot,
-        env: { ...process.env, TODO_DB: ':memory:', PORT: String(port) },
+        env: {
+            ...process.env,
+            TODO_DB: ':memory:',
+            PORT: String(port),
+            TODO_DEV_EXECUTE: '1'
+        },
         stdio: ['ignore', 'pipe', 'pipe']
     });
     server.stderr?.on('data', (chunk) => process.stderr.write(chunk));
@@ -65,10 +78,17 @@ if (ownServer) {
     pass(`API ready on ${baseUrl}`);
 }
 
+const runtimeMain = requireFromExamples.resolve(
+    '@toolfactory.dev/mcp-runtime/adapters/mcp/main.js'
+);
+const moduleJson = path.join(mcpRoot, 'out/todo/generated/adapters/mcp/module.json');
+
 const transport = new StdioClientTransport({
     command: process.execPath,
     args: [
-        path.join(mcpRoot, 'out/todo/generated/adapters/mcp/main.js'),
+        runtimeMain,
+        '--module',
+        moduleJson,
         '--mode',
         'stdio',
         '--base-url-env',
@@ -308,6 +328,59 @@ try {
     console.log(`\n${passed} checks passed (MCP → API)`);
 } finally {
     await client.close().catch(() => {});
+}
+
+const devMcpRoot = path.resolve(examplesRoot, 'todo-dev-mcp');
+const moduleDevJson = path.join(devMcpRoot, 'out/todo/generated/adapters/mcp/module.json');
+const devTransport = new StdioClientTransport({
+    command: process.execPath,
+    args: [
+        runtimeMain,
+        '--module',
+        moduleDevJson,
+        '--mode',
+        'stdio',
+        '--base-url-env',
+        'TODOMVC_METACODE_DEV_BASE_URL'
+    ],
+    cwd: devMcpRoot,
+    env: { ...process.env, TODOMVC_METACODE_DEV_BASE_URL: devBaseUrl }
+});
+
+const devClient = new Client({ name: 'todomvc-metacode-dev-verify', version: '1.0.0' });
+
+try {
+    await waitForApi(baseUrl);
+    await devClient.connect(devTransport);
+
+    async function callDev(name, args) {
+        const result = await devClient.callTool({ name, arguments: args });
+        return { text: textOf(result), isError: result.isError === true };
+    }
+
+    section('10 dev-catalog pin smoke');
+    assert.deepEqual(bodyOf(await callDev('dev_createCategory', { categoryId: 'dev-smoke' })), {
+        category: { categoryId: 'dev-smoke' }
+    });
+    pass('dev_createCategory');
+
+    const fixedCreated = '2019-06-15T12:00:00.000Z';
+    const created = bodyOf(
+        await callDev('dev_createTodo', {
+            description: 'time travel',
+            categoryId: 'dev-smoke',
+            todoId: 'dev-todo-1',
+            createdDateTime: fixedCreated
+        })
+    );
+    assert.equal(created.todo.id, 'dev-todo-1');
+    assert.equal(created.todo.createdDateTime, fixedCreated);
+    assert.equal(created.todo.description, 'time travel');
+    pass('dev_createTodo with fixed createdDateTime');
+
+    console.log(`\n${passed} checks passed (MCP → API + Dev)`);
+} finally {
+    await devClient.close().catch(() => {});
     if (server && !server.killed) {
         server.kill('SIGTERM');
     }

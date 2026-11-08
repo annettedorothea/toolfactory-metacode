@@ -1,0 +1,69 @@
+import assert from 'node:assert/strict';
+import { mkdtemp, readFile, writeFile } from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import { describe, it } from 'node:test';
+import { loadMetacodePaths } from '../cli/load.js';
+import { generateProject } from './generate.js';
+
+describe('emit execute and dispatch', () => {
+    it('emits execute*, CallOptions, pin skips, and module dispatch', async () => {
+        const projectRoot = await mkdtemp(path.join(os.tmpdir(), 'metacode-execute-'));
+        await writeFile(
+            path.join(projectRoot, 'package.json'),
+            JSON.stringify({ name: 'execute-fixture', version: '0.0.1' })
+        );
+        const mcodePath = path.join(projectRoot, 'demo.mcode');
+        await writeFile(
+            mcodePath,
+            `module demo
+version v1
+effects {
+  addItem(itemId: String)
+}
+command createItem(title: String): { itemId: String } {
+  pin itemId: String
+  on success {
+    addItem itemId: String
+  }
+}
+query listItems(): { itemId: String } {
+  set itemId: String
+}
+`
+        );
+        const loaded = await loadMetacodePaths([projectRoot]);
+        assert.equal(loaded.modules.length, 1);
+        await generateProject({ projectRoot, modules: loaded.modules });
+
+        const createItem = await readFile(
+            path.join(projectRoot, 'src/generated/demo/commands/createItem.ts'),
+            'utf8'
+        );
+        assert.match(createItem, /export type CreateItemCallOptions/);
+        assert.match(createItem, /pins\?: \{/);
+        assert.match(createItem, /itemId\?: string/);
+        assert.match(createItem, /export async function executeCreateItem\(/);
+        assert.match(createItem, /options\?: CreateItemCallOptions/);
+        assert.match(createItem, /if \(bag\.itemId === undefined\)/);
+        assert.match(createItem, /return executeCreateItem\(bag, deps\);/);
+        assert.match(createItem, /await applyCreateItemEffects\(/);
+
+        const listItems = await readFile(
+            path.join(projectRoot, 'src/generated/demo/queries/listItems.ts'),
+            'utf8'
+        );
+        assert.match(listItems, /export async function executeListItems\(/);
+        assert.match(listItems, /return executeListItems\(bag, deps\);/);
+
+        const dispatch = await readFile(
+            path.join(projectRoot, 'src/generated/demo/dispatch.ts'),
+            'utf8'
+        );
+        assert.match(dispatch, /export async function dispatch\(/);
+        assert.match(dispatch, /op === 'createItem'/);
+        assert.match(dispatch, /executeCreateItem\(bag as CreateItemBag, deps\)/);
+        assert.match(dispatch, /op === 'listItems'/);
+        assert.match(dispatch, /executeListItems\(bag as ListItemsBag, deps\)/);
+    });
+});

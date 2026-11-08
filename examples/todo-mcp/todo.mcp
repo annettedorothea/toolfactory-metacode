@@ -1,6 +1,6 @@
 openapi "./openapi/todo.openapi.yaml"
 
-public createCategory {
+createCategory {
     POST "/category/create"
     title: "Create a category"
     description: '''
@@ -15,7 +15,7 @@ public createCategory {
     }
 }
 
-public createTodo {
+createTodo {
     POST "/todos/create"
     title: "Create a todo"
     description: '''
@@ -30,7 +30,7 @@ public createTodo {
     }
 }
 
-public getAllTodos {
+getAllTodos {
     GET "/todos/all"
     title: "List todos"
     description: '''
@@ -45,7 +45,7 @@ public getAllTodos {
     }
 }
 
-public toggleTodo {
+toggleTodo {
     PUT "/todos/toggle"
     title: "Toggle a todo"
     description: '''
@@ -61,7 +61,7 @@ public toggleTodo {
     }
 }
 
-public toggleAll {
+toggleAll {
     PUT "/todos/toggle-all"
     title: "Toggle all todos in a category"
     description: '''
@@ -77,7 +77,7 @@ public toggleAll {
     }
 }
 
-public updateTodo {
+updateTodo {
     PUT "/todos/update"
     title: "Update a todo description"
     description: '''
@@ -91,7 +91,7 @@ public updateTodo {
     }
 }
 
-public deleteTodo {
+deleteTodo {
     DELETE "/todos/delete"
     title: "Delete a todo"
     description: '''
@@ -105,7 +105,7 @@ public deleteTodo {
     }
 }
 
-public clearDone {
+clearDone {
     DELETE "/todos/clear-done"
     title: "Clear done todos"
     description: '''

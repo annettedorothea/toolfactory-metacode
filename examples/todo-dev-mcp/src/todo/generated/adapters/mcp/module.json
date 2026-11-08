@@ -1,0 +1,5 @@
+{
+    "serverName": "toolfactory-mcp-todo-dev",
+    "serverVersion": "0.0.1",
+    "catalog": "./catalog.json"
+}

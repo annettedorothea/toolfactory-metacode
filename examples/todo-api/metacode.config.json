@@ -1,0 +1,7 @@
+{
+    "devMcpCatalog": {
+        "pathPrefix": "/dev/execute",
+        "module": "todo",
+        "out": "../todo-dev-mcp/src/todo/generated/adapters/mcp/catalog.json"
+    }
+}

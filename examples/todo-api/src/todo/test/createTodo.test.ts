@@ -3,7 +3,9 @@ import { describe, it } from 'node:test';
 import { journalStages, openTodoDb, readJournal } from '../../adapters/sqlite/todoDb.js';
 import { DomainError } from '../../generated/utils/domainError.js';
 import { createCategory } from '../../generated/todo/commands/createCategory.js';
-import { createTodo } from '../../generated/todo/commands/createTodo.js';
+import { createTodo, executeCreateTodo } from '../../generated/todo/commands/createTodo.js';
+import { dispatch } from '../../generated/todo/dispatch.js';
+import { BAG_VERSION, type CreateTodoBag } from '../../generated/todo/todoTypes.js';
 
 describe('createTodo', () => {
     it('success: return, row, journal stages', async () => {
@@ -54,5 +56,50 @@ describe('createTodo', () => {
             readJournal(db).some((record) => record.stage === 'beforeReturn'),
             false
         );
+    });
+
+    it('fixed pins via CallOptions and dispatch', async () => {
+        const { lookups, effects, gateways, journal, transaction, uuid, now } = openTodoDb();
+        const deps = { lookups, effects, gateways, journal, transaction, uuid, now };
+        const fixedCreated = '2020-01-02T03:04:05.000Z';
+
+        await createCategory('work', deps);
+        const viaOptions = await createTodo('pinned', 'work', undefined, deps, {
+            id: 'bag-1',
+            timestamp: '2020-01-01T00:00:00.000Z',
+            pins: { createdDateTime: fixedCreated, todoId: 'todo-pinned' }
+        });
+        assert.equal(viaOptions.todo.id, 'todo-pinned');
+        assert.equal(viaOptions.todo.createdDateTime, fixedCreated);
+
+        const bag: CreateTodoBag = {
+            id: 'bag-2',
+            timestamp: '2020-01-01T00:00:00.000Z',
+            bagVersion: BAG_VERSION,
+            description: 'from-dispatch',
+            categoryId: 'work',
+            createdDateTime: '2019-06-15T12:00:00.000Z',
+            todoId: 'todo-dispatch'
+        };
+        const viaDispatch = (await dispatch('createTodo', bag, deps)) as {
+            todo: { id: string; createdDateTime: string };
+        };
+        assert.equal(viaDispatch.todo.id, 'todo-dispatch');
+        assert.equal(viaDispatch.todo.createdDateTime, '2019-06-15T12:00:00.000Z');
+
+        const viaExecute = await executeCreateTodo(
+            {
+                id: 'bag-3',
+                timestamp: '2020-01-01T00:00:00.000Z',
+                bagVersion: BAG_VERSION,
+                description: 'from-execute',
+                categoryId: 'work',
+                createdDateTime: '2018-01-01T00:00:00.000Z',
+                todoId: 'todo-execute'
+            },
+            deps
+        );
+        assert.equal(viaExecute.todo.id, 'todo-execute');
+        assert.equal(viaExecute.todo.createdDateTime, '2018-01-01T00:00:00.000Z');
     });
 });

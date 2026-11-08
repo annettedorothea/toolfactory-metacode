@@ -1,0 +1,385 @@
+[
+    {
+        "toolName": "dev_createCategory",
+        "title": "Dev: createCategory",
+        "description": "Dev execute todo/createCategory. Pass params and pins fixed in the body (including optional id and timestamp).",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "categoryId": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string",
+                    "description": "Optional journal id of this call. Omit it and the server assigns one."
+                },
+                "timestamp": {
+                    "type": "string",
+                    "description": "Optional call timestamp. Omit it and the server assigns one."
+                }
+            },
+            "required": [
+                "categoryId"
+            ],
+            "additionalProperties": false
+        },
+        "binding": {
+            "kind": "http",
+            "method": "POST",
+            "path": "/dev/execute/todo/createCategory",
+            "params": {
+                "categoryId": {
+                    "in": "body"
+                },
+                "id": {
+                    "in": "body"
+                },
+                "timestamp": {
+                    "in": "body"
+                }
+            }
+        }
+    },
+    {
+        "toolName": "dev_createTodo",
+        "title": "Dev: createTodo",
+        "description": "Dev execute todo/createTodo. Pass params and pins fixed in the body (including optional id and timestamp).",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "description": {
+                    "type": "string"
+                },
+                "categoryId": {
+                    "type": "string"
+                },
+                "requestedId": {
+                    "type": "string"
+                },
+                "createdDateTime": {
+                    "type": "string",
+                    "description": "Pin"
+                },
+                "todoId": {
+                    "type": "string",
+                    "description": "Pin"
+                },
+                "id": {
+                    "type": "string",
+                    "description": "Optional journal id of this call. Omit it and the server assigns one."
+                },
+                "timestamp": {
+                    "type": "string",
+                    "description": "Optional call timestamp. Omit it and the server assigns one."
+                }
+            },
+            "required": [
+                "description",
+                "categoryId"
+            ],
+            "additionalProperties": false
+        },
+        "binding": {
+            "kind": "http",
+            "method": "POST",
+            "path": "/dev/execute/todo/createTodo",
+            "params": {
+                "description": {
+                    "in": "body"
+                },
+                "categoryId": {
+                    "in": "body"
+                },
+                "requestedId": {
+                    "in": "body"
+                },
+                "createdDateTime": {
+                    "in": "body"
+                },
+                "todoId": {
+                    "in": "body"
+                },
+                "id": {
+                    "in": "body"
+                },
+                "timestamp": {
+                    "in": "body"
+                }
+            }
+        }
+    },
+    {
+        "toolName": "dev_toggleTodo",
+        "title": "Dev: toggleTodo",
+        "description": "Dev execute todo/toggleTodo. Pass params and pins fixed in the body (including optional id and timestamp).",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "todoId": {
+                    "type": "string"
+                },
+                "updatedDateTime": {
+                    "type": "string",
+                    "description": "Pin"
+                },
+                "id": {
+                    "type": "string",
+                    "description": "Optional journal id of this call. Omit it and the server assigns one."
+                },
+                "timestamp": {
+                    "type": "string",
+                    "description": "Optional call timestamp. Omit it and the server assigns one."
+                }
+            },
+            "required": [
+                "todoId"
+            ],
+            "additionalProperties": false
+        },
+        "binding": {
+            "kind": "http",
+            "method": "POST",
+            "path": "/dev/execute/todo/toggleTodo",
+            "params": {
+                "todoId": {
+                    "in": "body"
+                },
+                "updatedDateTime": {
+                    "in": "body"
+                },
+                "id": {
+                    "in": "body"
+                },
+                "timestamp": {
+                    "in": "body"
+                }
+            }
+        }
+    },
+    {
+        "toolName": "dev_toggleAll",
+        "title": "Dev: toggleAll",
+        "description": "Dev execute todo/toggleAll. Pass params and pins fixed in the body (including optional id and timestamp).",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "categoryId": {
+                    "type": "string"
+                },
+                "updatedDateTime": {
+                    "type": "string",
+                    "description": "Pin"
+                },
+                "id": {
+                    "type": "string",
+                    "description": "Optional journal id of this call. Omit it and the server assigns one."
+                },
+                "timestamp": {
+                    "type": "string",
+                    "description": "Optional call timestamp. Omit it and the server assigns one."
+                }
+            },
+            "required": [
+                "categoryId"
+            ],
+            "additionalProperties": false
+        },
+        "binding": {
+            "kind": "http",
+            "method": "POST",
+            "path": "/dev/execute/todo/toggleAll",
+            "params": {
+                "categoryId": {
+                    "in": "body"
+                },
+                "updatedDateTime": {
+                    "in": "body"
+                },
+                "id": {
+                    "in": "body"
+                },
+                "timestamp": {
+                    "in": "body"
+                }
+            }
+        }
+    },
+    {
+        "toolName": "dev_updateTodo",
+        "title": "Dev: updateTodo",
+        "description": "Dev execute todo/updateTodo. Pass params and pins fixed in the body (including optional id and timestamp).",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "todoId": {
+                    "type": "string"
+                },
+                "description": {
+                    "type": "string"
+                },
+                "updatedDateTime": {
+                    "type": "string",
+                    "description": "Pin"
+                },
+                "id": {
+                    "type": "string",
+                    "description": "Optional journal id of this call. Omit it and the server assigns one."
+                },
+                "timestamp": {
+                    "type": "string",
+                    "description": "Optional call timestamp. Omit it and the server assigns one."
+                }
+            },
+            "required": [
+                "todoId",
+                "description"
+            ],
+            "additionalProperties": false
+        },
+        "binding": {
+            "kind": "http",
+            "method": "POST",
+            "path": "/dev/execute/todo/updateTodo",
+            "params": {
+                "todoId": {
+                    "in": "body"
+                },
+                "description": {
+                    "in": "body"
+                },
+                "updatedDateTime": {
+                    "in": "body"
+                },
+                "id": {
+                    "in": "body"
+                },
+                "timestamp": {
+                    "in": "body"
+                }
+            }
+        }
+    },
+    {
+        "toolName": "dev_deleteTodo",
+        "title": "Dev: deleteTodo",
+        "description": "Dev execute todo/deleteTodo. Pass params and pins fixed in the body (including optional id and timestamp).",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "todoId": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string",
+                    "description": "Optional journal id of this call. Omit it and the server assigns one."
+                },
+                "timestamp": {
+                    "type": "string",
+                    "description": "Optional call timestamp. Omit it and the server assigns one."
+                }
+            },
+            "required": [
+                "todoId"
+            ],
+            "additionalProperties": false
+        },
+        "binding": {
+            "kind": "http",
+            "method": "POST",
+            "path": "/dev/execute/todo/deleteTodo",
+            "params": {
+                "todoId": {
+                    "in": "body"
+                },
+                "id": {
+                    "in": "body"
+                },
+                "timestamp": {
+                    "in": "body"
+                }
+            }
+        }
+    },
+    {
+        "toolName": "dev_clearDone",
+        "title": "Dev: clearDone",
+        "description": "Dev execute todo/clearDone. Pass params and pins fixed in the body (including optional id and timestamp).",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "categoryId": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string",
+                    "description": "Optional journal id of this call. Omit it and the server assigns one."
+                },
+                "timestamp": {
+                    "type": "string",
+                    "description": "Optional call timestamp. Omit it and the server assigns one."
+                }
+            },
+            "required": [
+                "categoryId"
+            ],
+            "additionalProperties": false
+        },
+        "binding": {
+            "kind": "http",
+            "method": "POST",
+            "path": "/dev/execute/todo/clearDone",
+            "params": {
+                "categoryId": {
+                    "in": "body"
+                },
+                "id": {
+                    "in": "body"
+                },
+                "timestamp": {
+                    "in": "body"
+                }
+            }
+        }
+    },
+    {
+        "toolName": "dev_getAllTodos",
+        "title": "Dev: getAllTodos",
+        "description": "Dev execute todo/getAllTodos. Pass params and pins fixed in the body (including optional id and timestamp).",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "categoryId": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string",
+                    "description": "Optional journal id of this call. Omit it and the server assigns one."
+                },
+                "timestamp": {
+                    "type": "string",
+                    "description": "Optional call timestamp. Omit it and the server assigns one."
+                }
+            },
+            "required": [
+                "categoryId"
+            ],
+            "additionalProperties": false
+        },
+        "binding": {
+            "kind": "http",
+            "method": "POST",
+            "path": "/dev/execute/todo/getAllTodos",
+            "params": {
+                "categoryId": {
+                    "in": "body"
+                },
+                "id": {
+                    "in": "body"
+                },
+                "timestamp": {
+                    "in": "body"
+                }
+            }
+        }
+    }
+]

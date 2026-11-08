@@ -413,3 +413,23 @@ command start() {
         }
     });
 });
+
+describe('Any primitive', () => {
+    it('accepts Any in gateway, query param, set, and return', async () => {
+        const { diagnostics, dispose } = await validate(`
+module sample
+version v1
+gateways {
+  echo(value: Any): Any
+}
+query passThrough(input: Any): { output: Any } {
+  set output: Any
+}
+`);
+        try {
+            assert.deepEqual(errorMessages(diagnostics), []);
+        } finally {
+            await dispose();
+        }
+    });
+});

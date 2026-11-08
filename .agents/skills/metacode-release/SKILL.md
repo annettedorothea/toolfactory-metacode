@@ -127,9 +127,10 @@ Stop. **weiter** or the error.
 
 Manual. Do not claim this passed without **weiter**.
 
-1. Run and Debug → **Preview Metacode** (`.vscode/launch.json`). That builds,
-   starts Extension Host with `extension/` as the development path, and opens
-   `examples/` as the workspace (so `.cursor/mcp.json` resolves).
+1. From the repo root: `npm run preview:extension` (builds separately via
+   `npm run build` / `npm run package` as needed). That starts Cursor with
+   `extension/` as the development path and opens `examples/` as the workspace
+   (so `.cursor/mcp.json` resolves).
 2. Manual DSL checks in the Preview editor:
     - Open `todo-api/todo.mcode` (and optionally `todo-vue/todo-client.mcode`).
     - **Validator:** introduce a small error → diagnostics; fix → clean.

@@ -15,16 +15,29 @@ export type GetAllTodosDeps = Runtime & {
     journal: Journal
 };
 
+export type GetAllTodosCallOptions = {
+    id?: string
+    timestamp?: string
+};
+
 export async function getAllTodos(
     categoryId: string,
-    deps: GetAllTodosDeps
+    deps: GetAllTodosDeps,
+    options?: GetAllTodosCallOptions
 ): Promise<{ todoList: TodoItem[] }> {
     const bag: GetAllTodosBag = {
-        id: deps.uuid(),
-        timestamp: deps.now(),
+        id: options?.id ?? deps.uuid(),
+        timestamp: options?.timestamp ?? deps.now(),
         bagVersion: BAG_VERSION,
         categoryId,
     };
+    return executeGetAllTodos(bag, deps);
+}
+
+export async function executeGetAllTodos(
+    bag: GetAllTodosBag,
+    deps: GetAllTodosDeps
+): Promise<{ todoList: TodoItem[] }> {
     let stage: JournalStage = 'beforePins';
     try {
         await deps.journal.write({

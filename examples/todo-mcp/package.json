@@ -3,7 +3,7 @@
     "private": true,
     "type": "module",
     "scripts": {
-        "build": "tsc -p tsconfig.json"
+        "build": "rm -rf out && mkdir -p out/todo/generated/adapters/mcp && cp src/todo/generated/adapters/mcp/*.json out/todo/generated/adapters/mcp/"
     },
     "dependencies": {
         "@modelcontextprotocol/sdk": "^1.29.0"

@@ -8,11 +8,17 @@ import {
     upsertOperationBagVersion
 } from './bag-versions.js';
 import {
+    emitDevMcpCatalog,
+    emitDevModuleJson,
+    parseDevMcpCatalogConfig
+} from './emit-dev-mcp-catalog.js';
+import {
     emitCommandFunctionsInterface,
     emitCommandOrchestration,
     emitHandwrittenCommandSkeleton,
     emitHandwrittenMigrateSkeleton,
     emitHandwrittenQuerySkeleton,
+    emitModuleDispatch,
     emitModuleEffects,
     emitModuleGateways,
     emitModuleLookups,
@@ -167,6 +173,14 @@ export async function generateProject(options: {
             }
         }
 
+        if (model.commands.length > 0 || model.queries.length > 0) {
+            await writeGenerated(
+                path.join(modGen, 'dispatch.ts'),
+                emitModuleDispatch(model),
+                written
+            );
+        }
+
         if (model.commands.length > 0) {
             await writeGenerated(path.join(modGen, 'replay.ts'), emitModuleReplay(model), written);
 
@@ -182,7 +196,56 @@ export async function generateProject(options: {
     await writeFile(versionsPath, `${JSON.stringify(versionsFile, null, 2)}\n`, 'utf8');
     written.push(versionsPath);
 
+    await maybeEmitDevMcpCatalog({ projectRoot, modules, written });
+
     return { written, skippedHandwritten };
+}
+
+async function maybeEmitDevMcpCatalog(options: {
+    projectRoot: string;
+    modules: MetacodeFile[];
+    written: string[];
+}): Promise<void> {
+    const { projectRoot, modules, written } = options;
+    const configPath = path.join(projectRoot, 'metacode.config.json');
+    let configRaw: unknown;
+    try {
+        configRaw = JSON.parse(await readFile(configPath, 'utf8'));
+    } catch (error) {
+        if (isErrnoException(error) && error.code === 'ENOENT') {
+            return;
+        }
+        throw error;
+    }
+    const config = parseDevMcpCatalogConfig(configRaw);
+    if (!config) {
+        return;
+    }
+
+    const modelFile = modules.find((file) => isMetacodeFile(file) && file.name === config.module);
+    if (!modelFile || !isMetacodeFile(modelFile)) {
+        throw new Error(
+            `metacode.config.json: devMcpCatalog.module "${config.module}" not found in project`
+        );
+    }
+    const model = buildModuleModel(modelFile);
+
+    const catalog = emitDevMcpCatalog(model, config);
+    const catalogOut = path.resolve(projectRoot, config.out);
+    await mkdir(path.dirname(catalogOut), { recursive: true });
+    await writeFile(catalogOut, `${JSON.stringify(catalog, null, 4)}\n`, 'utf8');
+    written.push(catalogOut);
+
+    const moduleOut = path.join(path.dirname(catalogOut), 'module.json');
+    await writeFile(
+        moduleOut,
+        emitDevModuleJson({
+            serverName: `toolfactory-mcp-${config.module}-dev`,
+            catalogFileName: path.basename(catalogOut)
+        }),
+        'utf8'
+    );
+    written.push(moduleOut);
 }
 
 async function readAppVersion(projectRoot: string): Promise<string> {

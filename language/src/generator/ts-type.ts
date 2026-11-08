@@ -29,6 +29,8 @@ function primaryTs(primary: TypeExpr['primary'], homeModule?: string): string {
             case 'Integer':
             case 'Float':
                 return 'number';
+            case 'Any':
+                return 'unknown';
             default:
                 return 'unknown';
         }

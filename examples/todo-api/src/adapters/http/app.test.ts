@@ -20,6 +20,69 @@ function jsonBody(value: unknown): RequestInit {
 }
 
 describe('todo http api', () => {
+    it('dev execute is off by default', async () => {
+        const { app } = createTodoApp(openTodoDb());
+        const res = await call(app, '/dev/execute/todo/createTodo', {
+            method: 'POST',
+            ...jsonBody({
+                description: 'nope',
+                categoryId: 'work',
+                todoId: 'x',
+                createdDateTime: '2020-01-01T00:00:00.000Z'
+            })
+        });
+        assert.equal(res.status, 404);
+    });
+
+    it('dev execute runs ops with fixed pins when enabled', async () => {
+        const { app } = createTodoApp(openTodoDb(), { enableDevExecute: true });
+        const fixedCreated = '2019-06-15T12:00:00.000Z';
+
+        const category = await call(app, '/dev/execute/todo/createCategory', {
+            method: 'POST',
+            ...jsonBody({ categoryId: 'work' })
+        });
+        assert.equal(category.status, 200);
+
+        const created = await call(app, '/dev/execute/todo/createTodo', {
+            method: 'POST',
+            ...jsonBody({
+                description: 'time travel',
+                categoryId: 'work',
+                todoId: 'todo-dev',
+                createdDateTime: fixedCreated
+            })
+        });
+        assert.equal(created.status, 200);
+        const body = JSON.parse(created.text) as {
+            todo: { id: string; createdDateTime: string; description: string };
+        };
+        assert.equal(body.todo.id, 'todo-dev');
+        assert.equal(body.todo.createdDateTime, fixedCreated);
+        assert.equal(body.todo.description, 'time travel');
+
+        const listed = await call(app, '/dev/execute/todo/getAllTodos', {
+            method: 'POST',
+            ...jsonBody({ categoryId: 'work' })
+        });
+        assert.equal(listed.status, 200);
+        assert.deepEqual(JSON.parse(listed.text), {
+            todoList: [{ id: 'todo-dev', description: 'time travel', done: false }]
+        });
+
+        const unknownModule = await call(app, '/dev/execute/other/createTodo', {
+            method: 'POST',
+            ...jsonBody({ description: 'x', categoryId: 'work' })
+        });
+        assert.equal(unknownModule.status, 404);
+
+        const unknownOp = await call(app, '/dev/execute/todo/noSuchOp', {
+            method: 'POST',
+            ...jsonBody({})
+        });
+        assert.equal(unknownOp.status, 404);
+    });
+
     it('follows the recorded specs', async () => {
         const { app } = createTodoApp(openTodoDb());
 

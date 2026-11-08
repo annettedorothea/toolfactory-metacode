@@ -20,20 +20,45 @@ export type CreateTodoDeps = Runtime & {
     transaction: Transaction
 };
 
+export type CreateTodoCallOptions = {
+    id?: string
+    timestamp?: string
+    pins?: {
+        createdDateTime?: string
+        todoId?: string
+    }
+};
+
 export async function createTodo(
     description: string,
     categoryId: string,
     requestedId: string | undefined,
-    deps: CreateTodoDeps
+    deps: CreateTodoDeps,
+    options?: CreateTodoCallOptions
 ): Promise<{ todo: Todo }> {
     const bag: CreateTodoBag = {
-        id: deps.uuid(),
-        timestamp: deps.now(),
+        id: options?.id ?? deps.uuid(),
+        timestamp: options?.timestamp ?? deps.now(),
         bagVersion: BAG_VERSION,
         description,
         categoryId,
         requestedId,
     };
+    if (options?.pins) {
+        if (options.pins.createdDateTime !== undefined) {
+            bag.createdDateTime = options.pins.createdDateTime;
+        }
+        if (options.pins.todoId !== undefined) {
+            bag.todoId = options.pins.todoId;
+        }
+    }
+    return executeCreateTodo(bag, deps);
+}
+
+export async function executeCreateTodo(
+    bag: CreateTodoBag,
+    deps: CreateTodoDeps
+): Promise<{ todo: Todo }> {
     let stage: JournalStage = 'beforePins';
     let outcome: CreateTodoOutcome;
     await deps.transaction.begin();
@@ -48,8 +73,12 @@ export async function createTodo(
         });
 
         stage = 'beforeResolve';
-        bag.createdDateTime = await createTodoFunctions.pinCreatedDateTime(bag, deps.lookups);
-        bag.todoId = await createTodoFunctions.pinTodoId(bag, deps.lookups);
+        if (bag.createdDateTime === undefined) {
+            bag.createdDateTime = await createTodoFunctions.pinCreatedDateTime(bag, deps.lookups);
+        }
+        if (bag.todoId === undefined) {
+            bag.todoId = await createTodoFunctions.pinTodoId(bag, deps.lookups);
+        }
         await deps.journal.write({
             stage,
             module: MODULE,
@@ -70,30 +99,18 @@ export async function createTodo(
             bag,
             outcome,
         });
-        if (outcome === 'success') {
-            requireBagFields(bag, ['todoId', 'description', 'done', 'categoryId', 'createdDateTime'] as const);
-            bag.todo = await deps.effects.addTodo({
-                todoId: bag.todoId,
-                description: bag.description,
-                done: bag.done,
-                categoryId: bag.categoryId,
-                createdDateTime: bag.createdDateTime,
-            });
-            stage = 'beforeReturn';
-            await deps.journal.write({
-                stage,
-                module: MODULE,
-                command: COMMAND,
-                bagVersion: bag.bagVersion,
-                appVersion: APP_VERSION,
-                bag,
-                outcome,
-            });
-            await deps.transaction.commit();
-        } else {
-            const _exhaustive: never = outcome;
-            throw new Error(`Unhandled outcome '${_exhaustive}'`);
-        }
+        await applyCreateTodoEffects(outcome, bag, deps.effects);
+        stage = 'beforeReturn';
+        await deps.journal.write({
+            stage,
+            module: MODULE,
+            command: COMMAND,
+            bagVersion: bag.bagVersion,
+            appVersion: APP_VERSION,
+            bag,
+            outcome,
+        });
+        await deps.transaction.commit();
     } catch (error) {
         try {
             await deps.journal.write({

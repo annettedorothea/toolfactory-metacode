@@ -275,6 +275,8 @@ export function emitCommandOrchestration(model: ModuleModel, command: Command): 
     const outcomeName = `${cmdPascal}Outcome`;
     const functionsName = `${command.name}Functions`;
     const depsName = `${cmdPascal}Deps`;
+    const optionsName = `${cmdPascal}CallOptions`;
+    const executeName = `execute${cmdPascal}`;
     const applyName = `apply${cmdPascal}Effects`;
 
     let needsRequireBagFields = false;
@@ -298,6 +300,12 @@ export function emitCommandOrchestration(model: ModuleModel, command: Command): 
 
     const callTargets = collectCallTargets(command);
     const foreignEffectModules = collectForeignEffectModules(command, model.name);
+    const applyArgs = [
+        'outcome',
+        'bag',
+        'deps.effects',
+        ...foreignEffectModules.map((mod) => `deps.${mod}Effects`)
+    ].join(', ');
 
     const lines: string[] = [
         `import { APP_VERSION, type Journal, type JournalStage } from '../../journal/journal.js';`
@@ -346,28 +354,37 @@ export function emitCommandOrchestration(model: ModuleModel, command: Command): 
     }
     lines.push(`};`, ``);
 
+    lines.push(...emitCallOptionsType(optionsName, command.pins, model.name));
+
     const returnTs = `: Promise<${commandReturnTs(command)}>`;
 
     lines.push(`export async function ${command.name}(`);
     for (const p of command.params) {
         lines.push(`    ${callParam(p, model.name)},`);
     }
-    lines.push(`    deps: ${depsName}`);
+    lines.push(`    deps: ${depsName},`);
+    lines.push(`    options?: ${optionsName}`);
     lines.push(`)${returnTs} {`);
 
     lines.push(`    const bag: ${bagName} = {`);
-    lines.push(`        id: deps.uuid(),`);
-    lines.push(`        timestamp: deps.now(),`);
+    lines.push(`        id: options?.id ?? deps.uuid(),`);
+    lines.push(`        timestamp: options?.timestamp ?? deps.now(),`);
     lines.push(`        bagVersion: BAG_VERSION,`);
     for (const p of command.params) {
         lines.push(`        ${p.name},`);
     }
     lines.push(`    };`);
+    lines.push(...emitApplyPinOptions(command.pins));
+    lines.push(`    return ${executeName}(bag, deps);`, `}`, ``);
+
+    lines.push(`export async function ${executeName}(`);
+    lines.push(`    bag: ${bagName},`);
+    lines.push(`    deps: ${depsName}`);
+    lines.push(`)${returnTs} {`);
     lines.push(`    let stage: JournalStage = 'beforePins';`);
     lines.push(`    let outcome: ${outcomeName};`);
     lines.push(`    await deps.transaction.begin();`);
     lines.push(`    try {`);
-
     lines.push(
         ...emitJournalWrite([
             'stage',
@@ -379,14 +396,14 @@ export function emitCommandOrchestration(model: ModuleModel, command: Command): 
         ])
     );
     lines.push(``, `        stage = 'beforeResolve';`);
-
     for (const pin of command.pins) {
         const method = pinMethodName(pin.name);
+        lines.push(`        if (bag.${pin.name} === undefined) {`);
         lines.push(
-            `        bag.${pin.name} = await ${functionsName}.${method}(bag, deps.lookups);`
+            `            bag.${pin.name} = await ${functionsName}.${method}(bag, deps.lookups);`
         );
+        lines.push(`        }`);
     }
-
     lines.push(
         ...emitJournalWrite([
             'stage',
@@ -413,43 +430,20 @@ export function emitCommandOrchestration(model: ModuleModel, command: Command): 
             'outcome'
         ])
     );
-
-    command.outcomes.forEach((outcomeNode, index) => {
-        const keyword = index === 0 ? 'if' : '} else if';
-        lines.push(`        ${keyword} (outcome === '${outcomeNode.name}') {`);
-        lines.push(
-            ...emitEffectCalls(outcomeNode.effects, 'deps.effects', '            ', model.name)
-        );
-        lines.push(`            stage = 'beforeReturn';`);
-        lines.push(
-            ...emitJournalWrite(
-                [
-                    'stage',
-                    'module: MODULE',
-                    'command: COMMAND',
-                    'bagVersion: bag.bagVersion',
-                    'appVersion: APP_VERSION',
-                    'bag',
-                    'outcome'
-                ],
-                '            '
-            )
-        );
-        lines.push(`            await deps.transaction.commit();`);
-    });
-    if (command.outcomes.length > 0) {
-        lines.push(`        } else {`);
-        lines.push(
-            `            const _exhaustive: never = outcome;`,
-            `            throw new Error(\`Unhandled outcome '\${_exhaustive}'\`);`,
-            `        }`
-        );
-    } else {
-        lines.push(
-            `        const _exhaustive: never = outcome;`,
-            `        throw new Error(\`Unhandled outcome '\${_exhaustive}'\`);`
-        );
-    }
+    lines.push(`        await ${applyName}(${applyArgs});`);
+    lines.push(`        stage = 'beforeReturn';`);
+    lines.push(
+        ...emitJournalWrite([
+            'stage',
+            'module: MODULE',
+            'command: COMMAND',
+            'bagVersion: bag.bagVersion',
+            'appVersion: APP_VERSION',
+            'bag',
+            'outcome'
+        ])
+    );
+    lines.push(`        await deps.transaction.commit();`);
 
     lines.push(`    } catch (error) {`);
     lines.push(`        try {`);
@@ -497,6 +491,37 @@ export function emitCommandOrchestration(model: ModuleModel, command: Command): 
     );
 
     return lines.join('\n');
+}
+
+function emitCallOptionsType(
+    optionsName: string,
+    pins: Command['pins'] | Query['pins'],
+    homeModule: string
+): string[] {
+    const lines: string[] = [`export type ${optionsName} = {`, `    id?: string`, `    timestamp?: string`];
+    if (pins.length > 0) {
+        lines.push(`    pins?: {`);
+        for (const pin of pins) {
+            lines.push(`        ${pin.name}?: ${pinTsType(pin, homeModule)}`);
+        }
+        lines.push(`    }`);
+    }
+    lines.push(`};`, ``);
+    return lines;
+}
+
+function emitApplyPinOptions(pins: Command['pins'] | Query['pins']): string[] {
+    if (pins.length === 0) {
+        return [];
+    }
+    const lines: string[] = [`    if (options?.pins) {`];
+    for (const pin of pins) {
+        lines.push(`        if (options.pins.${pin.name} !== undefined) {`);
+        lines.push(`            bag.${pin.name} = options.pins.${pin.name};`);
+        lines.push(`        }`);
+    }
+    lines.push(`    }`);
+    return lines;
 }
 
 function emitEffectCalls(
@@ -772,6 +797,8 @@ export function emitQueryOrchestration(model: ModuleModel, query: Query): string
     const bagName = `${queryPascal}Bag`;
     const functionsName = `${query.name}Functions`;
     const depsName = `${queryPascal}Deps`;
+    const optionsName = `${queryPascal}CallOptions`;
+    const executeName = `execute${queryPascal}`;
 
     const namedRefs: NamedTypeRef[] = [];
     for (const param of query.params) {
@@ -795,6 +822,9 @@ export function emitQueryOrchestration(model: ModuleModel, query: Query): string
             localTypeNames.add(ref.typeName);
         }
     }
+
+    const returnTs = `Promise<${tsTypeBody(query.returnType, model.name)}>`;
+    const retFields = query.returnType.fields.map((f) => `${f.name}: bag.${f.name}!`).join(', ');
 
     const lines: string[] = [
         `import { APP_VERSION, type Journal, type JournalStage } from '../../journal/journal.js';`,
@@ -820,23 +850,33 @@ export function emitQueryOrchestration(model: ModuleModel, query: Query): string
         `    gateways: ${gatewaysName}`,
         `    journal: Journal`,
         `};`,
-        ``,
-        `export async function ${query.name}(`
+        ``
     );
 
+    lines.push(...emitCallOptionsType(optionsName, query.pins, model.name));
+
+    lines.push(`export async function ${query.name}(`);
     for (const p of query.params) {
         lines.push(`    ${callParam(p, model.name)},`);
     }
-    lines.push(`    deps: ${depsName}`);
-    lines.push(`): Promise<${tsTypeBody(query.returnType, model.name)}> {`);
+    lines.push(`    deps: ${depsName},`);
+    lines.push(`    options?: ${optionsName}`);
+    lines.push(`): ${returnTs} {`);
     lines.push(`    const bag: ${bagName} = {`);
-    lines.push(`        id: deps.uuid(),`);
-    lines.push(`        timestamp: deps.now(),`);
+    lines.push(`        id: options?.id ?? deps.uuid(),`);
+    lines.push(`        timestamp: options?.timestamp ?? deps.now(),`);
     lines.push(`        bagVersion: BAG_VERSION,`);
     for (const p of query.params) {
         lines.push(`        ${p.name},`);
     }
     lines.push(`    };`);
+    lines.push(...emitApplyPinOptions(query.pins));
+    lines.push(`    return ${executeName}(bag, deps);`, `}`, ``);
+
+    lines.push(`export async function ${executeName}(`);
+    lines.push(`    bag: ${bagName},`);
+    lines.push(`    deps: ${depsName}`);
+    lines.push(`): ${returnTs} {`);
     lines.push(`    let stage: JournalStage = 'beforePins';`);
     lines.push(`    try {`);
     lines.push(
@@ -849,13 +889,13 @@ export function emitQueryOrchestration(model: ModuleModel, query: Query): string
             'bag'
         ])
     );
-
     for (const pin of query.pins) {
+        lines.push(`        if (bag.${pin.name} === undefined) {`);
         lines.push(
-            `        bag.${pin.name} = await ${functionsName}.${pinMethodName(pin.name)}(bag, deps.lookups);`
+            `            bag.${pin.name} = await ${functionsName}.${pinMethodName(pin.name)}(bag, deps.lookups);`
         );
+        lines.push(`        }`);
     }
-
     lines.push(
         ``,
         `        await ${functionsName}.query(bag, deps.lookups, deps.gateways);`,
@@ -871,7 +911,6 @@ export function emitQueryOrchestration(model: ModuleModel, query: Query): string
             'bag'
         ])
     );
-    const retFields = query.returnType.fields.map((f) => `${f.name}: bag.${f.name}!`).join(', ');
     lines.push(`        return { ${retFields} };`);
     lines.push(`    } catch (error) {`);
     lines.push(
@@ -978,6 +1017,94 @@ export function emitHandwrittenQuerySkeleton(model: ModuleModel, query: Query): 
     }
     lines.push(`    }`);
     lines.push(`};`, ``);
+    return lines.join('\n');
+}
+
+export function emitModuleDispatch(model: ModuleModel): string {
+    const lookupsName = `${model.pascalName}Lookups`;
+    const effectsName = `${model.pascalName}Effects`;
+    const gatewaysName = `${model.pascalName}Gateways`;
+    const depsName = `${model.pascalName}DispatchDeps`;
+    const hasCommands = model.commands.length > 0;
+    const allForeignEffects = new Set<string>();
+    for (const command of model.commands) {
+        for (const mod of collectForeignEffectModules(command, model.name)) {
+            allForeignEffects.add(mod);
+        }
+    }
+    const foreignEffectList = [...allForeignEffects];
+
+    const lines: string[] = [
+        `import type { Journal } from '../journal/journal.js';`,
+        `import type { Runtime } from '../utils/runtime.js';`
+    ];
+    if (hasCommands) {
+        lines.push(`import type { Transaction } from '../utils/transaction.js';`);
+    }
+    lines.push(
+        `import type { ${lookupsName} } from './${model.name}Lookups.js';`,
+        `import type { ${gatewaysName} } from './${model.name}Gateways.js';`
+    );
+    if (hasCommands) {
+        lines.push(`import type { ${effectsName} } from './${model.name}Effects.js';`);
+    }
+    for (const mod of foreignEffectList) {
+        lines.push(`import type { ${pascal(mod)}Effects } from '../${mod}/${mod}Effects.js';`);
+    }
+
+    for (const command of model.commands) {
+        const cmdPascal = pascal(command.name);
+        lines.push(
+            `import { execute${cmdPascal} } from './commands/${command.name}.js';`,
+            `import type { ${cmdPascal}Bag } from './${model.name}Types.js';`
+        );
+    }
+    for (const query of model.queries) {
+        const queryPascal = pascal(query.name);
+        lines.push(
+            `import { execute${queryPascal} } from './queries/${query.name}.js';`,
+            `import type { ${queryPascal}Bag } from './${model.name}Types.js';`
+        );
+    }
+
+    lines.push(``, `export type ${depsName} = Runtime & {`, `    lookups: ${lookupsName}`);
+    if (hasCommands) {
+        lines.push(`    effects: ${effectsName}`);
+    }
+    lines.push(`    gateways: ${gatewaysName}`, `    journal: Journal`);
+    if (hasCommands) {
+        lines.push(`    transaction: Transaction`);
+    }
+    for (const mod of foreignEffectList) {
+        lines.push(`    ${mod}Effects: ${pascal(mod)}Effects`);
+    }
+    lines.push(`};`, ``);
+
+    lines.push(
+        `export async function dispatch(`,
+        `    op: string,`,
+        `    bag: unknown,`,
+        `    deps: ${depsName}`,
+        `): Promise<unknown> {`
+    );
+    for (const command of model.commands) {
+        const cmdPascal = pascal(command.name);
+        lines.push(`    if (op === '${command.name}') {`);
+        lines.push(`        return execute${cmdPascal}(bag as ${cmdPascal}Bag, deps);`);
+        lines.push(`    }`);
+    }
+    for (const query of model.queries) {
+        const queryPascal = pascal(query.name);
+        lines.push(`    if (op === '${query.name}') {`);
+        lines.push(`        return execute${queryPascal}(bag as ${queryPascal}Bag, deps);`);
+        lines.push(`    }`);
+    }
+    lines.push(
+        `    throw new Error(\`No dispatch handler for '\${op}'\`);`,
+        `}`,
+        ``
+    );
+
     return lines.join('\n');
 }
 

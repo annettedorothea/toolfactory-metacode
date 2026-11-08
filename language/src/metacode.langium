@@ -74,7 +74,7 @@ PrimaryType:
     Primitive | TypeBody | NamedType;
 
 Primitive:
-    kind=('String' | 'Boolean' | 'Integer' | 'Float' | 'DateTime');
+    kind=('String' | 'Boolean' | 'Integer' | 'Float' | 'DateTime' | 'Any');
 
 TypeBody:
     '{' fields+=Field* '}';

@@ -5,7 +5,9 @@ import { clearDone } from '../../generated/todo/commands/clearDone.js';
 import { createCategory } from '../../generated/todo/commands/createCategory.js';
 import { createTodo } from '../../generated/todo/commands/createTodo.js';
 import { deleteTodo } from '../../generated/todo/commands/deleteTodo.js';
+import { dispatch } from '../../generated/todo/dispatch.js';
 import { getAllTodos } from '../../generated/todo/queries/getAllTodos.js';
+import { BAG_VERSION } from '../../generated/todo/todoTypes.js';
 import { toggleAll } from '../../generated/todo/commands/toggleAll.js';
 import { toggleTodo } from '../../generated/todo/commands/toggleTodo.js';
 import { updateTodo } from '../../generated/todo/commands/updateTodo.js';
@@ -14,6 +16,10 @@ import { openTodoDb, type TodoSqlite } from '../sqlite/todoDb.js';
 export type TodoApp = {
     app: Hono;
     sqlite: TodoSqlite;
+};
+
+export type TodoAppOptions = {
+    enableDevExecute?: boolean;
 };
 
 function emptyOk(): Response {
@@ -35,7 +41,10 @@ async function readJsonBody<T extends object>(
     return { ok: true, body: body as T };
 }
 
-export function createTodoApp(sqlite: TodoSqlite = openTodoDb()): TodoApp {
+export function createTodoApp(
+    sqlite: TodoSqlite = openTodoDb(),
+    options: TodoAppOptions = {}
+): TodoApp {
     const app = new Hono();
     app.use('*', async (c, next) => {
         await next();
@@ -62,6 +71,39 @@ export function createTodoApp(sqlite: TodoSqlite = openTodoDb()): TodoApp {
         console.error(err);
         return c.text('Internal Server Error', 500);
     });
+
+    if (options.enableDevExecute) {
+        app.post('/dev/execute/:module/:op', async (c) => {
+            const moduleName = c.req.param('module');
+            const op = c.req.param('op');
+            if (moduleName !== 'todo') {
+                return c.text('unknown module', 404);
+            }
+            const parsed = await readJsonBody<Record<string, unknown>>(c);
+            if (!parsed.ok) {
+                return parsed.response;
+            }
+            const bag: Record<string, unknown> = { ...parsed.body };
+            if (typeof bag.id !== 'string') {
+                bag.id = deps.uuid();
+            }
+            if (typeof bag.timestamp !== 'string') {
+                bag.timestamp = deps.now();
+            }
+            if (typeof bag.bagVersion !== 'string') {
+                bag.bagVersion = BAG_VERSION;
+            }
+            try {
+                const result = await dispatch(op, bag, deps);
+                return c.json(result ?? null);
+            } catch (err) {
+                if (err instanceof Error && err.message.startsWith('No dispatch handler')) {
+                    return c.text(err.message, 404);
+                }
+                throw err;
+            }
+        });
+    }
 
     app.post('/api/category/create', async (c) => {
         const parsed = await readJsonBody<{ categoryId?: string }>(c);

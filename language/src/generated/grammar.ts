@@ -1359,6 +1359,10 @@ export const MetacodeGrammar = (): Grammar => loadedMetacodeGrammar ?? (loadedMe
             {
               "$type": "Keyword",
               "value": "DateTime"
+            },
+            {
+              "$type": "Keyword",
+              "value": "Any"
             }
           ]
         }

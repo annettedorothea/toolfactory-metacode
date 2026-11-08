@@ -3,7 +3,9 @@
         "todomcp": {
             "command": "node",
             "args": [
-                "${workspaceFolder}/examples/todo-mcp/out/todo/generated/adapters/mcp/main.js",
+                "${workspaceFolder}/examples/node_modules/@toolfactory.dev/mcp-runtime/out/adapters/mcp/main.js",
+                "--module",
+                "${workspaceFolder}/examples/todo-mcp/out/todo/generated/adapters/mcp/module.json",
                 "--mode",
                 "stdio",
                 "--base-url-env",
@@ -11,6 +13,21 @@
             ],
             "env": {
                 "TODOMVC_METACODE_BASE_URL": "http://localhost:3000/api"
+            }
+        },
+        "todomcp-dev": {
+            "command": "node",
+            "args": [
+                "${workspaceFolder}/examples/node_modules/@toolfactory.dev/mcp-runtime/out/adapters/mcp/main.js",
+                "--module",
+                "${workspaceFolder}/examples/todo-dev-mcp/out/todo/generated/adapters/mcp/module.json",
+                "--mode",
+                "stdio",
+                "--base-url-env",
+                "TODOMVC_METACODE_DEV_BASE_URL"
+            ],
+            "env": {
+                "TODOMVC_METACODE_DEV_BASE_URL": "http://localhost:3000"
             }
         }
     }
