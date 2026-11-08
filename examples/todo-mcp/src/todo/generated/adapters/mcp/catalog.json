@@ -19,9 +19,7 @@
                     "description": "Category id to create."
                 }
             },
-            "required": [
-                "categoryId"
-            ],
+            "required": ["categoryId"],
             "additionalProperties": false
         },
         "binding": {
@@ -62,10 +60,7 @@
                     "description": "Existing category id."
                 }
             },
-            "required": [
-                "description",
-                "categoryId"
-            ],
+            "required": ["description", "categoryId"],
             "additionalProperties": false
         },
         "binding": {
@@ -106,9 +101,7 @@
                     "description": "Optional id of this call. Omit it and the server assigns one."
                 }
             },
-            "required": [
-                "categoryId"
-            ],
+            "required": ["categoryId"],
             "additionalProperties": false
         },
         "binding": {
@@ -146,9 +139,7 @@
                     "description": "Optional id of this call. Omit it and the server assigns one."
                 }
             },
-            "required": [
-                "id"
-            ],
+            "required": ["id"],
             "additionalProperties": false
         },
         "binding": {
@@ -186,9 +177,7 @@
                     "description": "Optional id of this call. Omit it and the server assigns one."
                 }
             },
-            "required": [
-                "categoryId"
-            ],
+            "required": ["categoryId"],
             "additionalProperties": false
         },
         "binding": {
@@ -230,10 +219,7 @@
                     "description": "New todo text."
                 }
             },
-            "required": [
-                "id",
-                "description"
-            ],
+            "required": ["id", "description"],
             "additionalProperties": false
         },
         "binding": {
@@ -274,9 +260,7 @@
                     "description": "Optional id of this call. Omit it and the server assigns one."
                 }
             },
-            "required": [
-                "id"
-            ],
+            "required": ["id"],
             "additionalProperties": false
         },
         "binding": {
@@ -314,9 +298,7 @@
                     "description": "Optional id of this call. Omit it and the server assigns one."
                 }
             },
-            "required": [
-                "categoryId"
-            ],
+            "required": ["categoryId"],
             "additionalProperties": false
         },
         "binding": {

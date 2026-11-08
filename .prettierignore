@@ -7,7 +7,7 @@ out
 **/*.tsbuildinfo
 *.vsix
 language/src/generated
-examples/**/src/generated
+examples/**/generated
 **/metacode-bag-versions.json
 extension/examples
 extension/syntaxes

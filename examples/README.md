@@ -2,12 +2,12 @@
 
 Mini-monorepo shipped with the Metacode VSIX (`createDemoWorkspace`).
 
-| Package         | Role                                      |
-| --------------- | ----------------------------------------- |
-| `todo-api`      | Hono + SQLite HTTP API (`.mcode`)         |
-| `todo-vue`      | Vue client + Playwright e2e               |
-| `todo-mcp`      | Product MCP (OpenAPI / `.mcp` catalog)    |
-| `todo-dev-mcp`  | Dev MCP (`dev_*` tools → `/dev/execute`)  |
+| Package        | Role                                     |
+| -------------- | ---------------------------------------- |
+| `todo-api`     | Hono + SQLite HTTP API (`.mcode`)        |
+| `todo-vue`     | Vue client + Playwright e2e              |
+| `todo-mcp`     | Product MCP (OpenAPI / `.mcp` catalog)   |
+| `todo-dev-mcp` | Dev MCP (`dev_*` tools → `/dev/execute`) |
 
 ```sh
 npm run setup   # install + build (+ Playwright Chromium)

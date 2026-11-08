@@ -498,7 +498,11 @@ function emitCallOptionsType(
     pins: Command['pins'] | Query['pins'],
     homeModule: string
 ): string[] {
-    const lines: string[] = [`export type ${optionsName} = {`, `    id?: string`, `    timestamp?: string`];
+    const lines: string[] = [
+        `export type ${optionsName} = {`,
+        `    id?: string`,
+        `    timestamp?: string`
+    ];
     if (pins.length > 0) {
         lines.push(`    pins?: {`);
         for (const pin of pins) {
@@ -1099,11 +1103,7 @@ export function emitModuleDispatch(model: ModuleModel): string {
         lines.push(`        return execute${queryPascal}(bag as ${queryPascal}Bag, deps);`);
         lines.push(`    }`);
     }
-    lines.push(
-        `    throw new Error(\`No dispatch handler for '\${op}'\`);`,
-        `}`,
-        ``
-    );
+    lines.push(`    throw new Error(\`No dispatch handler for '\${op}'\`);`, `}`, ``);
 
     return lines.join('\n');
 }
