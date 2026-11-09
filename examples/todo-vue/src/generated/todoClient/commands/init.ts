@@ -20,18 +20,31 @@ export type InitDeps = Runtime & {
     transaction: Transaction
 };
 
+export type InitCallOptions = {
+    id?: string
+    timestamp?: string
+};
+
 export async function init(
     categoryId: string,
     filter: string,
-    deps: InitDeps
+    deps: InitDeps,
+    options?: InitCallOptions
 ): Promise<void> {
     const bag: InitBag = {
-        id: deps.uuid(),
-        timestamp: deps.now(),
+        id: options?.id ?? deps.uuid(),
+        timestamp: options?.timestamp ?? deps.now(),
         bagVersion: BAG_VERSION,
         categoryId,
         filter,
     };
+    return executeInit(bag, deps);
+}
+
+export async function executeInit(
+    bag: InitBag,
+    deps: InitDeps
+): Promise<void> {
     let stage: JournalStage = 'beforePins';
     let outcome: InitOutcome;
     await deps.transaction.begin();
@@ -66,22 +79,18 @@ export async function init(
             bag,
             outcome,
         });
-        if (outcome === 'success') {
-            stage = 'beforeReturn';
-            await deps.journal.write({
-                stage,
-                module: MODULE,
-                command: COMMAND,
-                bagVersion: bag.bagVersion,
-                appVersion: APP_VERSION,
-                bag,
-                outcome,
-            });
-            await deps.transaction.commit();
-        } else {
-            const _exhaustive: never = outcome;
-            throw new Error(`Unhandled outcome '${_exhaustive}'`);
-        }
+        await applyInitEffects(outcome, bag, deps.effects);
+        stage = 'beforeReturn';
+        await deps.journal.write({
+            stage,
+            module: MODULE,
+            command: COMMAND,
+            bagVersion: bag.bagVersion,
+            appVersion: APP_VERSION,
+            bag,
+            outcome,
+        });
+        await deps.transaction.commit();
     } catch (error) {
         try {
             await deps.journal.write({

@@ -20,22 +20,35 @@ export type UpdateTodoDeps = Runtime & {
     transaction: Transaction
 };
 
+export type UpdateTodoCallOptions = {
+    id?: string
+    timestamp?: string
+};
+
 export async function updateTodo(
     todoId: string,
     description: string,
     categoryId: string,
     filter: string,
-    deps: UpdateTodoDeps
+    deps: UpdateTodoDeps,
+    options?: UpdateTodoCallOptions
 ): Promise<void> {
     const bag: UpdateTodoBag = {
-        id: deps.uuid(),
-        timestamp: deps.now(),
+        id: options?.id ?? deps.uuid(),
+        timestamp: options?.timestamp ?? deps.now(),
         bagVersion: BAG_VERSION,
         todoId,
         description,
         categoryId,
         filter,
     };
+    return executeUpdateTodo(bag, deps);
+}
+
+export async function executeUpdateTodo(
+    bag: UpdateTodoBag,
+    deps: UpdateTodoDeps
+): Promise<void> {
     let stage: JournalStage = 'beforePins';
     let outcome: UpdateTodoOutcome;
     await deps.transaction.begin();
@@ -70,36 +83,18 @@ export async function updateTodo(
             bag,
             outcome,
         });
-        if (outcome === 'empty') {
-            await deps.effects.endEdit();
-            stage = 'beforeReturn';
-            await deps.journal.write({
-                stage,
-                module: MODULE,
-                command: COMMAND,
-                bagVersion: bag.bagVersion,
-                appVersion: APP_VERSION,
-                bag,
-                outcome,
-            });
-            await deps.transaction.commit();
-        } else if (outcome === 'success') {
-            await deps.effects.endEdit();
-            stage = 'beforeReturn';
-            await deps.journal.write({
-                stage,
-                module: MODULE,
-                command: COMMAND,
-                bagVersion: bag.bagVersion,
-                appVersion: APP_VERSION,
-                bag,
-                outcome,
-            });
-            await deps.transaction.commit();
-        } else {
-            const _exhaustive: never = outcome;
-            throw new Error(`Unhandled outcome '${_exhaustive}'`);
-        }
+        await applyUpdateTodoEffects(outcome, bag, deps.effects);
+        stage = 'beforeReturn';
+        await deps.journal.write({
+            stage,
+            module: MODULE,
+            command: COMMAND,
+            bagVersion: bag.bagVersion,
+            appVersion: APP_VERSION,
+            bag,
+            outcome,
+        });
+        await deps.transaction.commit();
     } catch (error) {
         try {
             await deps.journal.write({

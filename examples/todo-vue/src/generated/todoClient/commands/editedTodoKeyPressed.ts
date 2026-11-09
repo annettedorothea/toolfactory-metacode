@@ -20,17 +20,23 @@ export type EditedTodoKeyPressedDeps = Runtime & {
     transaction: Transaction
 };
 
+export type EditedTodoKeyPressedCallOptions = {
+    id?: string
+    timestamp?: string
+};
+
 export async function editedTodoKeyPressed(
     keyCode: number,
     todoId: string,
     description: string,
     categoryId: string,
     filter: string,
-    deps: EditedTodoKeyPressedDeps
+    deps: EditedTodoKeyPressedDeps,
+    options?: EditedTodoKeyPressedCallOptions
 ): Promise<void> {
     const bag: EditedTodoKeyPressedBag = {
-        id: deps.uuid(),
-        timestamp: deps.now(),
+        id: options?.id ?? deps.uuid(),
+        timestamp: options?.timestamp ?? deps.now(),
         bagVersion: BAG_VERSION,
         keyCode,
         todoId,
@@ -38,6 +44,13 @@ export async function editedTodoKeyPressed(
         categoryId,
         filter,
     };
+    return executeEditedTodoKeyPressed(bag, deps);
+}
+
+export async function executeEditedTodoKeyPressed(
+    bag: EditedTodoKeyPressedBag,
+    deps: EditedTodoKeyPressedDeps
+): Promise<void> {
     let stage: JournalStage = 'beforePins';
     let outcome: EditedTodoKeyPressedOutcome;
     await deps.transaction.begin();
@@ -72,47 +85,18 @@ export async function editedTodoKeyPressed(
             bag,
             outcome,
         });
-        if (outcome === 'enter') {
-            stage = 'beforeReturn';
-            await deps.journal.write({
-                stage,
-                module: MODULE,
-                command: COMMAND,
-                bagVersion: bag.bagVersion,
-                appVersion: APP_VERSION,
-                bag,
-                outcome,
-            });
-            await deps.transaction.commit();
-        } else if (outcome === 'esc') {
-            await deps.effects.endEdit();
-            stage = 'beforeReturn';
-            await deps.journal.write({
-                stage,
-                module: MODULE,
-                command: COMMAND,
-                bagVersion: bag.bagVersion,
-                appVersion: APP_VERSION,
-                bag,
-                outcome,
-            });
-            await deps.transaction.commit();
-        } else if (outcome === 'other') {
-            stage = 'beforeReturn';
-            await deps.journal.write({
-                stage,
-                module: MODULE,
-                command: COMMAND,
-                bagVersion: bag.bagVersion,
-                appVersion: APP_VERSION,
-                bag,
-                outcome,
-            });
-            await deps.transaction.commit();
-        } else {
-            const _exhaustive: never = outcome;
-            throw new Error(`Unhandled outcome '${_exhaustive}'`);
-        }
+        await applyEditedTodoKeyPressedEffects(outcome, bag, deps.effects);
+        stage = 'beforeReturn';
+        await deps.journal.write({
+            stage,
+            module: MODULE,
+            command: COMMAND,
+            bagVersion: bag.bagVersion,
+            appVersion: APP_VERSION,
+            bag,
+            outcome,
+        });
+        await deps.transaction.commit();
     } catch (error) {
         try {
             await deps.journal.write({

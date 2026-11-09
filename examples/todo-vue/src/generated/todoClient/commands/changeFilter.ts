@@ -20,18 +20,31 @@ export type ChangeFilterDeps = Runtime & {
     transaction: Transaction
 };
 
+export type ChangeFilterCallOptions = {
+    id?: string
+    timestamp?: string
+};
+
 export async function changeFilter(
     categoryId: string,
     filter: string,
-    deps: ChangeFilterDeps
+    deps: ChangeFilterDeps,
+    options?: ChangeFilterCallOptions
 ): Promise<void> {
     const bag: ChangeFilterBag = {
-        id: deps.uuid(),
-        timestamp: deps.now(),
+        id: options?.id ?? deps.uuid(),
+        timestamp: options?.timestamp ?? deps.now(),
         bagVersion: BAG_VERSION,
         categoryId,
         filter,
     };
+    return executeChangeFilter(bag, deps);
+}
+
+export async function executeChangeFilter(
+    bag: ChangeFilterBag,
+    deps: ChangeFilterDeps
+): Promise<void> {
     let stage: JournalStage = 'beforePins';
     let outcome: ChangeFilterOutcome;
     await deps.transaction.begin();
@@ -66,27 +79,18 @@ export async function changeFilter(
             bag,
             outcome,
         });
-        if (outcome === 'success') {
-            requireBagFields(bag, ['categoryId', 'filter'] as const);
-            await deps.effects.setRoute({
-                categoryId: bag.categoryId,
-                filter: bag.filter,
-            });
-            stage = 'beforeReturn';
-            await deps.journal.write({
-                stage,
-                module: MODULE,
-                command: COMMAND,
-                bagVersion: bag.bagVersion,
-                appVersion: APP_VERSION,
-                bag,
-                outcome,
-            });
-            await deps.transaction.commit();
-        } else {
-            const _exhaustive: never = outcome;
-            throw new Error(`Unhandled outcome '${_exhaustive}'`);
-        }
+        await applyChangeFilterEffects(outcome, bag, deps.effects);
+        stage = 'beforeReturn';
+        await deps.journal.write({
+            stage,
+            module: MODULE,
+            command: COMMAND,
+            bagVersion: bag.bagVersion,
+            appVersion: APP_VERSION,
+            bag,
+            outcome,
+        });
+        await deps.transaction.commit();
     } catch (error) {
         try {
             await deps.journal.write({

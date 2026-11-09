@@ -20,16 +20,29 @@ export type NewTodoChangedDeps = Runtime & {
     transaction: Transaction
 };
 
+export type NewTodoChangedCallOptions = {
+    id?: string
+    timestamp?: string
+};
+
 export async function newTodoChanged(
     value: string,
-    deps: NewTodoChangedDeps
+    deps: NewTodoChangedDeps,
+    options?: NewTodoChangedCallOptions
 ): Promise<void> {
     const bag: NewTodoChangedBag = {
-        id: deps.uuid(),
-        timestamp: deps.now(),
+        id: options?.id ?? deps.uuid(),
+        timestamp: options?.timestamp ?? deps.now(),
         bagVersion: BAG_VERSION,
         value,
     };
+    return executeNewTodoChanged(bag, deps);
+}
+
+export async function executeNewTodoChanged(
+    bag: NewTodoChangedBag,
+    deps: NewTodoChangedDeps
+): Promise<void> {
     let stage: JournalStage = 'beforePins';
     let outcome: NewTodoChangedOutcome;
     await deps.transaction.begin();
@@ -64,26 +77,18 @@ export async function newTodoChanged(
             bag,
             outcome,
         });
-        if (outcome === 'success') {
-            requireBagFields(bag, ['value'] as const);
-            await deps.effects.setDraft({
-                value: bag.value,
-            });
-            stage = 'beforeReturn';
-            await deps.journal.write({
-                stage,
-                module: MODULE,
-                command: COMMAND,
-                bagVersion: bag.bagVersion,
-                appVersion: APP_VERSION,
-                bag,
-                outcome,
-            });
-            await deps.transaction.commit();
-        } else {
-            const _exhaustive: never = outcome;
-            throw new Error(`Unhandled outcome '${_exhaustive}'`);
-        }
+        await applyNewTodoChangedEffects(outcome, bag, deps.effects);
+        stage = 'beforeReturn';
+        await deps.journal.write({
+            stage,
+            module: MODULE,
+            command: COMMAND,
+            bagVersion: bag.bagVersion,
+            appVersion: APP_VERSION,
+            bag,
+            outcome,
+        });
+        await deps.transaction.commit();
     } catch (error) {
         try {
             await deps.journal.write({

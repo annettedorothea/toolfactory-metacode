@@ -20,18 +20,31 @@ export type ClearDoneDeps = Runtime & {
     transaction: Transaction
 };
 
+export type ClearDoneCallOptions = {
+    id?: string
+    timestamp?: string
+};
+
 export async function clearDone(
     categoryId: string,
     filter: string,
-    deps: ClearDoneDeps
+    deps: ClearDoneDeps,
+    options?: ClearDoneCallOptions
 ): Promise<void> {
     const bag: ClearDoneBag = {
-        id: deps.uuid(),
-        timestamp: deps.now(),
+        id: options?.id ?? deps.uuid(),
+        timestamp: options?.timestamp ?? deps.now(),
         bagVersion: BAG_VERSION,
         categoryId,
         filter,
     };
+    return executeClearDone(bag, deps);
+}
+
+export async function executeClearDone(
+    bag: ClearDoneBag,
+    deps: ClearDoneDeps
+): Promise<void> {
     let stage: JournalStage = 'beforePins';
     let outcome: ClearDoneOutcome;
     await deps.transaction.begin();
@@ -66,22 +79,18 @@ export async function clearDone(
             bag,
             outcome,
         });
-        if (outcome === 'success') {
-            stage = 'beforeReturn';
-            await deps.journal.write({
-                stage,
-                module: MODULE,
-                command: COMMAND,
-                bagVersion: bag.bagVersion,
-                appVersion: APP_VERSION,
-                bag,
-                outcome,
-            });
-            await deps.transaction.commit();
-        } else {
-            const _exhaustive: never = outcome;
-            throw new Error(`Unhandled outcome '${_exhaustive}'`);
-        }
+        await applyClearDoneEffects(outcome, bag, deps.effects);
+        stage = 'beforeReturn';
+        await deps.journal.write({
+            stage,
+            module: MODULE,
+            command: COMMAND,
+            bagVersion: bag.bagVersion,
+            appVersion: APP_VERSION,
+            bag,
+            outcome,
+        });
+        await deps.transaction.commit();
     } catch (error) {
         try {
             await deps.journal.write({

@@ -20,22 +20,35 @@ export type NewTodoKeyPressedDeps = Runtime & {
     transaction: Transaction
 };
 
+export type NewTodoKeyPressedCallOptions = {
+    id?: string
+    timestamp?: string
+};
+
 export async function newTodoKeyPressed(
     keyCode: number,
     description: string,
     categoryId: string,
     filter: string,
-    deps: NewTodoKeyPressedDeps
+    deps: NewTodoKeyPressedDeps,
+    options?: NewTodoKeyPressedCallOptions
 ): Promise<void> {
     const bag: NewTodoKeyPressedBag = {
-        id: deps.uuid(),
-        timestamp: deps.now(),
+        id: options?.id ?? deps.uuid(),
+        timestamp: options?.timestamp ?? deps.now(),
         bagVersion: BAG_VERSION,
         keyCode,
         description,
         categoryId,
         filter,
     };
+    return executeNewTodoKeyPressed(bag, deps);
+}
+
+export async function executeNewTodoKeyPressed(
+    bag: NewTodoKeyPressedBag,
+    deps: NewTodoKeyPressedDeps
+): Promise<void> {
     let stage: JournalStage = 'beforePins';
     let outcome: NewTodoKeyPressedOutcome;
     await deps.transaction.begin();
@@ -70,47 +83,18 @@ export async function newTodoKeyPressed(
             bag,
             outcome,
         });
-        if (outcome === 'enter') {
-            stage = 'beforeReturn';
-            await deps.journal.write({
-                stage,
-                module: MODULE,
-                command: COMMAND,
-                bagVersion: bag.bagVersion,
-                appVersion: APP_VERSION,
-                bag,
-                outcome,
-            });
-            await deps.transaction.commit();
-        } else if (outcome === 'esc') {
-            await deps.effects.clearDraft();
-            stage = 'beforeReturn';
-            await deps.journal.write({
-                stage,
-                module: MODULE,
-                command: COMMAND,
-                bagVersion: bag.bagVersion,
-                appVersion: APP_VERSION,
-                bag,
-                outcome,
-            });
-            await deps.transaction.commit();
-        } else if (outcome === 'other') {
-            stage = 'beforeReturn';
-            await deps.journal.write({
-                stage,
-                module: MODULE,
-                command: COMMAND,
-                bagVersion: bag.bagVersion,
-                appVersion: APP_VERSION,
-                bag,
-                outcome,
-            });
-            await deps.transaction.commit();
-        } else {
-            const _exhaustive: never = outcome;
-            throw new Error(`Unhandled outcome '${_exhaustive}'`);
-        }
+        await applyNewTodoKeyPressedEffects(outcome, bag, deps.effects);
+        stage = 'beforeReturn';
+        await deps.journal.write({
+            stage,
+            module: MODULE,
+            command: COMMAND,
+            bagVersion: bag.bagVersion,
+            appVersion: APP_VERSION,
+            bag,
+            outcome,
+        });
+        await deps.transaction.commit();
     } catch (error) {
         try {
             await deps.journal.write({

@@ -20,18 +20,31 @@ export type EditTodoDeps = Runtime & {
     transaction: Transaction
 };
 
+export type EditTodoCallOptions = {
+    id?: string
+    timestamp?: string
+};
+
 export async function editTodo(
     todoId: string,
     description: string,
-    deps: EditTodoDeps
+    deps: EditTodoDeps,
+    options?: EditTodoCallOptions
 ): Promise<void> {
     const bag: EditTodoBag = {
-        id: deps.uuid(),
-        timestamp: deps.now(),
+        id: options?.id ?? deps.uuid(),
+        timestamp: options?.timestamp ?? deps.now(),
         bagVersion: BAG_VERSION,
         todoId,
         description,
     };
+    return executeEditTodo(bag, deps);
+}
+
+export async function executeEditTodo(
+    bag: EditTodoBag,
+    deps: EditTodoDeps
+): Promise<void> {
     let stage: JournalStage = 'beforePins';
     let outcome: EditTodoOutcome;
     await deps.transaction.begin();
@@ -66,27 +79,18 @@ export async function editTodo(
             bag,
             outcome,
         });
-        if (outcome === 'success') {
-            requireBagFields(bag, ['todoId', 'description'] as const);
-            await deps.effects.beginEdit({
-                todoId: bag.todoId,
-                description: bag.description,
-            });
-            stage = 'beforeReturn';
-            await deps.journal.write({
-                stage,
-                module: MODULE,
-                command: COMMAND,
-                bagVersion: bag.bagVersion,
-                appVersion: APP_VERSION,
-                bag,
-                outcome,
-            });
-            await deps.transaction.commit();
-        } else {
-            const _exhaustive: never = outcome;
-            throw new Error(`Unhandled outcome '${_exhaustive}'`);
-        }
+        await applyEditTodoEffects(outcome, bag, deps.effects);
+        stage = 'beforeReturn';
+        await deps.journal.write({
+            stage,
+            module: MODULE,
+            command: COMMAND,
+            bagVersion: bag.bagVersion,
+            appVersion: APP_VERSION,
+            bag,
+            outcome,
+        });
+        await deps.transaction.commit();
     } catch (error) {
         try {
             await deps.journal.write({

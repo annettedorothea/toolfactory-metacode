@@ -20,18 +20,31 @@ export type LoadTodosReadyDeps = Runtime & {
     transaction: Transaction
 };
 
+export type LoadTodosReadyCallOptions = {
+    id?: string
+    timestamp?: string
+};
+
 export async function loadTodosReady(
     categoryId: string,
     filter: string,
-    deps: LoadTodosReadyDeps
+    deps: LoadTodosReadyDeps,
+    options?: LoadTodosReadyCallOptions
 ): Promise<void> {
     const bag: LoadTodosReadyBag = {
-        id: deps.uuid(),
-        timestamp: deps.now(),
+        id: options?.id ?? deps.uuid(),
+        timestamp: options?.timestamp ?? deps.now(),
         bagVersion: BAG_VERSION,
         categoryId,
         filter,
     };
+    return executeLoadTodosReady(bag, deps);
+}
+
+export async function executeLoadTodosReady(
+    bag: LoadTodosReadyBag,
+    deps: LoadTodosReadyDeps
+): Promise<void> {
     let stage: JournalStage = 'beforePins';
     let outcome: LoadTodosReadyOutcome;
     await deps.transaction.begin();
@@ -66,31 +79,18 @@ export async function loadTodosReady(
             bag,
             outcome,
         });
-        if (outcome === 'ok') {
-            requireBagFields(bag, ['categoryId', 'filter'] as const);
-            await deps.effects.setRoute({
-                categoryId: bag.categoryId,
-                filter: bag.filter,
-            });
-            requireBagFields(bag, ['todoList'] as const);
-            await deps.effects.setTodos({
-                todoList: bag.todoList,
-            });
-            stage = 'beforeReturn';
-            await deps.journal.write({
-                stage,
-                module: MODULE,
-                command: COMMAND,
-                bagVersion: bag.bagVersion,
-                appVersion: APP_VERSION,
-                bag,
-                outcome,
-            });
-            await deps.transaction.commit();
-        } else {
-            const _exhaustive: never = outcome;
-            throw new Error(`Unhandled outcome '${_exhaustive}'`);
-        }
+        await applyLoadTodosReadyEffects(outcome, bag, deps.effects);
+        stage = 'beforeReturn';
+        await deps.journal.write({
+            stage,
+            module: MODULE,
+            command: COMMAND,
+            bagVersion: bag.bagVersion,
+            appVersion: APP_VERSION,
+            bag,
+            outcome,
+        });
+        await deps.transaction.commit();
     } catch (error) {
         try {
             await deps.journal.write({

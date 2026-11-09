@@ -20,18 +20,31 @@ export type EnsureCategoryDeps = Runtime & {
     transaction: Transaction
 };
 
+export type EnsureCategoryCallOptions = {
+    id?: string
+    timestamp?: string
+};
+
 export async function ensureCategory(
     categoryId: string,
     filter: string,
-    deps: EnsureCategoryDeps
+    deps: EnsureCategoryDeps,
+    options?: EnsureCategoryCallOptions
 ): Promise<void> {
     const bag: EnsureCategoryBag = {
-        id: deps.uuid(),
-        timestamp: deps.now(),
+        id: options?.id ?? deps.uuid(),
+        timestamp: options?.timestamp ?? deps.now(),
         bagVersion: BAG_VERSION,
         categoryId,
         filter,
     };
+    return executeEnsureCategory(bag, deps);
+}
+
+export async function executeEnsureCategory(
+    bag: EnsureCategoryBag,
+    deps: EnsureCategoryDeps
+): Promise<void> {
     let stage: JournalStage = 'beforePins';
     let outcome: EnsureCategoryOutcome;
     await deps.transaction.begin();
@@ -66,22 +79,18 @@ export async function ensureCategory(
             bag,
             outcome,
         });
-        if (outcome === 'success') {
-            stage = 'beforeReturn';
-            await deps.journal.write({
-                stage,
-                module: MODULE,
-                command: COMMAND,
-                bagVersion: bag.bagVersion,
-                appVersion: APP_VERSION,
-                bag,
-                outcome,
-            });
-            await deps.transaction.commit();
-        } else {
-            const _exhaustive: never = outcome;
-            throw new Error(`Unhandled outcome '${_exhaustive}'`);
-        }
+        await applyEnsureCategoryEffects(outcome, bag, deps.effects);
+        stage = 'beforeReturn';
+        await deps.journal.write({
+            stage,
+            module: MODULE,
+            command: COMMAND,
+            bagVersion: bag.bagVersion,
+            appVersion: APP_VERSION,
+            bag,
+            outcome,
+        });
+        await deps.transaction.commit();
     } catch (error) {
         try {
             await deps.journal.write({
