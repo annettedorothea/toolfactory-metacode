@@ -1,0 +1,137 @@
+import { APP_VERSION, type Journal, type JournalStage } from '../../journal/journal.js';
+import { requireBagFields } from '../../utils/requireBagFields.js';
+import type { Runtime } from '../../utils/runtime.js';
+import type { Transaction } from '../../utils/transaction.js';
+import { loadAppFunctions } from '../../../todoClient/loadAppFunctions.js';
+import type { TodoClientLookups } from '../todoClientLookups.js';
+import type { TodoClientEffects } from '../todoClientEffects.js';
+import type { TodoClientGateways } from '../todoClientGateways.js';
+import type { LoadAppBag, LoadAppOutcome } from '../todoClientTypes.js';
+import { BAG_VERSION } from '../todoClientTypes.js';
+
+const MODULE = 'todoClient';
+const COMMAND = 'loadApp';
+
+export type LoadAppDeps = Runtime & {
+    lookups: TodoClientLookups
+    effects: TodoClientEffects
+    gateways: TodoClientGateways
+    journal: Journal
+    transaction: Transaction
+};
+
+export type LoadAppCallOptions = {
+    id?: string
+    timestamp?: string
+};
+
+export async function loadApp(
+    categoryName: string,
+    filter: string,
+    deps: LoadAppDeps,
+    options?: LoadAppCallOptions
+): Promise<void> {
+    const bag: LoadAppBag = {
+        id: options?.id ?? deps.uuid(),
+        timestamp: options?.timestamp ?? deps.now(),
+        bagVersion: BAG_VERSION,
+        categoryName,
+        filter,
+    };
+    return executeLoadApp(bag, deps);
+}
+
+export async function executeLoadApp(
+    bag: LoadAppBag,
+    deps: LoadAppDeps
+): Promise<void> {
+    let stage: JournalStage = 'beforePins';
+    let outcome: LoadAppOutcome;
+    await deps.transaction.begin();
+    try {
+        await deps.journal.write({
+            stage,
+            module: MODULE,
+            command: COMMAND,
+            bagVersion: bag.bagVersion,
+            appVersion: APP_VERSION,
+            bag,
+        });
+
+        stage = 'beforeResolve';
+        await deps.journal.write({
+            stage,
+            module: MODULE,
+            command: COMMAND,
+            bagVersion: bag.bagVersion,
+            appVersion: APP_VERSION,
+            bag,
+        });
+
+        stage = 'afterResolve';
+        outcome = await loadAppFunctions.resolve(bag, deps.lookups, deps.gateways);
+        await deps.journal.write({
+            stage,
+            module: MODULE,
+            command: COMMAND,
+            bagVersion: bag.bagVersion,
+            appVersion: APP_VERSION,
+            bag,
+            outcome,
+        });
+        await applyLoadAppEffects(outcome, bag, deps.effects);
+        stage = 'beforeReturn';
+        await deps.journal.write({
+            stage,
+            module: MODULE,
+            command: COMMAND,
+            bagVersion: bag.bagVersion,
+            appVersion: APP_VERSION,
+            bag,
+            outcome,
+        });
+        await deps.transaction.commit();
+    } catch (error) {
+        try {
+            await deps.journal.write({
+                stage,
+                module: MODULE,
+                command: COMMAND,
+                bagVersion: bag.bagVersion,
+                appVersion: APP_VERSION,
+                bag,
+                error,
+            });
+        } catch {
+        }
+        await deps.transaction.rollback();
+        throw error;
+    }
+    if (outcome === 'ok') {
+            return;
+    }
+    const _exhaustive: never = outcome;
+    throw new Error(`Unhandled outcome '${_exhaustive}'`);
+}
+
+export async function applyLoadAppEffects(outcome: LoadAppOutcome, bag: LoadAppBag, effects: TodoClientEffects): Promise<void> {
+    if (outcome === 'ok') {
+        requireBagFields(bag, ['categories'] as const);
+        await effects.setCategories({
+            categories: bag.categories,
+        });
+        requireBagFields(bag, ['categoryId', 'categoryName', 'filter'] as const);
+        await effects.setRoute({
+            categoryId: bag.categoryId,
+            categoryName: bag.categoryName,
+            filter: bag.filter,
+        });
+        requireBagFields(bag, ['todoList'] as const);
+        await effects.setTodos({
+            todoList: bag.todoList,
+        });
+        return;
+    }
+    const _exhaustive: never = outcome;
+    throw new Error(`Unhandled outcome '${_exhaustive}'`);
+}

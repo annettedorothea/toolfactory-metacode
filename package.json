@@ -16,6 +16,7 @@
         "format:check": "prettier --check .",
         "generate:todo": "npx tsc -b language/tsconfig.src.json && node language/bin/metacode.js generate examples/todo-api",
         "generate:demos": "npx tsc -b language/tsconfig.src.json && node language/bin/metacode.js generate examples/todo-api examples/todo-vue",
+        "start:examples": "npm start --prefix examples",
         "start:todo-api": "npm run start --prefix examples/todo-api",
         "dev:todo-api": "npm run dev:todo-api --prefix examples",
         "preview:extension": "npm run generate:todo && npm run build -w metacode-extension && \"${CURSOR_BIN:-/Applications/Cursor.app/Contents/Resources/app/bin/cursor}\" --extensionDevelopmentPath=\"$PWD/extension\" --disable-extensions \"$PWD/examples\"",

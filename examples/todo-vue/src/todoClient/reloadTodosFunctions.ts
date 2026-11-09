@@ -1,6 +1,6 @@
-import type { LoadTodosReadyFunctions } from '../generated/todoClient/loadTodosReadyFunctions.js';
+import type { ReloadTodosFunctions } from '../generated/todoClient/reloadTodosFunctions.js';
 
-export const loadTodosReadyFunctions: LoadTodosReadyFunctions = {
+export const reloadTodosFunctions: ReloadTodosFunctions = {
     async resolve(bag, _lookups, gateways) {
         const result = await gateways.fetchTodos(bag.categoryId);
         bag.todoList = result.todoList;

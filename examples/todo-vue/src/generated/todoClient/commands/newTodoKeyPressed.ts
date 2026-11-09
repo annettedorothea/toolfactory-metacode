@@ -28,7 +28,9 @@ export type NewTodoKeyPressedCallOptions = {
 export async function newTodoKeyPressed(
     keyCode: number,
     description: string,
+    dueDate: string,
     categoryId: string,
+    categoryName: string,
     filter: string,
     deps: NewTodoKeyPressedDeps,
     options?: NewTodoKeyPressedCallOptions
@@ -39,7 +41,9 @@ export async function newTodoKeyPressed(
         bagVersion: BAG_VERSION,
         keyCode,
         description,
+        dueDate,
         categoryId,
+        categoryName,
         filter,
     };
     return executeNewTodoKeyPressed(bag, deps);
@@ -112,7 +116,7 @@ export async function executeNewTodoKeyPressed(
         throw error;
     }
     if (outcome === 'enter') {
-            await createTodo(bag.description!, bag.categoryId!, bag.filter!, deps);
+            await createTodo(bag.description!, bag.dueDate!, bag.categoryId!, bag.categoryName!, bag.filter!, deps);
             return;
     }
     if (outcome === 'esc') {

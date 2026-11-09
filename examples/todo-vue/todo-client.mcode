@@ -5,6 +5,12 @@ type TodoItem {
   id: String
   description: String
   done: Boolean
+  dueDate: DateTime?
+}
+
+type Category {
+  categoryId: String
+  name: String
 }
 
 type TodoListResult {
@@ -12,72 +18,86 @@ type TodoListResult {
   todoList: TodoItem[]
 }
 
+type CategoriesResult {
+  categories: Category[]
+}
+
 lookups {
   draft(): String
+  draftDueDate(): String
+  categoryDraft(): String
   currentCategoryId(): String
+  currentCategoryName(): String
   currentFilter(): String
   todos(): TodoItem[]
+  categories(): Category[]
   editingId(): String
   editedDescription(): String
+  editedDueDate(): String
+  editingCategoryId(): String
+  editedCategoryName(): String
 }
 
 effects {
-  setRoute(categoryId: String, filter: String)
+  setRoute(categoryId: String, categoryName: String, filter: String)
   setTodos(todoList: TodoItem[])
+  setCategories(categories: Category[])
   setDraft(value: String)
+  setDraftDueDate(value: String)
   clearDraft()
-  beginEdit(todoId: String, description: String)
+  setCategoryDraft(value: String)
+  clearCategoryDraft()
+  beginEdit(todoId: String, description: String, dueDate: String)
   setEditedDescription(description: String)
+  setEditedDueDate(dueDate: String)
   endEdit()
+  beginCategoryEdit(categoryId: String, name: String)
+  setEditedCategoryName(name: String)
+  endCategoryEdit()
 }
 
 gateways {
+  fetchCategories(): CategoriesResult
   fetchTodos(categoryId: String): TodoListResult
-  apiCreateCategory(categoryId: String): Boolean
-  apiCreateTodo(description: String, categoryId: String): Boolean
+  apiCreateCategory(name: String): Category
+  apiUpdateCategory(categoryId: String, name: String): Category
+  apiDeleteCategory(categoryId: String): Boolean
+  apiCreateTodo(description: String, categoryId: String, dueDate: String?): Boolean
   apiToggleTodo(todoId: String): Boolean
   apiToggleAll(categoryId: String): Boolean
-  apiUpdateTodo(todoId: String, description: String): Boolean
+  apiUpdateTodo(todoId: String, description: String, dueDate: String?): Boolean
   apiDeleteTodo(todoId: String): Boolean
   apiClearDone(categoryId: String): Boolean
 }
 
-command init(categoryId: String, filter: String) {
+command init(categoryName: String, filter: String) {
   on success {
-    calls (loadTodos)
+    calls (loadApp)
   }
 }
 
-command loadTodos(categoryId: String, filter: String) {
-  set found: Boolean
+command loadApp(categoryName: String, filter: String) {
+  set categories: Category[]
+  set categoryId: String
   set todoList: TodoItem[]
   on ok {
-    setRoute
-    setTodos
-  }
-  on missing {
-    setRoute
-    calls (ensureCategory)
-  }
-}
-
-command ensureCategory(categoryId: String, filter: String) {
-  on success {
-    calls (loadTodosReady)
-  }
-}
-
-command loadTodosReady(categoryId: String, filter: String) {
-  set todoList: TodoItem[]
-  on ok {
+    setCategories
     setRoute
     setTodos
   }
 }
 
-command changeFilter(categoryId: String, filter: String) {
+command changeFilter(categoryId: String, categoryName: String, filter: String) {
   on success {
     setRoute
+  }
+}
+
+command selectCategory(categoryId: String, categoryName: String, filter: String) {
+  set todoList: TodoItem[]
+  on ok {
+    setRoute
+    setTodos
   }
 }
 
@@ -87,7 +107,13 @@ command newTodoChanged(value: String) {
   }
 }
 
-command newTodoKeyPressed(keyCode: Integer, description: String, categoryId: String, filter: String) {
+command newTodoDueDateChanged(value: String) {
+  on success {
+    setDraftDueDate
+  }
+}
+
+command newTodoKeyPressed(keyCode: Integer, description: String, dueDate: String, categoryId: String, categoryName: String, filter: String) {
   on enter {
     calls (createTodo)
   }
@@ -98,28 +124,36 @@ command newTodoKeyPressed(keyCode: Integer, description: String, categoryId: Str
   }
 }
 
-command createTodo(description: String, categoryId: String, filter: String) {
+command createTodo(description: String, dueDate: String, categoryId: String, categoryName: String, filter: String) {
   on empty {
   }
   on success {
     clearDraft
-    calls (loadTodosReady)
+    calls (reloadTodos)
   }
 }
 
-command toggleTodo(todoId: String, categoryId: String, filter: String) {
+command reloadTodos(categoryId: String, categoryName: String, filter: String) {
+  set todoList: TodoItem[]
+  on ok {
+    setRoute
+    setTodos
+  }
+}
+
+command toggleTodo(todoId: String, categoryId: String, categoryName: String, filter: String) {
   on success {
-    calls (loadTodosReady)
+    calls (reloadTodos)
   }
 }
 
-command toggleAll(categoryId: String, filter: String) {
+command toggleAll(categoryId: String, categoryName: String, filter: String) {
   on success {
-    calls (loadTodosReady)
+    calls (reloadTodos)
   }
 }
 
-command editTodo(todoId: String, description: String) {
+command editTodo(todoId: String, description: String, dueDate: String) {
   on success {
     beginEdit
   }
@@ -131,7 +165,13 @@ command editedTodoChanged(description: String) {
   }
 }
 
-command editedTodoKeyPressed(keyCode: Integer, todoId: String, description: String, categoryId: String, filter: String) {
+command editedTodoDueDateChanged(dueDate: String) {
+  on success {
+    setEditedDueDate
+  }
+}
+
+command editedTodoKeyPressed(keyCode: Integer, todoId: String, description: String, dueDate: String, categoryId: String, categoryName: String, filter: String) {
   on enter {
     calls (updateTodo)
   }
@@ -142,24 +182,109 @@ command editedTodoKeyPressed(keyCode: Integer, todoId: String, description: Stri
   }
 }
 
-command updateTodo(todoId: String, description: String, categoryId: String, filter: String) {
+command updateTodo(todoId: String, description: String, dueDate: String, categoryId: String, categoryName: String, filter: String) {
   on empty {
     endEdit
   }
   on success {
     endEdit
-    calls (loadTodosReady)
+    calls (reloadTodos)
   }
 }
 
-command deleteTodo(todoId: String, categoryId: String, filter: String) {
+command deleteTodo(todoId: String, categoryId: String, categoryName: String, filter: String) {
   on success {
-    calls (loadTodosReady)
+    calls (reloadTodos)
   }
 }
 
-command clearDone(categoryId: String, filter: String) {
+command clearDone(categoryId: String, categoryName: String, filter: String) {
   on success {
-    calls (loadTodosReady)
+    calls (reloadTodos)
+  }
+}
+
+command newCategoryChanged(value: String) {
+  on success {
+    setCategoryDraft
+  }
+}
+
+command newCategoryKeyPressed(keyCode: Integer, name: String, filter: String) {
+  on enter {
+    calls (createCategory)
+  }
+  on esc {
+    clearCategoryDraft
+  }
+  on other {
+  }
+}
+
+command createCategory(name: String, filter: String) {
+  set categories: Category[]
+  set categoryId: String
+  set categoryName: String
+  set todoList: TodoItem[]
+  on empty {
+  }
+  on success {
+    clearCategoryDraft
+    setCategories
+    setRoute
+    setTodos
+  }
+}
+
+command editCategory(categoryId: String, name: String) {
+  on success {
+    beginCategoryEdit
+  }
+}
+
+command editedCategoryChanged(name: String) {
+  on success {
+    setEditedCategoryName
+  }
+}
+
+command editedCategoryKeyPressed(keyCode: Integer, targetCategoryId: String, name: String, activeCategoryId: String, filter: String) {
+  on enter {
+    calls (renameCategory)
+  }
+  on esc {
+    endCategoryEdit
+  }
+  on other {
+  }
+}
+
+command renameCategory(targetCategoryId: String, name: String, activeCategoryId: String, filter: String) {
+  set categories: Category[]
+  set categoryId: String
+  set categoryName: String
+  set todoList: TodoItem[]
+  on empty {
+    endCategoryEdit
+  }
+  on conflict {
+  }
+  on success {
+    endCategoryEdit
+    setCategories
+    setRoute
+    setTodos
+  }
+}
+
+command removeCategory(targetCategoryId: String, activeCategoryId: String, filter: String) {
+  set categories: Category[]
+  set categoryId: String
+  set categoryName: String
+  set todoList: TodoItem[]
+  on success {
+    setCategories
+    setRoute
+    setTodos
   }
 }

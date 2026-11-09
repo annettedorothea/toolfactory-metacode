@@ -22,9 +22,13 @@ export type TodoSqlite = Runtime & {
     transaction: Transaction;
 };
 
+export const DEFAULT_CATEGORY_ID = '00000000-0000-4000-8000-000000000001';
+export const DEFAULT_CATEGORY_NAME = 'defaultCategory';
+
 const schema = `
     CREATE TABLE IF NOT EXISTS categories (
-        category_id TEXT PRIMARY KEY
+        category_id TEXT PRIMARY KEY,
+        name TEXT NOT NULL UNIQUE
     );
     CREATE TABLE IF NOT EXISTS todos (
         id TEXT PRIMARY KEY,
@@ -33,6 +37,7 @@ const schema = `
         category_id TEXT NOT NULL,
         created_at TEXT NOT NULL,
         updated_at TEXT,
+        due_date TEXT,
         FOREIGN KEY (category_id) REFERENCES categories(category_id)
     );
     CREATE TABLE IF NOT EXISTS journal (
@@ -47,7 +52,8 @@ const schema = `
         outcome TEXT,
         error TEXT
     );
-    INSERT OR IGNORE INTO categories (category_id) VALUES ('defaultCategory');
+    INSERT OR IGNORE INTO categories (category_id, name)
+    VALUES ('${DEFAULT_CATEGORY_ID}', '${DEFAULT_CATEGORY_NAME}');
 `;
 
 function openConnections(dbPath: string): {
@@ -64,9 +70,29 @@ function openConnections(dbPath: string): {
     return { domain, journalDb };
 }
 
+function columnNames(db: Database.Database, table: string): Set<string> {
+    const rows = db.prepare(`PRAGMA table_info(${table})`).all() as Array<{ name: string }>;
+    return new Set(rows.map((row) => row.name));
+}
+
+function migrateSchema(db: Database.Database): void {
+    const categoryCols = columnNames(db, 'categories');
+    if (categoryCols.size > 0 && !categoryCols.has('name')) {
+        db.exec(`ALTER TABLE categories ADD COLUMN name TEXT`);
+        db.exec(`UPDATE categories SET name = category_id WHERE name IS NULL OR name = ''`);
+        db.exec(`CREATE UNIQUE INDEX IF NOT EXISTS categories_name_uq ON categories(name)`);
+    }
+
+    const todoCols = columnNames(db, 'todos');
+    if (todoCols.size > 0 && !todoCols.has('due_date')) {
+        db.exec(`ALTER TABLE todos ADD COLUMN due_date TEXT`);
+    }
+}
+
 export function openTodoDb(path: string = ':memory:'): TodoSqlite {
     const { domain: db, journalDb } = openConnections(path);
     db.exec(schema);
+    migrateSchema(db);
 
     const lookups = createTodoLookups(db);
     const effects = createTodoEffects(db);
@@ -162,7 +188,10 @@ export function openTodoDb(path: string = ':memory:'): TodoSqlite {
 
 export function clearProjection(db: Database.Database): void {
     db.exec(`DELETE FROM todos; DELETE FROM categories;`);
-    db.prepare(`INSERT INTO categories (category_id) VALUES ('defaultCategory')`).run();
+    db.prepare(`INSERT INTO categories (category_id, name) VALUES (?, ?)`).run(
+        DEFAULT_CATEGORY_ID,
+        DEFAULT_CATEGORY_NAME
+    );
 }
 
 export function readJournal(db: Database.Database): JournalRecord[] {

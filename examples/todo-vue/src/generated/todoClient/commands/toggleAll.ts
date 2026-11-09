@@ -2,7 +2,7 @@ import { APP_VERSION, type Journal, type JournalStage } from '../../journal/jour
 import type { Runtime } from '../../utils/runtime.js';
 import type { Transaction } from '../../utils/transaction.js';
 import { toggleAllFunctions } from '../../../todoClient/toggleAllFunctions.js';
-import { loadTodosReady } from './loadTodosReady.js';
+import { reloadTodos } from './reloadTodos.js';
 import type { TodoClientLookups } from '../todoClientLookups.js';
 import type { TodoClientEffects } from '../todoClientEffects.js';
 import type { TodoClientGateways } from '../todoClientGateways.js';
@@ -27,6 +27,7 @@ export type ToggleAllCallOptions = {
 
 export async function toggleAll(
     categoryId: string,
+    categoryName: string,
     filter: string,
     deps: ToggleAllDeps,
     options?: ToggleAllCallOptions
@@ -36,6 +37,7 @@ export async function toggleAll(
         timestamp: options?.timestamp ?? deps.now(),
         bagVersion: BAG_VERSION,
         categoryId,
+        categoryName,
         filter,
     };
     return executeToggleAll(bag, deps);
@@ -108,7 +110,7 @@ export async function executeToggleAll(
         throw error;
     }
     if (outcome === 'success') {
-            await loadTodosReady(bag.categoryId!, bag.filter!, deps);
+            await reloadTodos(bag.categoryId!, bag.categoryName!, bag.filter!, deps);
             return;
     }
     const _exhaustive: never = outcome;

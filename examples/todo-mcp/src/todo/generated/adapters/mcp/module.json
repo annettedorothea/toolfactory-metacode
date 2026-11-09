@@ -1,5 +1,6 @@
 {
     "serverName": "toolfactory-mcp-todo",
     "serverVersion": "0.0.1",
-    "catalog": "./catalog.json"
+    "catalog": "./catalog.json",
+    "resolveCredential": "../../../resolveCredential.js"
 }

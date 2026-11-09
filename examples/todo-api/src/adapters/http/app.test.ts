@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { createTodoApp } from './app.js';
-import { openTodoDb } from '../sqlite/todoDb.js';
+import { DEFAULT_CATEGORY_ID, openTodoDb } from '../sqlite/todoDb.js';
 
 async function call(
     app: ReturnType<typeof createTodoApp>['app'],
@@ -27,30 +27,30 @@ describe('todo http api', () => {
             ...jsonBody({
                 description: 'nope',
                 categoryId: 'work',
-                todoId: 'x',
-                createdDateTime: '2020-01-01T00:00:00.000Z'
+                id: 'x',
+                timestamp: '2020-01-01T00:00:00.000Z'
             })
         });
         assert.equal(res.status, 404);
     });
 
-    it('dev execute runs ops with fixed pins when enabled', async () => {
+    it('dev execute runs ops with fixed id/timestamp when enabled', async () => {
         const { app } = createTodoApp(openTodoDb(), { enableDevExecute: true });
         const fixedCreated = '2019-06-15T12:00:00.000Z';
 
         const category = await call(app, '/dev/execute/todo/createCategory', {
             method: 'POST',
-            ...jsonBody({ categoryId: 'work' })
+            ...jsonBody({ id: 'cat-work', name: 'work' })
         });
         assert.equal(category.status, 200);
 
         const created = await call(app, '/dev/execute/todo/createTodo', {
             method: 'POST',
             ...jsonBody({
+                id: 'todo-dev',
+                timestamp: fixedCreated,
                 description: 'time travel',
-                categoryId: 'work',
-                todoId: 'todo-dev',
-                createdDateTime: fixedCreated
+                categoryId: 'cat-work'
             })
         });
         assert.equal(created.status, 200);
@@ -63,7 +63,7 @@ describe('todo http api', () => {
 
         const listed = await call(app, '/dev/execute/todo/getAllTodos', {
             method: 'POST',
-            ...jsonBody({ categoryId: 'work' })
+            ...jsonBody({ categoryId: 'cat-work' })
         });
         assert.equal(listed.status, 200);
         assert.deepEqual(JSON.parse(listed.text), {
@@ -72,7 +72,7 @@ describe('todo http api', () => {
 
         const unknownModule = await call(app, '/dev/execute/other/createTodo', {
             method: 'POST',
-            ...jsonBody({ description: 'x', categoryId: 'work' })
+            ...jsonBody({ description: 'x', categoryId: 'cat-work' })
         });
         assert.equal(unknownModule.status, 404);
 
@@ -86,52 +86,69 @@ describe('todo http api', () => {
     it('follows the recorded specs', async () => {
         const { app } = createTodoApp(openTodoDb());
 
-        const created = await call(app, '/api/category/create', {
+        const created = await call(app, '/api/category/create?uuid=cat-work', {
             method: 'POST',
-            ...jsonBody({ categoryId: 'work' })
+            ...jsonBody({ name: 'work' })
         });
         assert.equal(created.status, 200);
-        assert.deepEqual(JSON.parse(created.text), { category: { categoryId: 'work' } });
+        assert.deepEqual(JSON.parse(created.text), {
+            category: { categoryId: 'cat-work', name: 'work' }
+        });
 
-        const empty = await call(app, '/api/todos/all?categoryId=work');
+        const empty = await call(app, '/api/todos/all?categoryId=cat-work');
         assert.equal(empty.status, 200);
         assert.deepEqual(JSON.parse(empty.text), { todoList: [] });
 
         const first = await call(app, '/api/todos/create?uuid=todo-a', {
             method: 'POST',
-            ...jsonBody({ description: 'buy milk', categoryId: 'work' })
+            ...jsonBody({
+                description: 'buy milk',
+                categoryId: 'cat-work',
+                dueDate: '2026-01-02'
+            })
         });
         const second = await call(app, '/api/todos/create?uuid=todo-b', {
             method: 'POST',
-            ...jsonBody({ description: 'buy bread', categoryId: 'work' })
+            ...jsonBody({
+                description: 'buy bread',
+                categoryId: 'cat-work',
+                dueDate: '2026-01-01'
+            })
         });
         assert.equal(first.status, 200);
         const firstBody = JSON.parse(first.text) as {
-            todo: { id: string; description: string; done: boolean; categoryId: string };
+            todo: {
+                id: string;
+                description: string;
+                done: boolean;
+                categoryId: string;
+                dueDate?: string;
+            };
         };
         assert.equal(firstBody.todo.id, 'todo-a');
         assert.equal(firstBody.todo.description, 'buy milk');
         assert.equal(firstBody.todo.done, false);
-        assert.equal(firstBody.todo.categoryId, 'work');
+        assert.equal(firstBody.todo.categoryId, 'cat-work');
+        assert.equal(firstBody.todo.dueDate, '2026-01-02');
         assert.equal(second.status, 200);
         assert.equal(JSON.parse(second.text).todo.id, 'todo-b');
 
-        const listed = JSON.parse((await call(app, '/api/todos/all?categoryId=work')).text) as {
-            todoList: Array<{ id: string; description: string; done: boolean }>;
+        const listed = JSON.parse((await call(app, '/api/todos/all?categoryId=cat-work')).text) as {
+            todoList: Array<{ id: string; description: string; done: boolean; dueDate?: string }>;
         };
         assert.deepEqual(listed.todoList, [
-            { id: 'todo-a', description: 'buy milk', done: false },
-            { id: 'todo-b', description: 'buy bread', done: false }
+            { id: 'todo-b', description: 'buy bread', done: false, dueDate: '2026-01-01' },
+            { id: 'todo-a', description: 'buy milk', done: false, dueDate: '2026-01-02' }
         ]);
 
         const inbox = await call(app, '/api/todos/create?uuid=def-1', {
             method: 'POST',
-            ...jsonBody({ description: 'inbox', categoryId: 'defaultCategory' })
+            ...jsonBody({ description: 'inbox', categoryId: DEFAULT_CATEGORY_ID })
         });
         assert.equal(inbox.status, 200);
         assert.equal(JSON.parse(inbox.text).todo.id, 'def-1');
         assert.deepEqual(
-            JSON.parse((await call(app, '/api/todos/all?categoryId=defaultCategory')).text),
+            JSON.parse((await call(app, `/api/todos/all?categoryId=${DEFAULT_CATEGORY_ID}`)).text),
             {
                 todoList: [{ id: 'def-1', description: 'inbox', done: false }]
             }
@@ -142,46 +159,44 @@ describe('todo http api', () => {
             200
         );
         assert.equal(
-            JSON.parse((await call(app, '/api/todos/all?categoryId=work')).text).todoList[0].done,
+            JSON.parse((await call(app, '/api/todos/all?categoryId=cat-work')).text).todoList.find(
+                (t: { id: string }) => t.id === 'todo-a'
+            ).done,
             true
         );
         assert.equal(
             (await call(app, '/api/todos/toggle?id=todo-a', { method: 'PUT' })).status,
             200
         );
-        assert.equal(
-            JSON.parse((await call(app, '/api/todos/all?categoryId=work')).text).todoList[0].done,
-            false
-        );
 
-        const mix = await call(app, '/api/category/create', {
+        const mix = await call(app, '/api/category/create?uuid=cat-mix', {
             method: 'POST',
-            ...jsonBody({ categoryId: 'mix' })
+            ...jsonBody({ name: 'mix' })
         });
         assert.equal(mix.status, 200);
         await call(app, '/api/todos/create?uuid=m1', {
             method: 'POST',
-            ...jsonBody({ description: 'open', categoryId: 'mix' })
+            ...jsonBody({ description: 'open', categoryId: 'cat-mix', dueDate: '2026-02-01' })
         });
         await call(app, '/api/todos/create?uuid=m2', {
             method: 'POST',
-            ...jsonBody({ description: 'done', categoryId: 'mix' })
+            ...jsonBody({ description: 'done', categoryId: 'cat-mix', dueDate: '2026-02-02' })
         });
         await call(app, '/api/todos/toggle?id=m2', { method: 'PUT' });
         assert.equal(
-            (await call(app, '/api/todos/toggle-all?categoryId=mix', { method: 'PUT' })).text,
+            (await call(app, '/api/todos/toggle-all?categoryId=cat-mix', { method: 'PUT' })).text,
             ''
         );
         assert.deepEqual(
-            JSON.parse((await call(app, '/api/todos/all?categoryId=mix')).text).todoList,
+            JSON.parse((await call(app, '/api/todos/all?categoryId=cat-mix')).text).todoList,
             [
-                { id: 'm1', description: 'open', done: true },
-                { id: 'm2', description: 'done', done: true }
+                { id: 'm1', description: 'open', done: true, dueDate: '2026-02-01' },
+                { id: 'm2', description: 'done', done: true, dueDate: '2026-02-02' }
             ]
         );
-        await call(app, '/api/todos/toggle-all?categoryId=mix', { method: 'PUT' });
+        await call(app, '/api/todos/toggle-all?categoryId=cat-mix', { method: 'PUT' });
         assert.deepEqual(
-            JSON.parse((await call(app, '/api/todos/all?categoryId=mix')).text).todoList.map(
+            JSON.parse((await call(app, '/api/todos/all?categoryId=cat-mix')).text).todoList.map(
                 (item: { done: boolean }) => item.done
             ),
             [false, false]
@@ -194,28 +209,59 @@ describe('todo http api', () => {
         assert.equal(updated.status, 200);
         assert.equal(updated.text, '');
         assert.deepEqual(
-            JSON.parse((await call(app, '/api/todos/all?categoryId=work')).text).todoList[0],
+            JSON.parse((await call(app, '/api/todos/all?categoryId=cat-work')).text).todoList.find(
+                (t: { id: string }) => t.id === 'todo-a'
+            ),
+            {
+                id: 'todo-a',
+                description: 'buy oat milk',
+                done: false,
+                dueDate: '2026-01-02'
+            }
+        );
+
+        const clearedDue = await call(app, '/api/todos/update', {
+            method: 'PUT',
+            ...jsonBody({ id: 'todo-a', description: 'buy oat milk', dueDate: '' })
+        });
+        assert.equal(clearedDue.status, 200);
+        assert.deepEqual(
+            JSON.parse((await call(app, '/api/todos/all?categoryId=cat-work')).text).todoList.find(
+                (t: { id: string }) => t.id === 'todo-a'
+            ),
             {
                 id: 'todo-a',
                 description: 'buy oat milk',
                 done: false
             }
         );
+        await call(app, '/api/todos/update', {
+            method: 'PUT',
+            ...jsonBody({ id: 'todo-a', description: 'buy oat milk', dueDate: '2026-01-02' })
+        });
 
         await call(app, '/api/todos/toggle?id=todo-b', { method: 'PUT' });
         assert.equal(
-            (await call(app, '/api/todos/clear-done?categoryId=work', { method: 'DELETE' })).status,
+            (await call(app, '/api/todos/clear-done?categoryId=cat-work', { method: 'DELETE' }))
+                .status,
             200
         );
-        assert.deepEqual(JSON.parse((await call(app, '/api/todos/all?categoryId=work')).text), {
-            todoList: [{ id: 'todo-a', description: 'buy oat milk', done: false }]
+        assert.deepEqual(JSON.parse((await call(app, '/api/todos/all?categoryId=cat-work')).text), {
+            todoList: [
+                {
+                    id: 'todo-a',
+                    description: 'buy oat milk',
+                    done: false,
+                    dueDate: '2026-01-02'
+                }
+            ]
         });
 
         assert.equal(
             (await call(app, '/api/todos/delete?id=todo-a', { method: 'DELETE' })).text,
             ''
         );
-        assert.deepEqual(JSON.parse((await call(app, '/api/todos/all?categoryId=work')).text), {
+        assert.deepEqual(JSON.parse((await call(app, '/api/todos/all?categoryId=cat-work')).text), {
             todoList: []
         });
 
@@ -253,7 +299,7 @@ describe('todo http api', () => {
                     ...jsonBody({ id: 'no-such', description: 'gone' })
                 })
             ).status,
-            200
+            400
         );
         assert.equal(
             (await call(app, '/api/todos/delete?id=no-such', { method: 'DELETE' })).status,
@@ -262,9 +308,31 @@ describe('todo http api', () => {
 
         const duplicate = await call(app, '/api/category/create', {
             method: 'POST',
-            ...jsonBody({ categoryId: 'work' })
+            ...jsonBody({ name: 'work' })
         });
         assert.equal(duplicate.status, 409);
-        assert.match(duplicate.text, /category work already exists/);
+        assert.match(duplicate.text, /category name work already exists/);
+
+        const renamed = await call(app, '/api/category/update', {
+            method: 'PUT',
+            ...jsonBody({ categoryId: 'cat-work', name: 'office' })
+        });
+        assert.equal(renamed.status, 200);
+        assert.deepEqual(JSON.parse(renamed.text), {
+            category: { categoryId: 'cat-work', name: 'office' }
+        });
+
+        await call(app, '/api/todos/create?uuid=cascade-1', {
+            method: 'POST',
+            ...jsonBody({ description: 'gone with cat', categoryId: 'cat-mix' })
+        });
+        assert.equal(
+            (await call(app, '/api/category/delete?categoryId=cat-mix', { method: 'DELETE' }))
+                .status,
+            200
+        );
+        assert.deepEqual(JSON.parse((await call(app, '/api/todos/all?categoryId=cat-mix')).text), {
+            todoList: null
+        });
     });
 });

@@ -17,8 +17,8 @@ Schritte:
 Erwartung:
 Schritt 1 antwortet mit Status 400. Der Körper ist der Text `category missing does not exist.`
 Schritt 2 antwortet mit Status 400. Der Körper ist der Text `todo with id no-such does not exist.`
-Schritt 3 antwortet mit Status 400. Der Körper ist der Text `category missing does not exist.`
-Schritt 4 antwortet mit Status 400. Der Körper ist der Text `category missing does not exist.`
+Schritt 3 antwortet mit Status 400. Der Körper ist der Fehler `category missing does not exist.`
+Schritt 4 antwortet mit Status 400. Der Körper ist der Fehler `category missing does not exist.`
 Schritt 5 antwortet mit Status 200. Der Körper ist das JSON-Objekt `{ "todoList": null }`.
-Schritt 6 antwortet mit Status 200 und einem leeren Körper.
+Schritt 6 antwortet mit Status 400. Der Körper ist der Fehler `todo with id no-such does not exist.`
 Schritt 7 antwortet mit Status 200 und einem leeren Körper.

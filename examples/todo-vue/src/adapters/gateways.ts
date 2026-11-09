@@ -1,5 +1,5 @@
 import type { TodoClientGateways } from '../generated/todoClient/todoClientGateways.js';
-import type { TodoItem } from '../generated/todoClient/todoClientTypes.js';
+import type { Category, TodoItem } from '../generated/todoClient/todoClientTypes.js';
 
 async function readJson<T>(res: Response): Promise<T> {
     return (await res.json()) as T;
@@ -9,6 +9,15 @@ export function createGateways(baseUrl = ''): TodoClientGateways {
     const api = (path: string) => `${baseUrl}${path}`;
 
     return {
+        async fetchCategories() {
+            const res = await fetch(api('/api/categories'));
+            if (!res.ok) {
+                throw new Error(`fetchCategories failed: ${res.status}`);
+            }
+            const body = await readJson<{ categories: Category[] }>(res);
+            return { categories: body.categories };
+        },
+
         async fetchTodos(categoryId) {
             const res = await fetch(
                 api(`/api/todos/all?categoryId=${encodeURIComponent(categoryId)}`)
@@ -23,23 +32,52 @@ export function createGateways(baseUrl = ''): TodoClientGateways {
             return { found: true, todoList: body.todoList };
         },
 
-        async apiCreateCategory(categoryId) {
+        async apiCreateCategory(name) {
             const res = await fetch(api('/api/category/create'), {
                 method: 'POST',
                 headers: { 'content-type': 'application/json' },
-                body: JSON.stringify({ categoryId })
+                body: JSON.stringify({ name })
             });
             if (!res.ok) {
                 throw new Error(`apiCreateCategory failed: ${res.status}`);
             }
+            const body = await readJson<{ category: Category }>(res);
+            return body.category;
+        },
+
+        async apiUpdateCategory(categoryId, name) {
+            const res = await fetch(api('/api/category/update'), {
+                method: 'PUT',
+                headers: { 'content-type': 'application/json' },
+                body: JSON.stringify({ categoryId, name })
+            });
+            if (!res.ok) {
+                throw new Error(`apiUpdateCategory failed: ${res.status}`);
+            }
+            const body = await readJson<{ category: Category }>(res);
+            return body.category;
+        },
+
+        async apiDeleteCategory(categoryId) {
+            const res = await fetch(
+                api(`/api/category/delete?categoryId=${encodeURIComponent(categoryId)}`),
+                { method: 'DELETE' }
+            );
+            if (!res.ok) {
+                throw new Error(`apiDeleteCategory failed: ${res.status}`);
+            }
             return true;
         },
 
-        async apiCreateTodo(description, categoryId) {
+        async apiCreateTodo(description, categoryId, dueDate) {
             const res = await fetch(api('/api/todos/create'), {
                 method: 'POST',
                 headers: { 'content-type': 'application/json' },
-                body: JSON.stringify({ description, categoryId })
+                body: JSON.stringify({
+                    description,
+                    categoryId,
+                    ...(dueDate !== undefined ? { dueDate } : {})
+                })
             });
             if (!res.ok) {
                 throw new Error(`apiCreateTodo failed: ${res.status}`);
@@ -68,11 +106,15 @@ export function createGateways(baseUrl = ''): TodoClientGateways {
             return true;
         },
 
-        async apiUpdateTodo(todoId, description) {
+        async apiUpdateTodo(todoId, description, dueDate) {
             const res = await fetch(api('/api/todos/update'), {
                 method: 'PUT',
                 headers: { 'content-type': 'application/json' },
-                body: JSON.stringify({ id: todoId, description })
+                body: JSON.stringify({
+                    id: todoId,
+                    description,
+                    dueDate: dueDate ?? ''
+                })
             });
             if (!res.ok) {
                 throw new Error(`apiUpdateTodo failed: ${res.status}`);

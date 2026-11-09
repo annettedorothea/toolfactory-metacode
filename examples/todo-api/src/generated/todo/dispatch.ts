@@ -6,6 +6,10 @@ import type { TodoGateways } from './todoGateways.js';
 import type { TodoEffects } from './todoEffects.js';
 import { executeCreateCategory } from './commands/createCategory.js';
 import type { CreateCategoryBag } from './todoTypes.js';
+import { executeUpdateCategory } from './commands/updateCategory.js';
+import type { UpdateCategoryBag } from './todoTypes.js';
+import { executeDeleteCategory } from './commands/deleteCategory.js';
+import type { DeleteCategoryBag } from './todoTypes.js';
 import { executeCreateTodo } from './commands/createTodo.js';
 import type { CreateTodoBag } from './todoTypes.js';
 import { executeToggleTodo } from './commands/toggleTodo.js';
@@ -20,6 +24,8 @@ import { executeClearDone } from './commands/clearDone.js';
 import type { ClearDoneBag } from './todoTypes.js';
 import { executeGetAllTodos } from './queries/getAllTodos.js';
 import type { GetAllTodosBag } from './todoTypes.js';
+import { executeGetAllCategories } from './queries/getAllCategories.js';
+import type { GetAllCategoriesBag } from './todoTypes.js';
 
 export type TodoDispatchDeps = Runtime & {
     lookups: TodoLookups
@@ -36,6 +42,12 @@ export async function dispatch(
 ): Promise<unknown> {
     if (op === 'createCategory') {
         return executeCreateCategory(bag as CreateCategoryBag, deps);
+    }
+    if (op === 'updateCategory') {
+        return executeUpdateCategory(bag as UpdateCategoryBag, deps);
+    }
+    if (op === 'deleteCategory') {
+        return executeDeleteCategory(bag as DeleteCategoryBag, deps);
     }
     if (op === 'createTodo') {
         return executeCreateTodo(bag as CreateTodoBag, deps);
@@ -57,6 +69,9 @@ export async function dispatch(
     }
     if (op === 'getAllTodos') {
         return executeGetAllTodos(bag as GetAllTodosBag, deps);
+    }
+    if (op === 'getAllCategories') {
+        return executeGetAllCategories(bag as GetAllCategoriesBag, deps);
     }
     throw new Error(`No dispatch handler for '${op}'`);
 }

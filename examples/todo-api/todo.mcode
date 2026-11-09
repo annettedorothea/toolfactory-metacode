@@ -3,6 +3,7 @@ version v1
 
 type Category {
   categoryId: String
+  name: String
 }
 
 type Todo {
@@ -11,6 +12,7 @@ type Todo {
   done: Boolean
   createdDateTime: DateTime
   updatedDateTime: DateTime?
+  dueDate: DateTime?
   categoryId: String
 }
 
@@ -18,10 +20,19 @@ type TodoItem {
   id: String
   description: String
   done: Boolean
+  dueDate: DateTime?
+}
+
+type CategoryByNameResult {
+  found: Boolean
+  category: Category?
 }
 
 lookups {
   hasCategory(categoryId: String): Boolean
+  hasCategoryName(name: String): Boolean
+  categoryByName(name: String): CategoryByNameResult
+  allCategories(): Category[]
   hasTodo(todoId: String): Boolean
   isDone(todoId: String): Boolean
   todosByCategory(categoryId: String): Todo[]
@@ -29,49 +40,62 @@ lookups {
 }
 
 effects {
-  addCategory(categoryId: String): Category
-  addTodo(todoId: String, description: String, done: Boolean, categoryId: String, createdDateTime: DateTime): Todo
+  addCategory(id: String, name: String): Category
+  updateCategory(categoryId: String, name: String): Category
+  deleteCategory(categoryId: String)
+  addTodo(id: String, description: String, done: Boolean, categoryId: String, createdDateTime: DateTime, dueDate: DateTime?): Todo
   toggleTodo(todoId: String, done: Boolean, updatedDateTime: DateTime): Todo
   toggleAll(ids: String[], done: Boolean, updatedDateTime: DateTime)
-  updateTodo(todoId: String, description: String, updatedDateTime: DateTime)
+  updateTodo(todoId: String, description: String, dueDate: DateTime?, updatedDateTime: DateTime)
   deleteTodo(todoId: String)
   clearDone(categoryId: String)
 }
 
-command createCategory(categoryId: String): { category: Category } {
+command createCategory(name: String): { category: Category } {
   on success {
     addCategory category: Category
   }
 }
 
-command createTodo(description: String, categoryId: String, requestedId: String?): { todo: Todo } {
-  pin createdDateTime: DateTime
-  pin todoId: String
+command updateCategory(categoryId: String, name: String): { category: Category } {
+  on success {
+    updateCategory category: Category
+  }
+}
+
+command deleteCategory(categoryId: String) {
+  on success {
+    deleteCategory
+  }
+}
+
+command createTodo(description: String, categoryId: String, dueDate: DateTime?): { todo: Todo } {
   set done: Boolean
+  set createdDateTime: DateTime
   on success {
     addTodo todo: Todo
   }
 }
 
 command toggleTodo(todoId: String): { todo: Todo } {
-  pin updatedDateTime: DateTime
   set done: Boolean
+  set updatedDateTime: DateTime
   on success {
     toggleTodo todo: Todo
   }
 }
 
 command toggleAll(categoryId: String) {
-  pin updatedDateTime: DateTime
   set done: Boolean
   set ids: String[]
+  set updatedDateTime: DateTime
   on success {
     toggleAll
   }
 }
 
-command updateTodo(todoId: String, description: String) {
-  pin updatedDateTime: DateTime
+command updateTodo(todoId: String, description: String, dueDate: DateTime?) {
+  set updatedDateTime: DateTime
   on success {
     updateTodo
   }
@@ -91,4 +115,8 @@ command clearDone(categoryId: String) {
 
 query getAllTodos(categoryId: String): { todoList: TodoItem[] } {
   set todoList: TodoItem[]
+}
+
+query getAllCategories(): { categories: Category[] } {
+  set categories: Category[]
 }

@@ -23,14 +23,12 @@ export type UpdateTodoDeps = Runtime & {
 export type UpdateTodoCallOptions = {
     id?: string
     timestamp?: string
-    pins?: {
-        updatedDateTime?: string
-    }
 };
 
 export async function updateTodo(
     todoId: string,
     description: string,
+    dueDate: string | undefined,
     deps: UpdateTodoDeps,
     options?: UpdateTodoCallOptions
 ): Promise<void> {
@@ -40,12 +38,8 @@ export async function updateTodo(
         bagVersion: BAG_VERSION,
         todoId,
         description,
+        dueDate,
     };
-    if (options?.pins) {
-        if (options.pins.updatedDateTime !== undefined) {
-            bag.updatedDateTime = options.pins.updatedDateTime;
-        }
-    }
     return executeUpdateTodo(bag, deps);
 }
 
@@ -67,9 +61,6 @@ export async function executeUpdateTodo(
         });
 
         stage = 'beforeResolve';
-        if (bag.updatedDateTime === undefined) {
-            bag.updatedDateTime = await updateTodoFunctions.pinUpdatedDateTime(bag, deps.lookups);
-        }
         await deps.journal.write({
             stage,
             module: MODULE,
@@ -131,6 +122,7 @@ export async function applyUpdateTodoEffects(outcome: UpdateTodoOutcome, bag: Up
         await effects.updateTodo({
             todoId: bag.todoId,
             description: bag.description,
+            dueDate: bag.dueDate,
             updatedDateTime: bag.updatedDateTime,
         });
         return;

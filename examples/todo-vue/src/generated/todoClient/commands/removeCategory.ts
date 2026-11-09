@@ -1,0 +1,139 @@
+import { APP_VERSION, type Journal, type JournalStage } from '../../journal/journal.js';
+import { requireBagFields } from '../../utils/requireBagFields.js';
+import type { Runtime } from '../../utils/runtime.js';
+import type { Transaction } from '../../utils/transaction.js';
+import { removeCategoryFunctions } from '../../../todoClient/removeCategoryFunctions.js';
+import type { TodoClientLookups } from '../todoClientLookups.js';
+import type { TodoClientEffects } from '../todoClientEffects.js';
+import type { TodoClientGateways } from '../todoClientGateways.js';
+import type { RemoveCategoryBag, RemoveCategoryOutcome } from '../todoClientTypes.js';
+import { BAG_VERSION } from '../todoClientTypes.js';
+
+const MODULE = 'todoClient';
+const COMMAND = 'removeCategory';
+
+export type RemoveCategoryDeps = Runtime & {
+    lookups: TodoClientLookups
+    effects: TodoClientEffects
+    gateways: TodoClientGateways
+    journal: Journal
+    transaction: Transaction
+};
+
+export type RemoveCategoryCallOptions = {
+    id?: string
+    timestamp?: string
+};
+
+export async function removeCategory(
+    targetCategoryId: string,
+    activeCategoryId: string,
+    filter: string,
+    deps: RemoveCategoryDeps,
+    options?: RemoveCategoryCallOptions
+): Promise<void> {
+    const bag: RemoveCategoryBag = {
+        id: options?.id ?? deps.uuid(),
+        timestamp: options?.timestamp ?? deps.now(),
+        bagVersion: BAG_VERSION,
+        targetCategoryId,
+        activeCategoryId,
+        filter,
+    };
+    return executeRemoveCategory(bag, deps);
+}
+
+export async function executeRemoveCategory(
+    bag: RemoveCategoryBag,
+    deps: RemoveCategoryDeps
+): Promise<void> {
+    let stage: JournalStage = 'beforePins';
+    let outcome: RemoveCategoryOutcome;
+    await deps.transaction.begin();
+    try {
+        await deps.journal.write({
+            stage,
+            module: MODULE,
+            command: COMMAND,
+            bagVersion: bag.bagVersion,
+            appVersion: APP_VERSION,
+            bag,
+        });
+
+        stage = 'beforeResolve';
+        await deps.journal.write({
+            stage,
+            module: MODULE,
+            command: COMMAND,
+            bagVersion: bag.bagVersion,
+            appVersion: APP_VERSION,
+            bag,
+        });
+
+        stage = 'afterResolve';
+        outcome = await removeCategoryFunctions.resolve(bag, deps.lookups, deps.gateways);
+        await deps.journal.write({
+            stage,
+            module: MODULE,
+            command: COMMAND,
+            bagVersion: bag.bagVersion,
+            appVersion: APP_VERSION,
+            bag,
+            outcome,
+        });
+        await applyRemoveCategoryEffects(outcome, bag, deps.effects);
+        stage = 'beforeReturn';
+        await deps.journal.write({
+            stage,
+            module: MODULE,
+            command: COMMAND,
+            bagVersion: bag.bagVersion,
+            appVersion: APP_VERSION,
+            bag,
+            outcome,
+        });
+        await deps.transaction.commit();
+    } catch (error) {
+        try {
+            await deps.journal.write({
+                stage,
+                module: MODULE,
+                command: COMMAND,
+                bagVersion: bag.bagVersion,
+                appVersion: APP_VERSION,
+                bag,
+                error,
+            });
+        } catch {
+        }
+        await deps.transaction.rollback();
+        throw error;
+    }
+    if (outcome === 'success') {
+            return;
+    }
+    const _exhaustive: never = outcome;
+    throw new Error(`Unhandled outcome '${_exhaustive}'`);
+}
+
+export async function applyRemoveCategoryEffects(outcome: RemoveCategoryOutcome, bag: RemoveCategoryBag, effects: TodoClientEffects): Promise<void> {
+    if (outcome === 'success') {
+        requireBagFields(bag, ['categories'] as const);
+        await effects.setCategories({
+            categories: bag.categories,
+        });
+        requireBagFields(bag, ['categoryId', 'categoryName', 'filter'] as const);
+        await effects.setRoute({
+            categoryId: bag.categoryId,
+            categoryName: bag.categoryName,
+            filter: bag.filter,
+        });
+        requireBagFields(bag, ['todoList'] as const);
+        await effects.setTodos({
+            todoList: bag.todoList,
+        });
+        return;
+    }
+    const _exhaustive: never = outcome;
+    throw new Error(`Unhandled outcome '${_exhaustive}'`);
+}

@@ -1,0 +1,125 @@
+import { APP_VERSION, type Journal, type JournalStage } from '../../journal/journal.js';
+import { requireBagFields } from '../../utils/requireBagFields.js';
+import type { Runtime } from '../../utils/runtime.js';
+import type { Transaction } from '../../utils/transaction.js';
+import { editedCategoryChangedFunctions } from '../../../todoClient/editedCategoryChangedFunctions.js';
+import type { TodoClientLookups } from '../todoClientLookups.js';
+import type { TodoClientEffects } from '../todoClientEffects.js';
+import type { TodoClientGateways } from '../todoClientGateways.js';
+import type { EditedCategoryChangedBag, EditedCategoryChangedOutcome } from '../todoClientTypes.js';
+import { BAG_VERSION } from '../todoClientTypes.js';
+
+const MODULE = 'todoClient';
+const COMMAND = 'editedCategoryChanged';
+
+export type EditedCategoryChangedDeps = Runtime & {
+    lookups: TodoClientLookups
+    effects: TodoClientEffects
+    gateways: TodoClientGateways
+    journal: Journal
+    transaction: Transaction
+};
+
+export type EditedCategoryChangedCallOptions = {
+    id?: string
+    timestamp?: string
+};
+
+export async function editedCategoryChanged(
+    name: string,
+    deps: EditedCategoryChangedDeps,
+    options?: EditedCategoryChangedCallOptions
+): Promise<void> {
+    const bag: EditedCategoryChangedBag = {
+        id: options?.id ?? deps.uuid(),
+        timestamp: options?.timestamp ?? deps.now(),
+        bagVersion: BAG_VERSION,
+        name,
+    };
+    return executeEditedCategoryChanged(bag, deps);
+}
+
+export async function executeEditedCategoryChanged(
+    bag: EditedCategoryChangedBag,
+    deps: EditedCategoryChangedDeps
+): Promise<void> {
+    let stage: JournalStage = 'beforePins';
+    let outcome: EditedCategoryChangedOutcome;
+    await deps.transaction.begin();
+    try {
+        await deps.journal.write({
+            stage,
+            module: MODULE,
+            command: COMMAND,
+            bagVersion: bag.bagVersion,
+            appVersion: APP_VERSION,
+            bag,
+        });
+
+        stage = 'beforeResolve';
+        await deps.journal.write({
+            stage,
+            module: MODULE,
+            command: COMMAND,
+            bagVersion: bag.bagVersion,
+            appVersion: APP_VERSION,
+            bag,
+        });
+
+        stage = 'afterResolve';
+        outcome = await editedCategoryChangedFunctions.resolve(bag, deps.lookups, deps.gateways);
+        await deps.journal.write({
+            stage,
+            module: MODULE,
+            command: COMMAND,
+            bagVersion: bag.bagVersion,
+            appVersion: APP_VERSION,
+            bag,
+            outcome,
+        });
+        await applyEditedCategoryChangedEffects(outcome, bag, deps.effects);
+        stage = 'beforeReturn';
+        await deps.journal.write({
+            stage,
+            module: MODULE,
+            command: COMMAND,
+            bagVersion: bag.bagVersion,
+            appVersion: APP_VERSION,
+            bag,
+            outcome,
+        });
+        await deps.transaction.commit();
+    } catch (error) {
+        try {
+            await deps.journal.write({
+                stage,
+                module: MODULE,
+                command: COMMAND,
+                bagVersion: bag.bagVersion,
+                appVersion: APP_VERSION,
+                bag,
+                error,
+            });
+        } catch {
+        }
+        await deps.transaction.rollback();
+        throw error;
+    }
+    if (outcome === 'success') {
+            return;
+    }
+    const _exhaustive: never = outcome;
+    throw new Error(`Unhandled outcome '${_exhaustive}'`);
+}
+
+export async function applyEditedCategoryChangedEffects(outcome: EditedCategoryChangedOutcome, bag: EditedCategoryChangedBag, effects: TodoClientEffects): Promise<void> {
+    if (outcome === 'success') {
+        requireBagFields(bag, ['name'] as const);
+        await effects.setEditedCategoryName({
+            name: bag.name,
+        });
+        return;
+    }
+    const _exhaustive: never = outcome;
+    throw new Error(`Unhandled outcome '${_exhaustive}'`);
+}

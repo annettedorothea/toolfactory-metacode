@@ -2,7 +2,7 @@ import { APP_VERSION, type Journal, type JournalStage } from '../../journal/jour
 import type { Runtime } from '../../utils/runtime.js';
 import type { Transaction } from '../../utils/transaction.js';
 import { initFunctions } from '../../../todoClient/initFunctions.js';
-import { loadTodos } from './loadTodos.js';
+import { loadApp } from './loadApp.js';
 import type { TodoClientLookups } from '../todoClientLookups.js';
 import type { TodoClientEffects } from '../todoClientEffects.js';
 import type { TodoClientGateways } from '../todoClientGateways.js';
@@ -26,7 +26,7 @@ export type InitCallOptions = {
 };
 
 export async function init(
-    categoryId: string,
+    categoryName: string,
     filter: string,
     deps: InitDeps,
     options?: InitCallOptions
@@ -35,7 +35,7 @@ export async function init(
         id: options?.id ?? deps.uuid(),
         timestamp: options?.timestamp ?? deps.now(),
         bagVersion: BAG_VERSION,
-        categoryId,
+        categoryName,
         filter,
     };
     return executeInit(bag, deps);
@@ -108,7 +108,7 @@ export async function executeInit(
         throw error;
     }
     if (outcome === 'success') {
-            await loadTodos(bag.categoryId!, bag.filter!, deps);
+            await loadApp(bag.categoryName!, bag.filter!, deps);
             return;
     }
     const _exhaustive: never = outcome;

@@ -2,51 +2,51 @@ import { APP_VERSION, type Journal, type JournalStage } from '../../journal/jour
 import { requireBagFields } from '../../utils/requireBagFields.js';
 import type { Runtime } from '../../utils/runtime.js';
 import type { Transaction } from '../../utils/transaction.js';
-import { loadTodosReadyFunctions } from '../../../todoClient/loadTodosReadyFunctions.js';
-import type { TodoClientLookups } from '../todoClientLookups.js';
-import type { TodoClientEffects } from '../todoClientEffects.js';
-import type { TodoClientGateways } from '../todoClientGateways.js';
-import type { LoadTodosReadyBag, LoadTodosReadyOutcome } from '../todoClientTypes.js';
-import { BAG_VERSION } from '../todoClientTypes.js';
+import { updateCategoryFunctions } from '../../../todo/updateCategoryFunctions.js';
+import type { TodoLookups } from '../todoLookups.js';
+import type { TodoEffects } from '../todoEffects.js';
+import type { TodoGateways } from '../todoGateways.js';
+import type { UpdateCategoryBag, UpdateCategoryOutcome, Category } from '../todoTypes.js';
+import { BAG_VERSION } from '../todoTypes.js';
 
-const MODULE = 'todoClient';
-const COMMAND = 'loadTodosReady';
+const MODULE = 'todo';
+const COMMAND = 'updateCategory';
 
-export type LoadTodosReadyDeps = Runtime & {
-    lookups: TodoClientLookups
-    effects: TodoClientEffects
-    gateways: TodoClientGateways
+export type UpdateCategoryDeps = Runtime & {
+    lookups: TodoLookups
+    effects: TodoEffects
+    gateways: TodoGateways
     journal: Journal
     transaction: Transaction
 };
 
-export type LoadTodosReadyCallOptions = {
+export type UpdateCategoryCallOptions = {
     id?: string
     timestamp?: string
 };
 
-export async function loadTodosReady(
+export async function updateCategory(
     categoryId: string,
-    filter: string,
-    deps: LoadTodosReadyDeps,
-    options?: LoadTodosReadyCallOptions
-): Promise<void> {
-    const bag: LoadTodosReadyBag = {
+    name: string,
+    deps: UpdateCategoryDeps,
+    options?: UpdateCategoryCallOptions
+): Promise<{ category: Category }> {
+    const bag: UpdateCategoryBag = {
         id: options?.id ?? deps.uuid(),
         timestamp: options?.timestamp ?? deps.now(),
         bagVersion: BAG_VERSION,
         categoryId,
-        filter,
+        name,
     };
-    return executeLoadTodosReady(bag, deps);
+    return executeUpdateCategory(bag, deps);
 }
 
-export async function executeLoadTodosReady(
-    bag: LoadTodosReadyBag,
-    deps: LoadTodosReadyDeps
-): Promise<void> {
+export async function executeUpdateCategory(
+    bag: UpdateCategoryBag,
+    deps: UpdateCategoryDeps
+): Promise<{ category: Category }> {
     let stage: JournalStage = 'beforePins';
-    let outcome: LoadTodosReadyOutcome;
+    let outcome: UpdateCategoryOutcome;
     await deps.transaction.begin();
     try {
         await deps.journal.write({
@@ -69,7 +69,7 @@ export async function executeLoadTodosReady(
         });
 
         stage = 'afterResolve';
-        outcome = await loadTodosReadyFunctions.resolve(bag, deps.lookups, deps.gateways);
+        outcome = await updateCategoryFunctions.resolve(bag, deps.lookups, deps.gateways);
         await deps.journal.write({
             stage,
             module: MODULE,
@@ -79,7 +79,7 @@ export async function executeLoadTodosReady(
             bag,
             outcome,
         });
-        await applyLoadTodosReadyEffects(outcome, bag, deps.effects);
+        await applyUpdateCategoryEffects(outcome, bag, deps.effects);
         stage = 'beforeReturn';
         await deps.journal.write({
             stage,
@@ -107,23 +107,19 @@ export async function executeLoadTodosReady(
         await deps.transaction.rollback();
         throw error;
     }
-    if (outcome === 'ok') {
-            return;
+    if (outcome === 'success') {
+            return { category: bag.category! };
     }
     const _exhaustive: never = outcome;
     throw new Error(`Unhandled outcome '${_exhaustive}'`);
 }
 
-export async function applyLoadTodosReadyEffects(outcome: LoadTodosReadyOutcome, bag: LoadTodosReadyBag, effects: TodoClientEffects): Promise<void> {
-    if (outcome === 'ok') {
-        requireBagFields(bag, ['categoryId', 'filter'] as const);
-        await effects.setRoute({
+export async function applyUpdateCategoryEffects(outcome: UpdateCategoryOutcome, bag: UpdateCategoryBag, effects: TodoEffects): Promise<void> {
+    if (outcome === 'success') {
+        requireBagFields(bag, ['categoryId', 'name'] as const);
+        bag.category = await effects.updateCategory({
             categoryId: bag.categoryId,
-            filter: bag.filter,
-        });
-        requireBagFields(bag, ['todoList'] as const);
-        await effects.setTodos({
-            todoList: bag.todoList,
+            name: bag.name,
         });
         return;
     }

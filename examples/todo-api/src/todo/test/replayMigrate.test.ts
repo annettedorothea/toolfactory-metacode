@@ -10,15 +10,15 @@ describe('replay', () => {
         const { db, lookups, effects, gateways, journal, transaction, uuid, now } = openTodoDb();
         const deps = { lookups, effects, gateways, journal, transaction, uuid, now };
 
-        await createCategory('work', deps);
-        await createTodo('buy milk', 'work', 'todo-a', deps);
+        await createCategory('work', deps, { id: 'cat-work' });
+        await createTodo('buy milk', 'cat-work', undefined, deps, { id: 'todo-a' });
 
         clearProjection(db);
-        assert.equal((await lookups.itemsByCategory('work')).length, 0);
+        assert.equal((await lookups.itemsByCategory('cat-work')).length, 0);
 
         await replayAfterResolve(readJournal(db), effects);
 
-        const items = await lookups.itemsByCategory('work');
+        const items = await lookups.itemsByCategory('cat-work');
         assert.equal(items.length, 1);
         assert.equal(items[0]?.id, 'todo-a');
         assert.equal(items[0]?.description, 'buy milk');

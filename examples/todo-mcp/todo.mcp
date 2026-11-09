@@ -1,16 +1,59 @@
 openapi "./openapi/todo.openapi.yaml"
 
+getAllCategories {
+    GET "/categories"
+    title: "List categories"
+    description: '''
+        List all categories ordered by name.
+        Each category has categoryId (UUID) and unique name.
+    '''
+    annotations: {
+        readOnlyHint: true
+        idempotentHint: true
+        openWorldHint: true
+    }
+}
+
 createCategory {
     POST "/category/create"
     title: "Create a category"
     description: '''
-        Create a category. categoryId is required.
-        A fresh server already has the category defaultCategory.
-        Optional query uuid sets the internal id of this call. Omit it and the server assigns one.
-        Returns { category: { categoryId } }.
+        Create a category. name is required and must be unique.
+        Optional query uuid becomes the categoryId. Omit it and the server assigns one.
+        A fresh server already has the category named defaultCategory.
+        Returns { category: { categoryId, name } }.
     '''
     annotations: {
         destructiveHint: false
+        openWorldHint: true
+    }
+}
+
+updateCategory {
+    PUT "/category/update"
+    title: "Rename a category"
+    description: '''
+        Rename a category. categoryId and name are required in the body.
+        The new name must be unique. categoryId stays stable.
+        Returns { category: { categoryId, name } }.
+    '''
+    annotations: {
+        destructiveHint: true
+        idempotentHint: true
+        openWorldHint: true
+    }
+}
+
+deleteCategory {
+    DELETE "/category/delete"
+    title: "Delete a category"
+    description: '''
+        Delete a category and every todo in it.
+        Pass categoryId as a query parameter.
+    '''
+    annotations: {
+        destructiveHint: true
+        idempotentHint: true
         openWorldHint: true
     }
 }
@@ -20,9 +63,9 @@ createTodo {
     title: "Create a todo"
     description: '''
         Create a todo in an existing category. description and categoryId are required.
-        The category must already exist, including defaultCategory.
+        Optional dueDate (date or date-time string).
         Optional query uuid becomes the todo id. Omit it and the server assigns one.
-        Returns { todo } with id, description, done, createdDateTime, and categoryId.
+        Returns { todo } with id, description, done, createdDateTime, categoryId, and optional dueDate.
     '''
     annotations: {
         destructiveHint: false
@@ -35,8 +78,8 @@ getAllTodos {
     title: "List todos"
     description: '''
         List todos of one category. Pass categoryId as a query parameter.
-        The list is ordered by creation time.
-        Each item has id, description, and done.
+        The list is ordered by dueDate ascending; todos without dueDate come last.
+        Each item has id, description, done, and optional dueDate.
     '''
     annotations: {
         readOnlyHint: true
@@ -79,10 +122,11 @@ toggleAll {
 
 updateTodo {
     PUT "/todos/update"
-    title: "Update a todo description"
+    title: "Update a todo"
     description: '''
-        Replace the description of one todo. id and description are required in the body.
-        Call getAllTodos to see the new description.
+        Replace description and optional dueDate of one todo.
+        id and description are required in the body.
+        Call getAllTodos to see the update.
     '''
     annotations: {
         destructiveHint: true

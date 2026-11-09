@@ -1,15 +1,14 @@
-# 05 Beschreibung eines Todos ändern
+# 05 Todo aktualisieren
 
 Ausführung: über MCP.
 
-Voraussetzung: das Todo "todo-a" liegt in der Kategorie "work" und ist nicht erledigt.
+Voraussetzung: in der Kategorie "cat-work" existiert Todo "todo-a".
 
 Schritte:
 
-1. Ändere die Beschreibung mit updateTodo. Der Körper ist `{ "id": "todo-a", "description": "buy oat milk" }`.
-2. Lies die Todos der Kategorie "work".
+1. Aktualisiere Todo "todo-a" mit dem Körper `{ "id": "todo-a", "description": "buy oat milk", "dueDate": "2026-01-02" }`.
+2. Lies die Todos der Kategorie "cat-work".
 
 Erwartung:
-Schritt 1 antwortet mit Status 200 und einem leeren Körper.
-Schritt 2 antwortet mit Status 200.
-Das Element mit id "todo-a" hat die description "buy oat milk" und done false.
+Schritt 1 antwortet mit Status 200 und leerem Körper.
+Schritt 2 zeigt todo-a mit description "buy oat milk" und dueDate "2026-01-02".

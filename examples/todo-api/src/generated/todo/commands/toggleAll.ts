@@ -23,9 +23,6 @@ export type ToggleAllDeps = Runtime & {
 export type ToggleAllCallOptions = {
     id?: string
     timestamp?: string
-    pins?: {
-        updatedDateTime?: string
-    }
 };
 
 export async function toggleAll(
@@ -39,11 +36,6 @@ export async function toggleAll(
         bagVersion: BAG_VERSION,
         categoryId,
     };
-    if (options?.pins) {
-        if (options.pins.updatedDateTime !== undefined) {
-            bag.updatedDateTime = options.pins.updatedDateTime;
-        }
-    }
     return executeToggleAll(bag, deps);
 }
 
@@ -65,9 +57,6 @@ export async function executeToggleAll(
         });
 
         stage = 'beforeResolve';
-        if (bag.updatedDateTime === undefined) {
-            bag.updatedDateTime = await toggleAllFunctions.pinUpdatedDateTime(bag, deps.lookups);
-        }
         await deps.journal.write({
             stage,
             module: MODULE,

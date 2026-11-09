@@ -2,18 +2,17 @@ import { APP_VERSION, type Journal, type JournalStage } from '../../journal/jour
 import { requireBagFields } from '../../utils/requireBagFields.js';
 import type { Runtime } from '../../utils/runtime.js';
 import type { Transaction } from '../../utils/transaction.js';
-import { loadTodosFunctions } from '../../../todoClient/loadTodosFunctions.js';
-import { ensureCategory } from './ensureCategory.js';
+import { editedTodoDueDateChangedFunctions } from '../../../todoClient/editedTodoDueDateChangedFunctions.js';
 import type { TodoClientLookups } from '../todoClientLookups.js';
 import type { TodoClientEffects } from '../todoClientEffects.js';
 import type { TodoClientGateways } from '../todoClientGateways.js';
-import type { LoadTodosBag, LoadTodosOutcome } from '../todoClientTypes.js';
+import type { EditedTodoDueDateChangedBag, EditedTodoDueDateChangedOutcome } from '../todoClientTypes.js';
 import { BAG_VERSION } from '../todoClientTypes.js';
 
 const MODULE = 'todoClient';
-const COMMAND = 'loadTodos';
+const COMMAND = 'editedTodoDueDateChanged';
 
-export type LoadTodosDeps = Runtime & {
+export type EditedTodoDueDateChangedDeps = Runtime & {
     lookups: TodoClientLookups
     effects: TodoClientEffects
     gateways: TodoClientGateways
@@ -21,33 +20,31 @@ export type LoadTodosDeps = Runtime & {
     transaction: Transaction
 };
 
-export type LoadTodosCallOptions = {
+export type EditedTodoDueDateChangedCallOptions = {
     id?: string
     timestamp?: string
 };
 
-export async function loadTodos(
-    categoryId: string,
-    filter: string,
-    deps: LoadTodosDeps,
-    options?: LoadTodosCallOptions
+export async function editedTodoDueDateChanged(
+    dueDate: string,
+    deps: EditedTodoDueDateChangedDeps,
+    options?: EditedTodoDueDateChangedCallOptions
 ): Promise<void> {
-    const bag: LoadTodosBag = {
+    const bag: EditedTodoDueDateChangedBag = {
         id: options?.id ?? deps.uuid(),
         timestamp: options?.timestamp ?? deps.now(),
         bagVersion: BAG_VERSION,
-        categoryId,
-        filter,
+        dueDate,
     };
-    return executeLoadTodos(bag, deps);
+    return executeEditedTodoDueDateChanged(bag, deps);
 }
 
-export async function executeLoadTodos(
-    bag: LoadTodosBag,
-    deps: LoadTodosDeps
+export async function executeEditedTodoDueDateChanged(
+    bag: EditedTodoDueDateChangedBag,
+    deps: EditedTodoDueDateChangedDeps
 ): Promise<void> {
     let stage: JournalStage = 'beforePins';
-    let outcome: LoadTodosOutcome;
+    let outcome: EditedTodoDueDateChangedOutcome;
     await deps.transaction.begin();
     try {
         await deps.journal.write({
@@ -70,7 +67,7 @@ export async function executeLoadTodos(
         });
 
         stage = 'afterResolve';
-        outcome = await loadTodosFunctions.resolve(bag, deps.lookups, deps.gateways);
+        outcome = await editedTodoDueDateChangedFunctions.resolve(bag, deps.lookups, deps.gateways);
         await deps.journal.write({
             stage,
             module: MODULE,
@@ -80,7 +77,7 @@ export async function executeLoadTodos(
             bag,
             outcome,
         });
-        await applyLoadTodosEffects(outcome, bag, deps.effects);
+        await applyEditedTodoDueDateChangedEffects(outcome, bag, deps.effects);
         stage = 'beforeReturn';
         await deps.journal.write({
             stage,
@@ -108,35 +105,18 @@ export async function executeLoadTodos(
         await deps.transaction.rollback();
         throw error;
     }
-    if (outcome === 'ok') {
-            return;
-    }
-    if (outcome === 'missing') {
-            await ensureCategory(bag.categoryId!, bag.filter!, deps);
+    if (outcome === 'success') {
             return;
     }
     const _exhaustive: never = outcome;
     throw new Error(`Unhandled outcome '${_exhaustive}'`);
 }
 
-export async function applyLoadTodosEffects(outcome: LoadTodosOutcome, bag: LoadTodosBag, effects: TodoClientEffects): Promise<void> {
-    if (outcome === 'ok') {
-        requireBagFields(bag, ['categoryId', 'filter'] as const);
-        await effects.setRoute({
-            categoryId: bag.categoryId,
-            filter: bag.filter,
-        });
-        requireBagFields(bag, ['todoList'] as const);
-        await effects.setTodos({
-            todoList: bag.todoList,
-        });
-        return;
-    }
-    if (outcome === 'missing') {
-        requireBagFields(bag, ['categoryId', 'filter'] as const);
-        await effects.setRoute({
-            categoryId: bag.categoryId,
-            filter: bag.filter,
+export async function applyEditedTodoDueDateChangedEffects(outcome: EditedTodoDueDateChangedOutcome, bag: EditedTodoDueDateChangedBag, effects: TodoClientEffects): Promise<void> {
+    if (outcome === 'success') {
+        requireBagFields(bag, ['dueDate'] as const);
+        await effects.setEditedDueDate({
+            dueDate: bag.dueDate,
         });
         return;
     }

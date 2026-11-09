@@ -26,7 +26,7 @@ export type CreateCategoryCallOptions = {
 };
 
 export async function createCategory(
-    categoryId: string,
+    name: string,
     deps: CreateCategoryDeps,
     options?: CreateCategoryCallOptions
 ): Promise<{ category: Category }> {
@@ -34,7 +34,7 @@ export async function createCategory(
         id: options?.id ?? deps.uuid(),
         timestamp: options?.timestamp ?? deps.now(),
         bagVersion: BAG_VERSION,
-        categoryId,
+        name,
     };
     return executeCreateCategory(bag, deps);
 }
@@ -114,9 +114,10 @@ export async function executeCreateCategory(
 
 export async function applyCreateCategoryEffects(outcome: CreateCategoryOutcome, bag: CreateCategoryBag, effects: TodoEffects): Promise<void> {
     if (outcome === 'success') {
-        requireBagFields(bag, ['categoryId'] as const);
+        requireBagFields(bag, ['id', 'name'] as const);
         bag.category = await effects.addCategory({
-            categoryId: bag.categoryId,
+            id: bag.id,
+            name: bag.name,
         });
         return;
     }

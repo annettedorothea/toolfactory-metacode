@@ -6,6 +6,95 @@
         "inputSchema": {
             "type": "object",
             "properties": {
+                "name": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string",
+                    "description": "Optional journal id of this call. Omit it and the server assigns one."
+                },
+                "timestamp": {
+                    "type": "string",
+                    "description": "Optional call timestamp. Omit it and the server assigns one."
+                }
+            },
+            "required": [
+                "name"
+            ],
+            "additionalProperties": false
+        },
+        "binding": {
+            "kind": "http",
+            "method": "POST",
+            "path": "/dev/execute/todo/createCategory",
+            "params": {
+                "name": {
+                    "in": "body"
+                },
+                "id": {
+                    "in": "body"
+                },
+                "timestamp": {
+                    "in": "body"
+                }
+            }
+        }
+    },
+    {
+        "toolName": "dev_updateCategory",
+        "title": "Dev: updateCategory",
+        "description": "Dev execute todo/updateCategory. Pass params and pins fixed in the body (including optional id and timestamp).",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "categoryId": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string",
+                    "description": "Optional journal id of this call. Omit it and the server assigns one."
+                },
+                "timestamp": {
+                    "type": "string",
+                    "description": "Optional call timestamp. Omit it and the server assigns one."
+                }
+            },
+            "required": [
+                "categoryId",
+                "name"
+            ],
+            "additionalProperties": false
+        },
+        "binding": {
+            "kind": "http",
+            "method": "POST",
+            "path": "/dev/execute/todo/updateCategory",
+            "params": {
+                "categoryId": {
+                    "in": "body"
+                },
+                "name": {
+                    "in": "body"
+                },
+                "id": {
+                    "in": "body"
+                },
+                "timestamp": {
+                    "in": "body"
+                }
+            }
+        }
+    },
+    {
+        "toolName": "dev_deleteCategory",
+        "title": "Dev: deleteCategory",
+        "description": "Dev execute todo/deleteCategory. Pass params and pins fixed in the body (including optional id and timestamp).",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
                 "categoryId": {
                     "type": "string"
                 },
@@ -26,7 +115,7 @@
         "binding": {
             "kind": "http",
             "method": "POST",
-            "path": "/dev/execute/todo/createCategory",
+            "path": "/dev/execute/todo/deleteCategory",
             "params": {
                 "categoryId": {
                     "in": "body"
@@ -53,16 +142,8 @@
                 "categoryId": {
                     "type": "string"
                 },
-                "requestedId": {
+                "dueDate": {
                     "type": "string"
-                },
-                "createdDateTime": {
-                    "type": "string",
-                    "description": "Pin"
-                },
-                "todoId": {
-                    "type": "string",
-                    "description": "Pin"
                 },
                 "id": {
                     "type": "string",
@@ -90,13 +171,7 @@
                 "categoryId": {
                     "in": "body"
                 },
-                "requestedId": {
-                    "in": "body"
-                },
-                "createdDateTime": {
-                    "in": "body"
-                },
-                "todoId": {
+                "dueDate": {
                     "in": "body"
                 },
                 "id": {
@@ -117,10 +192,6 @@
             "properties": {
                 "todoId": {
                     "type": "string"
-                },
-                "updatedDateTime": {
-                    "type": "string",
-                    "description": "Pin"
                 },
                 "id": {
                     "type": "string",
@@ -144,9 +215,6 @@
                 "todoId": {
                     "in": "body"
                 },
-                "updatedDateTime": {
-                    "in": "body"
-                },
                 "id": {
                     "in": "body"
                 },
@@ -165,10 +233,6 @@
             "properties": {
                 "categoryId": {
                     "type": "string"
-                },
-                "updatedDateTime": {
-                    "type": "string",
-                    "description": "Pin"
                 },
                 "id": {
                     "type": "string",
@@ -190,9 +254,6 @@
             "path": "/dev/execute/todo/toggleAll",
             "params": {
                 "categoryId": {
-                    "in": "body"
-                },
-                "updatedDateTime": {
                     "in": "body"
                 },
                 "id": {
@@ -217,9 +278,8 @@
                 "description": {
                     "type": "string"
                 },
-                "updatedDateTime": {
-                    "type": "string",
-                    "description": "Pin"
+                "dueDate": {
+                    "type": "string"
                 },
                 "id": {
                     "type": "string",
@@ -247,7 +307,7 @@
                 "description": {
                     "in": "body"
                 },
-                "updatedDateTime": {
+                "dueDate": {
                     "in": "body"
                 },
                 "id": {
@@ -373,6 +433,39 @@
                 "categoryId": {
                     "in": "body"
                 },
+                "id": {
+                    "in": "body"
+                },
+                "timestamp": {
+                    "in": "body"
+                }
+            }
+        }
+    },
+    {
+        "toolName": "dev_getAllCategories",
+        "title": "Dev: getAllCategories",
+        "description": "Dev execute todo/getAllCategories. Pass params and pins fixed in the body (including optional id and timestamp).",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "id": {
+                    "type": "string",
+                    "description": "Optional journal id of this call. Omit it and the server assigns one."
+                },
+                "timestamp": {
+                    "type": "string",
+                    "description": "Optional call timestamp. Omit it and the server assigns one."
+                }
+            },
+            "required": [],
+            "additionalProperties": false
+        },
+        "binding": {
+            "kind": "http",
+            "method": "POST",
+            "path": "/dev/execute/todo/getAllCategories",
+            "params": {
                 "id": {
                     "in": "body"
                 },

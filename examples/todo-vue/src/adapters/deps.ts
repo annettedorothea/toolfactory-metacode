@@ -21,13 +21,9 @@ export function createAppDeps(): AppDeps {
     };
 
     const transaction: Transaction = {
-        begin() {
-            // Domain writes are Pinia effects after server success; no local TX buffer.
-        },
+        begin() {},
         commit() {},
-        rollback() {
-            // Server-first: failed commands never applied Pinia effects.
-        }
+        rollback() {}
     };
 
     return {
@@ -40,19 +36,22 @@ export function createAppDeps(): AppDeps {
     };
 }
 
-export function routeFromHash(): { categoryId: string; filter: string } {
-    const raw = window.location.hash.replace(/^#\/?/, '');
+export function routeFromPath(): { categoryName: string; filter: string } {
+    const raw = window.location.pathname.replace(/^\/+/, '');
     const [rawCategory = '', filter = 'all'] = raw.split('/');
-    const categoryId = rawCategory.length > 0 ? rawCategory : 'defaultCategory';
+    const categoryName =
+        rawCategory.length > 0 ? decodeURIComponent(rawCategory) : 'defaultCategory';
     const normalized = filter === 'open' || filter === 'done' || filter === 'all' ? filter : 'all';
-    return { categoryId, filter: normalized };
+    return { categoryName, filter: normalized };
 }
 
-export function writeHash(categoryId: string, filter: string) {
-    const next = `#/${categoryId}/${filter}`;
-    if (window.location.hash !== next) {
-        window.location.hash = next;
+export function writePath(categoryName: string, filter: string) {
+    const normalized = filter === 'open' || filter === 'done' ? filter : 'all';
+    const next = `/${encodeURIComponent(categoryName)}/${normalized}`;
+    if (`${window.location.pathname}${window.location.search}` !== next) {
+        window.history.pushState(null, '', next);
     }
-    useTodoStore().categoryId = categoryId;
-    useTodoStore().filter = filter === 'open' || filter === 'done' ? filter : 'all';
+    const store = useTodoStore();
+    store.categoryName = categoryName;
+    store.filter = normalized;
 }

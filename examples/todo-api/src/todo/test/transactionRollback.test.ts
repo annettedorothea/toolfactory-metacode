@@ -12,8 +12,8 @@ describe('command transaction', () => {
         const { db, lookups, effects, gateways, journal, transaction, uuid, now } = openTodoDb();
         const baseDeps = { lookups, effects, gateways, journal, transaction, uuid, now };
 
-        await createCategory('work', baseDeps);
-        await createTodo('done item', 'work', 'todo-done', baseDeps);
+        await createCategory('work', baseDeps, { id: 'cat-work' });
+        await createTodo('done item', 'cat-work', undefined, baseDeps, { id: 'todo-done' });
         await toggleTodo('todo-done', baseDeps);
 
         const failingEffects: TodoEffects = {
@@ -24,9 +24,9 @@ describe('command transaction', () => {
         };
         const deps = { ...baseDeps, effects: failingEffects };
 
-        await assert.rejects(() => clearDone('work', deps), /effect failed/);
+        await assert.rejects(() => clearDone('cat-work', deps), /effect failed/);
 
-        const items = await lookups.itemsByCategory('work');
+        const items = await lookups.itemsByCategory('cat-work');
         assert.equal(items.length, 1);
         assert.equal(items[0]?.id, 'todo-done');
         assert.equal(items[0]?.done, true);
@@ -48,8 +48,8 @@ describe('command transaction', () => {
         const { db, lookups, effects, gateways, journal, transaction, uuid, now } = sqlite;
         const baseDeps = { lookups, effects, gateways, journal, transaction, uuid, now };
 
-        await createCategory('work', baseDeps);
-        await createTodo('done item', 'work', 'todo-done', baseDeps);
+        await createCategory('work', baseDeps, { id: 'cat-work' });
+        await createTodo('done item', 'cat-work', undefined, baseDeps, { id: 'todo-done' });
         await toggleTodo('todo-done', baseDeps);
 
         const failingEffects: TodoEffects = {
@@ -59,7 +59,7 @@ describe('command transaction', () => {
             }
         };
         await assert.rejects(
-            () => clearDone('work', { ...baseDeps, effects: failingEffects }),
+            () => clearDone('cat-work', { ...baseDeps, effects: failingEffects }),
             /effect failed/
         );
 
@@ -69,7 +69,7 @@ describe('command transaction', () => {
         const { replayAfterResolve } = await import('../../generated/todo/replay.js');
         await replayAfterResolve(readJournal(db), effects);
 
-        const items = await lookups.itemsByCategory('work');
+        const items = await lookups.itemsByCategory('cat-work');
         assert.equal(items.length, 1);
         assert.equal(items[0]?.id, 'todo-done');
         assert.equal(items[0]?.done, true);

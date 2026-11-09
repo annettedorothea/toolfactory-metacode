@@ -3,6 +3,10 @@ import type { TodoEffects } from './todoEffects.js';
 import { migrateBag } from '../../todo/migrate.js';
 import { applyCreateCategoryEffects } from './commands/createCategory.js';
 import type { CreateCategoryBag, CreateCategoryOutcome } from './todoTypes.js';
+import { applyUpdateCategoryEffects } from './commands/updateCategory.js';
+import type { UpdateCategoryBag, UpdateCategoryOutcome } from './todoTypes.js';
+import { applyDeleteCategoryEffects } from './commands/deleteCategory.js';
+import type { DeleteCategoryBag, DeleteCategoryOutcome } from './todoTypes.js';
 import { applyCreateTodoEffects } from './commands/createTodo.js';
 import type { CreateTodoBag, CreateTodoOutcome } from './todoTypes.js';
 import { applyToggleTodoEffects } from './commands/toggleTodo.js';
@@ -54,6 +58,22 @@ export async function replayAfterResolve(records: JournalRecord[], effects: Todo
             await applyCreateCategoryEffects(
                 outcome as CreateCategoryOutcome,
                 migrated.bag as CreateCategoryBag,
+                effects
+            );
+            continue;
+        }
+        if (migrated.command === 'updateCategory') {
+            await applyUpdateCategoryEffects(
+                outcome as UpdateCategoryOutcome,
+                migrated.bag as UpdateCategoryBag,
+                effects
+            );
+            continue;
+        }
+        if (migrated.command === 'deleteCategory') {
+            await applyDeleteCategoryEffects(
+                outcome as DeleteCategoryOutcome,
+                migrated.bag as DeleteCategoryBag,
                 effects
             );
             continue;

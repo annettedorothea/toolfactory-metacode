@@ -22,7 +22,7 @@
               "optional": false
             },
             {
-              "name": "categoryId",
+              "name": "name",
               "ts": "string",
               "optional": false
             },
@@ -65,23 +65,18 @@
               "optional": false
             },
             {
-              "name": "requestedId",
-              "ts": "string",
-              "optional": true
-            },
-            {
-              "name": "createdDateTime",
-              "ts": "string",
-              "optional": true
-            },
-            {
-              "name": "todoId",
+              "name": "dueDate",
               "ts": "string",
               "optional": true
             },
             {
               "name": "done",
               "ts": "boolean",
+              "optional": true
+            },
+            {
+              "name": "createdDateTime",
+              "ts": "string",
               "optional": true
             },
             {
@@ -118,13 +113,13 @@
               "optional": false
             },
             {
-              "name": "updatedDateTime",
-              "ts": "string",
+              "name": "done",
+              "ts": "boolean",
               "optional": true
             },
             {
-              "name": "done",
-              "ts": "boolean",
+              "name": "updatedDateTime",
+              "ts": "string",
               "optional": true
             },
             {
@@ -161,11 +156,6 @@
               "optional": false
             },
             {
-              "name": "updatedDateTime",
-              "ts": "string",
-              "optional": true
-            },
-            {
               "name": "done",
               "ts": "boolean",
               "optional": true
@@ -173,6 +163,11 @@
             {
               "name": "ids",
               "ts": "string[]",
+              "optional": true
+            },
+            {
+              "name": "updatedDateTime",
+              "ts": "string",
               "optional": true
             }
           ]
@@ -207,6 +202,11 @@
               "name": "description",
               "ts": "string",
               "optional": false
+            },
+            {
+              "name": "dueDate",
+              "ts": "string",
+              "optional": true
             },
             {
               "name": "updatedDateTime",
@@ -245,6 +245,72 @@
         }
       ],
       "clearDone": [
+        {
+          "id": "v1",
+          "kind": "interface",
+          "fields": [
+            {
+              "name": "id",
+              "ts": "string",
+              "optional": false
+            },
+            {
+              "name": "timestamp",
+              "ts": "string",
+              "optional": false
+            },
+            {
+              "name": "bagVersion",
+              "ts": "string",
+              "optional": false
+            },
+            {
+              "name": "categoryId",
+              "ts": "string",
+              "optional": false
+            }
+          ]
+        }
+      ],
+      "updateCategory": [
+        {
+          "id": "v1",
+          "kind": "interface",
+          "fields": [
+            {
+              "name": "id",
+              "ts": "string",
+              "optional": false
+            },
+            {
+              "name": "timestamp",
+              "ts": "string",
+              "optional": false
+            },
+            {
+              "name": "bagVersion",
+              "ts": "string",
+              "optional": false
+            },
+            {
+              "name": "categoryId",
+              "ts": "string",
+              "optional": false
+            },
+            {
+              "name": "name",
+              "ts": "string",
+              "optional": false
+            },
+            {
+              "name": "category",
+              "ts": "Category",
+              "optional": true
+            }
+          ]
+        }
+      ],
+      "deleteCategory": [
         {
           "id": "v1",
           "kind": "interface",

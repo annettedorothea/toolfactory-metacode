@@ -22,7 +22,7 @@
               "optional": false
             },
             {
-              "name": "categoryId",
+              "name": "categoryName",
               "ts": "string",
               "optional": false
             },
@@ -174,6 +174,11 @@
               "optional": false
             },
             {
+              "name": "categoryName",
+              "ts": "string",
+              "optional": false
+            },
+            {
               "name": "filter",
               "ts": "string",
               "optional": false
@@ -240,7 +245,17 @@
               "optional": false
             },
             {
+              "name": "dueDate",
+              "ts": "string",
+              "optional": false
+            },
+            {
               "name": "categoryId",
+              "ts": "string",
+              "optional": false
+            },
+            {
+              "name": "categoryName",
               "ts": "string",
               "optional": false
             },
@@ -278,7 +293,17 @@
               "optional": false
             },
             {
+              "name": "dueDate",
+              "ts": "string",
+              "optional": false
+            },
+            {
               "name": "categoryId",
+              "ts": "string",
+              "optional": false
+            },
+            {
+              "name": "categoryName",
               "ts": "string",
               "optional": false
             },
@@ -321,6 +346,11 @@
               "optional": false
             },
             {
+              "name": "categoryName",
+              "ts": "string",
+              "optional": false
+            },
+            {
               "name": "filter",
               "ts": "string",
               "optional": false
@@ -350,6 +380,11 @@
             },
             {
               "name": "categoryId",
+              "ts": "string",
+              "optional": false
+            },
+            {
+              "name": "categoryName",
               "ts": "string",
               "optional": false
             },
@@ -388,6 +423,11 @@
             },
             {
               "name": "description",
+              "ts": "string",
+              "optional": false
+            },
+            {
+              "name": "dueDate",
               "ts": "string",
               "optional": false
             }
@@ -458,7 +498,17 @@
               "optional": false
             },
             {
+              "name": "dueDate",
+              "ts": "string",
+              "optional": false
+            },
+            {
               "name": "categoryId",
+              "ts": "string",
+              "optional": false
+            },
+            {
+              "name": "categoryName",
               "ts": "string",
               "optional": false
             },
@@ -501,7 +551,17 @@
               "optional": false
             },
             {
+              "name": "dueDate",
+              "ts": "string",
+              "optional": false
+            },
+            {
               "name": "categoryId",
+              "ts": "string",
+              "optional": false
+            },
+            {
+              "name": "categoryName",
               "ts": "string",
               "optional": false
             },
@@ -544,6 +604,11 @@
               "optional": false
             },
             {
+              "name": "categoryName",
+              "ts": "string",
+              "optional": false
+            },
+            {
               "name": "filter",
               "ts": "string",
               "optional": false
@@ -577,9 +642,553 @@
               "optional": false
             },
             {
+              "name": "categoryName",
+              "ts": "string",
+              "optional": false
+            },
+            {
               "name": "filter",
               "ts": "string",
               "optional": false
+            }
+          ]
+        }
+      ],
+      "loadApp": [
+        {
+          "id": "v1",
+          "kind": "interface",
+          "fields": [
+            {
+              "name": "id",
+              "ts": "string",
+              "optional": false
+            },
+            {
+              "name": "timestamp",
+              "ts": "string",
+              "optional": false
+            },
+            {
+              "name": "bagVersion",
+              "ts": "string",
+              "optional": false
+            },
+            {
+              "name": "categoryName",
+              "ts": "string",
+              "optional": false
+            },
+            {
+              "name": "filter",
+              "ts": "string",
+              "optional": false
+            },
+            {
+              "name": "categories",
+              "ts": "Category[]",
+              "optional": true
+            },
+            {
+              "name": "categoryId",
+              "ts": "string",
+              "optional": true
+            },
+            {
+              "name": "todoList",
+              "ts": "TodoItem[]",
+              "optional": true
+            }
+          ]
+        }
+      ],
+      "selectCategory": [
+        {
+          "id": "v1",
+          "kind": "interface",
+          "fields": [
+            {
+              "name": "id",
+              "ts": "string",
+              "optional": false
+            },
+            {
+              "name": "timestamp",
+              "ts": "string",
+              "optional": false
+            },
+            {
+              "name": "bagVersion",
+              "ts": "string",
+              "optional": false
+            },
+            {
+              "name": "categoryId",
+              "ts": "string",
+              "optional": false
+            },
+            {
+              "name": "categoryName",
+              "ts": "string",
+              "optional": false
+            },
+            {
+              "name": "filter",
+              "ts": "string",
+              "optional": false
+            },
+            {
+              "name": "todoList",
+              "ts": "TodoItem[]",
+              "optional": true
+            }
+          ]
+        }
+      ],
+      "newTodoDueDateChanged": [
+        {
+          "id": "v1",
+          "kind": "interface",
+          "fields": [
+            {
+              "name": "id",
+              "ts": "string",
+              "optional": false
+            },
+            {
+              "name": "timestamp",
+              "ts": "string",
+              "optional": false
+            },
+            {
+              "name": "bagVersion",
+              "ts": "string",
+              "optional": false
+            },
+            {
+              "name": "value",
+              "ts": "string",
+              "optional": false
+            }
+          ]
+        }
+      ],
+      "reloadTodos": [
+        {
+          "id": "v1",
+          "kind": "interface",
+          "fields": [
+            {
+              "name": "id",
+              "ts": "string",
+              "optional": false
+            },
+            {
+              "name": "timestamp",
+              "ts": "string",
+              "optional": false
+            },
+            {
+              "name": "bagVersion",
+              "ts": "string",
+              "optional": false
+            },
+            {
+              "name": "categoryId",
+              "ts": "string",
+              "optional": false
+            },
+            {
+              "name": "categoryName",
+              "ts": "string",
+              "optional": false
+            },
+            {
+              "name": "filter",
+              "ts": "string",
+              "optional": false
+            },
+            {
+              "name": "todoList",
+              "ts": "TodoItem[]",
+              "optional": true
+            }
+          ]
+        }
+      ],
+      "editedTodoDueDateChanged": [
+        {
+          "id": "v1",
+          "kind": "interface",
+          "fields": [
+            {
+              "name": "id",
+              "ts": "string",
+              "optional": false
+            },
+            {
+              "name": "timestamp",
+              "ts": "string",
+              "optional": false
+            },
+            {
+              "name": "bagVersion",
+              "ts": "string",
+              "optional": false
+            },
+            {
+              "name": "dueDate",
+              "ts": "string",
+              "optional": false
+            }
+          ]
+        }
+      ],
+      "newCategoryChanged": [
+        {
+          "id": "v1",
+          "kind": "interface",
+          "fields": [
+            {
+              "name": "id",
+              "ts": "string",
+              "optional": false
+            },
+            {
+              "name": "timestamp",
+              "ts": "string",
+              "optional": false
+            },
+            {
+              "name": "bagVersion",
+              "ts": "string",
+              "optional": false
+            },
+            {
+              "name": "value",
+              "ts": "string",
+              "optional": false
+            }
+          ]
+        }
+      ],
+      "newCategoryKeyPressed": [
+        {
+          "id": "v1",
+          "kind": "interface",
+          "fields": [
+            {
+              "name": "id",
+              "ts": "string",
+              "optional": false
+            },
+            {
+              "name": "timestamp",
+              "ts": "string",
+              "optional": false
+            },
+            {
+              "name": "bagVersion",
+              "ts": "string",
+              "optional": false
+            },
+            {
+              "name": "keyCode",
+              "ts": "number",
+              "optional": false
+            },
+            {
+              "name": "name",
+              "ts": "string",
+              "optional": false
+            },
+            {
+              "name": "filter",
+              "ts": "string",
+              "optional": false
+            }
+          ]
+        }
+      ],
+      "createCategory": [
+        {
+          "id": "v1",
+          "kind": "interface",
+          "fields": [
+            {
+              "name": "id",
+              "ts": "string",
+              "optional": false
+            },
+            {
+              "name": "timestamp",
+              "ts": "string",
+              "optional": false
+            },
+            {
+              "name": "bagVersion",
+              "ts": "string",
+              "optional": false
+            },
+            {
+              "name": "name",
+              "ts": "string",
+              "optional": false
+            },
+            {
+              "name": "filter",
+              "ts": "string",
+              "optional": false
+            },
+            {
+              "name": "categories",
+              "ts": "Category[]",
+              "optional": true
+            },
+            {
+              "name": "categoryId",
+              "ts": "string",
+              "optional": true
+            },
+            {
+              "name": "categoryName",
+              "ts": "string",
+              "optional": true
+            },
+            {
+              "name": "todoList",
+              "ts": "TodoItem[]",
+              "optional": true
+            }
+          ]
+        }
+      ],
+      "editCategory": [
+        {
+          "id": "v1",
+          "kind": "interface",
+          "fields": [
+            {
+              "name": "id",
+              "ts": "string",
+              "optional": false
+            },
+            {
+              "name": "timestamp",
+              "ts": "string",
+              "optional": false
+            },
+            {
+              "name": "bagVersion",
+              "ts": "string",
+              "optional": false
+            },
+            {
+              "name": "categoryId",
+              "ts": "string",
+              "optional": false
+            },
+            {
+              "name": "name",
+              "ts": "string",
+              "optional": false
+            }
+          ]
+        }
+      ],
+      "editedCategoryChanged": [
+        {
+          "id": "v1",
+          "kind": "interface",
+          "fields": [
+            {
+              "name": "id",
+              "ts": "string",
+              "optional": false
+            },
+            {
+              "name": "timestamp",
+              "ts": "string",
+              "optional": false
+            },
+            {
+              "name": "bagVersion",
+              "ts": "string",
+              "optional": false
+            },
+            {
+              "name": "name",
+              "ts": "string",
+              "optional": false
+            }
+          ]
+        }
+      ],
+      "editedCategoryKeyPressed": [
+        {
+          "id": "v1",
+          "kind": "interface",
+          "fields": [
+            {
+              "name": "id",
+              "ts": "string",
+              "optional": false
+            },
+            {
+              "name": "timestamp",
+              "ts": "string",
+              "optional": false
+            },
+            {
+              "name": "bagVersion",
+              "ts": "string",
+              "optional": false
+            },
+            {
+              "name": "keyCode",
+              "ts": "number",
+              "optional": false
+            },
+            {
+              "name": "targetCategoryId",
+              "ts": "string",
+              "optional": false
+            },
+            {
+              "name": "name",
+              "ts": "string",
+              "optional": false
+            },
+            {
+              "name": "activeCategoryId",
+              "ts": "string",
+              "optional": false
+            },
+            {
+              "name": "filter",
+              "ts": "string",
+              "optional": false
+            }
+          ]
+        }
+      ],
+      "renameCategory": [
+        {
+          "id": "v1",
+          "kind": "interface",
+          "fields": [
+            {
+              "name": "id",
+              "ts": "string",
+              "optional": false
+            },
+            {
+              "name": "timestamp",
+              "ts": "string",
+              "optional": false
+            },
+            {
+              "name": "bagVersion",
+              "ts": "string",
+              "optional": false
+            },
+            {
+              "name": "targetCategoryId",
+              "ts": "string",
+              "optional": false
+            },
+            {
+              "name": "name",
+              "ts": "string",
+              "optional": false
+            },
+            {
+              "name": "activeCategoryId",
+              "ts": "string",
+              "optional": false
+            },
+            {
+              "name": "filter",
+              "ts": "string",
+              "optional": false
+            },
+            {
+              "name": "categories",
+              "ts": "Category[]",
+              "optional": true
+            },
+            {
+              "name": "categoryId",
+              "ts": "string",
+              "optional": true
+            },
+            {
+              "name": "categoryName",
+              "ts": "string",
+              "optional": true
+            },
+            {
+              "name": "todoList",
+              "ts": "TodoItem[]",
+              "optional": true
+            }
+          ]
+        }
+      ],
+      "removeCategory": [
+        {
+          "id": "v1",
+          "kind": "interface",
+          "fields": [
+            {
+              "name": "id",
+              "ts": "string",
+              "optional": false
+            },
+            {
+              "name": "timestamp",
+              "ts": "string",
+              "optional": false
+            },
+            {
+              "name": "bagVersion",
+              "ts": "string",
+              "optional": false
+            },
+            {
+              "name": "targetCategoryId",
+              "ts": "string",
+              "optional": false
+            },
+            {
+              "name": "activeCategoryId",
+              "ts": "string",
+              "optional": false
+            },
+            {
+              "name": "filter",
+              "ts": "string",
+              "optional": false
+            },
+            {
+              "name": "categories",
+              "ts": "Category[]",
+              "optional": true
+            },
+            {
+              "name": "categoryId",
+              "ts": "string",
+              "optional": true
+            },
+            {
+              "name": "categoryName",
+              "ts": "string",
+              "optional": true
+            },
+            {
+              "name": "todoList",
+              "ts": "TodoItem[]",
+              "optional": true
             }
           ]
         }

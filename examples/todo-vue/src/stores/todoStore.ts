@@ -1,14 +1,21 @@
 import { defineStore } from 'pinia';
 import { computed, ref } from 'vue';
-import type { TodoItem } from '../generated/todoClient/todoClientTypes.js';
+import type { Category, TodoItem } from '../generated/todoClient/todoClientTypes.js';
 
 export const useTodoStore = defineStore('todo', () => {
     const categoryId = ref('');
+    const categoryName = ref('');
     const filter = ref<'all' | 'open' | 'done'>('all');
     const draft = ref('');
+    const draftDueDate = ref('');
+    const categoryDraft = ref('');
     const todos = ref<TodoItem[]>([]);
+    const categories = ref<Category[]>([]);
     const editingId = ref('');
     const editedDescription = ref('');
+    const editedDueDate = ref('');
+    const editingCategoryId = ref('');
+    const editedCategoryName = ref('');
 
     const visibleTodos = computed(() => {
         if (filter.value === 'open') {
@@ -31,11 +38,18 @@ export const useTodoStore = defineStore('todo', () => {
 
     return {
         categoryId,
+        categoryName,
         filter,
         draft,
+        draftDueDate,
+        categoryDraft,
         todos,
+        categories,
         editingId,
         editedDescription,
+        editedDueDate,
+        editingCategoryId,
+        editedCategoryName,
         visibleTodos,
         itemsLeft,
         itemsLeftLabel,

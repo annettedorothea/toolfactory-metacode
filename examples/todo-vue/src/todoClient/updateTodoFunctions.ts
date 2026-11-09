@@ -6,7 +6,7 @@ export const updateTodoFunctions: UpdateTodoFunctions = {
         if (description.length === 0) {
             return 'empty';
         }
-        await gateways.apiUpdateTodo(bag.todoId, description);
+        await gateways.apiUpdateTodo(bag.todoId, description, bag.dueDate.trim());
         return 'success';
     }
 };

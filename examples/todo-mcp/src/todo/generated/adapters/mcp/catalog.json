@@ -1,8 +1,38 @@
 [
     {
+        "toolName": "getAllCategories",
+        "title": "List categories",
+        "description": "List all categories ordered by name.\nEach category has categoryId (UUID) and unique name.",
+        "annotations": {
+            "readOnlyHint": true,
+            "idempotentHint": true,
+            "openWorldHint": true
+        },
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "uuid": {
+                    "type": "string",
+                    "description": "Optional id of this call. For createCategory/createTodo this becomes the entity id. Omit it and the server assigns one."
+                }
+            },
+            "additionalProperties": false
+        },
+        "binding": {
+            "kind": "http",
+            "method": "GET",
+            "path": "/categories",
+            "params": {
+                "uuid": {
+                    "in": "query"
+                }
+            }
+        }
+    },
+    {
         "toolName": "createCategory",
         "title": "Create a category",
-        "description": "Create a category. categoryId is required.\nA fresh server already has the category defaultCategory.\nOptional query uuid sets the internal id of this call. Omit it and the server assigns one.\nReturns { category: { categoryId } }.",
+        "description": "Create a category. name is required and must be unique.\nOptional query uuid becomes the categoryId. Omit it and the server assigns one.\nA fresh server already has the category named defaultCategory.\nReturns { category: { categoryId, name } }.",
         "annotations": {
             "destructiveHint": false,
             "openWorldHint": true
@@ -12,14 +42,16 @@
             "properties": {
                 "uuid": {
                     "type": "string",
-                    "description": "Optional id of this call. Omit it and the server assigns one."
+                    "description": "Optional id of this call. For createCategory/createTodo this becomes the entity id. Omit it and the server assigns one."
                 },
-                "categoryId": {
+                "name": {
                     "type": "string",
-                    "description": "Category id to create."
+                    "description": "Unique category name (also used in the UI URL)."
                 }
             },
-            "required": ["categoryId"],
+            "required": [
+                "name"
+            ],
             "additionalProperties": false
         },
         "binding": {
@@ -30,8 +62,96 @@
                 "uuid": {
                     "in": "query"
                 },
+                "name": {
+                    "in": "body"
+                }
+            }
+        }
+    },
+    {
+        "toolName": "updateCategory",
+        "title": "Rename a category",
+        "description": "Rename a category. categoryId and name are required in the body.\nThe new name must be unique. categoryId stays stable.\nReturns { category: { categoryId, name } }.",
+        "annotations": {
+            "destructiveHint": true,
+            "idempotentHint": true,
+            "openWorldHint": true
+        },
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "uuid": {
+                    "type": "string",
+                    "description": "Optional id of this call. For createCategory/createTodo this becomes the entity id. Omit it and the server assigns one."
+                },
+                "categoryId": {
+                    "type": "string",
+                    "description": "Existing category id."
+                },
+                "name": {
+                    "type": "string",
+                    "description": "New unique category name."
+                }
+            },
+            "required": [
+                "categoryId",
+                "name"
+            ],
+            "additionalProperties": false
+        },
+        "binding": {
+            "kind": "http",
+            "method": "PUT",
+            "path": "/category/update",
+            "params": {
+                "uuid": {
+                    "in": "query"
+                },
                 "categoryId": {
                     "in": "body"
+                },
+                "name": {
+                    "in": "body"
+                }
+            }
+        }
+    },
+    {
+        "toolName": "deleteCategory",
+        "title": "Delete a category",
+        "description": "Delete a category and every todo in it.\nPass categoryId as a query parameter.",
+        "annotations": {
+            "destructiveHint": true,
+            "idempotentHint": true,
+            "openWorldHint": true
+        },
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "categoryId": {
+                    "type": "string",
+                    "description": "Category id to delete."
+                },
+                "uuid": {
+                    "type": "string",
+                    "description": "Optional id of this call. For createCategory/createTodo this becomes the entity id. Omit it and the server assigns one."
+                }
+            },
+            "required": [
+                "categoryId"
+            ],
+            "additionalProperties": false
+        },
+        "binding": {
+            "kind": "http",
+            "method": "DELETE",
+            "path": "/category/delete",
+            "params": {
+                "categoryId": {
+                    "in": "query"
+                },
+                "uuid": {
+                    "in": "query"
                 }
             }
         }
@@ -39,7 +159,7 @@
     {
         "toolName": "createTodo",
         "title": "Create a todo",
-        "description": "Create a todo in an existing category. description and categoryId are required.\nThe category must already exist, including defaultCategory.\nOptional query uuid becomes the todo id. Omit it and the server assigns one.\nReturns { todo } with id, description, done, createdDateTime, and categoryId.",
+        "description": "Create a todo in an existing category. description and categoryId are required.\nOptional dueDate (date or date-time string).\nOptional query uuid becomes the todo id. Omit it and the server assigns one.\nReturns { todo } with id, description, done, createdDateTime, categoryId, and optional dueDate.",
         "annotations": {
             "destructiveHint": false,
             "openWorldHint": true
@@ -49,7 +169,7 @@
             "properties": {
                 "uuid": {
                     "type": "string",
-                    "description": "Optional id of this call. Omit it and the server assigns one."
+                    "description": "Optional id of this call. For createCategory/createTodo this becomes the entity id. Omit it and the server assigns one."
                 },
                 "description": {
                     "type": "string",
@@ -57,10 +177,17 @@
                 },
                 "categoryId": {
                     "type": "string",
-                    "description": "Existing category id."
+                    "description": "Existing category id (UUID)."
+                },
+                "dueDate": {
+                    "type": "string",
+                    "description": "Optional due date."
                 }
             },
-            "required": ["description", "categoryId"],
+            "required": [
+                "description",
+                "categoryId"
+            ],
             "additionalProperties": false
         },
         "binding": {
@@ -76,6 +203,9 @@
                 },
                 "categoryId": {
                     "in": "body"
+                },
+                "dueDate": {
+                    "in": "body"
                 }
             }
         }
@@ -83,7 +213,7 @@
     {
         "toolName": "getAllTodos",
         "title": "List todos",
-        "description": "List todos of one category. Pass categoryId as a query parameter.\nThe list is ordered by creation time.\nEach item has id, description, and done.",
+        "description": "List todos of one category. Pass categoryId as a query parameter.\nThe list is ordered by dueDate ascending; todos without dueDate come last.\nEach item has id, description, done, and optional dueDate.",
         "annotations": {
             "readOnlyHint": true,
             "idempotentHint": true,
@@ -98,10 +228,12 @@
                 },
                 "uuid": {
                     "type": "string",
-                    "description": "Optional id of this call. Omit it and the server assigns one."
+                    "description": "Optional id of this call. For createCategory/createTodo this becomes the entity id. Omit it and the server assigns one."
                 }
             },
-            "required": ["categoryId"],
+            "required": [
+                "categoryId"
+            ],
             "additionalProperties": false
         },
         "binding": {
@@ -136,10 +268,12 @@
                 },
                 "uuid": {
                     "type": "string",
-                    "description": "Optional id of this call. Omit it and the server assigns one."
+                    "description": "Optional id of this call. For createCategory/createTodo this becomes the entity id. Omit it and the server assigns one."
                 }
             },
-            "required": ["id"],
+            "required": [
+                "id"
+            ],
             "additionalProperties": false
         },
         "binding": {
@@ -174,10 +308,12 @@
                 },
                 "uuid": {
                     "type": "string",
-                    "description": "Optional id of this call. Omit it and the server assigns one."
+                    "description": "Optional id of this call. For createCategory/createTodo this becomes the entity id. Omit it and the server assigns one."
                 }
             },
-            "required": ["categoryId"],
+            "required": [
+                "categoryId"
+            ],
             "additionalProperties": false
         },
         "binding": {
@@ -196,8 +332,8 @@
     },
     {
         "toolName": "updateTodo",
-        "title": "Update a todo description",
-        "description": "Replace the description of one todo. id and description are required in the body.\nCall getAllTodos to see the new description.",
+        "title": "Update a todo",
+        "description": "Replace description and optional dueDate of one todo.\nid and description are required in the body.\nCall getAllTodos to see the update.",
         "annotations": {
             "destructiveHint": true,
             "idempotentHint": true,
@@ -208,7 +344,7 @@
             "properties": {
                 "uuid": {
                     "type": "string",
-                    "description": "Optional id of this call. Omit it and the server assigns one."
+                    "description": "Optional id of this call. For createCategory/createTodo this becomes the entity id. Omit it and the server assigns one."
                 },
                 "id": {
                     "type": "string",
@@ -217,9 +353,16 @@
                 "description": {
                     "type": "string",
                     "description": "New todo text."
+                },
+                "dueDate": {
+                    "type": "string",
+                    "description": "Optional due date. Omit or empty to clear."
                 }
             },
-            "required": ["id", "description"],
+            "required": [
+                "id",
+                "description"
+            ],
             "additionalProperties": false
         },
         "binding": {
@@ -234,6 +377,9 @@
                     "in": "body"
                 },
                 "description": {
+                    "in": "body"
+                },
+                "dueDate": {
                     "in": "body"
                 }
             }
@@ -257,10 +403,12 @@
                 },
                 "uuid": {
                     "type": "string",
-                    "description": "Optional id of this call. Omit it and the server assigns one."
+                    "description": "Optional id of this call. For createCategory/createTodo this becomes the entity id. Omit it and the server assigns one."
                 }
             },
-            "required": ["id"],
+            "required": [
+                "id"
+            ],
             "additionalProperties": false
         },
         "binding": {
@@ -295,10 +443,12 @@
                 },
                 "uuid": {
                     "type": "string",
-                    "description": "Optional id of this call. Omit it and the server assigns one."
+                    "description": "Optional id of this call. For createCategory/createTodo this becomes the entity id. Omit it and the server assigns one."
                 }
             },
-            "required": ["categoryId"],
+            "required": [
+                "categoryId"
+            ],
             "additionalProperties": false
         },
         "binding": {

@@ -3,8 +3,8 @@ import type { CreateCategoryFunctions } from '../generated/todo/createCategoryFu
 
 export const createCategoryFunctions: CreateCategoryFunctions = {
     async resolve(bag, lookups, _gateways) {
-        if (await lookups.hasCategory(bag.categoryId)) {
-            conflict(bag, `category ${bag.categoryId} already exists.`);
+        if (await lookups.hasCategoryName(bag.name)) {
+            conflict(bag, `category name ${bag.name} already exists.`);
         }
         return 'success';
     }

@@ -6,8 +6,17 @@ export function createLookups(): TodoClientLookups {
         async draft() {
             return useTodoStore().draft;
         },
+        async draftDueDate() {
+            return useTodoStore().draftDueDate;
+        },
+        async categoryDraft() {
+            return useTodoStore().categoryDraft;
+        },
         async currentCategoryId() {
             return useTodoStore().categoryId;
+        },
+        async currentCategoryName() {
+            return useTodoStore().categoryName;
         },
         async currentFilter() {
             return useTodoStore().filter;
@@ -15,11 +24,23 @@ export function createLookups(): TodoClientLookups {
         async todos() {
             return useTodoStore().todos;
         },
+        async categories() {
+            return useTodoStore().categories;
+        },
         async editingId() {
             return useTodoStore().editingId;
         },
         async editedDescription() {
             return useTodoStore().editedDescription;
+        },
+        async editedDueDate() {
+            return useTodoStore().editedDueDate;
+        },
+        async editingCategoryId() {
+            return useTodoStore().editingCategoryId;
+        },
+        async editedCategoryName() {
+            return useTodoStore().editedCategoryName;
         }
     };
 }

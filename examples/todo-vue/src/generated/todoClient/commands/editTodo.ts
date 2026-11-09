@@ -28,6 +28,7 @@ export type EditTodoCallOptions = {
 export async function editTodo(
     todoId: string,
     description: string,
+    dueDate: string,
     deps: EditTodoDeps,
     options?: EditTodoCallOptions
 ): Promise<void> {
@@ -37,6 +38,7 @@ export async function editTodo(
         bagVersion: BAG_VERSION,
         todoId,
         description,
+        dueDate,
     };
     return executeEditTodo(bag, deps);
 }
@@ -116,10 +118,11 @@ export async function executeEditTodo(
 
 export async function applyEditTodoEffects(outcome: EditTodoOutcome, bag: EditTodoBag, effects: TodoClientEffects): Promise<void> {
     if (outcome === 'success') {
-        requireBagFields(bag, ['todoId', 'description'] as const);
+        requireBagFields(bag, ['todoId', 'description', 'dueDate'] as const);
         await effects.beginEdit({
             todoId: bag.todoId,
             description: bag.description,
+            dueDate: bag.dueDate,
         });
         return;
     }

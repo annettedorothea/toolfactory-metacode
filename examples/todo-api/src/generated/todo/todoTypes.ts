@@ -1,5 +1,6 @@
 export type Category = {
     categoryId: string
+    name: string
 };
 
 export type Todo = {
@@ -8,6 +9,7 @@ export type Todo = {
     done: boolean
     createdDateTime: string
     updatedDateTime?: string
+    dueDate?: string
     categoryId: string
 };
 
@@ -15,6 +17,12 @@ export type TodoItem = {
     id: string
     description: string
     done: boolean
+    dueDate?: string
+};
+
+export type CategoryByNameResult = {
+    found: boolean
+    category?: Category
 };
 
 export type BagAuto = {
@@ -28,7 +36,7 @@ export type CreateCategoryBagV1 = {
     id: string
     timestamp: string
     bagVersion: string
-    categoryId: string
+    name: string
     category?: Category
 };
 
@@ -36,16 +44,39 @@ export type CreateCategoryBag = CreateCategoryBagV1;
 
 export type CreateCategoryOutcome = 'success';
 
+export type UpdateCategoryBagV1 = {
+    id: string
+    timestamp: string
+    bagVersion: string
+    categoryId: string
+    name: string
+    category?: Category
+};
+
+export type UpdateCategoryBag = UpdateCategoryBagV1;
+
+export type UpdateCategoryOutcome = 'success';
+
+export type DeleteCategoryBagV1 = {
+    id: string
+    timestamp: string
+    bagVersion: string
+    categoryId: string
+};
+
+export type DeleteCategoryBag = DeleteCategoryBagV1;
+
+export type DeleteCategoryOutcome = 'success';
+
 export type CreateTodoBagV1 = {
     id: string
     timestamp: string
     bagVersion: string
     description: string
     categoryId: string
-    requestedId?: string
-    createdDateTime?: string
-    todoId?: string
+    dueDate?: string
     done?: boolean
+    createdDateTime?: string
     todo?: Todo
 };
 
@@ -58,8 +89,8 @@ export type ToggleTodoBagV1 = {
     timestamp: string
     bagVersion: string
     todoId: string
-    updatedDateTime?: string
     done?: boolean
+    updatedDateTime?: string
     todo?: Todo
 };
 
@@ -72,9 +103,9 @@ export type ToggleAllBagV1 = {
     timestamp: string
     bagVersion: string
     categoryId: string
-    updatedDateTime?: string
     done?: boolean
     ids?: string[]
+    updatedDateTime?: string
 };
 
 export type ToggleAllBag = ToggleAllBagV1;
@@ -87,6 +118,7 @@ export type UpdateTodoBagV1 = {
     bagVersion: string
     todoId: string
     description: string
+    dueDate?: string
     updatedDateTime?: string
 };
 
@@ -122,4 +154,11 @@ export type GetAllTodosBag = {
     bagVersion: string
     categoryId: string
     todoList?: TodoItem[]
+};
+
+export type GetAllCategoriesBag = {
+    id: string
+    timestamp: string
+    bagVersion: string
+    categories?: Category[]
 };

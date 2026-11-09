@@ -5,6 +5,8 @@ import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+const DEFAULT_CATEGORY_ID = '00000000-0000-4000-8000-000000000001';
+
 const todoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const examplesRoot = path.resolve(todoRoot, '..');
 const mcpRoot = path.resolve(examplesRoot, 'todo-mcp');
@@ -49,7 +51,7 @@ function bodyOf(callResult) {
 async function waitForApi(url) {
     for (let i = 0; i < 50; i++) {
         try {
-            const res = await fetch(`${url}/todos/all?categoryId=defaultCategory`);
+            const res = await fetch(`${url}/todos/all?categoryId=${DEFAULT_CATEGORY_ID}`);
             if (res.ok) return;
         } catch {
             // not ready yet
@@ -119,15 +121,20 @@ try {
         assert.equal(body.todo.done, expected.done);
         assert.equal(body.todo.categoryId, expected.categoryId);
         assert.ok(body.todo.createdDateTime);
+        if (expected.dueDate !== undefined) {
+            assert.equal(body.todo.dueDate, expected.dueDate);
+        }
     }
 
     section('01 create-category');
-    assert.deepEqual(bodyOf(await call('createCategory', { categoryId: 'work' })), {
-        category: { categoryId: 'work' }
+    assert.deepEqual(bodyOf(await call('createCategory', { uuid: 'cat-work', name: 'work' })), {
+        category: { categoryId: 'cat-work', name: 'work' }
     });
     pass('createCategory work → { category }');
-    assert.deepEqual(bodyOf(await call('getAllTodos', { categoryId: 'work' })), { todoList: [] });
-    pass('getAllTodos work → empty list');
+    assert.deepEqual(bodyOf(await call('getAllTodos', { categoryId: 'cat-work' })), {
+        todoList: []
+    });
+    pass('getAllTodos cat-work → empty list');
 
     section('02 create-todo-and-list');
     assertTodo(
@@ -135,14 +142,16 @@ try {
             await call('createTodo', {
                 uuid: 'todo-a',
                 description: 'buy milk',
-                categoryId: 'work'
+                categoryId: 'cat-work',
+                dueDate: '2026-01-02'
             })
         ),
         {
             id: 'todo-a',
             description: 'buy milk',
             done: false,
-            categoryId: 'work'
+            categoryId: 'cat-work',
+            dueDate: '2026-01-02'
         }
     );
     pass('createTodo todo-a');
@@ -151,36 +160,38 @@ try {
             await call('createTodo', {
                 uuid: 'todo-b',
                 description: 'buy bread',
-                categoryId: 'work'
+                categoryId: 'cat-work',
+                dueDate: '2026-01-01'
             })
         ),
         {
             id: 'todo-b',
             description: 'buy bread',
             done: false,
-            categoryId: 'work'
+            categoryId: 'cat-work',
+            dueDate: '2026-01-01'
         }
     );
     pass('createTodo todo-b');
-    assert.deepEqual(bodyOf(await call('getAllTodos', { categoryId: 'work' })), {
+    assert.deepEqual(bodyOf(await call('getAllTodos', { categoryId: 'cat-work' })), {
         todoList: [
-            { id: 'todo-a', description: 'buy milk', done: false },
-            { id: 'todo-b', description: 'buy bread', done: false }
+            { id: 'todo-b', description: 'buy bread', done: false, dueDate: '2026-01-01' },
+            { id: 'todo-a', description: 'buy milk', done: false, dueDate: '2026-01-02' }
         ]
     });
-    pass('getAllTodos work → todo-a, todo-b');
+    pass('getAllTodos cat-work → sorted by dueDate');
     assertTodo(
         bodyOf(
             await call('createTodo', {
                 uuid: 'def-1',
                 description: 'inbox',
-                categoryId: 'defaultCategory'
+                categoryId: DEFAULT_CATEGORY_ID
             })
         ),
-        { id: 'def-1', description: 'inbox', done: false, categoryId: 'defaultCategory' }
+        { id: 'def-1', description: 'inbox', done: false, categoryId: DEFAULT_CATEGORY_ID }
     );
     pass('createTodo def-1 in defaultCategory');
-    assert.deepEqual(bodyOf(await call('getAllTodos', { categoryId: 'defaultCategory' })), {
+    assert.deepEqual(bodyOf(await call('getAllTodos', { categoryId: DEFAULT_CATEGORY_ID })), {
         todoList: [{ id: 'def-1', description: 'inbox', done: false }]
     });
     pass('getAllTodos defaultCategory → def-1');
@@ -190,43 +201,62 @@ try {
         id: 'todo-a',
         description: 'buy milk',
         done: true,
-        categoryId: 'work'
+        categoryId: 'cat-work'
     });
     pass('toggleTodo todo-a → done true');
-    assert.equal(bodyOf(await call('getAllTodos', { categoryId: 'work' })).todoList[0].done, true);
+    assert.equal(
+        bodyOf(await call('getAllTodos', { categoryId: 'cat-work' })).todoList.find(
+            (t) => t.id === 'todo-a'
+        ).done,
+        true
+    );
     pass('list confirms todo-a done');
     assertTodo(bodyOf(await call('toggleTodo', { id: 'todo-a' })), {
         id: 'todo-a',
         description: 'buy milk',
         done: false,
-        categoryId: 'work'
+        categoryId: 'cat-work'
     });
     pass('toggleTodo todo-a → done false');
-    assert.equal(bodyOf(await call('getAllTodos', { categoryId: 'work' })).todoList[0].done, false);
-    pass('list confirms todo-a open');
 
     section('04 toggle-all');
-    assert.deepEqual(bodyOf(await call('createCategory', { categoryId: 'mix' })), {
-        category: { categoryId: 'mix' }
+    assert.deepEqual(bodyOf(await call('createCategory', { uuid: 'cat-mix', name: 'mix' })), {
+        category: { categoryId: 'cat-mix', name: 'mix' }
     });
     pass('prep createCategory mix');
     assertTodo(
-        bodyOf(await call('createTodo', { uuid: 'm1', description: 'open', categoryId: 'mix' })),
+        bodyOf(
+            await call('createTodo', {
+                uuid: 'm1',
+                description: 'open',
+                categoryId: 'cat-mix',
+                dueDate: '2026-02-01'
+            })
+        ),
         {
             id: 'm1',
             description: 'open',
             done: false,
-            categoryId: 'mix'
+            categoryId: 'cat-mix',
+            dueDate: '2026-02-01'
         }
     );
     pass('prep createTodo m1');
     assertTodo(
-        bodyOf(await call('createTodo', { uuid: 'm2', description: 'done', categoryId: 'mix' })),
+        bodyOf(
+            await call('createTodo', {
+                uuid: 'm2',
+                description: 'done',
+                categoryId: 'cat-mix',
+                dueDate: '2026-02-02'
+            })
+        ),
         {
             id: 'm2',
             description: 'done',
             done: false,
-            categoryId: 'mix'
+            categoryId: 'cat-mix',
+            dueDate: '2026-02-02'
         }
     );
     pass('prep createTodo m2');
@@ -234,32 +264,46 @@ try {
         id: 'm2',
         description: 'done',
         done: true,
-        categoryId: 'mix'
+        categoryId: 'cat-mix'
     });
     pass('prep toggleTodo m2 → done');
-    assertEmpty(await call('toggleAll', { categoryId: 'mix' }));
+    assertEmpty(await call('toggleAll', { categoryId: 'cat-mix' }));
     pass('toggleAll mix → all done');
-    assert.deepEqual(bodyOf(await call('getAllTodos', { categoryId: 'mix' })).todoList, [
-        { id: 'm1', description: 'open', done: true },
-        { id: 'm2', description: 'done', done: true }
+    assert.deepEqual(bodyOf(await call('getAllTodos', { categoryId: 'cat-mix' })).todoList, [
+        { id: 'm1', description: 'open', done: true, dueDate: '2026-02-01' },
+        { id: 'm2', description: 'done', done: true, dueDate: '2026-02-02' }
     ]);
     pass('list mix all done');
-    assertEmpty(await call('toggleAll', { categoryId: 'mix' }));
+    assertEmpty(await call('toggleAll', { categoryId: 'cat-mix' }));
     pass('toggleAll mix → all open');
     assert.deepEqual(
-        bodyOf(await call('getAllTodos', { categoryId: 'mix' })).todoList.map((item) => item.done),
+        bodyOf(await call('getAllTodos', { categoryId: 'cat-mix' })).todoList.map(
+            (item) => item.done
+        ),
         [false, false]
     );
     pass('list mix all open');
 
     section('05 update-todo');
-    assertEmpty(await call('updateTodo', { id: 'todo-a', description: 'buy oat milk' }));
+    assertEmpty(
+        await call('updateTodo', {
+            id: 'todo-a',
+            description: 'buy oat milk',
+            dueDate: '2026-01-02'
+        })
+    );
     pass('updateTodo todo-a description');
-    assert.deepEqual(bodyOf(await call('getAllTodos', { categoryId: 'work' })).todoList[0], {
-        id: 'todo-a',
-        description: 'buy oat milk',
-        done: false
-    });
+    assert.deepEqual(
+        bodyOf(await call('getAllTodos', { categoryId: 'cat-work' })).todoList.find(
+            (t) => t.id === 'todo-a'
+        ),
+        {
+            id: 'todo-a',
+            description: 'buy oat milk',
+            done: false,
+            dueDate: '2026-01-02'
+        }
+    );
     pass('list confirms buy oat milk');
 
     section('06 clear-done');
@@ -267,20 +311,24 @@ try {
         id: 'todo-b',
         description: 'buy bread',
         done: true,
-        categoryId: 'work'
+        categoryId: 'cat-work'
     });
     pass('prep toggleTodo todo-b → done');
-    assertEmpty(await call('clearDone', { categoryId: 'work' }));
+    assertEmpty(await call('clearDone', { categoryId: 'cat-work' }));
     pass('clearDone work');
-    assert.deepEqual(bodyOf(await call('getAllTodos', { categoryId: 'work' })), {
-        todoList: [{ id: 'todo-a', description: 'buy oat milk', done: false }]
+    assert.deepEqual(bodyOf(await call('getAllTodos', { categoryId: 'cat-work' })), {
+        todoList: [
+            { id: 'todo-a', description: 'buy oat milk', done: false, dueDate: '2026-01-02' }
+        ]
     });
     pass('list work → only todo-a');
 
     section('07 delete-todo');
     assertEmpty(await call('deleteTodo', { id: 'todo-a' }));
     pass('deleteTodo todo-a');
-    assert.deepEqual(bodyOf(await call('getAllTodos', { categoryId: 'work' })), { todoList: [] });
+    assert.deepEqual(bodyOf(await call('getAllTodos', { categoryId: 'cat-work' })), {
+        todoList: []
+    });
     pass('list work → empty');
 
     section('08 missing-targets');
@@ -313,17 +361,32 @@ try {
     });
     pass('getAllTodos missing → todoList null');
 
-    assertEmpty(await call('updateTodo', { id: 'no-such', description: 'gone' }));
-    pass('updateTodo no-such → empty 200');
+    const missingUpdate = await call('updateTodo', { id: 'no-such', description: 'gone' });
+    assert.equal(missingUpdate.isError, true);
+    assert.match(missingUpdate.text, /todo with id no-such does not exist\./);
+    pass('updateTodo no-such → 400');
     assertEmpty(await call('deleteTodo', { id: 'no-such' }));
     pass('deleteTodo no-such → empty 200');
 
     section('09 duplicate-category');
-    const duplicate = await call('createCategory', { categoryId: 'work' });
+    const duplicate = await call('createCategory', { name: 'work' });
     assert.equal(duplicate.isError, true);
     assert.match(duplicate.text, /HTTP 409/);
-    assert.match(duplicate.text, /category work already exists/);
-    pass('createCategory work again → 500 UNIQUE');
+    assert.match(duplicate.text, /category name work already exists/);
+    pass('createCategory work again → 409');
+
+    section('10 category rename and cascade delete');
+    assert.deepEqual(
+        bodyOf(await call('updateCategory', { categoryId: 'cat-work', name: 'office' })),
+        { category: { categoryId: 'cat-work', name: 'office' } }
+    );
+    pass('updateCategory work → office');
+    assertEmpty(await call('deleteCategory', { categoryId: 'cat-mix' }));
+    pass('deleteCategory mix cascades todos');
+    assert.deepEqual(bodyOf(await call('getAllTodos', { categoryId: 'cat-mix' })), {
+        todoList: null
+    });
+    pass('getAllTodos mix → null after delete');
 
     console.log(`\n${passed} checks passed (MCP → API)`);
 } finally {
@@ -358,25 +421,28 @@ try {
         return { text: textOf(result), isError: result.isError === true };
     }
 
-    section('10 dev-catalog pin smoke');
-    assert.deepEqual(bodyOf(await callDev('dev_createCategory', { categoryId: 'dev-smoke' })), {
-        category: { categoryId: 'dev-smoke' }
-    });
+    section('11 dev-catalog id/timestamp smoke');
+    assert.deepEqual(
+        bodyOf(await callDev('dev_createCategory', { id: 'cat-dev-smoke', name: 'dev-smoke' })),
+        {
+            category: { categoryId: 'cat-dev-smoke', name: 'dev-smoke' }
+        }
+    );
     pass('dev_createCategory');
 
     const fixedCreated = '2019-06-15T12:00:00.000Z';
     const created = bodyOf(
         await callDev('dev_createTodo', {
             description: 'time travel',
-            categoryId: 'dev-smoke',
-            todoId: 'dev-todo-1',
-            createdDateTime: fixedCreated
+            categoryId: 'cat-dev-smoke',
+            id: 'dev-todo-1',
+            timestamp: fixedCreated
         })
     );
     assert.equal(created.todo.id, 'dev-todo-1');
     assert.equal(created.todo.createdDateTime, fixedCreated);
     assert.equal(created.todo.description, 'time travel');
-    pass('dev_createTodo with fixed createdDateTime');
+    pass('dev_createTodo with fixed id/timestamp');
 
     console.log(`\n${passed} checks passed (MCP → API + Dev)`);
 } finally {

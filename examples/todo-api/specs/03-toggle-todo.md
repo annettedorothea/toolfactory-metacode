@@ -1,20 +1,18 @@
-# 03 Ein Todo umschalten
+# 03 Todo umschalten
 
 Ausführung: über MCP.
 
-Voraussetzung: in der Kategorie "work" liegt das Todo "todo-a" mit description "buy milk" und done false.
+Voraussetzung: in der Kategorie "cat-work" existiert Todo "todo-a" (description "buy milk", done false).
 
 Schritte:
 
-1. Schalte das Todo "todo-a" mit toggleTodo und dem Query-Parameter id "todo-a" um.
-2. Lies die Todos der Kategorie "work".
+1. Schalte das Todo "todo-a" um.
+2. Lies die Todos der Kategorie "cat-work".
 3. Schalte das Todo "todo-a" erneut um.
-4. Lies die Todos der Kategorie "work".
+4. Lies die Todos der Kategorie "cat-work".
 
 Erwartung:
-Schritt 1 und Schritt 3 antworten mit Status 200.
-Der Körper von Schritt 1 enthält todo mit id "todo-a", description "buy milk" und done true.
-Der Körper von Schritt 3 enthält todo mit id "todo-a", description "buy milk" und done false.
-Nach Schritt 2 hat das Element mit id "todo-a" den Wert done true. Das Element mit id "todo-b" hat den Wert done false, sofern es noch offen war.
-Nach Schritt 4 hat das Element mit id "todo-a" den Wert done false.
-Die description bleibt "buy milk".
+Schritt 1 antwortet mit Status 200. todo.done ist true.
+Schritt 2 zeigt todo-a mit done true.
+Schritt 3 antwortet mit Status 200. todo.done ist false.
+Schritt 4 zeigt todo-a mit done false.

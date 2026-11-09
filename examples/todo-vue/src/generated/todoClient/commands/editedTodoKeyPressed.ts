@@ -29,7 +29,9 @@ export async function editedTodoKeyPressed(
     keyCode: number,
     todoId: string,
     description: string,
+    dueDate: string,
     categoryId: string,
+    categoryName: string,
     filter: string,
     deps: EditedTodoKeyPressedDeps,
     options?: EditedTodoKeyPressedCallOptions
@@ -41,7 +43,9 @@ export async function editedTodoKeyPressed(
         keyCode,
         todoId,
         description,
+        dueDate,
         categoryId,
+        categoryName,
         filter,
     };
     return executeEditedTodoKeyPressed(bag, deps);
@@ -114,7 +118,7 @@ export async function executeEditedTodoKeyPressed(
         throw error;
     }
     if (outcome === 'enter') {
-            await updateTodo(bag.todoId!, bag.description!, bag.categoryId!, bag.filter!, deps);
+            await updateTodo(bag.todoId!, bag.description!, bag.dueDate!, bag.categoryId!, bag.categoryName!, bag.filter!, deps);
             return;
     }
     if (outcome === 'esc') {

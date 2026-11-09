@@ -6,7 +6,8 @@ export const createTodoFunctions: CreateTodoFunctions = {
         if (description.length === 0) {
             return 'empty';
         }
-        await gateways.apiCreateTodo(description, bag.categoryId);
+        const dueDate = bag.dueDate.trim().length > 0 ? bag.dueDate.trim() : undefined;
+        await gateways.apiCreateTodo(description, bag.categoryId, dueDate);
         return 'success';
     }
 };

@@ -23,16 +23,12 @@ export type CreateTodoDeps = Runtime & {
 export type CreateTodoCallOptions = {
     id?: string
     timestamp?: string
-    pins?: {
-        createdDateTime?: string
-        todoId?: string
-    }
 };
 
 export async function createTodo(
     description: string,
     categoryId: string,
-    requestedId: string | undefined,
+    dueDate: string | undefined,
     deps: CreateTodoDeps,
     options?: CreateTodoCallOptions
 ): Promise<{ todo: Todo }> {
@@ -42,16 +38,8 @@ export async function createTodo(
         bagVersion: BAG_VERSION,
         description,
         categoryId,
-        requestedId,
+        dueDate,
     };
-    if (options?.pins) {
-        if (options.pins.createdDateTime !== undefined) {
-            bag.createdDateTime = options.pins.createdDateTime;
-        }
-        if (options.pins.todoId !== undefined) {
-            bag.todoId = options.pins.todoId;
-        }
-    }
     return executeCreateTodo(bag, deps);
 }
 
@@ -73,12 +61,6 @@ export async function executeCreateTodo(
         });
 
         stage = 'beforeResolve';
-        if (bag.createdDateTime === undefined) {
-            bag.createdDateTime = await createTodoFunctions.pinCreatedDateTime(bag, deps.lookups);
-        }
-        if (bag.todoId === undefined) {
-            bag.todoId = await createTodoFunctions.pinTodoId(bag, deps.lookups);
-        }
         await deps.journal.write({
             stage,
             module: MODULE,
@@ -136,13 +118,14 @@ export async function executeCreateTodo(
 
 export async function applyCreateTodoEffects(outcome: CreateTodoOutcome, bag: CreateTodoBag, effects: TodoEffects): Promise<void> {
     if (outcome === 'success') {
-        requireBagFields(bag, ['todoId', 'description', 'done', 'categoryId', 'createdDateTime'] as const);
+        requireBagFields(bag, ['id', 'description', 'done', 'categoryId', 'createdDateTime'] as const);
         bag.todo = await effects.addTodo({
-            todoId: bag.todoId,
+            id: bag.id,
             description: bag.description,
             done: bag.done,
             categoryId: bag.categoryId,
             createdDateTime: bag.createdDateTime,
+            dueDate: bag.dueDate,
         });
         return;
     }

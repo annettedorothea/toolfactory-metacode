@@ -1,0 +1,139 @@
+import { APP_VERSION, type Journal, type JournalStage } from '../../journal/journal.js';
+import type { Runtime } from '../../utils/runtime.js';
+import type { Transaction } from '../../utils/transaction.js';
+import { newCategoryKeyPressedFunctions } from '../../../todoClient/newCategoryKeyPressedFunctions.js';
+import { createCategory } from './createCategory.js';
+import type { TodoClientLookups } from '../todoClientLookups.js';
+import type { TodoClientEffects } from '../todoClientEffects.js';
+import type { TodoClientGateways } from '../todoClientGateways.js';
+import type { NewCategoryKeyPressedBag, NewCategoryKeyPressedOutcome } from '../todoClientTypes.js';
+import { BAG_VERSION } from '../todoClientTypes.js';
+
+const MODULE = 'todoClient';
+const COMMAND = 'newCategoryKeyPressed';
+
+export type NewCategoryKeyPressedDeps = Runtime & {
+    lookups: TodoClientLookups
+    effects: TodoClientEffects
+    gateways: TodoClientGateways
+    journal: Journal
+    transaction: Transaction
+};
+
+export type NewCategoryKeyPressedCallOptions = {
+    id?: string
+    timestamp?: string
+};
+
+export async function newCategoryKeyPressed(
+    keyCode: number,
+    name: string,
+    filter: string,
+    deps: NewCategoryKeyPressedDeps,
+    options?: NewCategoryKeyPressedCallOptions
+): Promise<void> {
+    const bag: NewCategoryKeyPressedBag = {
+        id: options?.id ?? deps.uuid(),
+        timestamp: options?.timestamp ?? deps.now(),
+        bagVersion: BAG_VERSION,
+        keyCode,
+        name,
+        filter,
+    };
+    return executeNewCategoryKeyPressed(bag, deps);
+}
+
+export async function executeNewCategoryKeyPressed(
+    bag: NewCategoryKeyPressedBag,
+    deps: NewCategoryKeyPressedDeps
+): Promise<void> {
+    let stage: JournalStage = 'beforePins';
+    let outcome: NewCategoryKeyPressedOutcome;
+    await deps.transaction.begin();
+    try {
+        await deps.journal.write({
+            stage,
+            module: MODULE,
+            command: COMMAND,
+            bagVersion: bag.bagVersion,
+            appVersion: APP_VERSION,
+            bag,
+        });
+
+        stage = 'beforeResolve';
+        await deps.journal.write({
+            stage,
+            module: MODULE,
+            command: COMMAND,
+            bagVersion: bag.bagVersion,
+            appVersion: APP_VERSION,
+            bag,
+        });
+
+        stage = 'afterResolve';
+        outcome = await newCategoryKeyPressedFunctions.resolve(bag, deps.lookups, deps.gateways);
+        await deps.journal.write({
+            stage,
+            module: MODULE,
+            command: COMMAND,
+            bagVersion: bag.bagVersion,
+            appVersion: APP_VERSION,
+            bag,
+            outcome,
+        });
+        await applyNewCategoryKeyPressedEffects(outcome, bag, deps.effects);
+        stage = 'beforeReturn';
+        await deps.journal.write({
+            stage,
+            module: MODULE,
+            command: COMMAND,
+            bagVersion: bag.bagVersion,
+            appVersion: APP_VERSION,
+            bag,
+            outcome,
+        });
+        await deps.transaction.commit();
+    } catch (error) {
+        try {
+            await deps.journal.write({
+                stage,
+                module: MODULE,
+                command: COMMAND,
+                bagVersion: bag.bagVersion,
+                appVersion: APP_VERSION,
+                bag,
+                error,
+            });
+        } catch {
+        }
+        await deps.transaction.rollback();
+        throw error;
+    }
+    if (outcome === 'enter') {
+            await createCategory(bag.name!, bag.filter!, deps);
+            return;
+    }
+    if (outcome === 'esc') {
+            return;
+    }
+    if (outcome === 'other') {
+            return;
+    }
+    const _exhaustive: never = outcome;
+    throw new Error(`Unhandled outcome '${_exhaustive}'`);
+}
+
+export async function applyNewCategoryKeyPressedEffects(outcome: NewCategoryKeyPressedOutcome, _bag: NewCategoryKeyPressedBag, effects: TodoClientEffects): Promise<void> {
+    if (outcome === 'enter') {
+        return;
+    }
+    if (outcome === 'esc') {
+        await effects.clearCategoryDraft();
+        return;
+    }
+    if (outcome === 'other') {
+        return;
+    }
+    const _exhaustive: never = outcome;
+    throw new Error(`Unhandled outcome '${_exhaustive}'`);
+}

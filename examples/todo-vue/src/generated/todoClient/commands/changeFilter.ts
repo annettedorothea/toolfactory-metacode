@@ -27,6 +27,7 @@ export type ChangeFilterCallOptions = {
 
 export async function changeFilter(
     categoryId: string,
+    categoryName: string,
     filter: string,
     deps: ChangeFilterDeps,
     options?: ChangeFilterCallOptions
@@ -36,6 +37,7 @@ export async function changeFilter(
         timestamp: options?.timestamp ?? deps.now(),
         bagVersion: BAG_VERSION,
         categoryId,
+        categoryName,
         filter,
     };
     return executeChangeFilter(bag, deps);
@@ -116,9 +118,10 @@ export async function executeChangeFilter(
 
 export async function applyChangeFilterEffects(outcome: ChangeFilterOutcome, bag: ChangeFilterBag, effects: TodoClientEffects): Promise<void> {
     if (outcome === 'success') {
-        requireBagFields(bag, ['categoryId', 'filter'] as const);
+        requireBagFields(bag, ['categoryId', 'categoryName', 'filter'] as const);
         await effects.setRoute({
             categoryId: bag.categoryId,
+            categoryName: bag.categoryName,
             filter: bag.filter,
         });
         return;

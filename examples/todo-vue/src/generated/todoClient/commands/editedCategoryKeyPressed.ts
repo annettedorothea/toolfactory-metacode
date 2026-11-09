@@ -1,0 +1,143 @@
+import { APP_VERSION, type Journal, type JournalStage } from '../../journal/journal.js';
+import type { Runtime } from '../../utils/runtime.js';
+import type { Transaction } from '../../utils/transaction.js';
+import { editedCategoryKeyPressedFunctions } from '../../../todoClient/editedCategoryKeyPressedFunctions.js';
+import { renameCategory } from './renameCategory.js';
+import type { TodoClientLookups } from '../todoClientLookups.js';
+import type { TodoClientEffects } from '../todoClientEffects.js';
+import type { TodoClientGateways } from '../todoClientGateways.js';
+import type { EditedCategoryKeyPressedBag, EditedCategoryKeyPressedOutcome } from '../todoClientTypes.js';
+import { BAG_VERSION } from '../todoClientTypes.js';
+
+const MODULE = 'todoClient';
+const COMMAND = 'editedCategoryKeyPressed';
+
+export type EditedCategoryKeyPressedDeps = Runtime & {
+    lookups: TodoClientLookups
+    effects: TodoClientEffects
+    gateways: TodoClientGateways
+    journal: Journal
+    transaction: Transaction
+};
+
+export type EditedCategoryKeyPressedCallOptions = {
+    id?: string
+    timestamp?: string
+};
+
+export async function editedCategoryKeyPressed(
+    keyCode: number,
+    targetCategoryId: string,
+    name: string,
+    activeCategoryId: string,
+    filter: string,
+    deps: EditedCategoryKeyPressedDeps,
+    options?: EditedCategoryKeyPressedCallOptions
+): Promise<void> {
+    const bag: EditedCategoryKeyPressedBag = {
+        id: options?.id ?? deps.uuid(),
+        timestamp: options?.timestamp ?? deps.now(),
+        bagVersion: BAG_VERSION,
+        keyCode,
+        targetCategoryId,
+        name,
+        activeCategoryId,
+        filter,
+    };
+    return executeEditedCategoryKeyPressed(bag, deps);
+}
+
+export async function executeEditedCategoryKeyPressed(
+    bag: EditedCategoryKeyPressedBag,
+    deps: EditedCategoryKeyPressedDeps
+): Promise<void> {
+    let stage: JournalStage = 'beforePins';
+    let outcome: EditedCategoryKeyPressedOutcome;
+    await deps.transaction.begin();
+    try {
+        await deps.journal.write({
+            stage,
+            module: MODULE,
+            command: COMMAND,
+            bagVersion: bag.bagVersion,
+            appVersion: APP_VERSION,
+            bag,
+        });
+
+        stage = 'beforeResolve';
+        await deps.journal.write({
+            stage,
+            module: MODULE,
+            command: COMMAND,
+            bagVersion: bag.bagVersion,
+            appVersion: APP_VERSION,
+            bag,
+        });
+
+        stage = 'afterResolve';
+        outcome = await editedCategoryKeyPressedFunctions.resolve(bag, deps.lookups, deps.gateways);
+        await deps.journal.write({
+            stage,
+            module: MODULE,
+            command: COMMAND,
+            bagVersion: bag.bagVersion,
+            appVersion: APP_VERSION,
+            bag,
+            outcome,
+        });
+        await applyEditedCategoryKeyPressedEffects(outcome, bag, deps.effects);
+        stage = 'beforeReturn';
+        await deps.journal.write({
+            stage,
+            module: MODULE,
+            command: COMMAND,
+            bagVersion: bag.bagVersion,
+            appVersion: APP_VERSION,
+            bag,
+            outcome,
+        });
+        await deps.transaction.commit();
+    } catch (error) {
+        try {
+            await deps.journal.write({
+                stage,
+                module: MODULE,
+                command: COMMAND,
+                bagVersion: bag.bagVersion,
+                appVersion: APP_VERSION,
+                bag,
+                error,
+            });
+        } catch {
+        }
+        await deps.transaction.rollback();
+        throw error;
+    }
+    if (outcome === 'enter') {
+            await renameCategory(bag.targetCategoryId!, bag.name!, bag.activeCategoryId!, bag.filter!, deps);
+            return;
+    }
+    if (outcome === 'esc') {
+            return;
+    }
+    if (outcome === 'other') {
+            return;
+    }
+    const _exhaustive: never = outcome;
+    throw new Error(`Unhandled outcome '${_exhaustive}'`);
+}
+
+export async function applyEditedCategoryKeyPressedEffects(outcome: EditedCategoryKeyPressedOutcome, _bag: EditedCategoryKeyPressedBag, effects: TodoClientEffects): Promise<void> {
+    if (outcome === 'enter') {
+        return;
+    }
+    if (outcome === 'esc') {
+        await effects.endCategoryEdit();
+        return;
+    }
+    if (outcome === 'other') {
+        return;
+    }
+    const _exhaustive: never = outcome;
+    throw new Error(`Unhandled outcome '${_exhaustive}'`);
+}

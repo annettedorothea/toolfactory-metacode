@@ -12,16 +12,18 @@ describe('createTodo', () => {
         const { db, lookups, effects, gateways, journal, transaction, uuid, now } = openTodoDb();
         const deps = { lookups, effects, gateways, journal, transaction, uuid, now };
 
-        await createCategory('work', deps);
-        const result = await createTodo('buy milk', 'work', 'todo-a', deps);
+        const { category } = await createCategory('work', deps, { id: 'cat-work' });
+        const result = await createTodo('buy milk', category.categoryId, undefined, deps, {
+            id: 'todo-a'
+        });
         assert.ok(result.todo);
         assert.equal(result.todo.id, 'todo-a');
         assert.equal(result.todo.description, 'buy milk');
         assert.equal(result.todo.done, false);
-        assert.equal(result.todo.categoryId, 'work');
+        assert.equal(result.todo.categoryId, 'cat-work');
         assert.ok(result.todo.createdDateTime);
 
-        const items = await lookups.itemsByCategory('work');
+        const items = await lookups.itemsByCategory('cat-work');
         assert.equal(items.length, 1);
         assert.equal(items[0]?.id, 'todo-a');
 
@@ -58,28 +60,25 @@ describe('createTodo', () => {
         );
     });
 
-    it('fixed pins via CallOptions and dispatch', async () => {
+    it('entity id and createdDateTime come from CallOptions id/timestamp', async () => {
         const { lookups, effects, gateways, journal, transaction, uuid, now } = openTodoDb();
         const deps = { lookups, effects, gateways, journal, transaction, uuid, now };
-        const fixedCreated = '2020-01-02T03:04:05.000Z';
+        const fixedTs = '2020-01-01T00:00:00.000Z';
 
-        await createCategory('work', deps);
-        const viaOptions = await createTodo('pinned', 'work', undefined, deps, {
-            id: 'bag-1',
-            timestamp: '2020-01-01T00:00:00.000Z',
-            pins: { createdDateTime: fixedCreated, todoId: 'todo-pinned' }
+        await createCategory('work', deps, { id: 'cat-work' });
+        const viaOptions = await createTodo('from-options', 'cat-work', undefined, deps, {
+            id: 'todo-pinned',
+            timestamp: fixedTs
         });
         assert.equal(viaOptions.todo.id, 'todo-pinned');
-        assert.equal(viaOptions.todo.createdDateTime, fixedCreated);
+        assert.equal(viaOptions.todo.createdDateTime, fixedTs);
 
         const bag: CreateTodoBag = {
-            id: 'bag-2',
-            timestamp: '2020-01-01T00:00:00.000Z',
+            id: 'todo-dispatch',
+            timestamp: '2019-06-15T12:00:00.000Z',
             bagVersion: BAG_VERSION,
             description: 'from-dispatch',
-            categoryId: 'work',
-            createdDateTime: '2019-06-15T12:00:00.000Z',
-            todoId: 'todo-dispatch'
+            categoryId: 'cat-work'
         };
         const viaDispatch = (await dispatch('createTodo', bag, deps)) as {
             todo: { id: string; createdDateTime: string };
@@ -89,13 +88,11 @@ describe('createTodo', () => {
 
         const viaExecute = await executeCreateTodo(
             {
-                id: 'bag-3',
-                timestamp: '2020-01-01T00:00:00.000Z',
+                id: 'todo-execute',
+                timestamp: '2018-01-01T00:00:00.000Z',
                 bagVersion: BAG_VERSION,
                 description: 'from-execute',
-                categoryId: 'work',
-                createdDateTime: '2018-01-01T00:00:00.000Z',
-                todoId: 'todo-execute'
+                categoryId: 'cat-work'
             },
             deps
         );

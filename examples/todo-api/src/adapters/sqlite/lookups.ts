@@ -1,6 +1,6 @@
 import type Database from 'better-sqlite3';
 import type { TodoLookups } from '../../generated/todo/todoLookups.js';
-import type { Todo, TodoItem } from '../../generated/todo/todoTypes.js';
+import type { Category, Todo, TodoItem } from '../../generated/todo/todoTypes.js';
 
 type TodoRow = {
     id: string;
@@ -8,6 +8,7 @@ type TodoRow = {
     done: number;
     created_at: string;
     updated_at: string | null;
+    due_date: string | null;
     category_id: string;
 };
 
@@ -18,7 +19,22 @@ function toTodo(row: TodoRow): Todo {
         done: row.done === 1,
         createdDateTime: row.created_at,
         categoryId: row.category_id,
-        ...(row.updated_at !== null ? { updatedDateTime: row.updated_at } : {})
+        ...(row.updated_at !== null ? { updatedDateTime: row.updated_at } : {}),
+        ...(row.due_date !== null ? { dueDate: row.due_date } : {})
+    };
+}
+
+function toTodoItem(row: {
+    id: string;
+    description: string;
+    done: number;
+    due_date: string | null;
+}): TodoItem {
+    return {
+        id: row.id,
+        description: row.description,
+        done: row.done === 1,
+        ...(row.due_date !== null ? { dueDate: row.due_date } : {})
     };
 }
 
@@ -29,6 +45,32 @@ export function createTodoLookups(db: Database.Database): TodoLookups {
                 .prepare(`SELECT 1 AS ok FROM categories WHERE category_id = ?`)
                 .get(categoryId) as { ok: number } | undefined;
             return row !== undefined;
+        },
+
+        async hasCategoryName(name) {
+            const row = db.prepare(`SELECT 1 AS ok FROM categories WHERE name = ?`).get(name) as
+                { ok: number } | undefined;
+            return row !== undefined;
+        },
+
+        async categoryByName(name) {
+            const row = db
+                .prepare(`SELECT category_id, name FROM categories WHERE name = ?`)
+                .get(name) as { category_id: string; name: string } | undefined;
+            if (!row) {
+                return { found: false };
+            }
+            return {
+                found: true,
+                category: { categoryId: row.category_id, name: row.name }
+            };
+        },
+
+        async allCategories() {
+            const rows = db
+                .prepare(`SELECT category_id, name FROM categories ORDER BY name`)
+                .all() as Array<{ category_id: string; name: string }>;
+            return rows.map((row): Category => ({ categoryId: row.category_id, name: row.name }));
         },
 
         async hasTodo(todoId) {
@@ -46,8 +88,9 @@ export function createTodoLookups(db: Database.Database): TodoLookups {
         async todosByCategory(categoryId) {
             const rows = db
                 .prepare(
-                    `SELECT id, description, done, created_at, updated_at, category_id
-                     FROM todos WHERE category_id = ? ORDER BY created_at`
+                    `SELECT id, description, done, created_at, updated_at, due_date, category_id
+                     FROM todos WHERE category_id = ?
+                     ORDER BY due_date IS NULL, due_date`
                 )
                 .all(categoryId) as TodoRow[];
             return rows.map(toTodo);
@@ -56,15 +99,17 @@ export function createTodoLookups(db: Database.Database): TodoLookups {
         async itemsByCategory(categoryId) {
             const rows = db
                 .prepare(
-                    `SELECT id, description, done
-                     FROM todos WHERE category_id = ? ORDER BY created_at`
+                    `SELECT id, description, done, due_date
+                     FROM todos WHERE category_id = ?
+                     ORDER BY due_date IS NULL, due_date`
                 )
-                .all(categoryId) as Array<{ id: string; description: string; done: number }>;
-            return rows.map((row): TodoItem => ({
-                id: row.id,
-                description: row.description,
-                done: row.done === 1
-            }));
+                .all(categoryId) as Array<{
+                id: string;
+                description: string;
+                done: number;
+                due_date: string | null;
+            }>;
+            return rows.map(toTodoItem);
         }
     };
 }

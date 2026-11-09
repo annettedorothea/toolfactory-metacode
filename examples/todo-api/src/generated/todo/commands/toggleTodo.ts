@@ -23,9 +23,6 @@ export type ToggleTodoDeps = Runtime & {
 export type ToggleTodoCallOptions = {
     id?: string
     timestamp?: string
-    pins?: {
-        updatedDateTime?: string
-    }
 };
 
 export async function toggleTodo(
@@ -39,11 +36,6 @@ export async function toggleTodo(
         bagVersion: BAG_VERSION,
         todoId,
     };
-    if (options?.pins) {
-        if (options.pins.updatedDateTime !== undefined) {
-            bag.updatedDateTime = options.pins.updatedDateTime;
-        }
-    }
     return executeToggleTodo(bag, deps);
 }
 
@@ -65,9 +57,6 @@ export async function executeToggleTodo(
         });
 
         stage = 'beforeResolve';
-        if (bag.updatedDateTime === undefined) {
-            bag.updatedDateTime = await toggleTodoFunctions.pinUpdatedDateTime(bag, deps.lookups);
-        }
         await deps.journal.write({
             stage,
             module: MODULE,
