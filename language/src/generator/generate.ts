@@ -10,7 +10,9 @@ import {
 import {
     emitDevMcpCatalog,
     emitDevModuleJson,
-    parseDevMcpCatalogConfig
+    parseDevMcpCatalogConfig,
+    parseSimulationMcpCatalogConfig,
+    type DevMcpCatalogConfig
 } from './emit-dev-mcp-catalog.js';
 import {
     emitCommandFunctionsInterface,
@@ -196,12 +198,12 @@ export async function generateProject(options: {
     await writeFile(versionsPath, `${JSON.stringify(versionsFile, null, 2)}\n`, 'utf8');
     written.push(versionsPath);
 
-    await maybeEmitDevMcpCatalog({ projectRoot, modules, written });
+    await maybeEmitMcpCatalogs({ projectRoot, modules, written });
 
     return { written, skippedHandwritten };
 }
 
-async function maybeEmitDevMcpCatalog(options: {
+async function maybeEmitMcpCatalogs(options: {
     projectRoot: string;
     modules: MetacodeFile[];
     written: string[];
@@ -217,15 +219,34 @@ async function maybeEmitDevMcpCatalog(options: {
         }
         throw error;
     }
-    const config = parseDevMcpCatalogConfig(configRaw);
-    if (!config) {
-        return;
+
+    const configs: DevMcpCatalogConfig[] = [];
+    const dev = parseDevMcpCatalogConfig(configRaw);
+    if (dev) {
+        configs.push(dev);
+    }
+    const simulation = parseSimulationMcpCatalogConfig(configRaw);
+    if (simulation) {
+        configs.push(simulation);
     }
 
+    for (const config of configs) {
+        await writeMcpCatalog({ projectRoot, modules, written, config });
+    }
+}
+
+async function writeMcpCatalog(options: {
+    projectRoot: string;
+    modules: MetacodeFile[];
+    written: string[];
+    config: DevMcpCatalogConfig;
+}): Promise<void> {
+    const { projectRoot, modules, written, config } = options;
+    const configKey = config.mode === 'dev' ? 'devMcpCatalog' : 'simulationMcpCatalog';
     const modelFile = modules.find((file) => isMetacodeFile(file) && file.name === config.module);
     if (!modelFile || !isMetacodeFile(modelFile)) {
         throw new Error(
-            `metacode.config.json: devMcpCatalog.module "${config.module}" not found in project`
+            `metacode.config.json: ${configKey}.module "${config.module}" not found in project`
         );
     }
     const model = buildModuleModel(modelFile);
@@ -237,10 +258,11 @@ async function maybeEmitDevMcpCatalog(options: {
     written.push(catalogOut);
 
     const moduleOut = path.join(path.dirname(catalogOut), 'module.json');
+    const suffix = config.mode === 'dev' ? 'dev' : 'sim';
     await writeFile(
         moduleOut,
         emitDevModuleJson({
-            serverName: `toolfactory-mcp-${config.module}-dev`,
+            serverName: `toolfactory-mcp-${config.module}-${suffix}`,
             catalogFileName: path.basename(catalogOut)
         }),
         'utf8'

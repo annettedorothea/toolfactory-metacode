@@ -87,6 +87,86 @@ query listItems(): { itemId: String } {
         assert.equal(moduleJson.resolveCredential, undefined);
     });
 
+    it('emits simulation catalog with required gateway stubs and omits stubs from dev', async () => {
+        const projectRoot = await mkdtemp(path.join(os.tmpdir(), 'metacode-simcat-'));
+        await writeFile(
+            path.join(projectRoot, 'package.json'),
+            JSON.stringify({ name: 'simcat-fixture', version: '0.0.1' })
+        );
+        await writeFile(
+            path.join(projectRoot, 'demo.mcode'),
+            `module demo
+version v1
+type Echo {
+  value: String
+}
+gateways {
+  echo(title: String): Echo
+}
+command createItem(title: String): { itemId: String } {
+  gateway echo echoResult: Echo
+  pin itemId: String
+  on success {
+  }
+}
+`
+        );
+
+        await writeFile(
+            path.join(projectRoot, 'metacode.config.json'),
+            JSON.stringify({
+                devMcpCatalog: {
+                    pathPrefix: '/dev/execute',
+                    module: 'demo',
+                    out: './out/dev/catalog.json'
+                },
+                simulationMcpCatalog: {
+                    pathPrefix: '/dev/execute',
+                    module: 'demo',
+                    out: './out/sim/catalog.json'
+                }
+            })
+        );
+
+        const loaded = await loadMetacodePaths([projectRoot]);
+        await generateProject({ projectRoot, modules: loaded.modules });
+
+        const devCatalog = JSON.parse(
+            await readFile(path.join(projectRoot, 'out', 'dev', 'catalog.json'), 'utf8')
+        ) as Array<{
+            toolName: string;
+            inputSchema: { properties: Record<string, unknown>; required: string[] };
+        }>;
+        const devCreate = devCatalog.find((t) => t.toolName === 'dev_createItem');
+        assert.ok(devCreate);
+        assert.equal(devCreate.inputSchema.properties.echoResult, undefined);
+        assert.deepEqual(devCreate.inputSchema.required, ['title']);
+
+        const simCatalog = JSON.parse(
+            await readFile(path.join(projectRoot, 'out', 'sim', 'catalog.json'), 'utf8')
+        ) as Array<{
+            toolName: string;
+            title: string;
+            description: string;
+            inputSchema: { properties: Record<string, unknown>; required: string[] };
+            binding: { path: string; params: Record<string, { in: string }> };
+        }>;
+        const simCreate = simCatalog.find((t) => t.toolName === 'sim_createItem');
+        assert.ok(simCreate);
+        assert.equal(simCreate.title, 'Sim: createItem');
+        assert.match(simCreate.description, /METACODE_SIMULATION=1/);
+        assert.ok(simCreate.inputSchema.properties.echoResult);
+        assert.deepEqual(simCreate.inputSchema.required, ['title', 'echoResult']);
+        assert.equal(simCreate.binding.path, '/dev/execute/demo/createItem');
+        assert.equal(simCreate.binding.params.echoResult.in, 'body');
+
+        const moduleJson = JSON.parse(
+            await readFile(path.join(projectRoot, 'out', 'sim', 'module.json'), 'utf8')
+        ) as { serverName: string; catalog: string };
+        assert.equal(moduleJson.serverName, 'toolfactory-mcp-demo-sim');
+        assert.equal(moduleJson.catalog, './catalog.json');
+    });
+
     it('skips emit without config', async () => {
         const projectRoot = await mkdtemp(path.join(os.tmpdir(), 'metacode-nodevcat-'));
         await writeFile(

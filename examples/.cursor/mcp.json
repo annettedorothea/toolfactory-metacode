@@ -29,6 +29,21 @@
             "env": {
                 "TODOMVC_METACODE_DEV_BASE_URL": "http://localhost:3000"
             }
+        },
+        "todomcp-sim": {
+            "command": "node",
+            "args": [
+                "${workspaceFolder}/node_modules/@toolfactory.dev/mcp-runtime/out/adapters/mcp/main.js",
+                "--module",
+                "${workspaceFolder}/todo-sim-mcp/out/todo/generated/adapters/mcp/module.json",
+                "--mode",
+                "stdio",
+                "--base-url-env",
+                "TODOMVC_METACODE_SIM_BASE_URL"
+            ],
+            "env": {
+                "TODOMVC_METACODE_SIM_BASE_URL": "http://localhost:3000"
+            }
         }
     }
 }

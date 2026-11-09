@@ -1,0 +1,486 @@
+[
+    {
+        "toolName": "sim_createCategory",
+        "title": "Sim: createCategory",
+        "description": "Simulated execute todo/createCategory. Pass params, pins, required gateway stubs, and optional id/timestamp. Server must run with METACODE_SIMULATION=1.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "name": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string",
+                    "description": "Optional journal id of this call. Omit it and the server assigns one."
+                },
+                "timestamp": {
+                    "type": "string",
+                    "description": "Optional call timestamp. Omit it and the server assigns one."
+                }
+            },
+            "required": [
+                "name"
+            ],
+            "additionalProperties": false
+        },
+        "binding": {
+            "kind": "http",
+            "method": "POST",
+            "path": "/dev/execute/todo/createCategory",
+            "params": {
+                "name": {
+                    "in": "body"
+                },
+                "id": {
+                    "in": "body"
+                },
+                "timestamp": {
+                    "in": "body"
+                }
+            }
+        }
+    },
+    {
+        "toolName": "sim_updateCategory",
+        "title": "Sim: updateCategory",
+        "description": "Simulated execute todo/updateCategory. Pass params, pins, required gateway stubs, and optional id/timestamp. Server must run with METACODE_SIMULATION=1.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "categoryId": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string",
+                    "description": "Optional journal id of this call. Omit it and the server assigns one."
+                },
+                "timestamp": {
+                    "type": "string",
+                    "description": "Optional call timestamp. Omit it and the server assigns one."
+                }
+            },
+            "required": [
+                "categoryId",
+                "name"
+            ],
+            "additionalProperties": false
+        },
+        "binding": {
+            "kind": "http",
+            "method": "POST",
+            "path": "/dev/execute/todo/updateCategory",
+            "params": {
+                "categoryId": {
+                    "in": "body"
+                },
+                "name": {
+                    "in": "body"
+                },
+                "id": {
+                    "in": "body"
+                },
+                "timestamp": {
+                    "in": "body"
+                }
+            }
+        }
+    },
+    {
+        "toolName": "sim_deleteCategory",
+        "title": "Sim: deleteCategory",
+        "description": "Simulated execute todo/deleteCategory. Pass params, pins, required gateway stubs, and optional id/timestamp. Server must run with METACODE_SIMULATION=1.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "categoryId": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string",
+                    "description": "Optional journal id of this call. Omit it and the server assigns one."
+                },
+                "timestamp": {
+                    "type": "string",
+                    "description": "Optional call timestamp. Omit it and the server assigns one."
+                }
+            },
+            "required": [
+                "categoryId"
+            ],
+            "additionalProperties": false
+        },
+        "binding": {
+            "kind": "http",
+            "method": "POST",
+            "path": "/dev/execute/todo/deleteCategory",
+            "params": {
+                "categoryId": {
+                    "in": "body"
+                },
+                "id": {
+                    "in": "body"
+                },
+                "timestamp": {
+                    "in": "body"
+                }
+            }
+        }
+    },
+    {
+        "toolName": "sim_createTodo",
+        "title": "Sim: createTodo",
+        "description": "Simulated execute todo/createTodo. Pass params, pins, required gateway stubs, and optional id/timestamp. Server must run with METACODE_SIMULATION=1.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "description": {
+                    "type": "string"
+                },
+                "categoryId": {
+                    "type": "string"
+                },
+                "dueDate": {
+                    "type": "string"
+                },
+                "translation": {
+                    "type": "object",
+                    "description": "Required gateway stub for translateToGerman (simulation)"
+                },
+                "id": {
+                    "type": "string",
+                    "description": "Optional journal id of this call. Omit it and the server assigns one."
+                },
+                "timestamp": {
+                    "type": "string",
+                    "description": "Optional call timestamp. Omit it and the server assigns one."
+                }
+            },
+            "required": [
+                "description",
+                "categoryId",
+                "translation"
+            ],
+            "additionalProperties": false
+        },
+        "binding": {
+            "kind": "http",
+            "method": "POST",
+            "path": "/dev/execute/todo/createTodo",
+            "params": {
+                "description": {
+                    "in": "body"
+                },
+                "categoryId": {
+                    "in": "body"
+                },
+                "dueDate": {
+                    "in": "body"
+                },
+                "translation": {
+                    "in": "body"
+                },
+                "id": {
+                    "in": "body"
+                },
+                "timestamp": {
+                    "in": "body"
+                }
+            }
+        }
+    },
+    {
+        "toolName": "sim_toggleTodo",
+        "title": "Sim: toggleTodo",
+        "description": "Simulated execute todo/toggleTodo. Pass params, pins, required gateway stubs, and optional id/timestamp. Server must run with METACODE_SIMULATION=1.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "todoId": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string",
+                    "description": "Optional journal id of this call. Omit it and the server assigns one."
+                },
+                "timestamp": {
+                    "type": "string",
+                    "description": "Optional call timestamp. Omit it and the server assigns one."
+                }
+            },
+            "required": [
+                "todoId"
+            ],
+            "additionalProperties": false
+        },
+        "binding": {
+            "kind": "http",
+            "method": "POST",
+            "path": "/dev/execute/todo/toggleTodo",
+            "params": {
+                "todoId": {
+                    "in": "body"
+                },
+                "id": {
+                    "in": "body"
+                },
+                "timestamp": {
+                    "in": "body"
+                }
+            }
+        }
+    },
+    {
+        "toolName": "sim_toggleAll",
+        "title": "Sim: toggleAll",
+        "description": "Simulated execute todo/toggleAll. Pass params, pins, required gateway stubs, and optional id/timestamp. Server must run with METACODE_SIMULATION=1.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "categoryId": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string",
+                    "description": "Optional journal id of this call. Omit it and the server assigns one."
+                },
+                "timestamp": {
+                    "type": "string",
+                    "description": "Optional call timestamp. Omit it and the server assigns one."
+                }
+            },
+            "required": [
+                "categoryId"
+            ],
+            "additionalProperties": false
+        },
+        "binding": {
+            "kind": "http",
+            "method": "POST",
+            "path": "/dev/execute/todo/toggleAll",
+            "params": {
+                "categoryId": {
+                    "in": "body"
+                },
+                "id": {
+                    "in": "body"
+                },
+                "timestamp": {
+                    "in": "body"
+                }
+            }
+        }
+    },
+    {
+        "toolName": "sim_updateTodo",
+        "title": "Sim: updateTodo",
+        "description": "Simulated execute todo/updateTodo. Pass params, pins, required gateway stubs, and optional id/timestamp. Server must run with METACODE_SIMULATION=1.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "todoId": {
+                    "type": "string"
+                },
+                "description": {
+                    "type": "string"
+                },
+                "dueDate": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string",
+                    "description": "Optional journal id of this call. Omit it and the server assigns one."
+                },
+                "timestamp": {
+                    "type": "string",
+                    "description": "Optional call timestamp. Omit it and the server assigns one."
+                }
+            },
+            "required": [
+                "todoId",
+                "description"
+            ],
+            "additionalProperties": false
+        },
+        "binding": {
+            "kind": "http",
+            "method": "POST",
+            "path": "/dev/execute/todo/updateTodo",
+            "params": {
+                "todoId": {
+                    "in": "body"
+                },
+                "description": {
+                    "in": "body"
+                },
+                "dueDate": {
+                    "in": "body"
+                },
+                "id": {
+                    "in": "body"
+                },
+                "timestamp": {
+                    "in": "body"
+                }
+            }
+        }
+    },
+    {
+        "toolName": "sim_deleteTodo",
+        "title": "Sim: deleteTodo",
+        "description": "Simulated execute todo/deleteTodo. Pass params, pins, required gateway stubs, and optional id/timestamp. Server must run with METACODE_SIMULATION=1.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "todoId": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string",
+                    "description": "Optional journal id of this call. Omit it and the server assigns one."
+                },
+                "timestamp": {
+                    "type": "string",
+                    "description": "Optional call timestamp. Omit it and the server assigns one."
+                }
+            },
+            "required": [
+                "todoId"
+            ],
+            "additionalProperties": false
+        },
+        "binding": {
+            "kind": "http",
+            "method": "POST",
+            "path": "/dev/execute/todo/deleteTodo",
+            "params": {
+                "todoId": {
+                    "in": "body"
+                },
+                "id": {
+                    "in": "body"
+                },
+                "timestamp": {
+                    "in": "body"
+                }
+            }
+        }
+    },
+    {
+        "toolName": "sim_clearDone",
+        "title": "Sim: clearDone",
+        "description": "Simulated execute todo/clearDone. Pass params, pins, required gateway stubs, and optional id/timestamp. Server must run with METACODE_SIMULATION=1.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "categoryId": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string",
+                    "description": "Optional journal id of this call. Omit it and the server assigns one."
+                },
+                "timestamp": {
+                    "type": "string",
+                    "description": "Optional call timestamp. Omit it and the server assigns one."
+                }
+            },
+            "required": [
+                "categoryId"
+            ],
+            "additionalProperties": false
+        },
+        "binding": {
+            "kind": "http",
+            "method": "POST",
+            "path": "/dev/execute/todo/clearDone",
+            "params": {
+                "categoryId": {
+                    "in": "body"
+                },
+                "id": {
+                    "in": "body"
+                },
+                "timestamp": {
+                    "in": "body"
+                }
+            }
+        }
+    },
+    {
+        "toolName": "sim_getAllTodos",
+        "title": "Sim: getAllTodos",
+        "description": "Simulated execute todo/getAllTodos. Pass params, pins, required gateway stubs, and optional id/timestamp. Server must run with METACODE_SIMULATION=1.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "categoryId": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string",
+                    "description": "Optional journal id of this call. Omit it and the server assigns one."
+                },
+                "timestamp": {
+                    "type": "string",
+                    "description": "Optional call timestamp. Omit it and the server assigns one."
+                }
+            },
+            "required": [
+                "categoryId"
+            ],
+            "additionalProperties": false
+        },
+        "binding": {
+            "kind": "http",
+            "method": "POST",
+            "path": "/dev/execute/todo/getAllTodos",
+            "params": {
+                "categoryId": {
+                    "in": "body"
+                },
+                "id": {
+                    "in": "body"
+                },
+                "timestamp": {
+                    "in": "body"
+                }
+            }
+        }
+    },
+    {
+        "toolName": "sim_getAllCategories",
+        "title": "Sim: getAllCategories",
+        "description": "Simulated execute todo/getAllCategories. Pass params, pins, required gateway stubs, and optional id/timestamp. Server must run with METACODE_SIMULATION=1.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "id": {
+                    "type": "string",
+                    "description": "Optional journal id of this call. Omit it and the server assigns one."
+                },
+                "timestamp": {
+                    "type": "string",
+                    "description": "Optional call timestamp. Omit it and the server assigns one."
+                }
+            },
+            "required": [],
+            "additionalProperties": false
+        },
+        "binding": {
+            "kind": "http",
+            "method": "POST",
+            "path": "/dev/execute/todo/getAllCategories",
+            "params": {
+                "id": {
+                    "in": "body"
+                },
+                "timestamp": {
+                    "in": "body"
+                }
+            }
+        }
+    }
+]

@@ -2,10 +2,13 @@ import type { Command, Pin, Query, TypeExpr } from '../generated/ast.js';
 import { isGatewayStep, isNamedType, isPrimitive, isTypeBody } from '../generated/ast.js';
 import type { ModuleModel } from './module-model.js';
 
+export type McpCatalogMode = 'dev' | 'simulation';
+
 export type DevMcpCatalogConfig = {
     pathPrefix: string;
     module: string;
     out: string;
+    mode: McpCatalogMode;
 };
 
 export type DevCatalogTool = {
@@ -32,11 +35,15 @@ type JsonSchemaProp = {
     items?: JsonSchemaProp;
 };
 
-export function parseDevMcpCatalogConfig(raw: unknown): DevMcpCatalogConfig | undefined {
+function parseCatalogBlock(
+    raw: unknown,
+    key: 'devMcpCatalog' | 'simulationMcpCatalog',
+    mode: McpCatalogMode
+): DevMcpCatalogConfig | undefined {
     if (raw === null || typeof raw !== 'object' || Array.isArray(raw)) {
         return undefined;
     }
-    const block = (raw as { devMcpCatalog?: unknown }).devMcpCatalog;
+    const block = (raw as Record<string, unknown>)[key];
     if (block === null || typeof block !== 'object' || Array.isArray(block)) {
         return undefined;
     }
@@ -46,13 +53,22 @@ export function parseDevMcpCatalogConfig(raw: unknown): DevMcpCatalogConfig | un
         typeof cfg.module !== 'string' ||
         typeof cfg.out !== 'string'
     ) {
-        throw new Error('metacode.config.json: devMcpCatalog requires pathPrefix, module, out');
+        throw new Error(`metacode.config.json: ${key} requires pathPrefix, module, out`);
     }
     return {
         pathPrefix: cfg.pathPrefix,
         module: cfg.module,
-        out: cfg.out
+        out: cfg.out,
+        mode
     };
+}
+
+export function parseDevMcpCatalogConfig(raw: unknown): DevMcpCatalogConfig | undefined {
+    return parseCatalogBlock(raw, 'devMcpCatalog', 'dev');
+}
+
+export function parseSimulationMcpCatalogConfig(raw: unknown): DevMcpCatalogConfig | undefined {
+    return parseCatalogBlock(raw, 'simulationMcpCatalog', 'simulation');
 }
 
 export function emitDevMcpCatalog(
@@ -63,10 +79,10 @@ export function emitDevMcpCatalog(
     const tools: DevCatalogTool[] = [];
 
     for (const command of model.commands) {
-        tools.push(buildTool(command.name, command, prefix, config.module));
+        tools.push(buildTool(command.name, command, prefix, config.module, config.mode));
     }
     for (const query of model.queries) {
-        tools.push(buildTool(query.name, query, prefix, config.module));
+        tools.push(buildTool(query.name, query, prefix, config.module, config.mode));
     }
     return tools;
 }
@@ -75,7 +91,8 @@ function buildTool(
     op: string,
     operation: Command | Query,
     pathPrefix: string,
-    moduleName: string
+    moduleName: string,
+    mode: McpCatalogMode
 ): DevCatalogTool {
     const properties: Record<string, JsonSchemaProp> = {};
     const required: string[] = [];
@@ -97,15 +114,18 @@ function buildTool(
         bindingParams[pin.name] = { in: 'body' };
     }
 
-    for (const step of operation.steps) {
-        if (!isGatewayStep(step)) {
-            continue;
+    if (mode === 'simulation') {
+        for (const step of operation.steps) {
+            if (!isGatewayStep(step)) {
+                continue;
+            }
+            properties[step.bagName] = {
+                ...jsonSchemaFromExpr(step.bagType),
+                description: `Required gateway stub for ${step.gateway.$refText} (simulation)`
+            };
+            required.push(step.bagName);
+            bindingParams[step.bagName] = { in: 'body' };
         }
-        properties[step.bagName] = {
-            ...jsonSchemaFromExpr(step.bagType),
-            description: `Gateway stub for ${step.gateway.$refText} (used when simulation is on)`
-        };
-        bindingParams[step.bagName] = { in: 'body' };
     }
 
     properties.id = {
@@ -119,10 +139,17 @@ function buildTool(
     };
     bindingParams.timestamp = { in: 'body' };
 
+    const prefix = mode === 'dev' ? 'dev' : 'sim';
+    const label = mode === 'dev' ? 'Dev' : 'Sim';
+    const description =
+        mode === 'dev'
+            ? `Dev execute ${moduleName}/${op}. Pass params, pins, and optional id/timestamp in the body.`
+            : `Simulated execute ${moduleName}/${op}. Pass params, pins, required gateway stubs, and optional id/timestamp. Server must run with METACODE_SIMULATION=1.`;
+
     return {
-        toolName: `dev_${op}`,
-        title: `Dev: ${op}`,
-        description: `Dev execute ${moduleName}/${op}. Pass params, pins, and optional gateway stubs (simulation) in the body (including optional id and timestamp).`,
+        toolName: `${prefix}_${op}`,
+        title: `${label}: ${op}`,
+        description,
         inputSchema: {
             type: 'object',
             properties,
