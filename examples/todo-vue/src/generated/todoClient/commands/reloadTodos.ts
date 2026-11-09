@@ -79,6 +79,9 @@ export async function executeReloadTodos(
                 throw new Error('simulation: missing gateway stub todosResult');
             }
         } else {
+            if (bag.todosResult !== undefined) {
+                throw new Error('gateway stub present but simulation is off: todosResult');
+            }
             bag.todosResult = await deps.gateways.fetchTodos(bag.categoryId!);
         }
         await reloadTodosFunctions.setTodoList(bag, deps.lookups);

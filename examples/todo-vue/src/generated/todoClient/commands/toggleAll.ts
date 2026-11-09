@@ -79,6 +79,9 @@ export async function executeToggleAll(
                 throw new Error('simulation: missing gateway stub toggled');
             }
         } else {
+            if (bag.toggled !== undefined) {
+                throw new Error('gateway stub present but simulation is off: toggled');
+            }
             bag.toggled = await deps.gateways.apiToggleAll(bag.categoryId!);
         }
 

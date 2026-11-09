@@ -662,6 +662,11 @@ function emitOperationSteps(op: Command | Query, functionsName: string, indent: 
         );
         lines.push(`${indent}    }`);
         lines.push(`${indent}} else {`);
+        lines.push(`${indent}    if (bag.${step.bagName} !== undefined) {`);
+        lines.push(
+            `${indent}        throw new Error('gateway stub present but simulation is off: ${step.bagName}');`
+        );
+        lines.push(`${indent}    }`);
         const args = gateway.params
             .map((p) => (p.optional ? `bag.${p.name}` : `bag.${p.name}!`))
             .join(', ');

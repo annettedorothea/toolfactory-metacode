@@ -79,6 +79,9 @@ export async function executeClearDone(
                 throw new Error('simulation: missing gateway stub cleared');
             }
         } else {
+            if (bag.cleared !== undefined) {
+                throw new Error('gateway stub present but simulation is off: cleared');
+            }
             bag.cleared = await deps.gateways.apiClearDone(bag.categoryId!);
         }
 

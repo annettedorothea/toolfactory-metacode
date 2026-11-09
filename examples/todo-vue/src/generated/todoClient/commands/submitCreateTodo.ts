@@ -83,6 +83,9 @@ export async function executeSubmitCreateTodo(
                 throw new Error('simulation: missing gateway stub created');
             }
         } else {
+            if (bag.created !== undefined) {
+                throw new Error('gateway stub present but simulation is off: created');
+            }
             bag.created = await deps.gateways.apiCreateTodo(bag.description!, bag.categoryId!, bag.dueDate!);
         }
 

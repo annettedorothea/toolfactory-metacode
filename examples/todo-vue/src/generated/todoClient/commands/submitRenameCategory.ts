@@ -82,6 +82,9 @@ export async function executeSubmitRenameCategory(
                 throw new Error('simulation: missing gateway stub updateResult');
             }
         } else {
+            if (bag.updateResult !== undefined) {
+                throw new Error('gateway stub present but simulation is off: updateResult');
+            }
             bag.updateResult = await deps.gateways.apiUpdateCategory(bag.categoryId!, bag.name!);
         }
         if (deps.simulation) {
@@ -89,6 +92,9 @@ export async function executeSubmitRenameCategory(
                 throw new Error('simulation: missing gateway stub categoriesResult');
             }
         } else {
+            if (bag.categoriesResult !== undefined) {
+                throw new Error('gateway stub present but simulation is off: categoriesResult');
+            }
             bag.categoriesResult = await deps.gateways.fetchCategories();
         }
         await submitRenameCategoryFunctions.setCategories(bag, deps.lookups);
@@ -98,6 +104,9 @@ export async function executeSubmitRenameCategory(
                 throw new Error('simulation: missing gateway stub todosResult');
             }
         } else {
+            if (bag.todosResult !== undefined) {
+                throw new Error('gateway stub present but simulation is off: todosResult');
+            }
             bag.todosResult = await deps.gateways.fetchTodos(bag.categoryId!);
         }
         await submitRenameCategoryFunctions.setTodoList(bag, deps.lookups);

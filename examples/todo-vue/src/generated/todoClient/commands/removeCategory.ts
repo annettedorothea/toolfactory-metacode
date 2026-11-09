@@ -79,6 +79,9 @@ export async function executeRemoveCategory(
                 throw new Error('simulation: missing gateway stub deleted');
             }
         } else {
+            if (bag.deleted !== undefined) {
+                throw new Error('gateway stub present but simulation is off: deleted');
+            }
             bag.deleted = await deps.gateways.apiDeleteCategory(bag.categoryId!);
         }
         if (deps.simulation) {
@@ -86,6 +89,9 @@ export async function executeRemoveCategory(
                 throw new Error('simulation: missing gateway stub categoriesResult');
             }
         } else {
+            if (bag.categoriesResult !== undefined) {
+                throw new Error('gateway stub present but simulation is off: categoriesResult');
+            }
             bag.categoriesResult = await deps.gateways.fetchCategories();
         }
         await removeCategoryFunctions.setCategories(bag, deps.lookups);
@@ -96,6 +102,9 @@ export async function executeRemoveCategory(
                 throw new Error('simulation: missing gateway stub todosResult');
             }
         } else {
+            if (bag.todosResult !== undefined) {
+                throw new Error('gateway stub present but simulation is off: todosResult');
+            }
             bag.todosResult = await deps.gateways.fetchTodos(bag.categoryId!);
         }
         await removeCategoryFunctions.setTodoList(bag, deps.lookups);

@@ -85,6 +85,9 @@ export async function executeSubmitUpdateTodo(
                 throw new Error('simulation: missing gateway stub updated');
             }
         } else {
+            if (bag.updated !== undefined) {
+                throw new Error('gateway stub present but simulation is off: updated');
+            }
             bag.updated = await deps.gateways.apiUpdateTodo(bag.todoId!, bag.description!, bag.dueDate!);
         }
 

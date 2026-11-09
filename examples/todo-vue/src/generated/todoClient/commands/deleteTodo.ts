@@ -81,6 +81,9 @@ export async function executeDeleteTodo(
                 throw new Error('simulation: missing gateway stub deleted');
             }
         } else {
+            if (bag.deleted !== undefined) {
+                throw new Error('gateway stub present but simulation is off: deleted');
+            }
             bag.deleted = await deps.gateways.apiDeleteTodo(bag.todoId!);
         }
 
