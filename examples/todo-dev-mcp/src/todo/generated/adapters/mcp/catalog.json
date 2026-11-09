@@ -145,6 +145,10 @@
                 "dueDate": {
                     "type": "string"
                 },
+                "translation": {
+                    "type": "object",
+                    "description": "Gateway stub for translateToGerman (used when simulation is on)"
+                },
                 "id": {
                     "type": "string",
                     "description": "Optional journal id of this call. Omit it and the server assigns one."
@@ -172,6 +176,9 @@
                     "in": "body"
                 },
                 "dueDate": {
+                    "in": "body"
+                },
+                "translation": {
                     "in": "body"
                 },
                 "id": {

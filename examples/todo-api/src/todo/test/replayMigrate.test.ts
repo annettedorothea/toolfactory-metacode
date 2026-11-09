@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { clearProjection, openTodoDb, readJournal } from '../../adapters/sqlite/todoDb.js';
+import { clearProjection, openTestTodoDb, readJournal } from '../../adapters/sqlite/todoDb.js';
 import { createCategory } from '../../generated/todo/commands/createCategory.js';
 import { createTodo } from '../../generated/todo/commands/createTodo.js';
 import { replayAfterResolve } from '../../generated/todo/replay.js';
 
 describe('replay', () => {
     it('rebuilds category and todo from afterResolve records', async () => {
-        const { db, lookups, effects, gateways, journal, transaction, uuid, now } = openTodoDb();
+        const { db, lookups, effects, gateways, journal, transaction, uuid, now } = openTestTodoDb();
         const deps = {
             lookups,
             effects,

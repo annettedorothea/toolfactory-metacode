@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { journalStages, openTodoDb, readJournal } from '../../adapters/sqlite/todoDb.js';
+import { journalStages, openTestTodoDb, readJournal } from '../../adapters/sqlite/todoDb.js';
 import { clearDone } from '../../generated/todo/commands/clearDone.js';
 import { createCategory } from '../../generated/todo/commands/createCategory.js';
 import { createTodo } from '../../generated/todo/commands/createTodo.js';
@@ -9,7 +9,7 @@ import type { TodoEffects } from '../../generated/todo/todoEffects.js';
 
 describe('command transaction', () => {
     it('rolls back domain writes but keeps journal including error', async () => {
-        const { db, lookups, effects, gateways, journal, transaction, uuid, now } = openTodoDb();
+        const { db, lookups, effects, gateways, journal, transaction, uuid, now } = openTestTodoDb();
         const baseDeps = {
             lookups,
             effects,
@@ -54,7 +54,7 @@ describe('command transaction', () => {
     });
 
     it('replay skips rolled-back commands', async () => {
-        const sqlite = openTodoDb();
+        const sqlite = openTestTodoDb();
         const { db, lookups, effects, gateways, journal, transaction, uuid, now } = sqlite;
         const baseDeps = {
             lookups,

@@ -74,6 +74,16 @@ export async function executeCreateTodo(
             bag,
         });
 
+        if (deps.simulation) {
+            if (bag.translation === undefined) {
+                throw new Error('simulation: missing gateway stub translation');
+            }
+        } else {
+            if (bag.translation !== undefined) {
+                throw new Error('gateway stub present but simulation is off: translation');
+            }
+            bag.translation = await deps.gateways.translateToGerman(bag.description!);
+        }
         await createTodoFunctions.setDone(bag, deps.lookups);
         await createTodoFunctions.setCreatedDateTime(bag, deps.lookups);
 

@@ -10,7 +10,7 @@ import type { Runtime } from '../../generated/utils/runtime.js';
 import type { Transaction } from '../../generated/utils/transaction.js';
 import { createNodeRuntime } from '../runtime.js';
 import { createTodoEffects } from './effects.js';
-import { createTodoGateways } from './gateways.js';
+import { createPassthroughTodoGateways, createTodoGateways } from './gateways.js';
 import { createTodoLookups } from './lookups.js';
 
 export type TodoSqlite = Runtime & {
@@ -20,6 +20,10 @@ export type TodoSqlite = Runtime & {
     gateways: TodoGateways;
     journal: Journal;
     transaction: Transaction;
+};
+
+export type OpenTodoDbOptions = {
+    gateways?: TodoGateways;
 };
 
 export const DEFAULT_CATEGORY_ID = '00000000-0000-4000-8000-000000000001';
@@ -99,14 +103,18 @@ function migrateSchema(db: Database.Database): void {
     }
 }
 
-export function openTodoDb(path: string = ':memory:'): TodoSqlite {
+export function openTestTodoDb(): TodoSqlite {
+    return openTodoDb(':memory:', { gateways: createPassthroughTodoGateways() });
+}
+
+export function openTodoDb(path: string = ':memory:', options?: OpenTodoDbOptions): TodoSqlite {
     const { domain: db, journalDb } = openConnections(path);
     db.exec(schema);
     migrateSchema(db);
 
     const lookups = createTodoLookups(db);
     const effects = createTodoEffects(db);
-    const gateways = createTodoGateways();
+    const gateways = options?.gateways ?? createTodoGateways();
 
     const insertJournal = journalDb.prepare(
         `INSERT INTO journal (stage, module, command, query, bag_version, app_version, simulation, dev_execute, bag, outcome, error)

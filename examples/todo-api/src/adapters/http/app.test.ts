@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { createTodoApp } from './app.js';
-import { DEFAULT_CATEGORY_ID, openTodoDb } from '../sqlite/todoDb.js';
+import { DEFAULT_CATEGORY_ID, openTestTodoDb } from '../sqlite/todoDb.js';
 
 async function call(
     app: ReturnType<typeof createTodoApp>['app'],
@@ -21,7 +21,7 @@ function jsonBody(value: unknown): RequestInit {
 
 describe('todo http api', () => {
     it('dev execute is off by default', async () => {
-        const { app } = createTodoApp(openTodoDb());
+        const { app } = createTodoApp(openTestTodoDb());
         const res = await call(app, '/dev/execute/todo/createTodo', {
             method: 'POST',
             ...jsonBody({
@@ -35,7 +35,7 @@ describe('todo http api', () => {
     });
 
     it('dev execute runs ops with fixed id/timestamp when enabled', async () => {
-        const { app } = createTodoApp(openTodoDb(), { enableDevExecute: true });
+        const { app } = createTodoApp(openTestTodoDb(), { enableDevExecute: true });
         const fixedCreated = '2019-06-15T12:00:00.000Z';
 
         const category = await call(app, '/dev/execute/todo/createCategory', {
@@ -84,7 +84,7 @@ describe('todo http api', () => {
     });
 
     it('follows the recorded specs', async () => {
-        const { app } = createTodoApp(openTodoDb());
+        const { app } = createTodoApp(openTestTodoDb());
 
         const created = await call(app, '/api/category/create?uuid=cat-work', {
             method: 'POST',
