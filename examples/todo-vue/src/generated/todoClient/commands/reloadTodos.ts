@@ -1,6 +1,6 @@
 import { APP_VERSION, type Journal, type JournalStage } from '../../journal/journal.js';
 import { requireBagFields } from '../../utils/requireBagFields.js';
-import type { Runtime } from '../../utils/runtime.js';
+import type { Runtime, SimulationFlag, DevExecuteFlag } from '../../utils/runtime.js';
 import type { Transaction } from '../../utils/transaction.js';
 import { reloadTodosFunctions } from '../../../todoClient/reloadTodosFunctions.js';
 import type { TodoClientLookups } from '../todoClientLookups.js';
@@ -12,7 +12,7 @@ import { BAG_VERSION } from '../todoClientTypes.js';
 const MODULE = 'todoClient';
 const COMMAND = 'reloadTodos';
 
-export type ReloadTodosDeps = Runtime & {
+export type ReloadTodosDeps = Runtime & SimulationFlag & DevExecuteFlag & {
     lookups: TodoClientLookups
     effects: TodoClientEffects
     gateways: TodoClientGateways
@@ -57,6 +57,8 @@ export async function executeReloadTodos(
             command: COMMAND,
             bagVersion: bag.bagVersion,
             appVersion: APP_VERSION,
+            simulation: deps.simulation,
+            devExecute: deps.devExecute,
             bag,
         });
 
@@ -67,17 +69,30 @@ export async function executeReloadTodos(
             command: COMMAND,
             bagVersion: bag.bagVersion,
             appVersion: APP_VERSION,
+            simulation: deps.simulation,
+            devExecute: deps.devExecute,
             bag,
         });
 
+        if (deps.simulation) {
+            if (bag.todosResult === undefined) {
+                throw new Error('simulation: missing gateway stub todosResult');
+            }
+        } else {
+            bag.todosResult = await deps.gateways.fetchTodos(bag.categoryId!);
+        }
+        await reloadTodosFunctions.setTodoList(bag, deps.lookups);
+
         stage = 'afterResolve';
-        outcome = await reloadTodosFunctions.resolve(bag, deps.lookups, deps.gateways);
+        outcome = await reloadTodosFunctions.resolveOutcome(bag, deps.lookups);
         await deps.journal.write({
             stage,
             module: MODULE,
             command: COMMAND,
             bagVersion: bag.bagVersion,
             appVersion: APP_VERSION,
+            simulation: deps.simulation,
+            devExecute: deps.devExecute,
             bag,
             outcome,
         });
@@ -89,6 +104,8 @@ export async function executeReloadTodos(
             command: COMMAND,
             bagVersion: bag.bagVersion,
             appVersion: APP_VERSION,
+            simulation: deps.simulation,
+            devExecute: deps.devExecute,
             bag,
             outcome,
         });
@@ -101,6 +118,8 @@ export async function executeReloadTodos(
                 command: COMMAND,
                 bagVersion: bag.bagVersion,
                 appVersion: APP_VERSION,
+                simulation: deps.simulation,
+                devExecute: deps.devExecute,
                 bag,
                 error,
             });

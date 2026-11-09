@@ -1,5 +1,5 @@
 import { APP_VERSION, type Journal, type JournalStage } from '../../journal/journal.js';
-import type { Runtime } from '../../utils/runtime.js';
+import type { Runtime, SimulationFlag, DevExecuteFlag } from '../../utils/runtime.js';
 import type { Transaction } from '../../utils/transaction.js';
 import { toggleTodoFunctions } from '../../../todoClient/toggleTodoFunctions.js';
 import { reloadTodos } from './reloadTodos.js';
@@ -12,7 +12,7 @@ import { BAG_VERSION } from '../todoClientTypes.js';
 const MODULE = 'todoClient';
 const COMMAND = 'toggleTodo';
 
-export type ToggleTodoDeps = Runtime & {
+export type ToggleTodoDeps = Runtime & SimulationFlag & DevExecuteFlag & {
     lookups: TodoClientLookups
     effects: TodoClientEffects
     gateways: TodoClientGateways
@@ -59,6 +59,8 @@ export async function executeToggleTodo(
             command: COMMAND,
             bagVersion: bag.bagVersion,
             appVersion: APP_VERSION,
+            simulation: deps.simulation,
+            devExecute: deps.devExecute,
             bag,
         });
 
@@ -69,17 +71,29 @@ export async function executeToggleTodo(
             command: COMMAND,
             bagVersion: bag.bagVersion,
             appVersion: APP_VERSION,
+            simulation: deps.simulation,
+            devExecute: deps.devExecute,
             bag,
         });
 
+        if (deps.simulation) {
+            if (bag.toggled === undefined) {
+                throw new Error('simulation: missing gateway stub toggled');
+            }
+        } else {
+            bag.toggled = await deps.gateways.apiToggleTodo(bag.todoId!);
+        }
+
         stage = 'afterResolve';
-        outcome = await toggleTodoFunctions.resolve(bag, deps.lookups, deps.gateways);
+        outcome = await toggleTodoFunctions.resolveOutcome(bag, deps.lookups);
         await deps.journal.write({
             stage,
             module: MODULE,
             command: COMMAND,
             bagVersion: bag.bagVersion,
             appVersion: APP_VERSION,
+            simulation: deps.simulation,
+            devExecute: deps.devExecute,
             bag,
             outcome,
         });
@@ -91,6 +105,8 @@ export async function executeToggleTodo(
             command: COMMAND,
             bagVersion: bag.bagVersion,
             appVersion: APP_VERSION,
+            simulation: deps.simulation,
+            devExecute: deps.devExecute,
             bag,
             outcome,
         });
@@ -103,6 +119,8 @@ export async function executeToggleTodo(
                 command: COMMAND,
                 bagVersion: bag.bagVersion,
                 appVersion: APP_VERSION,
+                simulation: deps.simulation,
+                devExecute: deps.devExecute,
                 bag,
                 error,
             });

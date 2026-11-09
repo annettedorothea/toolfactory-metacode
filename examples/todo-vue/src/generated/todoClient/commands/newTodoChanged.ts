@@ -1,6 +1,6 @@
 import { APP_VERSION, type Journal, type JournalStage } from '../../journal/journal.js';
 import { requireBagFields } from '../../utils/requireBagFields.js';
-import type { Runtime } from '../../utils/runtime.js';
+import type { Runtime, SimulationFlag, DevExecuteFlag } from '../../utils/runtime.js';
 import type { Transaction } from '../../utils/transaction.js';
 import { newTodoChangedFunctions } from '../../../todoClient/newTodoChangedFunctions.js';
 import type { TodoClientLookups } from '../todoClientLookups.js';
@@ -12,7 +12,7 @@ import { BAG_VERSION } from '../todoClientTypes.js';
 const MODULE = 'todoClient';
 const COMMAND = 'newTodoChanged';
 
-export type NewTodoChangedDeps = Runtime & {
+export type NewTodoChangedDeps = Runtime & SimulationFlag & DevExecuteFlag & {
     lookups: TodoClientLookups
     effects: TodoClientEffects
     gateways: TodoClientGateways
@@ -53,6 +53,8 @@ export async function executeNewTodoChanged(
             command: COMMAND,
             bagVersion: bag.bagVersion,
             appVersion: APP_VERSION,
+            simulation: deps.simulation,
+            devExecute: deps.devExecute,
             bag,
         });
 
@@ -63,17 +65,22 @@ export async function executeNewTodoChanged(
             command: COMMAND,
             bagVersion: bag.bagVersion,
             appVersion: APP_VERSION,
+            simulation: deps.simulation,
+            devExecute: deps.devExecute,
             bag,
         });
 
+
         stage = 'afterResolve';
-        outcome = await newTodoChangedFunctions.resolve(bag, deps.lookups, deps.gateways);
+        outcome = await newTodoChangedFunctions.resolveOutcome(bag, deps.lookups);
         await deps.journal.write({
             stage,
             module: MODULE,
             command: COMMAND,
             bagVersion: bag.bagVersion,
             appVersion: APP_VERSION,
+            simulation: deps.simulation,
+            devExecute: deps.devExecute,
             bag,
             outcome,
         });
@@ -85,6 +92,8 @@ export async function executeNewTodoChanged(
             command: COMMAND,
             bagVersion: bag.bagVersion,
             appVersion: APP_VERSION,
+            simulation: deps.simulation,
+            devExecute: deps.devExecute,
             bag,
             outcome,
         });
@@ -97,6 +106,8 @@ export async function executeNewTodoChanged(
                 command: COMMAND,
                 bagVersion: bag.bagVersion,
                 appVersion: APP_VERSION,
+                simulation: deps.simulation,
+                devExecute: deps.devExecute,
                 bag,
                 error,
             });

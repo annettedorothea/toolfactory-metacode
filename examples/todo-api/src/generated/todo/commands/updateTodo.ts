@@ -1,6 +1,6 @@
 import { APP_VERSION, type Journal, type JournalStage } from '../../journal/journal.js';
 import { requireBagFields } from '../../utils/requireBagFields.js';
-import type { Runtime } from '../../utils/runtime.js';
+import type { Runtime, SimulationFlag, DevExecuteFlag } from '../../utils/runtime.js';
 import type { Transaction } from '../../utils/transaction.js';
 import { updateTodoFunctions } from '../../../todo/updateTodoFunctions.js';
 import type { TodoLookups } from '../todoLookups.js';
@@ -12,7 +12,7 @@ import { BAG_VERSION } from '../todoTypes.js';
 const MODULE = 'todo';
 const COMMAND = 'updateTodo';
 
-export type UpdateTodoDeps = Runtime & {
+export type UpdateTodoDeps = Runtime & SimulationFlag & DevExecuteFlag & {
     lookups: TodoLookups
     effects: TodoEffects
     gateways: TodoGateways
@@ -57,6 +57,8 @@ export async function executeUpdateTodo(
             command: COMMAND,
             bagVersion: bag.bagVersion,
             appVersion: APP_VERSION,
+            simulation: deps.simulation,
+            devExecute: deps.devExecute,
             bag,
         });
 
@@ -67,17 +69,23 @@ export async function executeUpdateTodo(
             command: COMMAND,
             bagVersion: bag.bagVersion,
             appVersion: APP_VERSION,
+            simulation: deps.simulation,
+            devExecute: deps.devExecute,
             bag,
         });
 
+        await updateTodoFunctions.setUpdatedDateTime(bag, deps.lookups);
+
         stage = 'afterResolve';
-        outcome = await updateTodoFunctions.resolve(bag, deps.lookups, deps.gateways);
+        outcome = await updateTodoFunctions.resolveOutcome(bag, deps.lookups);
         await deps.journal.write({
             stage,
             module: MODULE,
             command: COMMAND,
             bagVersion: bag.bagVersion,
             appVersion: APP_VERSION,
+            simulation: deps.simulation,
+            devExecute: deps.devExecute,
             bag,
             outcome,
         });
@@ -89,6 +97,8 @@ export async function executeUpdateTodo(
             command: COMMAND,
             bagVersion: bag.bagVersion,
             appVersion: APP_VERSION,
+            simulation: deps.simulation,
+            devExecute: deps.devExecute,
             bag,
             outcome,
         });
@@ -101,6 +111,8 @@ export async function executeUpdateTodo(
                 command: COMMAND,
                 bagVersion: bag.bagVersion,
                 appVersion: APP_VERSION,
+                simulation: deps.simulation,
+                devExecute: deps.devExecute,
                 bag,
                 error,
             });

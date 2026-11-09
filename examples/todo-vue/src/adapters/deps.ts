@@ -32,7 +32,9 @@ export function createAppDeps(): AppDeps {
         effects: createEffects(),
         gateways: createGateways(),
         journal,
-        transaction
+        transaction,
+        simulation: false,
+        devExecute: false
     };
 }
 

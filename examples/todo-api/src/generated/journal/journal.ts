@@ -9,6 +9,8 @@ export type JournalRecord<TBag extends object = object> = {
     query?: string
     bagVersion: string
     appVersion: string
+    simulation: boolean
+    devExecute: boolean
     bag: TBag
     outcome?: string
     error?: unknown

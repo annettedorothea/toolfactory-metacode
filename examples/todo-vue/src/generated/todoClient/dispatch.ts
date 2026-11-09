@@ -1,5 +1,5 @@
 import type { Journal } from '../journal/journal.js';
-import type { Runtime } from '../utils/runtime.js';
+import type { Runtime, SimulationFlag, DevExecuteFlag } from '../utils/runtime.js';
 import type { Transaction } from '../utils/transaction.js';
 import type { TodoClientLookups } from './todoClientLookups.js';
 import type { TodoClientGateways } from './todoClientGateways.js';
@@ -20,6 +20,8 @@ import { executeNewTodoKeyPressed } from './commands/newTodoKeyPressed.js';
 import type { NewTodoKeyPressedBag } from './todoClientTypes.js';
 import { executeCreateTodo } from './commands/createTodo.js';
 import type { CreateTodoBag } from './todoClientTypes.js';
+import { executeSubmitCreateTodo } from './commands/submitCreateTodo.js';
+import type { SubmitCreateTodoBag } from './todoClientTypes.js';
 import { executeReloadTodos } from './commands/reloadTodos.js';
 import type { ReloadTodosBag } from './todoClientTypes.js';
 import { executeToggleTodo } from './commands/toggleTodo.js';
@@ -36,6 +38,8 @@ import { executeEditedTodoKeyPressed } from './commands/editedTodoKeyPressed.js'
 import type { EditedTodoKeyPressedBag } from './todoClientTypes.js';
 import { executeUpdateTodo } from './commands/updateTodo.js';
 import type { UpdateTodoBag } from './todoClientTypes.js';
+import { executeSubmitUpdateTodo } from './commands/submitUpdateTodo.js';
+import type { SubmitUpdateTodoBag } from './todoClientTypes.js';
 import { executeDeleteTodo } from './commands/deleteTodo.js';
 import type { DeleteTodoBag } from './todoClientTypes.js';
 import { executeClearDone } from './commands/clearDone.js';
@@ -46,6 +50,8 @@ import { executeNewCategoryKeyPressed } from './commands/newCategoryKeyPressed.j
 import type { NewCategoryKeyPressedBag } from './todoClientTypes.js';
 import { executeCreateCategory } from './commands/createCategory.js';
 import type { CreateCategoryBag } from './todoClientTypes.js';
+import { executeSubmitCreateCategory } from './commands/submitCreateCategory.js';
+import type { SubmitCreateCategoryBag } from './todoClientTypes.js';
 import { executeEditCategory } from './commands/editCategory.js';
 import type { EditCategoryBag } from './todoClientTypes.js';
 import { executeEditedCategoryChanged } from './commands/editedCategoryChanged.js';
@@ -54,10 +60,12 @@ import { executeEditedCategoryKeyPressed } from './commands/editedCategoryKeyPre
 import type { EditedCategoryKeyPressedBag } from './todoClientTypes.js';
 import { executeRenameCategory } from './commands/renameCategory.js';
 import type { RenameCategoryBag } from './todoClientTypes.js';
+import { executeSubmitRenameCategory } from './commands/submitRenameCategory.js';
+import type { SubmitRenameCategoryBag } from './todoClientTypes.js';
 import { executeRemoveCategory } from './commands/removeCategory.js';
 import type { RemoveCategoryBag } from './todoClientTypes.js';
 
-export type TodoClientDispatchDeps = Runtime & {
+export type TodoClientDispatchDeps = Runtime & SimulationFlag & DevExecuteFlag & {
     lookups: TodoClientLookups
     effects: TodoClientEffects
     gateways: TodoClientGateways
@@ -94,6 +102,9 @@ export async function dispatch(
     if (op === 'createTodo') {
         return executeCreateTodo(bag as CreateTodoBag, deps);
     }
+    if (op === 'submitCreateTodo') {
+        return executeSubmitCreateTodo(bag as SubmitCreateTodoBag, deps);
+    }
     if (op === 'reloadTodos') {
         return executeReloadTodos(bag as ReloadTodosBag, deps);
     }
@@ -118,6 +129,9 @@ export async function dispatch(
     if (op === 'updateTodo') {
         return executeUpdateTodo(bag as UpdateTodoBag, deps);
     }
+    if (op === 'submitUpdateTodo') {
+        return executeSubmitUpdateTodo(bag as SubmitUpdateTodoBag, deps);
+    }
     if (op === 'deleteTodo') {
         return executeDeleteTodo(bag as DeleteTodoBag, deps);
     }
@@ -133,6 +147,9 @@ export async function dispatch(
     if (op === 'createCategory') {
         return executeCreateCategory(bag as CreateCategoryBag, deps);
     }
+    if (op === 'submitCreateCategory') {
+        return executeSubmitCreateCategory(bag as SubmitCreateCategoryBag, deps);
+    }
     if (op === 'editCategory') {
         return executeEditCategory(bag as EditCategoryBag, deps);
     }
@@ -144,6 +161,9 @@ export async function dispatch(
     }
     if (op === 'renameCategory') {
         return executeRenameCategory(bag as RenameCategoryBag, deps);
+    }
+    if (op === 'submitRenameCategory') {
+        return executeSubmitRenameCategory(bag as SubmitRenameCategoryBag, deps);
     }
     if (op === 'removeCategory') {
         return executeRemoveCategory(bag as RemoveCategoryBag, deps);

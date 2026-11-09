@@ -1,7 +1,7 @@
 import type { GetAllCategoriesFunctions } from '../generated/todo/getAllCategoriesFunctions.js';
 
 export const getAllCategoriesFunctions: GetAllCategoriesFunctions = {
-    async query(bag, lookups, _gateways) {
+    async setCategories(bag, lookups) {
         bag.categories = await lookups.allCategories();
     }
 };

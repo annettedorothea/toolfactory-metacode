@@ -1,6 +1,6 @@
 import { APP_VERSION, type Journal, type JournalStage } from '../../journal/journal.js';
 import { requireBagFields } from '../../utils/requireBagFields.js';
-import type { Runtime } from '../../utils/runtime.js';
+import type { Runtime, SimulationFlag, DevExecuteFlag } from '../../utils/runtime.js';
 import type { Transaction } from '../../utils/transaction.js';
 import { removeCategoryFunctions } from '../../../todoClient/removeCategoryFunctions.js';
 import type { TodoClientLookups } from '../todoClientLookups.js';
@@ -12,7 +12,7 @@ import { BAG_VERSION } from '../todoClientTypes.js';
 const MODULE = 'todoClient';
 const COMMAND = 'removeCategory';
 
-export type RemoveCategoryDeps = Runtime & {
+export type RemoveCategoryDeps = Runtime & SimulationFlag & DevExecuteFlag & {
     lookups: TodoClientLookups
     effects: TodoClientEffects
     gateways: TodoClientGateways
@@ -57,6 +57,8 @@ export async function executeRemoveCategory(
             command: COMMAND,
             bagVersion: bag.bagVersion,
             appVersion: APP_VERSION,
+            simulation: deps.simulation,
+            devExecute: deps.devExecute,
             bag,
         });
 
@@ -67,17 +69,47 @@ export async function executeRemoveCategory(
             command: COMMAND,
             bagVersion: bag.bagVersion,
             appVersion: APP_VERSION,
+            simulation: deps.simulation,
+            devExecute: deps.devExecute,
             bag,
         });
 
+        if (deps.simulation) {
+            if (bag.deleted === undefined) {
+                throw new Error('simulation: missing gateway stub deleted');
+            }
+        } else {
+            bag.deleted = await deps.gateways.apiDeleteCategory(bag.categoryId!);
+        }
+        if (deps.simulation) {
+            if (bag.categoriesResult === undefined) {
+                throw new Error('simulation: missing gateway stub categoriesResult');
+            }
+        } else {
+            bag.categoriesResult = await deps.gateways.fetchCategories();
+        }
+        await removeCategoryFunctions.setCategories(bag, deps.lookups);
+        await removeCategoryFunctions.setCategoryId(bag, deps.lookups);
+        await removeCategoryFunctions.setCategoryName(bag, deps.lookups);
+        if (deps.simulation) {
+            if (bag.todosResult === undefined) {
+                throw new Error('simulation: missing gateway stub todosResult');
+            }
+        } else {
+            bag.todosResult = await deps.gateways.fetchTodos(bag.categoryId!);
+        }
+        await removeCategoryFunctions.setTodoList(bag, deps.lookups);
+
         stage = 'afterResolve';
-        outcome = await removeCategoryFunctions.resolve(bag, deps.lookups, deps.gateways);
+        outcome = await removeCategoryFunctions.resolveOutcome(bag, deps.lookups);
         await deps.journal.write({
             stage,
             module: MODULE,
             command: COMMAND,
             bagVersion: bag.bagVersion,
             appVersion: APP_VERSION,
+            simulation: deps.simulation,
+            devExecute: deps.devExecute,
             bag,
             outcome,
         });
@@ -89,6 +121,8 @@ export async function executeRemoveCategory(
             command: COMMAND,
             bagVersion: bag.bagVersion,
             appVersion: APP_VERSION,
+            simulation: deps.simulation,
+            devExecute: deps.devExecute,
             bag,
             outcome,
         });
@@ -101,6 +135,8 @@ export async function executeRemoveCategory(
                 command: COMMAND,
                 bagVersion: bag.bagVersion,
                 appVersion: APP_VERSION,
+                simulation: deps.simulation,
+                devExecute: deps.devExecute,
                 bag,
                 error,
             });

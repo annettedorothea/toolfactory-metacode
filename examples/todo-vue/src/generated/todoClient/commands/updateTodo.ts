@@ -1,8 +1,8 @@
 import { APP_VERSION, type Journal, type JournalStage } from '../../journal/journal.js';
-import type { Runtime } from '../../utils/runtime.js';
+import type { Runtime, SimulationFlag, DevExecuteFlag } from '../../utils/runtime.js';
 import type { Transaction } from '../../utils/transaction.js';
 import { updateTodoFunctions } from '../../../todoClient/updateTodoFunctions.js';
-import { reloadTodos } from './reloadTodos.js';
+import { submitUpdateTodo } from './submitUpdateTodo.js';
 import type { TodoClientLookups } from '../todoClientLookups.js';
 import type { TodoClientEffects } from '../todoClientEffects.js';
 import type { TodoClientGateways } from '../todoClientGateways.js';
@@ -12,7 +12,7 @@ import { BAG_VERSION } from '../todoClientTypes.js';
 const MODULE = 'todoClient';
 const COMMAND = 'updateTodo';
 
-export type UpdateTodoDeps = Runtime & {
+export type UpdateTodoDeps = Runtime & SimulationFlag & DevExecuteFlag & {
     lookups: TodoClientLookups
     effects: TodoClientEffects
     gateways: TodoClientGateways
@@ -63,6 +63,8 @@ export async function executeUpdateTodo(
             command: COMMAND,
             bagVersion: bag.bagVersion,
             appVersion: APP_VERSION,
+            simulation: deps.simulation,
+            devExecute: deps.devExecute,
             bag,
         });
 
@@ -73,17 +75,22 @@ export async function executeUpdateTodo(
             command: COMMAND,
             bagVersion: bag.bagVersion,
             appVersion: APP_VERSION,
+            simulation: deps.simulation,
+            devExecute: deps.devExecute,
             bag,
         });
 
+
         stage = 'afterResolve';
-        outcome = await updateTodoFunctions.resolve(bag, deps.lookups, deps.gateways);
+        outcome = await updateTodoFunctions.resolveOutcome(bag, deps.lookups);
         await deps.journal.write({
             stage,
             module: MODULE,
             command: COMMAND,
             bagVersion: bag.bagVersion,
             appVersion: APP_VERSION,
+            simulation: deps.simulation,
+            devExecute: deps.devExecute,
             bag,
             outcome,
         });
@@ -95,6 +102,8 @@ export async function executeUpdateTodo(
             command: COMMAND,
             bagVersion: bag.bagVersion,
             appVersion: APP_VERSION,
+            simulation: deps.simulation,
+            devExecute: deps.devExecute,
             bag,
             outcome,
         });
@@ -107,6 +116,8 @@ export async function executeUpdateTodo(
                 command: COMMAND,
                 bagVersion: bag.bagVersion,
                 appVersion: APP_VERSION,
+                simulation: deps.simulation,
+                devExecute: deps.devExecute,
                 bag,
                 error,
             });
@@ -119,7 +130,7 @@ export async function executeUpdateTodo(
             return;
     }
     if (outcome === 'success') {
-            await reloadTodos(bag.categoryId!, bag.categoryName!, bag.filter!, deps);
+            await submitUpdateTodo(bag.todoId!, bag.description!, bag.dueDate!, bag.categoryId!, bag.categoryName!, bag.filter!, deps);
             return;
     }
     const _exhaustive: never = outcome;

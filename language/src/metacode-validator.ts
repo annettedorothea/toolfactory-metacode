@@ -12,6 +12,7 @@ import {
     type Pin,
     type Query,
     type SetField,
+    type GatewayStep,
     type TypeBody,
     type TypeDecl,
     type GatewayFunction,
@@ -21,7 +22,9 @@ import {
     isCommand,
     isQuery,
     isTypeBody,
-    isTypeDecl
+    isTypeDecl,
+    isSetField,
+    isGatewayStep
 } from './generated/ast.js';
 import { matchCommandReturn } from './return-bag.js';
 import { pinSignature, typeSignature } from './type-signature.js';
@@ -164,10 +167,11 @@ export class MetacodeValidator {
     checkCommand = (command: Command, accept: ValidationAcceptor): void => {
         this.checkReservedFieldNames(command.params, accept, 'parameter');
         this.checkReservedPins(command.pins, accept);
-        this.checkReservedSets(command.sets, accept);
+        this.checkReservedSteps(command.steps, accept);
 
-        const base = this.baseBag(command.params, command.pins, command.sets, command);
+        const base = this.baseBag(command.params, command.pins, command.steps, command);
         this.reportDuplicateBagNames(base, accept);
+        this.checkGatewaySteps(command.steps, base, accept);
         this.checkEffectBagBindings(command, base, accept);
 
         const outcomeNames = new Map<string, On>();
@@ -206,16 +210,17 @@ export class MetacodeValidator {
     checkQuery = (query: Query, accept: ValidationAcceptor): void => {
         this.checkReservedFieldNames(query.params, accept, 'parameter');
         this.checkReservedPins(query.pins, accept);
-        this.checkReservedSets(query.sets, accept);
+        this.checkReservedSteps(query.steps, accept);
 
-        const bag = this.baseBag(query.params, query.pins, query.sets, query);
+        const bag = this.baseBag(query.params, query.pins, query.steps, query);
         this.reportDuplicateBagNames(bag, accept);
+        this.checkGatewaySteps(query.steps, bag, accept);
         this.checkReturnFieldsInBag(query.returnType, bag, accept);
     };
 
     checkOn = (outcome: On, accept: ValidationAcceptor): void => {
         const command = outcome.$container;
-        const base = this.baseBag(command.params, command.pins, command.sets, command);
+        const base = this.baseBag(command.params, command.pins, command.steps, command);
         const bag = new Map(base.map((entry) => [entry.name, entry]));
 
         for (const binding of outcome.effects) {
@@ -444,7 +449,12 @@ export class MetacodeValidator {
         }
     }
 
-    private baseBag(params: Field[], pins: Pin[], sets: SetField[], owner: AstNode): BagEntry[] {
+    private baseBag(
+        params: Field[],
+        pins: Pin[],
+        steps: Array<SetField | GatewayStep>,
+        owner: AstNode
+    ): BagEntry[] {
         const entries: BagEntry[] = [
             { name: 'id', signature: 'String', optional: false, node: owner },
             { name: 'timestamp', signature: 'DateTime', optional: false, node: owner },
@@ -466,13 +476,22 @@ export class MetacodeValidator {
                 node: pin
             });
         }
-        for (const set of sets) {
-            entries.push({
-                name: set.name,
-                signature: typeSignature(set.type),
-                optional: true,
-                node: set
-            });
+        for (const step of steps) {
+            if (isSetField(step)) {
+                entries.push({
+                    name: step.name,
+                    signature: typeSignature(step.type),
+                    optional: true,
+                    node: step
+                });
+            } else if (isGatewayStep(step)) {
+                entries.push({
+                    name: step.bagName,
+                    signature: typeSignature(step.bagType),
+                    optional: true,
+                    node: step
+                });
+            }
         }
         return entries;
     }
@@ -518,13 +537,79 @@ export class MetacodeValidator {
         }
     }
 
-    private checkReservedSets(sets: SetField[], accept: ValidationAcceptor): void {
-        for (const set of sets) {
-            if (RESERVED_BAG_NAMES.has(set.name) || RESERVED_PARAM_NAMES.has(set.name)) {
-                accept('error', `'${set.name}' is reserved and cannot be a set field.`, {
-                    node: set,
-                    property: 'name'
-                });
+    private checkReservedSteps(
+        steps: Array<SetField | GatewayStep>,
+        accept: ValidationAcceptor
+    ): void {
+        for (const step of steps) {
+            if (isSetField(step)) {
+                if (RESERVED_BAG_NAMES.has(step.name) || RESERVED_PARAM_NAMES.has(step.name)) {
+                    accept('error', `'${step.name}' is reserved and cannot be a set field.`, {
+                        node: step,
+                        property: 'name'
+                    });
+                }
+            } else if (isGatewayStep(step)) {
+                if (
+                    RESERVED_BAG_NAMES.has(step.bagName) ||
+                    RESERVED_PARAM_NAMES.has(step.bagName)
+                ) {
+                    accept(
+                        'error',
+                        `'${step.bagName}' is reserved and cannot be a gateway bag field.`,
+                        { node: step, property: 'bagName' }
+                    );
+                }
+            }
+        }
+    }
+
+    private checkGatewaySteps(
+        steps: Array<SetField | GatewayStep>,
+        initialBag: BagEntry[],
+        accept: ValidationAcceptor
+    ): void {
+        const bagMap = new Map(initialBag.map((entry) => [entry.name, entry]));
+        for (const step of steps) {
+            if (isSetField(step)) {
+                continue;
+            }
+            if (!isGatewayStep(step)) {
+                continue;
+            }
+            const gateway = step.gateway.ref;
+            if (!gateway) {
+                continue;
+            }
+            const expected = typeSignature(gateway.returnType);
+            const actual = typeSignature(step.bagType);
+            if (expected !== actual) {
+                accept(
+                    'error',
+                    `Gateway '${gateway.name}' returns ${expected}, bag binding declares ${actual}.`,
+                    { node: step, property: 'bagType' }
+                );
+            }
+            for (const param of gateway.params) {
+                const entry = bagMap.get(param.name);
+                if (!entry) {
+                    if (!param.optional) {
+                        accept(
+                            'error',
+                            `Gateway '${gateway.name}' needs bag field '${param.name}'.`,
+                            { node: step, property: 'gateway' }
+                        );
+                    }
+                    continue;
+                }
+                const expectedParam = typeSignature(param.type);
+                if (entry.signature !== expectedParam) {
+                    accept(
+                        'error',
+                        `Gateway '${gateway.name}' parameter '${param.name}' expects ${expectedParam}, bag has ${entry.signature}.`,
+                        { node: step, property: 'gateway' }
+                    );
+                }
             }
         }
     }

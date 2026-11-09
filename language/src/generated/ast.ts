@@ -33,6 +33,7 @@ export type MetacodeKeywordNames =
     | "calls"
     | "command"
     | "effects"
+    | "gateway"
     | "gateways"
     | "import"
     | "lookups"
@@ -71,7 +72,7 @@ export interface Command extends langium.AstNode {
     params: Array<Field>;
     pins: Array<Pin>;
     returnType?: TypeExpr;
-    sets: Array<SetField>;
+    steps: Array<GatewayStep | SetField>;
 }
 
 export const Command = {
@@ -81,7 +82,7 @@ export const Command = {
     params: 'params',
     pins: 'pins',
     returnType: 'returnType',
-    sets: 'sets'
+    steps: 'steps'
 } as const;
 
 export function isCommand(item: unknown): item is Command {
@@ -194,6 +195,25 @@ export const Gateways = {
 
 export function isGateways(item: unknown): item is Gateways {
     return reflection.isInstance(item, Gateways.$type);
+}
+
+export interface GatewayStep extends langium.AstNode {
+    readonly $container: Command | Query;
+    readonly $type: 'GatewayStep';
+    bagName: string;
+    bagType: TypeExpr;
+    gateway: langium.Reference<GatewayFunction>;
+}
+
+export const GatewayStep = {
+    $type: 'GatewayStep',
+    bagName: 'bagName',
+    bagType: 'bagType',
+    gateway: 'gateway'
+} as const;
+
+export function isGatewayStep(item: unknown): item is GatewayStep {
+    return reflection.isInstance(item, GatewayStep.$type);
 }
 
 export interface Import extends langium.AstNode {
@@ -362,7 +382,7 @@ export interface Query extends langium.AstNode {
     params: Array<Field>;
     pins: Array<Pin>;
     returnType: TypeBody;
-    sets: Array<SetField>;
+    steps: Array<GatewayStep | SetField>;
 }
 
 export const Query = {
@@ -371,7 +391,7 @@ export const Query = {
     params: 'params',
     pins: 'pins',
     returnType: 'returnType',
-    sets: 'sets'
+    steps: 'steps'
 } as const;
 
 export function isQuery(item: unknown): item is Query {
@@ -428,7 +448,7 @@ export function isTypeDecl(item: unknown): item is TypeDecl {
 }
 
 export interface TypeExpr extends langium.AstNode {
-    readonly $container: Command | EffectBinding | EffectFunction | Field | GatewayFunction | LookupFunction | Pin | SetField;
+    readonly $container: Command | EffectBinding | EffectFunction | Field | GatewayFunction | GatewayStep | LookupFunction | Pin | SetField;
     readonly $type: 'TypeExpr';
     arrays: Array<'[]'>;
     primary: PrimaryType;
@@ -452,6 +472,7 @@ export type MetacodeAstType = {
     Effects: Effects
     Field: Field
     GatewayFunction: GatewayFunction
+    GatewayStep: GatewayStep
     Gateways: Gateways
     Import: Import
     LookupFunction: LookupFunction
@@ -507,8 +528,8 @@ export class MetacodeAstReflection extends langium.AbstractAstReflection {
                     name: Command.returnType,
                     optional: true
                 },
-                sets: {
-                    name: Command.sets,
+                steps: {
+                    name: Command.steps,
                     defaultValue: [],
                     optional: true
                 }
@@ -597,6 +618,22 @@ export class MetacodeAstReflection extends langium.AbstractAstReflection {
                 },
                 returnType: {
                     name: GatewayFunction.returnType
+                }
+            },
+            superTypes: []
+        },
+        GatewayStep: {
+            name: GatewayStep.$type,
+            properties: {
+                bagName: {
+                    name: GatewayStep.bagName
+                },
+                bagType: {
+                    name: GatewayStep.bagType
+                },
+                gateway: {
+                    name: GatewayStep.gateway,
+                    referenceType: GatewayFunction.$type
                 }
             },
             superTypes: []
@@ -763,8 +800,8 @@ export class MetacodeAstReflection extends langium.AbstractAstReflection {
                 returnType: {
                     name: Query.returnType
                 },
-                sets: {
-                    name: Query.sets,
+                steps: {
+                    name: Query.steps,
                     defaultValue: [],
                     optional: true
                 }

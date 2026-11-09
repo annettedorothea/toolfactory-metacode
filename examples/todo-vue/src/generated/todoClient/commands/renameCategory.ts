@@ -1,8 +1,8 @@
 import { APP_VERSION, type Journal, type JournalStage } from '../../journal/journal.js';
-import { requireBagFields } from '../../utils/requireBagFields.js';
-import type { Runtime } from '../../utils/runtime.js';
+import type { Runtime, SimulationFlag, DevExecuteFlag } from '../../utils/runtime.js';
 import type { Transaction } from '../../utils/transaction.js';
 import { renameCategoryFunctions } from '../../../todoClient/renameCategoryFunctions.js';
+import { submitRenameCategory } from './submitRenameCategory.js';
 import type { TodoClientLookups } from '../todoClientLookups.js';
 import type { TodoClientEffects } from '../todoClientEffects.js';
 import type { TodoClientGateways } from '../todoClientGateways.js';
@@ -12,7 +12,7 @@ import { BAG_VERSION } from '../todoClientTypes.js';
 const MODULE = 'todoClient';
 const COMMAND = 'renameCategory';
 
-export type RenameCategoryDeps = Runtime & {
+export type RenameCategoryDeps = Runtime & SimulationFlag & DevExecuteFlag & {
     lookups: TodoClientLookups
     effects: TodoClientEffects
     gateways: TodoClientGateways
@@ -59,6 +59,8 @@ export async function executeRenameCategory(
             command: COMMAND,
             bagVersion: bag.bagVersion,
             appVersion: APP_VERSION,
+            simulation: deps.simulation,
+            devExecute: deps.devExecute,
             bag,
         });
 
@@ -69,17 +71,22 @@ export async function executeRenameCategory(
             command: COMMAND,
             bagVersion: bag.bagVersion,
             appVersion: APP_VERSION,
+            simulation: deps.simulation,
+            devExecute: deps.devExecute,
             bag,
         });
 
+
         stage = 'afterResolve';
-        outcome = await renameCategoryFunctions.resolve(bag, deps.lookups, deps.gateways);
+        outcome = await renameCategoryFunctions.resolveOutcome(bag, deps.lookups);
         await deps.journal.write({
             stage,
             module: MODULE,
             command: COMMAND,
             bagVersion: bag.bagVersion,
             appVersion: APP_VERSION,
+            simulation: deps.simulation,
+            devExecute: deps.devExecute,
             bag,
             outcome,
         });
@@ -91,6 +98,8 @@ export async function executeRenameCategory(
             command: COMMAND,
             bagVersion: bag.bagVersion,
             appVersion: APP_VERSION,
+            simulation: deps.simulation,
+            devExecute: deps.devExecute,
             bag,
             outcome,
         });
@@ -103,6 +112,8 @@ export async function executeRenameCategory(
                 command: COMMAND,
                 bagVersion: bag.bagVersion,
                 appVersion: APP_VERSION,
+                simulation: deps.simulation,
+                devExecute: deps.devExecute,
                 bag,
                 error,
             });
@@ -114,40 +125,20 @@ export async function executeRenameCategory(
     if (outcome === 'empty') {
             return;
     }
-    if (outcome === 'conflict') {
-            return;
-    }
     if (outcome === 'success') {
+            await submitRenameCategory(bag.targetCategoryId!, bag.name!, bag.activeCategoryId!, bag.filter!, deps);
             return;
     }
     const _exhaustive: never = outcome;
     throw new Error(`Unhandled outcome '${_exhaustive}'`);
 }
 
-export async function applyRenameCategoryEffects(outcome: RenameCategoryOutcome, bag: RenameCategoryBag, effects: TodoClientEffects): Promise<void> {
+export async function applyRenameCategoryEffects(outcome: RenameCategoryOutcome, _bag: RenameCategoryBag, effects: TodoClientEffects): Promise<void> {
     if (outcome === 'empty') {
         await effects.endCategoryEdit();
         return;
     }
-    if (outcome === 'conflict') {
-        return;
-    }
     if (outcome === 'success') {
-        await effects.endCategoryEdit();
-        requireBagFields(bag, ['categories'] as const);
-        await effects.setCategories({
-            categories: bag.categories,
-        });
-        requireBagFields(bag, ['categoryId', 'categoryName', 'filter'] as const);
-        await effects.setRoute({
-            categoryId: bag.categoryId,
-            categoryName: bag.categoryName,
-            filter: bag.filter,
-        });
-        requireBagFields(bag, ['todoList'] as const);
-        await effects.setTodos({
-            todoList: bag.todoList,
-        });
         return;
     }
     const _exhaustive: never = outcome;

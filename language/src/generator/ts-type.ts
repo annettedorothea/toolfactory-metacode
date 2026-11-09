@@ -110,3 +110,7 @@ export function pascal(name: string): string {
 export function pinMethodName(pinName: string): string {
     return `pin${pascal(pinName)}`;
 }
+
+export function setMethodName(setName: string): string {
+    return `set${pascal(setName)}`;
+}

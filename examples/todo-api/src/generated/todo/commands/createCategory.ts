@@ -1,6 +1,6 @@
 import { APP_VERSION, type Journal, type JournalStage } from '../../journal/journal.js';
 import { requireBagFields } from '../../utils/requireBagFields.js';
-import type { Runtime } from '../../utils/runtime.js';
+import type { Runtime, SimulationFlag, DevExecuteFlag } from '../../utils/runtime.js';
 import type { Transaction } from '../../utils/transaction.js';
 import { createCategoryFunctions } from '../../../todo/createCategoryFunctions.js';
 import type { TodoLookups } from '../todoLookups.js';
@@ -12,7 +12,7 @@ import { BAG_VERSION } from '../todoTypes.js';
 const MODULE = 'todo';
 const COMMAND = 'createCategory';
 
-export type CreateCategoryDeps = Runtime & {
+export type CreateCategoryDeps = Runtime & SimulationFlag & DevExecuteFlag & {
     lookups: TodoLookups
     effects: TodoEffects
     gateways: TodoGateways
@@ -53,6 +53,8 @@ export async function executeCreateCategory(
             command: COMMAND,
             bagVersion: bag.bagVersion,
             appVersion: APP_VERSION,
+            simulation: deps.simulation,
+            devExecute: deps.devExecute,
             bag,
         });
 
@@ -63,17 +65,22 @@ export async function executeCreateCategory(
             command: COMMAND,
             bagVersion: bag.bagVersion,
             appVersion: APP_VERSION,
+            simulation: deps.simulation,
+            devExecute: deps.devExecute,
             bag,
         });
 
+
         stage = 'afterResolve';
-        outcome = await createCategoryFunctions.resolve(bag, deps.lookups, deps.gateways);
+        outcome = await createCategoryFunctions.resolveOutcome(bag, deps.lookups);
         await deps.journal.write({
             stage,
             module: MODULE,
             command: COMMAND,
             bagVersion: bag.bagVersion,
             appVersion: APP_VERSION,
+            simulation: deps.simulation,
+            devExecute: deps.devExecute,
             bag,
             outcome,
         });
@@ -85,6 +92,8 @@ export async function executeCreateCategory(
             command: COMMAND,
             bagVersion: bag.bagVersion,
             appVersion: APP_VERSION,
+            simulation: deps.simulation,
+            devExecute: deps.devExecute,
             bag,
             outcome,
         });
@@ -97,6 +106,8 @@ export async function executeCreateCategory(
                 command: COMMAND,
                 bagVersion: bag.bagVersion,
                 appVersion: APP_VERSION,
+                simulation: deps.simulation,
+                devExecute: deps.devExecute,
                 bag,
                 error,
             });

@@ -1,8 +1,8 @@
 import { APP_VERSION, type Journal, type JournalStage } from '../../journal/journal.js';
-import type { Runtime } from '../../utils/runtime.js';
+import type { Runtime, SimulationFlag, DevExecuteFlag } from '../../utils/runtime.js';
 import type { Transaction } from '../../utils/transaction.js';
 import { createTodoFunctions } from '../../../todoClient/createTodoFunctions.js';
-import { reloadTodos } from './reloadTodos.js';
+import { submitCreateTodo } from './submitCreateTodo.js';
 import type { TodoClientLookups } from '../todoClientLookups.js';
 import type { TodoClientEffects } from '../todoClientEffects.js';
 import type { TodoClientGateways } from '../todoClientGateways.js';
@@ -12,7 +12,7 @@ import { BAG_VERSION } from '../todoClientTypes.js';
 const MODULE = 'todoClient';
 const COMMAND = 'createTodo';
 
-export type CreateTodoDeps = Runtime & {
+export type CreateTodoDeps = Runtime & SimulationFlag & DevExecuteFlag & {
     lookups: TodoClientLookups
     effects: TodoClientEffects
     gateways: TodoClientGateways
@@ -61,6 +61,8 @@ export async function executeCreateTodo(
             command: COMMAND,
             bagVersion: bag.bagVersion,
             appVersion: APP_VERSION,
+            simulation: deps.simulation,
+            devExecute: deps.devExecute,
             bag,
         });
 
@@ -71,17 +73,22 @@ export async function executeCreateTodo(
             command: COMMAND,
             bagVersion: bag.bagVersion,
             appVersion: APP_VERSION,
+            simulation: deps.simulation,
+            devExecute: deps.devExecute,
             bag,
         });
 
+
         stage = 'afterResolve';
-        outcome = await createTodoFunctions.resolve(bag, deps.lookups, deps.gateways);
+        outcome = await createTodoFunctions.resolveOutcome(bag, deps.lookups);
         await deps.journal.write({
             stage,
             module: MODULE,
             command: COMMAND,
             bagVersion: bag.bagVersion,
             appVersion: APP_VERSION,
+            simulation: deps.simulation,
+            devExecute: deps.devExecute,
             bag,
             outcome,
         });
@@ -93,6 +100,8 @@ export async function executeCreateTodo(
             command: COMMAND,
             bagVersion: bag.bagVersion,
             appVersion: APP_VERSION,
+            simulation: deps.simulation,
+            devExecute: deps.devExecute,
             bag,
             outcome,
         });
@@ -105,6 +114,8 @@ export async function executeCreateTodo(
                 command: COMMAND,
                 bagVersion: bag.bagVersion,
                 appVersion: APP_VERSION,
+                simulation: deps.simulation,
+                devExecute: deps.devExecute,
                 bag,
                 error,
             });
@@ -117,7 +128,7 @@ export async function executeCreateTodo(
             return;
     }
     if (outcome === 'success') {
-            await reloadTodos(bag.categoryId!, bag.categoryName!, bag.filter!, deps);
+            await submitCreateTodo(bag.description!, bag.dueDate!, bag.categoryId!, bag.categoryName!, bag.filter!, deps);
             return;
     }
     const _exhaustive: never = outcome;

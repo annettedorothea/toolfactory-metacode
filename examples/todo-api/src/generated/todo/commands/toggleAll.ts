@@ -1,6 +1,6 @@
 import { APP_VERSION, type Journal, type JournalStage } from '../../journal/journal.js';
 import { requireBagFields } from '../../utils/requireBagFields.js';
-import type { Runtime } from '../../utils/runtime.js';
+import type { Runtime, SimulationFlag, DevExecuteFlag } from '../../utils/runtime.js';
 import type { Transaction } from '../../utils/transaction.js';
 import { toggleAllFunctions } from '../../../todo/toggleAllFunctions.js';
 import type { TodoLookups } from '../todoLookups.js';
@@ -12,7 +12,7 @@ import { BAG_VERSION } from '../todoTypes.js';
 const MODULE = 'todo';
 const COMMAND = 'toggleAll';
 
-export type ToggleAllDeps = Runtime & {
+export type ToggleAllDeps = Runtime & SimulationFlag & DevExecuteFlag & {
     lookups: TodoLookups
     effects: TodoEffects
     gateways: TodoGateways
@@ -53,6 +53,8 @@ export async function executeToggleAll(
             command: COMMAND,
             bagVersion: bag.bagVersion,
             appVersion: APP_VERSION,
+            simulation: deps.simulation,
+            devExecute: deps.devExecute,
             bag,
         });
 
@@ -63,17 +65,25 @@ export async function executeToggleAll(
             command: COMMAND,
             bagVersion: bag.bagVersion,
             appVersion: APP_VERSION,
+            simulation: deps.simulation,
+            devExecute: deps.devExecute,
             bag,
         });
 
+        await toggleAllFunctions.setDone(bag, deps.lookups);
+        await toggleAllFunctions.setIds(bag, deps.lookups);
+        await toggleAllFunctions.setUpdatedDateTime(bag, deps.lookups);
+
         stage = 'afterResolve';
-        outcome = await toggleAllFunctions.resolve(bag, deps.lookups, deps.gateways);
+        outcome = await toggleAllFunctions.resolveOutcome(bag, deps.lookups);
         await deps.journal.write({
             stage,
             module: MODULE,
             command: COMMAND,
             bagVersion: bag.bagVersion,
             appVersion: APP_VERSION,
+            simulation: deps.simulation,
+            devExecute: deps.devExecute,
             bag,
             outcome,
         });
@@ -85,6 +95,8 @@ export async function executeToggleAll(
             command: COMMAND,
             bagVersion: bag.bagVersion,
             appVersion: APP_VERSION,
+            simulation: deps.simulation,
+            devExecute: deps.devExecute,
             bag,
             outcome,
         });
@@ -97,6 +109,8 @@ export async function executeToggleAll(
                 command: COMMAND,
                 bagVersion: bag.bagVersion,
                 appVersion: APP_VERSION,
+                simulation: deps.simulation,
+                devExecute: deps.devExecute,
                 bag,
                 error,
             });

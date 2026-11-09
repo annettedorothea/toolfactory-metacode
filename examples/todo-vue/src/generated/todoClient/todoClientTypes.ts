@@ -19,6 +19,12 @@ export type CategoriesResult = {
     categories: Category[]
 };
 
+export type UpdateCategoryResult = {
+    ok: boolean
+    conflict: boolean
+    category?: Category
+};
+
 export type BagAuto = {
     id: string
     timestamp: string
@@ -44,8 +50,10 @@ export type LoadAppBagV1 = {
     bagVersion: string
     categoryName: string
     filter: string
+    categoriesResult?: CategoriesResult
     categories?: Category[]
     categoryId?: string
+    todosResult?: TodoListResult
     todoList?: TodoItem[]
 };
 
@@ -73,6 +81,7 @@ export type SelectCategoryBagV1 = {
     categoryId: string
     categoryName: string
     filter: string
+    todosResult?: TodoListResult
     todoList?: TodoItem[]
 };
 
@@ -133,6 +142,22 @@ export type CreateTodoBag = CreateTodoBagV1;
 
 export type CreateTodoOutcome = 'empty' | 'success';
 
+export type SubmitCreateTodoBagV1 = {
+    id: string
+    timestamp: string
+    bagVersion: string
+    description: string
+    dueDate: string
+    categoryId: string
+    categoryName: string
+    filter: string
+    created?: boolean
+};
+
+export type SubmitCreateTodoBag = SubmitCreateTodoBagV1;
+
+export type SubmitCreateTodoOutcome = 'success';
+
 export type ReloadTodosBagV1 = {
     id: string
     timestamp: string
@@ -140,6 +165,7 @@ export type ReloadTodosBagV1 = {
     categoryId: string
     categoryName: string
     filter: string
+    todosResult?: TodoListResult
     todoList?: TodoItem[]
 };
 
@@ -155,6 +181,7 @@ export type ToggleTodoBagV1 = {
     categoryId: string
     categoryName: string
     filter: string
+    toggled?: boolean
 };
 
 export type ToggleTodoBag = ToggleTodoBagV1;
@@ -168,6 +195,7 @@ export type ToggleAllBagV1 = {
     categoryId: string
     categoryName: string
     filter: string
+    toggled?: boolean
 };
 
 export type ToggleAllBag = ToggleAllBagV1;
@@ -242,6 +270,23 @@ export type UpdateTodoBag = UpdateTodoBagV1;
 
 export type UpdateTodoOutcome = 'empty' | 'success';
 
+export type SubmitUpdateTodoBagV1 = {
+    id: string
+    timestamp: string
+    bagVersion: string
+    todoId: string
+    description: string
+    dueDate: string
+    categoryId: string
+    categoryName: string
+    filter: string
+    updated?: boolean
+};
+
+export type SubmitUpdateTodoBag = SubmitUpdateTodoBagV1;
+
+export type SubmitUpdateTodoOutcome = 'success';
+
 export type DeleteTodoBagV1 = {
     id: string
     timestamp: string
@@ -250,6 +295,7 @@ export type DeleteTodoBagV1 = {
     categoryId: string
     categoryName: string
     filter: string
+    deleted?: boolean
 };
 
 export type DeleteTodoBag = DeleteTodoBagV1;
@@ -263,6 +309,7 @@ export type ClearDoneBagV1 = {
     categoryId: string
     categoryName: string
     filter: string
+    cleared?: boolean
 };
 
 export type ClearDoneBag = ClearDoneBagV1;
@@ -299,15 +346,30 @@ export type CreateCategoryBagV1 = {
     bagVersion: string
     name: string
     filter: string
-    categories?: Category[]
-    categoryId?: string
-    categoryName?: string
-    todoList?: TodoItem[]
 };
 
 export type CreateCategoryBag = CreateCategoryBagV1;
 
 export type CreateCategoryOutcome = 'empty' | 'success';
+
+export type SubmitCreateCategoryBagV1 = {
+    id: string
+    timestamp: string
+    bagVersion: string
+    name: string
+    filter: string
+    created?: Category
+    categoryId?: string
+    categoryName?: string
+    categoriesResult?: CategoriesResult
+    categories?: Category[]
+    todosResult?: TodoListResult
+    todoList?: TodoItem[]
+};
+
+export type SubmitCreateCategoryBag = SubmitCreateCategoryBagV1;
+
+export type SubmitCreateCategoryOutcome = 'success';
 
 export type EditCategoryBagV1 = {
     id: string
@@ -355,15 +417,32 @@ export type RenameCategoryBagV1 = {
     name: string
     activeCategoryId: string
     filter: string
-    categories?: Category[]
-    categoryId?: string
-    categoryName?: string
-    todoList?: TodoItem[]
 };
 
 export type RenameCategoryBag = RenameCategoryBagV1;
 
-export type RenameCategoryOutcome = 'empty' | 'conflict' | 'success';
+export type RenameCategoryOutcome = 'empty' | 'success';
+
+export type SubmitRenameCategoryBagV1 = {
+    id: string
+    timestamp: string
+    bagVersion: string
+    targetCategoryId: string
+    name: string
+    activeCategoryId: string
+    filter: string
+    categoryId?: string
+    updateResult?: UpdateCategoryResult
+    categoriesResult?: CategoriesResult
+    categories?: Category[]
+    categoryName?: string
+    todosResult?: TodoListResult
+    todoList?: TodoItem[]
+};
+
+export type SubmitRenameCategoryBag = SubmitRenameCategoryBagV1;
+
+export type SubmitRenameCategoryOutcome = 'conflict' | 'success';
 
 export type RemoveCategoryBagV1 = {
     id: string
@@ -372,9 +451,12 @@ export type RemoveCategoryBagV1 = {
     targetCategoryId: string
     activeCategoryId: string
     filter: string
+    deleted?: boolean
+    categoriesResult?: CategoriesResult
     categories?: Category[]
     categoryId?: string
     categoryName?: string
+    todosResult?: TodoListResult
     todoList?: TodoItem[]
 };
 

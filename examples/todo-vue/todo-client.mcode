@@ -22,6 +22,12 @@ type CategoriesResult {
   categories: Category[]
 }
 
+type UpdateCategoryResult {
+  ok: Boolean
+  conflict: Boolean
+  category: Category?
+}
+
 lookups {
   draft(): String
   draftDueDate(): String
@@ -60,12 +66,12 @@ gateways {
   fetchCategories(): CategoriesResult
   fetchTodos(categoryId: String): TodoListResult
   apiCreateCategory(name: String): Category
-  apiUpdateCategory(categoryId: String, name: String): Category
+  apiUpdateCategory(categoryId: String, name: String): UpdateCategoryResult
   apiDeleteCategory(categoryId: String): Boolean
-  apiCreateTodo(description: String, categoryId: String, dueDate: String?): Boolean
+  apiCreateTodo(description: String, categoryId: String, dueDate: String): Boolean
   apiToggleTodo(todoId: String): Boolean
   apiToggleAll(categoryId: String): Boolean
-  apiUpdateTodo(todoId: String, description: String, dueDate: String?): Boolean
+  apiUpdateTodo(todoId: String, description: String, dueDate: String): Boolean
   apiDeleteTodo(todoId: String): Boolean
   apiClearDone(categoryId: String): Boolean
 }
@@ -77,8 +83,10 @@ command init(categoryName: String, filter: String) {
 }
 
 command loadApp(categoryName: String, filter: String) {
+  gateway fetchCategories categoriesResult: CategoriesResult
   set categories: Category[]
   set categoryId: String
+  gateway fetchTodos todosResult: TodoListResult
   set todoList: TodoItem[]
   on ok {
     setCategories
@@ -94,6 +102,7 @@ command changeFilter(categoryId: String, categoryName: String, filter: String) {
 }
 
 command selectCategory(categoryId: String, categoryName: String, filter: String) {
+  gateway fetchTodos todosResult: TodoListResult
   set todoList: TodoItem[]
   on ok {
     setRoute
@@ -129,11 +138,19 @@ command createTodo(description: String, dueDate: String, categoryId: String, cat
   }
   on success {
     clearDraft
+    calls (submitCreateTodo)
+  }
+}
+
+command submitCreateTodo(description: String, dueDate: String, categoryId: String, categoryName: String, filter: String) {
+  gateway apiCreateTodo created: Boolean
+  on success {
     calls (reloadTodos)
   }
 }
 
 command reloadTodos(categoryId: String, categoryName: String, filter: String) {
+  gateway fetchTodos todosResult: TodoListResult
   set todoList: TodoItem[]
   on ok {
     setRoute
@@ -142,12 +159,14 @@ command reloadTodos(categoryId: String, categoryName: String, filter: String) {
 }
 
 command toggleTodo(todoId: String, categoryId: String, categoryName: String, filter: String) {
+  gateway apiToggleTodo toggled: Boolean
   on success {
     calls (reloadTodos)
   }
 }
 
 command toggleAll(categoryId: String, categoryName: String, filter: String) {
+  gateway apiToggleAll toggled: Boolean
   on success {
     calls (reloadTodos)
   }
@@ -188,17 +207,26 @@ command updateTodo(todoId: String, description: String, dueDate: String, categor
   }
   on success {
     endEdit
+    calls (submitUpdateTodo)
+  }
+}
+
+command submitUpdateTodo(todoId: String, description: String, dueDate: String, categoryId: String, categoryName: String, filter: String) {
+  gateway apiUpdateTodo updated: Boolean
+  on success {
     calls (reloadTodos)
   }
 }
 
 command deleteTodo(todoId: String, categoryId: String, categoryName: String, filter: String) {
+  gateway apiDeleteTodo deleted: Boolean
   on success {
     calls (reloadTodos)
   }
 }
 
 command clearDone(categoryId: String, categoryName: String, filter: String) {
+  gateway apiClearDone cleared: Boolean
   on success {
     calls (reloadTodos)
   }
@@ -222,14 +250,23 @@ command newCategoryKeyPressed(keyCode: Integer, name: String, filter: String) {
 }
 
 command createCategory(name: String, filter: String) {
-  set categories: Category[]
-  set categoryId: String
-  set categoryName: String
-  set todoList: TodoItem[]
   on empty {
   }
   on success {
     clearCategoryDraft
+    calls (submitCreateCategory)
+  }
+}
+
+command submitCreateCategory(name: String, filter: String) {
+  gateway apiCreateCategory created: Category
+  set categoryId: String
+  set categoryName: String
+  gateway fetchCategories categoriesResult: CategoriesResult
+  set categories: Category[]
+  gateway fetchTodos todosResult: TodoListResult
+  set todoList: TodoItem[]
+  on success {
     setCategories
     setRoute
     setTodos
@@ -260,13 +297,22 @@ command editedCategoryKeyPressed(keyCode: Integer, targetCategoryId: String, nam
 }
 
 command renameCategory(targetCategoryId: String, name: String, activeCategoryId: String, filter: String) {
-  set categories: Category[]
-  set categoryId: String
-  set categoryName: String
-  set todoList: TodoItem[]
   on empty {
     endCategoryEdit
   }
+  on success {
+    calls (submitRenameCategory)
+  }
+}
+
+command submitRenameCategory(targetCategoryId: String, name: String, activeCategoryId: String, filter: String) {
+  set categoryId: String
+  gateway apiUpdateCategory updateResult: UpdateCategoryResult
+  gateway fetchCategories categoriesResult: CategoriesResult
+  set categories: Category[]
+  set categoryName: String
+  gateway fetchTodos todosResult: TodoListResult
+  set todoList: TodoItem[]
   on conflict {
   }
   on success {
@@ -278,9 +324,12 @@ command renameCategory(targetCategoryId: String, name: String, activeCategoryId:
 }
 
 command removeCategory(targetCategoryId: String, activeCategoryId: String, filter: String) {
+  gateway apiDeleteCategory deleted: Boolean
+  gateway fetchCategories categoriesResult: CategoriesResult
   set categories: Category[]
   set categoryId: String
   set categoryName: String
+  gateway fetchTodos todosResult: TodoListResult
   set todoList: TodoItem[]
   on success {
     setCategories

@@ -1,5 +1,5 @@
 import type { Journal } from '../journal/journal.js';
-import type { Runtime } from '../utils/runtime.js';
+import type { Runtime, SimulationFlag, DevExecuteFlag } from '../utils/runtime.js';
 import type { Transaction } from '../utils/transaction.js';
 import type { TodoLookups } from './todoLookups.js';
 import type { TodoGateways } from './todoGateways.js';
@@ -27,7 +27,7 @@ import type { GetAllTodosBag } from './todoTypes.js';
 import { executeGetAllCategories } from './queries/getAllCategories.js';
 import type { GetAllCategoriesBag } from './todoTypes.js';
 
-export type TodoDispatchDeps = Runtime & {
+export type TodoDispatchDeps = Runtime & SimulationFlag & DevExecuteFlag & {
     lookups: TodoLookups
     effects: TodoEffects
     gateways: TodoGateways

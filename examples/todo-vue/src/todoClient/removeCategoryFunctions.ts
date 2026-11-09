@@ -3,15 +3,15 @@ import type { RemoveCategoryFunctions } from '../generated/todoClient/removeCate
 const DEFAULT_NAME = 'defaultCategory';
 
 export const removeCategoryFunctions: RemoveCategoryFunctions = {
-    async resolve(bag, _lookups, gateways) {
-        await gateways.apiDeleteCategory(bag.targetCategoryId);
-        let categories = (await gateways.fetchCategories()).categories;
+    async setCategories(bag, _lookups) {
+        bag.categories = bag.categoriesResult!.categories;
+    },
+    async setCategoryId(bag, _lookups) {
+        const categories = bag.categories!;
         if (categories.length === 0) {
-            const created = await gateways.apiCreateCategory(DEFAULT_NAME);
-            categories = (await gateways.fetchCategories()).categories;
-            bag.categoryId = created.categoryId;
-            bag.categoryName = created.name;
-        } else if (bag.targetCategoryId === bag.activeCategoryId) {
+            throw new Error('no categories available after delete');
+        }
+        if (bag.targetCategoryId === bag.activeCategoryId) {
             const fallback = categories.find((c) => c.name === DEFAULT_NAME) ?? categories[0]!;
             bag.categoryId = fallback.categoryId;
             bag.categoryName = fallback.name;
@@ -20,8 +20,12 @@ export const removeCategoryFunctions: RemoveCategoryFunctions = {
             bag.categoryId = active?.categoryId ?? categories[0]!.categoryId;
             bag.categoryName = active?.name ?? categories[0]!.name;
         }
-        bag.categories = categories;
-        bag.todoList = (await gateways.fetchTodos(bag.categoryId)).todoList;
+    },
+    async setCategoryName(_bag, _lookups) {},
+    async setTodoList(bag, _lookups) {
+        bag.todoList = bag.todosResult!.todoList;
+    },
+    async resolveOutcome(_bag, _lookups) {
         return 'success';
     }
 };

@@ -68,7 +68,9 @@ export function createTodoApp(
         journal: sqlite.journal,
         transaction: sqlite.transaction,
         uuid: sqlite.uuid,
-        now: sqlite.now
+        now: sqlite.now,
+        simulation: process.env.METACODE_SIMULATION === '1',
+        devExecute: false
     };
 
     app.onError((err, c) => {
@@ -102,7 +104,7 @@ export function createTodoApp(
                 bag.bagVersion = BAG_VERSION;
             }
             try {
-                const result = await dispatch(op, bag, deps);
+                const result = await dispatch(op, bag, { ...deps, devExecute: true });
                 return c.json(result ?? null);
             } catch (err) {
                 if (err instanceof Error && err.message.startsWith('No dispatch handler')) {
@@ -114,13 +116,7 @@ export function createTodoApp(
     }
 
     app.get('/api/categories', async (c) => {
-        const result = await getAllCategories({
-            lookups: deps.lookups,
-            gateways: deps.gateways,
-            journal: deps.journal,
-            uuid: deps.uuid,
-            now: deps.now
-        });
+        const result = await getAllCategories(deps);
         return c.json({ categories: result.categories });
     });
 
@@ -182,13 +178,7 @@ export function createTodoApp(
         if (!(await sqlite.lookups.hasCategory(categoryId))) {
             return c.json({ todoList: null });
         }
-        const result = await getAllTodos(categoryId, {
-            lookups: deps.lookups,
-            gateways: deps.gateways,
-            journal: deps.journal,
-            uuid: deps.uuid,
-            now: deps.now
-        });
+        const result = await getAllTodos(categoryId, deps);
         return c.json({ todoList: result.todoList });
     });
 

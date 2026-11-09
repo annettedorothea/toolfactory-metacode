@@ -9,6 +9,7 @@ import type {
     Query,
     TypeExpr
 } from '../generated/ast.js';
+import { isGatewayStep, isSetField } from '../generated/ast.js';
 import { matchCommandReturn } from '../return-bag.js';
 import {
     bagTypeName,
@@ -22,6 +23,8 @@ import {
     outcomeUnion,
     pascal,
     pinMethodName,
+    setFieldsOf,
+    setMethodName,
     pinTsType,
     tsTypeBody,
     tsTypeFromExpr
@@ -214,14 +217,12 @@ function effectMethod(effect: EffectFunction, homeModule: string): string {
 export function emitCommandFunctionsInterface(model: ModuleModel, command: Command): string {
     const cmdPascal = pascal(command.name);
     const lookupsName = `${model.pascalName}Lookups`;
-    const gatewaysName = `${model.pascalName}Gateways`;
     const bagName = `${cmdPascal}Bag`;
     const outcomeName = `${cmdPascal}Outcome`;
     const iface = `${cmdPascal}Functions`;
 
     const lines: string[] = [
         `import type { ${lookupsName} } from './${model.name}Lookups.js';`,
-        `import type { ${gatewaysName} } from './${model.name}Gateways.js';`,
         `import type { ${bagName}, ${outcomeName} } from './${model.name}Types.js';`,
         ``,
         `export interface ${iface} {`
@@ -232,8 +233,13 @@ export function emitCommandFunctionsInterface(model: ModuleModel, command: Comma
             `    ${pinMethodName(pin.name)}(bag: ${bagName}, lookups: ${lookupsName}): Promise<${pinTsType(pin, model.name)}>`
         );
     }
+    for (const set of setFieldsOf(command)) {
+        lines.push(
+            `    ${setMethodName(set.name)}(bag: ${bagName}, lookups: ${lookupsName}): Promise<void>`
+        );
+    }
     lines.push(
-        `    resolve(bag: ${bagName}, lookups: ${lookupsName}, gateways: ${gatewaysName}): Promise<${outcomeName}>`
+        `    resolveOutcome(bag: ${bagName}, lookups: ${lookupsName}): Promise<${outcomeName}>`
     );
     lines.push(`}`, ``);
     return lines.join('\n');
@@ -242,12 +248,10 @@ export function emitCommandFunctionsInterface(model: ModuleModel, command: Comma
 export function emitQueryFunctionsInterface(model: ModuleModel, query: Query): string {
     const queryPascal = pascal(query.name);
     const lookupsName = `${model.pascalName}Lookups`;
-    const gatewaysName = `${model.pascalName}Gateways`;
     const bagName = `${queryPascal}Bag`;
     const iface = `${queryPascal}Functions`;
 
     const lines: string[] = [
-        `import type { ${gatewaysName} } from './${model.name}Gateways.js';`,
         `import type { ${lookupsName} } from './${model.name}Lookups.js';`,
         `import type { ${bagName} } from './${model.name}Types.js';`,
         ``,
@@ -259,9 +263,11 @@ export function emitQueryFunctionsInterface(model: ModuleModel, query: Query): s
             `    ${pinMethodName(pin.name)}(bag: ${bagName}, lookups: ${lookupsName}): Promise<${pinTsType(pin, model.name)}>`
         );
     }
-    lines.push(
-        `    query(bag: ${bagName}, lookups: ${lookupsName}, gateways: ${gatewaysName}): Promise<void>`
-    );
+    for (const set of setFieldsOf(query)) {
+        lines.push(
+            `    ${setMethodName(set.name)}(bag: ${bagName}, lookups: ${lookupsName}): Promise<void>`
+        );
+    }
     lines.push(`}`, ``);
     return lines.join('\n');
 }
@@ -314,7 +320,7 @@ export function emitCommandOrchestration(model: ModuleModel, command: Command): 
         lines.push(`import { requireBagFields } from '../../utils/requireBagFields.js';`);
     }
     lines.push(
-        `import type { Runtime } from '../../utils/runtime.js';`,
+        `import type { Runtime, SimulationFlag, DevExecuteFlag } from '../../utils/runtime.js';`,
         `import type { Transaction } from '../../utils/transaction.js';`,
         `import { ${functionsName} } from '../../../${model.name}/${functionsName}.js';`
     );
@@ -342,7 +348,7 @@ export function emitCommandOrchestration(model: ModuleModel, command: Command): 
         `const MODULE = '${model.name}';`,
         `const COMMAND = '${command.name}';`,
         ``,
-        `export type ${depsName} = Runtime & {`,
+        `export type ${depsName} = Runtime & SimulationFlag & DevExecuteFlag & {`,
         `    lookups: ${lookupsName}`,
         `    effects: ${effectsName}`,
         `    gateways: ${gatewaysName}`,
@@ -392,6 +398,8 @@ export function emitCommandOrchestration(model: ModuleModel, command: Command): 
             'command: COMMAND',
             'bagVersion: bag.bagVersion',
             'appVersion: APP_VERSION',
+            'simulation: deps.simulation',
+            'devExecute: deps.devExecute',
             'bag'
         ])
     );
@@ -411,13 +419,17 @@ export function emitCommandOrchestration(model: ModuleModel, command: Command): 
             'command: COMMAND',
             'bagVersion: bag.bagVersion',
             'appVersion: APP_VERSION',
+            'simulation: deps.simulation',
+            'devExecute: deps.devExecute',
             'bag'
         ])
     );
+    lines.push(``);
+    lines.push(...emitOperationSteps(command, functionsName, '        '));
     lines.push(
         ``,
         `        stage = 'afterResolve';`,
-        `        outcome = await ${functionsName}.resolve(bag, deps.lookups, deps.gateways);`
+        `        outcome = await ${functionsName}.resolveOutcome(bag, deps.lookups);`
     );
     lines.push(
         ...emitJournalWrite([
@@ -426,6 +438,8 @@ export function emitCommandOrchestration(model: ModuleModel, command: Command): 
             'command: COMMAND',
             'bagVersion: bag.bagVersion',
             'appVersion: APP_VERSION',
+            'simulation: deps.simulation',
+            'devExecute: deps.devExecute',
             'bag',
             'outcome'
         ])
@@ -439,6 +453,8 @@ export function emitCommandOrchestration(model: ModuleModel, command: Command): 
             'command: COMMAND',
             'bagVersion: bag.bagVersion',
             'appVersion: APP_VERSION',
+            'simulation: deps.simulation',
+            'devExecute: deps.devExecute',
             'bag',
             'outcome'
         ])
@@ -455,6 +471,8 @@ export function emitCommandOrchestration(model: ModuleModel, command: Command): 
                 'command: COMMAND',
                 'bagVersion: bag.bagVersion',
                 'appVersion: APP_VERSION',
+                'simulation: deps.simulation',
+                'devExecute: deps.devExecute',
                 'bag',
                 'error'
             ],
@@ -621,6 +639,40 @@ function emitJournalWrite(fields: string[], indent = '        '): string[] {
     ];
 }
 
+function emitOperationSteps(op: Command | Query, functionsName: string, indent: string): string[] {
+    const lines: string[] = [];
+    for (const step of op.steps) {
+        if (isSetField(step)) {
+            lines.push(
+                `${indent}await ${functionsName}.${setMethodName(step.name)}(bag, deps.lookups);`
+            );
+            continue;
+        }
+        if (!isGatewayStep(step)) {
+            continue;
+        }
+        const gateway = step.gateway.ref;
+        if (!gateway) {
+            continue;
+        }
+        lines.push(`${indent}if (deps.simulation) {`);
+        lines.push(`${indent}    if (bag.${step.bagName} === undefined) {`);
+        lines.push(
+            `${indent}        throw new Error('simulation: missing gateway stub ${step.bagName}');`
+        );
+        lines.push(`${indent}    }`);
+        lines.push(`${indent}} else {`);
+        const args = gateway.params
+            .map((p) => (p.optional ? `bag.${p.name}` : `bag.${p.name}!`))
+            .join(', ');
+        lines.push(
+            `${indent}    bag.${step.bagName} = await deps.gateways.${gateway.name}(${args});`
+        );
+        lines.push(`${indent}}`);
+    }
+    return lines;
+}
+
 function emitCommandReturn(match: ReturnType<typeof matchCommandReturn>): string[] {
     if (match.kind === 'props') {
         const fields = match.fieldNames.map((name) => `${name}: bag.${name}!`).join(', ');
@@ -680,8 +732,12 @@ function collectCommandNamedTypes(command: Command, homeModule: string): NamedTy
             refs.push(...collectNamedTypeRefs(pin.type, homeModule));
         }
     }
-    for (const set of command.sets) {
-        refs.push(...collectNamedTypeRefs(set.type, homeModule));
+    for (const step of command.steps) {
+        if (isSetField(step)) {
+            refs.push(...collectNamedTypeRefs(step.type, homeModule));
+        } else if (isGatewayStep(step)) {
+            refs.push(...collectNamedTypeRefs(step.bagType, homeModule));
+        }
     }
     if (command.returnType) {
         refs.push(...collectNamedTypeRefs(command.returnType, homeModule));
@@ -756,8 +812,12 @@ function collectModuleNamedTypes(model: ModuleModel): NamedTypeRef[] {
                 refs.push(...collectNamedTypeRefs(pin.type, model.name));
             }
         }
-        for (const set of query.sets) {
-            refs.push(...collectNamedTypeRefs(set.type, model.name));
+        for (const step of query.steps) {
+            if (isSetField(step)) {
+                refs.push(...collectNamedTypeRefs(step.type, model.name));
+            } else if (isGatewayStep(step)) {
+                refs.push(...collectNamedTypeRefs(step.bagType, model.name));
+            }
         }
         for (const field of query.returnType.fields) {
             refs.push(...collectNamedTypeRefs(field.type, model.name));
@@ -813,8 +873,12 @@ export function emitQueryOrchestration(model: ModuleModel, query: Query): string
             namedRefs.push(...collectNamedTypeRefs(pin.type, model.name));
         }
     }
-    for (const set of query.sets) {
-        namedRefs.push(...collectNamedTypeRefs(set.type, model.name));
+    for (const step of query.steps) {
+        if (isSetField(step)) {
+            namedRefs.push(...collectNamedTypeRefs(step.type, model.name));
+        } else if (isGatewayStep(step)) {
+            namedRefs.push(...collectNamedTypeRefs(step.bagType, model.name));
+        }
     }
     for (const field of query.returnType.fields) {
         namedRefs.push(...collectNamedTypeRefs(field.type, model.name));
@@ -832,7 +896,7 @@ export function emitQueryOrchestration(model: ModuleModel, query: Query): string
 
     const lines: string[] = [
         `import { APP_VERSION, type Journal, type JournalStage } from '../../journal/journal.js';`,
-        `import type { Runtime } from '../../utils/runtime.js';`,
+        `import type { Runtime, SimulationFlag, DevExecuteFlag } from '../../utils/runtime.js';`,
         `import { ${functionsName} } from '../../../${model.name}/${functionsName}.js';`
     ];
     for (const ref of uniqueForeignTypeImports(namedRefs)) {
@@ -849,7 +913,7 @@ export function emitQueryOrchestration(model: ModuleModel, query: Query): string
         `const MODULE = '${model.name}';`,
         `const QUERY = '${query.name}';`,
         ``,
-        `export type ${depsName} = Runtime & {`,
+        `export type ${depsName} = Runtime & SimulationFlag & DevExecuteFlag & {`,
         `    lookups: ${lookupsName}`,
         `    gateways: ${gatewaysName}`,
         `    journal: Journal`,
@@ -890,9 +954,12 @@ export function emitQueryOrchestration(model: ModuleModel, query: Query): string
             'query: QUERY',
             'bagVersion: bag.bagVersion',
             'appVersion: APP_VERSION',
+            'simulation: deps.simulation',
+            'devExecute: deps.devExecute',
             'bag'
         ])
     );
+    lines.push(``, `        stage = 'beforeResolve';`);
     for (const pin of query.pins) {
         lines.push(`        if (bag.${pin.name} === undefined) {`);
         lines.push(
@@ -900,11 +967,9 @@ export function emitQueryOrchestration(model: ModuleModel, query: Query): string
         );
         lines.push(`        }`);
     }
-    lines.push(
-        ``,
-        `        await ${functionsName}.query(bag, deps.lookups, deps.gateways);`,
-        `        stage = 'beforeReturn';`
-    );
+    lines.push(``);
+    lines.push(...emitOperationSteps(query, functionsName, '        '));
+    lines.push(``, `        stage = 'beforeReturn';`);
     lines.push(
         ...emitJournalWrite([
             'stage',
@@ -912,6 +977,8 @@ export function emitQueryOrchestration(model: ModuleModel, query: Query): string
             'query: QUERY',
             'bagVersion: bag.bagVersion',
             'appVersion: APP_VERSION',
+            'simulation: deps.simulation',
+            'devExecute: deps.devExecute',
             'bag'
         ])
     );
@@ -924,6 +991,8 @@ export function emitQueryOrchestration(model: ModuleModel, query: Query): string
             'query: QUERY',
             'bagVersion: bag.bagVersion',
             'appVersion: APP_VERSION',
+            'simulation: deps.simulation',
+            'devExecute: deps.devExecute',
             'bag',
             'error'
         ])
@@ -961,8 +1030,7 @@ export function emitHandwrittenCommandSkeleton(model: ModuleModel, command: Comm
         lines.push(`    },`, ``);
     }
 
-    lines.push(`    async resolve(_bag, _lookups, _gateways) {`);
-    for (const set of command.sets) {
+    for (const set of setFieldsOf(command)) {
         const ts = tsTypeFromExpr(set.type, model.name);
         const stub =
             ts === 'string'
@@ -972,8 +1040,12 @@ export function emitHandwrittenCommandSkeleton(model: ModuleModel, command: Comm
                   : ts === 'number'
                     ? `0`
                     : `undefined as never`;
+        lines.push(`    async ${setMethodName(set.name)}(_bag, _lookups) {`);
         lines.push(`        _bag.${set.name} = ${stub};`);
+        lines.push(`    },`, ``);
     }
+
+    lines.push(`    async resolveOutcome(_bag, _lookups) {`);
     lines.push(`        return '${firstOutcome}';`);
     lines.push(`    }`);
     lines.push(`};`, ``);
@@ -1007,8 +1079,9 @@ export function emitHandwrittenQuerySkeleton(model: ModuleModel, query: Query): 
         lines.push(`    },`, ``);
     }
 
-    lines.push(`    async query(_bag, _lookups, _gateways) {`);
-    for (const set of query.sets) {
+    const querySets = setFieldsOf(query);
+    for (let i = 0; i < querySets.length; i++) {
+        const set = querySets[i]!;
         const ts = tsTypeFromExpr(set.type, model.name);
         const stub = ts.endsWith('[]')
             ? `[]`
@@ -1017,9 +1090,11 @@ export function emitHandwrittenQuerySkeleton(model: ModuleModel, query: Query): 
               : ts === 'boolean'
                 ? `false`
                 : `undefined as never`;
+        const comma = i < querySets.length - 1 ? ',' : '';
+        lines.push(`    async ${setMethodName(set.name)}(_bag, _lookups) {`);
         lines.push(`        _bag.${set.name} = ${stub};`);
+        lines.push(`    }${comma}`, ``);
     }
-    lines.push(`    }`);
     lines.push(`};`, ``);
     return lines.join('\n');
 }
@@ -1040,7 +1115,7 @@ export function emitModuleDispatch(model: ModuleModel): string {
 
     const lines: string[] = [
         `import type { Journal } from '../journal/journal.js';`,
-        `import type { Runtime } from '../utils/runtime.js';`
+        `import type { Runtime, SimulationFlag, DevExecuteFlag } from '../utils/runtime.js';`
     ];
     if (hasCommands) {
         lines.push(`import type { Transaction } from '../utils/transaction.js';`);
@@ -1071,7 +1146,11 @@ export function emitModuleDispatch(model: ModuleModel): string {
         );
     }
 
-    lines.push(``, `export type ${depsName} = Runtime & {`, `    lookups: ${lookupsName}`);
+    lines.push(
+        ``,
+        `export type ${depsName} = Runtime & SimulationFlag & DevExecuteFlag & {`,
+        `    lookups: ${lookupsName}`
+    );
     if (hasCommands) {
         lines.push(`    effects: ${effectsName}`);
     }

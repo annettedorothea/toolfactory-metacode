@@ -1,8 +1,7 @@
 import type { ToggleTodoFunctions } from '../generated/todoClient/toggleTodoFunctions.js';
 
 export const toggleTodoFunctions: ToggleTodoFunctions = {
-    async resolve(bag, _lookups, gateways) {
-        await gateways.apiToggleTodo(bag.todoId);
+    async resolveOutcome(_bag, _lookups) {
         return 'success';
     }
 };

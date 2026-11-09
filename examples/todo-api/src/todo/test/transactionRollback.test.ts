@@ -10,7 +10,17 @@ import type { TodoEffects } from '../../generated/todo/todoEffects.js';
 describe('command transaction', () => {
     it('rolls back domain writes but keeps journal including error', async () => {
         const { db, lookups, effects, gateways, journal, transaction, uuid, now } = openTodoDb();
-        const baseDeps = { lookups, effects, gateways, journal, transaction, uuid, now };
+        const baseDeps = {
+            lookups,
+            effects,
+            gateways,
+            journal,
+            transaction,
+            uuid,
+            now,
+            simulation: false,
+            devExecute: false
+        };
 
         await createCategory('work', baseDeps, { id: 'cat-work' });
         await createTodo('done item', 'cat-work', undefined, baseDeps, { id: 'todo-done' });
@@ -46,7 +56,17 @@ describe('command transaction', () => {
     it('replay skips rolled-back commands', async () => {
         const sqlite = openTodoDb();
         const { db, lookups, effects, gateways, journal, transaction, uuid, now } = sqlite;
-        const baseDeps = { lookups, effects, gateways, journal, transaction, uuid, now };
+        const baseDeps = {
+            lookups,
+            effects,
+            gateways,
+            journal,
+            transaction,
+            uuid,
+            now,
+            simulation: false,
+            devExecute: false
+        };
 
         await createCategory('work', baseDeps, { id: 'cat-work' });
         await createTodo('done item', 'cat-work', undefined, baseDeps, { id: 'todo-done' });

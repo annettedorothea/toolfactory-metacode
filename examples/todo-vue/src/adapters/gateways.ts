@@ -51,11 +51,14 @@ export function createGateways(baseUrl = ''): TodoClientGateways {
                 headers: { 'content-type': 'application/json' },
                 body: JSON.stringify({ categoryId, name })
             });
+            if (res.status === 409) {
+                return { ok: false, conflict: true, category: undefined };
+            }
             if (!res.ok) {
                 throw new Error(`apiUpdateCategory failed: ${res.status}`);
             }
             const body = await readJson<{ category: Category }>(res);
-            return body.category;
+            return { ok: true, conflict: false, category: body.category };
         },
 
         async apiDeleteCategory(categoryId) {
@@ -70,13 +73,14 @@ export function createGateways(baseUrl = ''): TodoClientGateways {
         },
 
         async apiCreateTodo(description, categoryId, dueDate) {
+            const trimmedDue = dueDate.trim();
             const res = await fetch(api('/api/todos/create'), {
                 method: 'POST',
                 headers: { 'content-type': 'application/json' },
                 body: JSON.stringify({
                     description,
                     categoryId,
-                    ...(dueDate !== undefined ? { dueDate } : {})
+                    ...(trimmedDue.length > 0 ? { dueDate: trimmedDue } : {})
                 })
             });
             if (!res.ok) {

@@ -1,5 +1,5 @@
 import type { Command, Pin, Query, TypeExpr } from '../generated/ast.js';
-import { isNamedType, isPrimitive, isTypeBody } from '../generated/ast.js';
+import { isGatewayStep, isNamedType, isPrimitive, isTypeBody } from '../generated/ast.js';
 import type { ModuleModel } from './module-model.js';
 
 export type DevMcpCatalogConfig = {
@@ -97,6 +97,17 @@ function buildTool(
         bindingParams[pin.name] = { in: 'body' };
     }
 
+    for (const step of operation.steps) {
+        if (!isGatewayStep(step)) {
+            continue;
+        }
+        properties[step.bagName] = {
+            ...jsonSchemaFromExpr(step.bagType),
+            description: `Gateway stub for ${step.gateway.$refText} (used when simulation is on)`
+        };
+        bindingParams[step.bagName] = { in: 'body' };
+    }
+
     properties.id = {
         type: 'string',
         description: 'Optional journal id of this call. Omit it and the server assigns one.'
@@ -111,7 +122,7 @@ function buildTool(
     return {
         toolName: `dev_${op}`,
         title: `Dev: ${op}`,
-        description: `Dev execute ${moduleName}/${op}. Pass params and pins fixed in the body (including optional id and timestamp).`,
+        description: `Dev execute ${moduleName}/${op}. Pass params, pins, and optional gateway stubs (simulation) in the body (including optional id and timestamp).`,
         inputSchema: {
             type: 'object',
             properties,

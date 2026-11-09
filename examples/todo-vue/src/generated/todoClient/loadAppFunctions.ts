@@ -1,7 +1,9 @@
 import type { TodoClientLookups } from './todoClientLookups.js';
-import type { TodoClientGateways } from './todoClientGateways.js';
 import type { LoadAppBag, LoadAppOutcome } from './todoClientTypes.js';
 
 export interface LoadAppFunctions {
-    resolve(bag: LoadAppBag, lookups: TodoClientLookups, gateways: TodoClientGateways): Promise<LoadAppOutcome>
+    setCategories(bag: LoadAppBag, lookups: TodoClientLookups): Promise<void>
+    setCategoryId(bag: LoadAppBag, lookups: TodoClientLookups): Promise<void>
+    setTodoList(bag: LoadAppBag, lookups: TodoClientLookups): Promise<void>
+    resolveOutcome(bag: LoadAppBag, lookups: TodoClientLookups): Promise<LoadAppOutcome>
 }

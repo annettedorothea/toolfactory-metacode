@@ -2,7 +2,7 @@
     {
         "toolName": "dev_createCategory",
         "title": "Dev: createCategory",
-        "description": "Dev execute todo/createCategory. Pass params and pins fixed in the body (including optional id and timestamp).",
+        "description": "Dev execute todo/createCategory. Pass params, pins, and optional gateway stubs (simulation) in the body (including optional id and timestamp).",
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -43,7 +43,7 @@
     {
         "toolName": "dev_updateCategory",
         "title": "Dev: updateCategory",
-        "description": "Dev execute todo/updateCategory. Pass params and pins fixed in the body (including optional id and timestamp).",
+        "description": "Dev execute todo/updateCategory. Pass params, pins, and optional gateway stubs (simulation) in the body (including optional id and timestamp).",
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -91,7 +91,7 @@
     {
         "toolName": "dev_deleteCategory",
         "title": "Dev: deleteCategory",
-        "description": "Dev execute todo/deleteCategory. Pass params and pins fixed in the body (including optional id and timestamp).",
+        "description": "Dev execute todo/deleteCategory. Pass params, pins, and optional gateway stubs (simulation) in the body (including optional id and timestamp).",
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -132,7 +132,7 @@
     {
         "toolName": "dev_createTodo",
         "title": "Dev: createTodo",
-        "description": "Dev execute todo/createTodo. Pass params and pins fixed in the body (including optional id and timestamp).",
+        "description": "Dev execute todo/createTodo. Pass params, pins, and optional gateway stubs (simulation) in the body (including optional id and timestamp).",
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -186,7 +186,7 @@
     {
         "toolName": "dev_toggleTodo",
         "title": "Dev: toggleTodo",
-        "description": "Dev execute todo/toggleTodo. Pass params and pins fixed in the body (including optional id and timestamp).",
+        "description": "Dev execute todo/toggleTodo. Pass params, pins, and optional gateway stubs (simulation) in the body (including optional id and timestamp).",
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -227,7 +227,7 @@
     {
         "toolName": "dev_toggleAll",
         "title": "Dev: toggleAll",
-        "description": "Dev execute todo/toggleAll. Pass params and pins fixed in the body (including optional id and timestamp).",
+        "description": "Dev execute todo/toggleAll. Pass params, pins, and optional gateway stubs (simulation) in the body (including optional id and timestamp).",
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -268,7 +268,7 @@
     {
         "toolName": "dev_updateTodo",
         "title": "Dev: updateTodo",
-        "description": "Dev execute todo/updateTodo. Pass params and pins fixed in the body (including optional id and timestamp).",
+        "description": "Dev execute todo/updateTodo. Pass params, pins, and optional gateway stubs (simulation) in the body (including optional id and timestamp).",
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -322,7 +322,7 @@
     {
         "toolName": "dev_deleteTodo",
         "title": "Dev: deleteTodo",
-        "description": "Dev execute todo/deleteTodo. Pass params and pins fixed in the body (including optional id and timestamp).",
+        "description": "Dev execute todo/deleteTodo. Pass params, pins, and optional gateway stubs (simulation) in the body (including optional id and timestamp).",
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -363,7 +363,7 @@
     {
         "toolName": "dev_clearDone",
         "title": "Dev: clearDone",
-        "description": "Dev execute todo/clearDone. Pass params and pins fixed in the body (including optional id and timestamp).",
+        "description": "Dev execute todo/clearDone. Pass params, pins, and optional gateway stubs (simulation) in the body (including optional id and timestamp).",
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -404,7 +404,7 @@
     {
         "toolName": "dev_getAllTodos",
         "title": "Dev: getAllTodos",
-        "description": "Dev execute todo/getAllTodos. Pass params and pins fixed in the body (including optional id and timestamp).",
+        "description": "Dev execute todo/getAllTodos. Pass params, pins, and optional gateway stubs (simulation) in the body (including optional id and timestamp).",
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -445,7 +445,7 @@
     {
         "toolName": "dev_getAllCategories",
         "title": "Dev: getAllCategories",
-        "description": "Dev execute todo/getAllCategories. Pass params and pins fixed in the body (including optional id and timestamp).",
+        "description": "Dev execute todo/getAllCategories. Pass params, pins, and optional gateway stubs (simulation) in the body (including optional id and timestamp).",
         "inputSchema": {
             "type": "object",
             "properties": {

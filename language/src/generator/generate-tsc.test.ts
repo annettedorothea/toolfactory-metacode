@@ -91,7 +91,7 @@ query peek(box: { nested: {} }): { value: String } {
                 `import type { StartFunctions } from '../generated/app/startFunctions.js';
 
 export const startFunctions: StartFunctions = {
-    async resolve() {
+    async resolveOutcome() {
         return 'success';
     }
 };
@@ -102,7 +102,7 @@ export const startFunctions: StartFunctions = {
                 `import type { FollowFunctions } from '../generated/app/followFunctions.js';
 
 export const followFunctions: FollowFunctions = {
-    async resolve() {
+    async resolveOutcome() {
         return 'success';
     }
 };
@@ -113,7 +113,7 @@ export const followFunctions: FollowFunctions = {
                 `import type { PeekFunctions } from '../generated/app/peekFunctions.js';
 
 export const peekFunctions: PeekFunctions = {
-    async query(bag) {
+    async setValue(bag) {
         bag.value = 'x';
     }
 };

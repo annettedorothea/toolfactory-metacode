@@ -10,7 +10,17 @@ import { BAG_VERSION, type CreateTodoBag } from '../../generated/todo/todoTypes.
 describe('createTodo', () => {
     it('success: return, row, journal stages', async () => {
         const { db, lookups, effects, gateways, journal, transaction, uuid, now } = openTodoDb();
-        const deps = { lookups, effects, gateways, journal, transaction, uuid, now };
+        const deps = {
+            lookups,
+            effects,
+            gateways,
+            journal,
+            transaction,
+            uuid,
+            now,
+            simulation: false,
+            devExecute: false
+        };
 
         const { category } = await createCategory('work', deps, { id: 'cat-work' });
         const result = await createTodo('buy milk', category.categoryId, undefined, deps, {
@@ -42,7 +52,17 @@ describe('createTodo', () => {
 
     it('unknown category rejects before a row is written', async () => {
         const { db, lookups, effects, gateways, journal, transaction, uuid, now } = openTodoDb();
-        const deps = { lookups, effects, gateways, journal, transaction, uuid, now };
+        const deps = {
+            lookups,
+            effects,
+            gateways,
+            journal,
+            transaction,
+            uuid,
+            now,
+            simulation: false,
+            devExecute: false
+        };
 
         await assert.rejects(
             () => createTodo('orphan', 'missing', undefined, deps),
@@ -62,7 +82,17 @@ describe('createTodo', () => {
 
     it('entity id and createdDateTime come from CallOptions id/timestamp', async () => {
         const { lookups, effects, gateways, journal, transaction, uuid, now } = openTodoDb();
-        const deps = { lookups, effects, gateways, journal, transaction, uuid, now };
+        const deps = {
+            lookups,
+            effects,
+            gateways,
+            journal,
+            transaction,
+            uuid,
+            now,
+            simulation: false,
+            devExecute: false
+        };
         const fixedTs = '2020-01-01T00:00:00.000Z';
 
         await createCategory('work', deps, { id: 'cat-work' });

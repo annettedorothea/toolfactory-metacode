@@ -17,6 +17,8 @@ import { applyNewTodoKeyPressedEffects } from './commands/newTodoKeyPressed.js';
 import type { NewTodoKeyPressedBag, NewTodoKeyPressedOutcome } from './todoClientTypes.js';
 import { applyCreateTodoEffects } from './commands/createTodo.js';
 import type { CreateTodoBag, CreateTodoOutcome } from './todoClientTypes.js';
+import { applySubmitCreateTodoEffects } from './commands/submitCreateTodo.js';
+import type { SubmitCreateTodoBag, SubmitCreateTodoOutcome } from './todoClientTypes.js';
 import { applyReloadTodosEffects } from './commands/reloadTodos.js';
 import type { ReloadTodosBag, ReloadTodosOutcome } from './todoClientTypes.js';
 import { applyToggleTodoEffects } from './commands/toggleTodo.js';
@@ -33,6 +35,8 @@ import { applyEditedTodoKeyPressedEffects } from './commands/editedTodoKeyPresse
 import type { EditedTodoKeyPressedBag, EditedTodoKeyPressedOutcome } from './todoClientTypes.js';
 import { applyUpdateTodoEffects } from './commands/updateTodo.js';
 import type { UpdateTodoBag, UpdateTodoOutcome } from './todoClientTypes.js';
+import { applySubmitUpdateTodoEffects } from './commands/submitUpdateTodo.js';
+import type { SubmitUpdateTodoBag, SubmitUpdateTodoOutcome } from './todoClientTypes.js';
 import { applyDeleteTodoEffects } from './commands/deleteTodo.js';
 import type { DeleteTodoBag, DeleteTodoOutcome } from './todoClientTypes.js';
 import { applyClearDoneEffects } from './commands/clearDone.js';
@@ -43,6 +47,8 @@ import { applyNewCategoryKeyPressedEffects } from './commands/newCategoryKeyPres
 import type { NewCategoryKeyPressedBag, NewCategoryKeyPressedOutcome } from './todoClientTypes.js';
 import { applyCreateCategoryEffects } from './commands/createCategory.js';
 import type { CreateCategoryBag, CreateCategoryOutcome } from './todoClientTypes.js';
+import { applySubmitCreateCategoryEffects } from './commands/submitCreateCategory.js';
+import type { SubmitCreateCategoryBag, SubmitCreateCategoryOutcome } from './todoClientTypes.js';
 import { applyEditCategoryEffects } from './commands/editCategory.js';
 import type { EditCategoryBag, EditCategoryOutcome } from './todoClientTypes.js';
 import { applyEditedCategoryChangedEffects } from './commands/editedCategoryChanged.js';
@@ -51,6 +57,8 @@ import { applyEditedCategoryKeyPressedEffects } from './commands/editedCategoryK
 import type { EditedCategoryKeyPressedBag, EditedCategoryKeyPressedOutcome } from './todoClientTypes.js';
 import { applyRenameCategoryEffects } from './commands/renameCategory.js';
 import type { RenameCategoryBag, RenameCategoryOutcome } from './todoClientTypes.js';
+import { applySubmitRenameCategoryEffects } from './commands/submitRenameCategory.js';
+import type { SubmitRenameCategoryBag, SubmitRenameCategoryOutcome } from './todoClientTypes.js';
 import { applyRemoveCategoryEffects } from './commands/removeCategory.js';
 import type { RemoveCategoryBag, RemoveCategoryOutcome } from './todoClientTypes.js';
 
@@ -152,6 +160,14 @@ export async function replayAfterResolve(records: JournalRecord[], effects: Todo
             );
             continue;
         }
+        if (migrated.command === 'submitCreateTodo') {
+            await applySubmitCreateTodoEffects(
+                outcome as SubmitCreateTodoOutcome,
+                migrated.bag as SubmitCreateTodoBag,
+                effects
+            );
+            continue;
+        }
         if (migrated.command === 'reloadTodos') {
             await applyReloadTodosEffects(
                 outcome as ReloadTodosOutcome,
@@ -216,6 +232,14 @@ export async function replayAfterResolve(records: JournalRecord[], effects: Todo
             );
             continue;
         }
+        if (migrated.command === 'submitUpdateTodo') {
+            await applySubmitUpdateTodoEffects(
+                outcome as SubmitUpdateTodoOutcome,
+                migrated.bag as SubmitUpdateTodoBag,
+                effects
+            );
+            continue;
+        }
         if (migrated.command === 'deleteTodo') {
             await applyDeleteTodoEffects(
                 outcome as DeleteTodoOutcome,
@@ -256,6 +280,14 @@ export async function replayAfterResolve(records: JournalRecord[], effects: Todo
             );
             continue;
         }
+        if (migrated.command === 'submitCreateCategory') {
+            await applySubmitCreateCategoryEffects(
+                outcome as SubmitCreateCategoryOutcome,
+                migrated.bag as SubmitCreateCategoryBag,
+                effects
+            );
+            continue;
+        }
         if (migrated.command === 'editCategory') {
             await applyEditCategoryEffects(
                 outcome as EditCategoryOutcome,
@@ -284,6 +316,14 @@ export async function replayAfterResolve(records: JournalRecord[], effects: Todo
             await applyRenameCategoryEffects(
                 outcome as RenameCategoryOutcome,
                 migrated.bag as RenameCategoryBag,
+                effects
+            );
+            continue;
+        }
+        if (migrated.command === 'submitRenameCategory') {
+            await applySubmitRenameCategoryEffects(
+                outcome as SubmitRenameCategoryOutcome,
+                migrated.bag as SubmitRenameCategoryBag,
                 effects
             );
             continue;

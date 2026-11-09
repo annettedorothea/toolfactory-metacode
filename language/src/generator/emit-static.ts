@@ -3,6 +3,14 @@ export function emitRuntime(): string {
     uuid: () => string
     now: () => string
 };
+
+export type SimulationFlag = {
+    simulation: boolean
+};
+
+export type DevExecuteFlag = {
+    devExecute: boolean
+};
 `;
 }
 
@@ -81,6 +89,8 @@ export type JournalRecord<TBag extends object = object> = {
     query?: string
     bagVersion: string
     appVersion: string
+    simulation: boolean
+    devExecute: boolean
     bag: TBag
     outcome?: string
     error?: unknown

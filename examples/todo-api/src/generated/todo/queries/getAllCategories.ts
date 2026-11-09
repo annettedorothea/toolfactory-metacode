@@ -1,5 +1,5 @@
 import { APP_VERSION, type Journal, type JournalStage } from '../../journal/journal.js';
-import type { Runtime } from '../../utils/runtime.js';
+import type { Runtime, SimulationFlag, DevExecuteFlag } from '../../utils/runtime.js';
 import { getAllCategoriesFunctions } from '../../../todo/getAllCategoriesFunctions.js';
 import type { TodoGateways } from '../todoGateways.js';
 import type { TodoLookups } from '../todoLookups.js';
@@ -9,7 +9,7 @@ import { BAG_VERSION } from '../todoTypes.js';
 const MODULE = 'todo';
 const QUERY = 'getAllCategories';
 
-export type GetAllCategoriesDeps = Runtime & {
+export type GetAllCategoriesDeps = Runtime & SimulationFlag & DevExecuteFlag & {
     lookups: TodoLookups
     gateways: TodoGateways
     journal: Journal
@@ -44,10 +44,15 @@ export async function executeGetAllCategories(
             query: QUERY,
             bagVersion: bag.bagVersion,
             appVersion: APP_VERSION,
+            simulation: deps.simulation,
+            devExecute: deps.devExecute,
             bag,
         });
 
-        await getAllCategoriesFunctions.query(bag, deps.lookups, deps.gateways);
+        stage = 'beforeResolve';
+
+        await getAllCategoriesFunctions.setCategories(bag, deps.lookups);
+
         stage = 'beforeReturn';
         await deps.journal.write({
             stage,
@@ -55,6 +60,8 @@ export async function executeGetAllCategories(
             query: QUERY,
             bagVersion: bag.bagVersion,
             appVersion: APP_VERSION,
+            simulation: deps.simulation,
+            devExecute: deps.devExecute,
             bag,
         });
         return { categories: bag.categories! };
@@ -65,6 +72,8 @@ export async function executeGetAllCategories(
             query: QUERY,
             bagVersion: bag.bagVersion,
             appVersion: APP_VERSION,
+            simulation: deps.simulation,
+            devExecute: deps.devExecute,
             bag,
             error,
         });

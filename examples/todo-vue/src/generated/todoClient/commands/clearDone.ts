@@ -1,5 +1,5 @@
 import { APP_VERSION, type Journal, type JournalStage } from '../../journal/journal.js';
-import type { Runtime } from '../../utils/runtime.js';
+import type { Runtime, SimulationFlag, DevExecuteFlag } from '../../utils/runtime.js';
 import type { Transaction } from '../../utils/transaction.js';
 import { clearDoneFunctions } from '../../../todoClient/clearDoneFunctions.js';
 import { reloadTodos } from './reloadTodos.js';
@@ -12,7 +12,7 @@ import { BAG_VERSION } from '../todoClientTypes.js';
 const MODULE = 'todoClient';
 const COMMAND = 'clearDone';
 
-export type ClearDoneDeps = Runtime & {
+export type ClearDoneDeps = Runtime & SimulationFlag & DevExecuteFlag & {
     lookups: TodoClientLookups
     effects: TodoClientEffects
     gateways: TodoClientGateways
@@ -57,6 +57,8 @@ export async function executeClearDone(
             command: COMMAND,
             bagVersion: bag.bagVersion,
             appVersion: APP_VERSION,
+            simulation: deps.simulation,
+            devExecute: deps.devExecute,
             bag,
         });
 
@@ -67,17 +69,29 @@ export async function executeClearDone(
             command: COMMAND,
             bagVersion: bag.bagVersion,
             appVersion: APP_VERSION,
+            simulation: deps.simulation,
+            devExecute: deps.devExecute,
             bag,
         });
 
+        if (deps.simulation) {
+            if (bag.cleared === undefined) {
+                throw new Error('simulation: missing gateway stub cleared');
+            }
+        } else {
+            bag.cleared = await deps.gateways.apiClearDone(bag.categoryId!);
+        }
+
         stage = 'afterResolve';
-        outcome = await clearDoneFunctions.resolve(bag, deps.lookups, deps.gateways);
+        outcome = await clearDoneFunctions.resolveOutcome(bag, deps.lookups);
         await deps.journal.write({
             stage,
             module: MODULE,
             command: COMMAND,
             bagVersion: bag.bagVersion,
             appVersion: APP_VERSION,
+            simulation: deps.simulation,
+            devExecute: deps.devExecute,
             bag,
             outcome,
         });
@@ -89,6 +103,8 @@ export async function executeClearDone(
             command: COMMAND,
             bagVersion: bag.bagVersion,
             appVersion: APP_VERSION,
+            simulation: deps.simulation,
+            devExecute: deps.devExecute,
             bag,
             outcome,
         });
@@ -101,6 +117,8 @@ export async function executeClearDone(
                 command: COMMAND,
                 bagVersion: bag.bagVersion,
                 appVersion: APP_VERSION,
+                simulation: deps.simulation,
+                devExecute: deps.devExecute,
                 bag,
                 error,
             });

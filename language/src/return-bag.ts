@@ -63,8 +63,12 @@ export function commandBagSignatures(command: Command): BagFieldSig[] {
             signature: pin.kind === 'Uuid' ? 'String' : pin.type ? typeSignature(pin.type) : '?'
         });
     }
-    for (const set of command.sets) {
-        fields.push({ name: set.name, signature: typeSignature(set.type) });
+    for (const step of command.steps) {
+        if (step.$type === 'SetField') {
+            fields.push({ name: step.name, signature: typeSignature(step.type) });
+        } else if (step.$type === 'GatewayStep') {
+            fields.push({ name: step.bagName, signature: typeSignature(step.bagType) });
+        }
     }
     for (const field of effectBagFields(command)) {
         fields.push({ name: field.bagName, signature: field.signature });

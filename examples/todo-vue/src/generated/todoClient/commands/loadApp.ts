@@ -1,6 +1,6 @@
 import { APP_VERSION, type Journal, type JournalStage } from '../../journal/journal.js';
 import { requireBagFields } from '../../utils/requireBagFields.js';
-import type { Runtime } from '../../utils/runtime.js';
+import type { Runtime, SimulationFlag, DevExecuteFlag } from '../../utils/runtime.js';
 import type { Transaction } from '../../utils/transaction.js';
 import { loadAppFunctions } from '../../../todoClient/loadAppFunctions.js';
 import type { TodoClientLookups } from '../todoClientLookups.js';
@@ -12,7 +12,7 @@ import { BAG_VERSION } from '../todoClientTypes.js';
 const MODULE = 'todoClient';
 const COMMAND = 'loadApp';
 
-export type LoadAppDeps = Runtime & {
+export type LoadAppDeps = Runtime & SimulationFlag & DevExecuteFlag & {
     lookups: TodoClientLookups
     effects: TodoClientEffects
     gateways: TodoClientGateways
@@ -55,6 +55,8 @@ export async function executeLoadApp(
             command: COMMAND,
             bagVersion: bag.bagVersion,
             appVersion: APP_VERSION,
+            simulation: deps.simulation,
+            devExecute: deps.devExecute,
             bag,
         });
 
@@ -65,17 +67,39 @@ export async function executeLoadApp(
             command: COMMAND,
             bagVersion: bag.bagVersion,
             appVersion: APP_VERSION,
+            simulation: deps.simulation,
+            devExecute: deps.devExecute,
             bag,
         });
 
+        if (deps.simulation) {
+            if (bag.categoriesResult === undefined) {
+                throw new Error('simulation: missing gateway stub categoriesResult');
+            }
+        } else {
+            bag.categoriesResult = await deps.gateways.fetchCategories();
+        }
+        await loadAppFunctions.setCategories(bag, deps.lookups);
+        await loadAppFunctions.setCategoryId(bag, deps.lookups);
+        if (deps.simulation) {
+            if (bag.todosResult === undefined) {
+                throw new Error('simulation: missing gateway stub todosResult');
+            }
+        } else {
+            bag.todosResult = await deps.gateways.fetchTodos(bag.categoryId!);
+        }
+        await loadAppFunctions.setTodoList(bag, deps.lookups);
+
         stage = 'afterResolve';
-        outcome = await loadAppFunctions.resolve(bag, deps.lookups, deps.gateways);
+        outcome = await loadAppFunctions.resolveOutcome(bag, deps.lookups);
         await deps.journal.write({
             stage,
             module: MODULE,
             command: COMMAND,
             bagVersion: bag.bagVersion,
             appVersion: APP_VERSION,
+            simulation: deps.simulation,
+            devExecute: deps.devExecute,
             bag,
             outcome,
         });
@@ -87,6 +111,8 @@ export async function executeLoadApp(
             command: COMMAND,
             bagVersion: bag.bagVersion,
             appVersion: APP_VERSION,
+            simulation: deps.simulation,
+            devExecute: deps.devExecute,
             bag,
             outcome,
         });
@@ -99,6 +125,8 @@ export async function executeLoadApp(
                 command: COMMAND,
                 bagVersion: bag.bagVersion,
                 appVersion: APP_VERSION,
+                simulation: deps.simulation,
+                devExecute: deps.devExecute,
                 bag,
                 error,
             });

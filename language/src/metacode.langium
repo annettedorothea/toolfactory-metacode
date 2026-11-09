@@ -36,14 +36,14 @@ GatewayFunction:
 Command:
     'command' name=ID '(' (params+=Field (',' params+=Field)*)? ')' (':' returnType=TypeExpr)? '{'
         pins+=Pin*
-        sets+=SetField*
+        steps+=(SetField | GatewayStep)*
         outcomes+=On+
     '}';
 
 Query:
     'query' name=ID '(' (params+=Field (',' params+=Field)*)? ')' ':' returnType=TypeBody '{'
         pins+=Pin*
-        sets+=SetField*
+        steps+=(SetField | GatewayStep)*
     '}';
 
 Pin:
@@ -51,6 +51,9 @@ Pin:
 
 SetField:
     'set' name=ID ':' type=TypeExpr;
+
+GatewayStep:
+    'gateway' gateway=[GatewayFunction:ID] bagName=ID ':' bagType=TypeExpr;
 
 On:
     'on' name=ID '{'

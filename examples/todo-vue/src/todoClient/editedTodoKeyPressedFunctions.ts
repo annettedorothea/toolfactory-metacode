@@ -1,7 +1,7 @@
 import type { EditedTodoKeyPressedFunctions } from '../generated/todoClient/editedTodoKeyPressedFunctions.js';
 
 export const editedTodoKeyPressedFunctions: EditedTodoKeyPressedFunctions = {
-    async resolve(bag, _lookups, _gateways) {
+    async resolveOutcome(bag, _lookups) {
         if (bag.keyCode === 13) {
             return 'enter';
         }
