@@ -72,6 +72,17 @@ export type DeleteCategoryBag = DeleteCategoryBagV1;
 
 export type DeleteCategoryOutcome = 'success';
 
+export type NotifyTodoCreatedBagV1 = {
+    id: string
+    timestamp: string
+    bagVersion: string
+    description: string
+};
+
+export type NotifyTodoCreatedBag = NotifyTodoCreatedBagV1;
+
+export type NotifyTodoCreatedOutcome = 'success';
+
 export type CreateTodoBagV1 = {
     id: string
     timestamp: string

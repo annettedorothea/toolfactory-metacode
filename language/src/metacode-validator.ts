@@ -235,18 +235,29 @@ export class MetacodeValidator {
             }
         }
 
-        const calls = outcome.calls;
-        if (!calls) {
+        this.checkFollowTargets(outcome.calls, command, bag, 'Call', accept);
+        this.checkFollowTargets(outcome.spawn, command, bag, 'Spawn', accept);
+    };
+
+    private checkFollowTargets(
+        follow: (AstNode & { targets: Array<{ ref?: Command }> }) | undefined,
+        command: Command,
+        bag: Map<string, BagEntry>,
+        kind: 'Call' | 'Spawn',
+        accept: ValidationAcceptor
+    ): void {
+        if (!follow) {
             return;
         }
-        for (const targetRef of calls.targets) {
+        const verb = kind === 'Call' ? 'call' : 'spawn';
+        for (const targetRef of follow.targets) {
             const target = targetRef.ref;
             if (!target) {
                 continue;
             }
             if (target === command) {
-                accept('error', `Command '${command.name}' cannot call itself.`, {
-                    node: calls,
+                accept('error', `Command '${command.name}' cannot ${verb} itself.`, {
+                    node: follow,
                     property: 'targets'
                 });
                 continue;
@@ -257,8 +268,8 @@ export class MetacodeValidator {
                     if (!param.optional) {
                         accept(
                             'error',
-                            `Call to '${target.name}' needs bag field '${param.name}'.`,
-                            { node: calls, property: 'targets' }
+                            `${kind} of '${target.name}' needs bag field '${param.name}'.`,
+                            { node: follow, property: 'targets' }
                         );
                     }
                     continue;
@@ -267,13 +278,13 @@ export class MetacodeValidator {
                 if (entry.signature !== expected) {
                     accept(
                         'error',
-                        `Call to '${target.name}' parameter '${param.name}' expects ${expected}, bag has ${entry.signature}.`,
-                        { node: calls, property: 'targets' }
+                        `${kind} of '${target.name}' parameter '${param.name}' expects ${expected}, bag has ${entry.signature}.`,
+                        { node: follow, property: 'targets' }
                     );
                 }
             }
         }
-    };
+    }
 
     private checkCallCycles(command: Command, accept: ValidationAcceptor): void {
         for (const outcome of command.outcomes) {

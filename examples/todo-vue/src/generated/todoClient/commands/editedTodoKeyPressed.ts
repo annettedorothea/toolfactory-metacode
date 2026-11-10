@@ -1,6 +1,6 @@
 import { APP_VERSION, type Journal, type JournalStage } from '../../journal/journal.js';
 import type { Runtime, SimulationFlag, DevExecuteFlag } from '../../utils/runtime.js';
-import type { Transaction } from '../../utils/transaction.js';
+import type { Spawn } from '../../utils/spawn.js';
 import { editedTodoKeyPressedFunctions } from '../../../todoClient/editedTodoKeyPressedFunctions.js';
 import { updateTodo } from './updateTodo.js';
 import type { TodoClientLookups } from '../todoClientLookups.js';
@@ -17,7 +17,7 @@ export type EditedTodoKeyPressedDeps = Runtime & SimulationFlag & DevExecuteFlag
     effects: TodoClientEffects
     gateways: TodoClientGateways
     journal: Journal
-    transaction: Transaction
+    spawn: Spawn
 };
 
 export type EditedTodoKeyPressedCallOptions = {
@@ -57,7 +57,6 @@ export async function executeEditedTodoKeyPressed(
 ): Promise<void> {
     let stage: JournalStage = 'beforePins';
     let outcome: EditedTodoKeyPressedOutcome;
-    await deps.transaction.begin();
     try {
         await deps.journal.write({
             stage,
@@ -109,7 +108,9 @@ export async function executeEditedTodoKeyPressed(
             bag,
             outcome,
         });
-        await deps.transaction.commit();
+        if (outcome === 'enter') {
+            await updateTodo(bag.todoId!, bag.description!, bag.dueDate!, bag.categoryId!, bag.categoryName!, bag.filter!, deps);
+        }
     } catch (error) {
         try {
             await deps.journal.write({
@@ -125,11 +126,9 @@ export async function executeEditedTodoKeyPressed(
             });
         } catch {
         }
-        await deps.transaction.rollback();
         throw error;
     }
     if (outcome === 'enter') {
-            await updateTodo(bag.todoId!, bag.description!, bag.dueDate!, bag.categoryId!, bag.categoryName!, bag.filter!, deps);
             return;
     }
     if (outcome === 'esc') {

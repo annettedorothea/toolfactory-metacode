@@ -1,7 +1,7 @@
 import { APP_VERSION, type Journal, type JournalStage } from '../../journal/journal.js';
 import { requireBagFields } from '../../utils/requireBagFields.js';
 import type { Runtime, SimulationFlag, DevExecuteFlag } from '../../utils/runtime.js';
-import type { Transaction } from '../../utils/transaction.js';
+import type { Spawn } from '../../utils/spawn.js';
 import { editCategoryFunctions } from '../../../todoClient/editCategoryFunctions.js';
 import type { TodoClientLookups } from '../todoClientLookups.js';
 import type { TodoClientEffects } from '../todoClientEffects.js';
@@ -17,7 +17,7 @@ export type EditCategoryDeps = Runtime & SimulationFlag & DevExecuteFlag & {
     effects: TodoClientEffects
     gateways: TodoClientGateways
     journal: Journal
-    transaction: Transaction
+    spawn: Spawn
 };
 
 export type EditCategoryCallOptions = {
@@ -47,7 +47,6 @@ export async function executeEditCategory(
 ): Promise<void> {
     let stage: JournalStage = 'beforePins';
     let outcome: EditCategoryOutcome;
-    await deps.transaction.begin();
     try {
         await deps.journal.write({
             stage,
@@ -99,7 +98,6 @@ export async function executeEditCategory(
             bag,
             outcome,
         });
-        await deps.transaction.commit();
     } catch (error) {
         try {
             await deps.journal.write({
@@ -115,7 +113,6 @@ export async function executeEditCategory(
             });
         } catch {
         }
-        await deps.transaction.rollback();
         throw error;
     }
     if (outcome === 'success') {

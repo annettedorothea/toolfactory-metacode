@@ -53,6 +53,7 @@ effects {
   updateTodo(todoId: String, description: String, dueDate: DateTime?, updatedDateTime: DateTime)
   deleteTodo(todoId: String)
   clearDone(categoryId: String)
+  recordTodoCreatedNotification(description: String)
 }
 
 gateways {
@@ -77,12 +78,19 @@ command deleteCategory(categoryId: String) {
   }
 }
 
+command notifyTodoCreated(description: String) {
+  on success {
+    recordTodoCreatedNotification
+  }
+}
+
 command createTodo(description: String, categoryId: String, dueDate: DateTime?): { todo: Todo } {
   gateway translateToGerman translation: Translation
   set done: Boolean
   set createdDateTime: DateTime
   on success {
     addTodo todo: Todo
+    spawn (notifyTodoCreated)
   }
 }
 

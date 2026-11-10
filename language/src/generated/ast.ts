@@ -42,6 +42,7 @@ export type MetacodeKeywordNames =
     | "pin"
     | "query"
     | "set"
+    | "spawn"
     | "type"
     | "version"
     | "{"
@@ -318,13 +319,15 @@ export interface On extends langium.AstNode {
     calls?: Calls;
     effects: Array<EffectBinding>;
     name: string;
+    spawn?: Spawn;
 }
 
 export const On = {
     $type: 'On',
     calls: 'calls',
     effects: 'effects',
-    name: 'name'
+    name: 'name',
+    spawn: 'spawn'
 } as const;
 
 export function isOn(item: unknown): item is On {
@@ -415,6 +418,21 @@ export function isSetField(item: unknown): item is SetField {
     return reflection.isInstance(item, SetField.$type);
 }
 
+export interface Spawn extends langium.AstNode {
+    readonly $container: On;
+    readonly $type: 'Spawn';
+    targets: Array<langium.Reference<Command>>;
+}
+
+export const Spawn = {
+    $type: 'Spawn',
+    targets: 'targets'
+} as const;
+
+export function isSpawn(item: unknown): item is Spawn {
+    return reflection.isInstance(item, Spawn.$type);
+}
+
 export interface TypeBody extends langium.AstNode {
     readonly $container: Query | TypeExpr;
     readonly $type: 'TypeBody';
@@ -486,6 +504,7 @@ export type MetacodeAstType = {
     Primitive: Primitive
     Query: Query
     SetField: SetField
+    Spawn: Spawn
     TypeBody: TypeBody
     TypeDecl: TypeDecl
     TypeExpr: TypeExpr
@@ -745,6 +764,10 @@ export class MetacodeAstReflection extends langium.AbstractAstReflection {
                 },
                 name: {
                     name: On.name
+                },
+                spawn: {
+                    name: On.spawn,
+                    optional: true
                 }
             },
             superTypes: []
@@ -816,6 +839,17 @@ export class MetacodeAstReflection extends langium.AbstractAstReflection {
                 },
                 type: {
                     name: SetField.type
+                }
+            },
+            superTypes: []
+        },
+        Spawn: {
+            name: Spawn.$type,
+            properties: {
+                targets: {
+                    name: Spawn.targets,
+                    defaultValue: [],
+                    referenceType: Command.$type
                 }
             },
             superTypes: []

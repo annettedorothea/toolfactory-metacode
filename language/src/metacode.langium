@@ -59,10 +59,14 @@ On:
     'on' name=ID '{'
         effects+=EffectBinding*
         (calls=Calls)?
+        (spawn=Spawn)?
     '}';
 
 Calls:
     'calls' '(' targets+=[Command:ID] (',' targets+=[Command:ID])* ')';
+
+Spawn:
+    'spawn' '(' targets+=[Command:ID] (',' targets+=[Command:ID])* ')';
 
 EffectBinding:
     (module=[MetacodeFile:ID] '.')? effect=[EffectFunction:ID] (bagName=ID ':' bagType=TypeExpr)?;

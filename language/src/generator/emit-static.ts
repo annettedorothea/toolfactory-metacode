@@ -102,11 +102,7 @@ export interface Journal {
 `;
 }
 
-export function emitTransaction(): string {
-    return `export interface Transaction {
-    begin(): void | Promise<void>
-    commit(): void | Promise<void>
-    rollback(): void | Promise<void>
-}
+export function emitSpawn(): string {
+    return `export type Spawn = (work: () => void | Promise<void>) => void
 `;
 }

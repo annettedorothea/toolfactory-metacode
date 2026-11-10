@@ -1,5 +1,5 @@
 import type { Journal } from '../generated/journal/journal.js';
-import type { Transaction } from '../generated/utils/transaction.js';
+import type { Spawn } from '../generated/utils/spawn.js';
 import type { CreateTodoDeps } from '../generated/todoClient/commands/createTodo.js';
 import { useJournalStore } from '../stores/journalStore.js';
 import { useTodoStore } from '../stores/todoStore.js';
@@ -20,10 +20,12 @@ export function createAppDeps(): AppDeps {
         }
     };
 
-    const transaction: Transaction = {
-        begin() {},
-        commit() {},
-        rollback() {}
+    const spawn: Spawn = (work) => {
+        void Promise.resolve()
+            .then(() => work())
+            .catch((err) => {
+                console.error('spawn failed', err);
+            });
     };
 
     return {
@@ -32,7 +34,7 @@ export function createAppDeps(): AppDeps {
         effects: createEffects(),
         gateways: createGateways(),
         journal,
-        transaction,
+        spawn,
         simulation: false,
         devExecute: false
     };

@@ -31,6 +31,7 @@ import {
     isTypeDecl,
     NamedType as NamedTypeType,
     Calls as CallsType,
+    Spawn as SpawnType,
     Command,
     TypeDecl
 } from './generated/ast.js';
@@ -111,7 +112,10 @@ export class MetacodeScopeProvider extends DefaultScopeProvider {
         if (NamedTypeType.$type === container.$type && property === NamedTypeType.decl) {
             return this.scopeMembers(context, TypeDecl.$type, (container as NamedType).module);
         }
-        if (CallsType.$type === container.$type && property === CallsType.targets) {
+        if (
+            (CallsType.$type === container.$type && property === CallsType.targets) ||
+            (SpawnType.$type === container.$type && property === SpawnType.targets)
+        ) {
             const document = AstUtils.getDocument(context.container);
             return this.createScope(
                 this.indexManager.allElements(Command.$type, new Set([document.uri.toString()]))

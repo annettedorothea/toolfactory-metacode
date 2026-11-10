@@ -1,7 +1,7 @@
 import { APP_VERSION, type Journal, type JournalStage } from '../../journal/journal.js';
 import { requireBagFields } from '../../utils/requireBagFields.js';
 import type { Runtime, SimulationFlag, DevExecuteFlag } from '../../utils/runtime.js';
-import type { Transaction } from '../../utils/transaction.js';
+import type { Spawn } from '../../utils/spawn.js';
 import { newTodoDueDateChangedFunctions } from '../../../todoClient/newTodoDueDateChangedFunctions.js';
 import type { TodoClientLookups } from '../todoClientLookups.js';
 import type { TodoClientEffects } from '../todoClientEffects.js';
@@ -17,7 +17,7 @@ export type NewTodoDueDateChangedDeps = Runtime & SimulationFlag & DevExecuteFla
     effects: TodoClientEffects
     gateways: TodoClientGateways
     journal: Journal
-    transaction: Transaction
+    spawn: Spawn
 };
 
 export type NewTodoDueDateChangedCallOptions = {
@@ -45,7 +45,6 @@ export async function executeNewTodoDueDateChanged(
 ): Promise<void> {
     let stage: JournalStage = 'beforePins';
     let outcome: NewTodoDueDateChangedOutcome;
-    await deps.transaction.begin();
     try {
         await deps.journal.write({
             stage,
@@ -97,7 +96,6 @@ export async function executeNewTodoDueDateChanged(
             bag,
             outcome,
         });
-        await deps.transaction.commit();
     } catch (error) {
         try {
             await deps.journal.write({
@@ -113,7 +111,6 @@ export async function executeNewTodoDueDateChanged(
             });
         } catch {
         }
-        await deps.transaction.rollback();
         throw error;
     }
     if (outcome === 'success') {

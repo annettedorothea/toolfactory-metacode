@@ -1,6 +1,6 @@
 import { APP_VERSION, type Journal, type JournalStage } from '../../journal/journal.js';
 import type { Runtime, SimulationFlag, DevExecuteFlag } from '../../utils/runtime.js';
-import type { Transaction } from '../../utils/transaction.js';
+import type { Spawn } from '../../utils/spawn.js';
 import { initFunctions } from '../../../todoClient/initFunctions.js';
 import { loadApp } from './loadApp.js';
 import type { TodoClientLookups } from '../todoClientLookups.js';
@@ -17,7 +17,7 @@ export type InitDeps = Runtime & SimulationFlag & DevExecuteFlag & {
     effects: TodoClientEffects
     gateways: TodoClientGateways
     journal: Journal
-    transaction: Transaction
+    spawn: Spawn
 };
 
 export type InitCallOptions = {
@@ -47,7 +47,6 @@ export async function executeInit(
 ): Promise<void> {
     let stage: JournalStage = 'beforePins';
     let outcome: InitOutcome;
-    await deps.transaction.begin();
     try {
         await deps.journal.write({
             stage,
@@ -99,7 +98,9 @@ export async function executeInit(
             bag,
             outcome,
         });
-        await deps.transaction.commit();
+        if (outcome === 'success') {
+            await loadApp(bag.categoryName!, bag.filter!, deps);
+        }
     } catch (error) {
         try {
             await deps.journal.write({
@@ -115,11 +116,9 @@ export async function executeInit(
             });
         } catch {
         }
-        await deps.transaction.rollback();
         throw error;
     }
     if (outcome === 'success') {
-            await loadApp(bag.categoryName!, bag.filter!, deps);
             return;
     }
     const _exhaustive: never = outcome;

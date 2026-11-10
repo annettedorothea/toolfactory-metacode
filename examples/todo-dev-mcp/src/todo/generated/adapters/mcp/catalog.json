@@ -130,6 +130,47 @@
         }
     },
     {
+        "toolName": "dev_notifyTodoCreated",
+        "title": "Dev: notifyTodoCreated",
+        "description": "Dev execute todo/notifyTodoCreated. Pass params, pins, and optional id/timestamp in the body.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "description": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string",
+                    "description": "Optional journal id of this call. Omit it and the server assigns one."
+                },
+                "timestamp": {
+                    "type": "string",
+                    "description": "Optional call timestamp. Omit it and the server assigns one."
+                }
+            },
+            "required": [
+                "description"
+            ],
+            "additionalProperties": false
+        },
+        "binding": {
+            "kind": "http",
+            "method": "POST",
+            "path": "/dev/execute/todo/notifyTodoCreated",
+            "params": {
+                "description": {
+                    "in": "body"
+                },
+                "id": {
+                    "in": "body"
+                },
+                "timestamp": {
+                    "in": "body"
+                }
+            }
+        }
+    },
+    {
         "toolName": "dev_createTodo",
         "title": "Dev: createTodo",
         "description": "Dev execute todo/createTodo. Pass params, pins, and optional id/timestamp in the body.",

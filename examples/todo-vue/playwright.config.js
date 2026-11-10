@@ -28,6 +28,7 @@ export default defineConfig({
             env: {
                 ...process.env,
                 TODO_DB: ':memory:',
+                TODO_GATEWAY_PASSTHROUGH: '1',
                 PORT: apiPort
             },
             url: `${apiUrl}/api/todos/all?categoryId=defaultCategory`,

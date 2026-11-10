@@ -66,12 +66,14 @@ export function createTodoApp(
         effects: sqlite.effects,
         gateways: sqlite.gateways,
         journal: sqlite.journal,
-        transaction: sqlite.transaction,
+        spawn: sqlite.spawn,
         uuid: sqlite.uuid,
         now: sqlite.now,
         simulation: process.env.METACODE_SIMULATION === '1',
         devExecute: false
     };
+
+    const run = <T>(fn: () => Promise<T>): Promise<T> => sqlite.unitOfWork.run(fn);
 
     app.onError((err, c) => {
         if (err instanceof DomainError) {
@@ -104,7 +106,7 @@ export function createTodoApp(
                 bag.bagVersion = BAG_VERSION;
             }
             try {
-                const result = await dispatch(op, bag, { ...deps, devExecute: true });
+                const result = await run(() => dispatch(op, bag, { ...deps, devExecute: true }));
                 return c.json(result ?? null);
             } catch (err) {
                 if (err instanceof Error && err.message.startsWith('No dispatch handler')) {
@@ -129,7 +131,7 @@ export function createTodoApp(
         if (typeof name !== 'string' || name.length === 0) {
             return c.text('payload must not be null', 400);
         }
-        const result = await createCategory(name, deps, callIdOptions(c));
+        const result = await run(() => createCategory(name, deps, callIdOptions(c)));
         return c.json(result);
     });
 
@@ -142,7 +144,7 @@ export function createTodoApp(
         if (typeof categoryId !== 'string' || typeof name !== 'string' || name.length === 0) {
             return c.text('payload must not be null', 400);
         }
-        const result = await updateCategory(categoryId, name, deps, callIdOptions(c));
+        const result = await run(() => updateCategory(categoryId, name, deps, callIdOptions(c)));
         return c.json(result);
     });
 
@@ -151,7 +153,7 @@ export function createTodoApp(
         if (typeof categoryId !== 'string' || categoryId.length === 0) {
             return c.text('payload must not be null', 400);
         }
-        await deleteCategory(categoryId, deps, callIdOptions(c));
+        await run(() => deleteCategory(categoryId, deps, callIdOptions(c)));
         return emptyOk();
     });
 
@@ -169,7 +171,9 @@ export function createTodoApp(
             return c.text('payload must not be null', 400);
         }
         const due = typeof dueDate === 'string' && dueDate.length > 0 ? dueDate : undefined;
-        const result = await createTodo(description, categoryId, due, deps, callIdOptions(c));
+        const result = await run(() =>
+            createTodo(description, categoryId, due, deps, callIdOptions(c))
+        );
         return c.json(result);
     });
 
@@ -187,13 +191,13 @@ export function createTodoApp(
         if (typeof id !== 'string' || id.length === 0) {
             return c.text('payload must not be null', 400);
         }
-        const result = await toggleTodo(id, deps);
+        const result = await run(() => toggleTodo(id, deps));
         return c.json(result);
     });
 
     app.put('/api/todos/toggle-all', async (c) => {
         const categoryId = c.req.query('categoryId') ?? '';
-        await toggleAll(categoryId, deps);
+        await run(() => toggleAll(categoryId, deps));
         return emptyOk();
     });
 
@@ -215,7 +219,7 @@ export function createTodoApp(
             : typeof dueDate === 'string' && dueDate.length > 0
               ? dueDate
               : '';
-        await updateTodo(id, description, due, deps);
+        await run(() => updateTodo(id, description, due, deps));
         return emptyOk();
     });
 
@@ -224,13 +228,13 @@ export function createTodoApp(
         if (typeof id !== 'string' || id.length === 0) {
             return c.text('payload must not be null', 400);
         }
-        await deleteTodo(id, deps);
+        await run(() => deleteTodo(id, deps));
         return emptyOk();
     });
 
     app.delete('/api/todos/clear-done', async (c) => {
         const categoryId = c.req.query('categoryId') ?? '';
-        await clearDone(categoryId, deps);
+        await run(() => clearDone(categoryId, deps));
         return emptyOk();
     });
 

@@ -7,11 +7,15 @@ import type { TodoEffects } from '../../generated/todo/todoEffects.js';
 import type { TodoGateways } from '../../generated/todo/todoGateways.js';
 import type { TodoLookups } from '../../generated/todo/todoLookups.js';
 import type { Runtime } from '../../generated/utils/runtime.js';
-import type { Transaction } from '../../generated/utils/transaction.js';
+import type { Spawn } from '../../generated/utils/spawn.js';
 import { createNodeRuntime } from '../runtime.js';
 import { createTodoEffects } from './effects.js';
 import { createPassthroughTodoGateways, createTodoGateways } from './gateways.js';
 import { createTodoLookups } from './lookups.js';
+
+export type UnitOfWork = {
+    run<T>(fn: () => Promise<T>): Promise<T>;
+};
 
 export type TodoSqlite = Runtime & {
     db: Database.Database;
@@ -19,7 +23,8 @@ export type TodoSqlite = Runtime & {
     effects: TodoEffects;
     gateways: TodoGateways;
     journal: Journal;
-    transaction: Transaction;
+    unitOfWork: UnitOfWork;
+    spawn: Spawn;
 };
 
 export type OpenTodoDbOptions = {
@@ -137,6 +142,8 @@ export function openTodoDb(path: string = ':memory:', options?: OpenTodoDbOption
 
     const pendingJournal: PendingJournal[] = [];
     let inDomainTx = false;
+    let runDepth = 0;
+    const spawnQueue: Array<() => void | Promise<void>> = [];
 
     function persistJournal(entry: PendingJournal): void {
         insertJournal.run(
@@ -190,24 +197,79 @@ export function openTodoDb(path: string = ':memory:', options?: OpenTodoDbOption
         }
     };
 
-    const transaction: Transaction = {
-        begin() {
-            db.exec('BEGIN');
-            inDomainTx = true;
-        },
-        commit() {
-            db.exec('COMMIT');
-            inDomainTx = false;
-            flushJournal();
-        },
-        rollback() {
-            db.exec('ROLLBACK');
-            inDomainTx = false;
-            flushJournal();
+    function flushSpawnQueue(): void {
+        const batch = spawnQueue.splice(0, spawnQueue.length);
+        if (batch.length === 0) {
+            return;
+        }
+        void (async () => {
+            for (const work of batch) {
+                try {
+                    await unitOfWork.run(async () => {
+                        await work();
+                    });
+                } catch (err) {
+                    console.error('spawn failed', err);
+                }
+            }
+        })();
+    }
+
+    const unitOfWork: UnitOfWork = {
+        async run<T>(fn: () => Promise<T>): Promise<T> {
+            const outermost = runDepth === 0;
+            if (outermost) {
+                db.exec('BEGIN');
+                inDomainTx = true;
+            }
+            runDepth += 1;
+            try {
+                const result = await fn();
+                runDepth -= 1;
+                if (outermost) {
+                    db.exec('COMMIT');
+                    inDomainTx = false;
+                    flushJournal();
+                    flushSpawnQueue();
+                }
+                return result;
+            } catch (error) {
+                runDepth -= 1;
+                if (outermost) {
+                    spawnQueue.length = 0;
+                    db.exec('ROLLBACK');
+                    inDomainTx = false;
+                    flushJournal();
+                }
+                throw error;
+            }
         }
     };
 
-    return { db, lookups, effects, gateways, journal, transaction, ...createNodeRuntime() };
+    const spawn: Spawn = (work) => {
+        if (runDepth > 0) {
+            spawnQueue.push(work);
+            return;
+        }
+        void unitOfWork
+            .run(async () => {
+                await work();
+            })
+            .catch((err) => {
+                console.error('spawn failed', err);
+            });
+    };
+
+    return {
+        db,
+        lookups,
+        effects,
+        gateways,
+        journal,
+        unitOfWork,
+        spawn,
+        ...createNodeRuntime()
+    };
 }
 
 export function clearProjection(db: Database.Database): void {

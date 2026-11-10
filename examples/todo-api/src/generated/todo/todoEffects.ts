@@ -10,4 +10,5 @@ export interface TodoEffects {
     updateTodo(args: { todoId: string; description: string; dueDate?: string; updatedDateTime: string }): Promise<void>
     deleteTodo(args: { todoId: string }): Promise<void>
     clearDone(args: { categoryId: string }): Promise<void>
+    recordTodoCreatedNotification(args: { description: string }): Promise<void>
 }

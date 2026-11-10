@@ -1,6 +1,6 @@
 import type { Journal } from '../journal/journal.js';
 import type { Runtime, SimulationFlag, DevExecuteFlag } from '../utils/runtime.js';
-import type { Transaction } from '../utils/transaction.js';
+import type { Spawn } from '../utils/spawn.js';
 import type { TodoClientLookups } from './todoClientLookups.js';
 import type { TodoClientGateways } from './todoClientGateways.js';
 import type { TodoClientEffects } from './todoClientEffects.js';
@@ -70,7 +70,7 @@ export type TodoClientDispatchDeps = Runtime & SimulationFlag & DevExecuteFlag &
     effects: TodoClientEffects
     gateways: TodoClientGateways
     journal: Journal
-    transaction: Transaction
+    spawn: Spawn
 };
 
 export async function dispatch(

@@ -2,6 +2,16 @@ import type Database from 'better-sqlite3';
 import type { TodoEffects } from '../../generated/todo/todoEffects.js';
 import type { Category, Todo } from '../../generated/todo/todoTypes.js';
 
+export type TodoNotification = {
+    description: string;
+};
+
+const notifications: TodoNotification[] = [];
+
+export function drainTodoNotifications(): TodoNotification[] {
+    return notifications.splice(0, notifications.length);
+}
+
 type TodoRow = {
     id: string;
     description: string;
@@ -123,6 +133,11 @@ export function createTodoEffects(db: Database.Database): TodoEffects {
 
         async clearDone(args) {
             db.prepare(`DELETE FROM todos WHERE done = 1 AND category_id = ?`).run(args.categoryId);
+        },
+
+        async recordTodoCreatedNotification(args) {
+            console.log('recordTodoCreatedNotification', args);
+            notifications.push({ description: args.description });
         }
     };
 }

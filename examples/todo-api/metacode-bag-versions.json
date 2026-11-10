@@ -342,6 +342,34 @@
             }
           ]
         }
+      ],
+      "notifyTodoCreated": [
+        {
+          "id": "v1",
+          "kind": "interface",
+          "fields": [
+            {
+              "name": "id",
+              "ts": "string",
+              "optional": false
+            },
+            {
+              "name": "timestamp",
+              "ts": "string",
+              "optional": false
+            },
+            {
+              "name": "bagVersion",
+              "ts": "string",
+              "optional": false
+            },
+            {
+              "name": "description",
+              "ts": "string",
+              "optional": false
+            }
+          ]
+        }
       ]
     }
   }

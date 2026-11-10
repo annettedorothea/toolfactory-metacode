@@ -321,7 +321,7 @@ export function emitCommandOrchestration(model: ModuleModel, command: Command): 
     }
     lines.push(
         `import type { Runtime, SimulationFlag, DevExecuteFlag } from '../../utils/runtime.js';`,
-        `import type { Transaction } from '../../utils/transaction.js';`,
+        `import type { Spawn } from '../../utils/spawn.js';`,
         `import { ${functionsName} } from '../../../${model.name}/${functionsName}.js';`
     );
     for (const target of callTargets) {
@@ -353,7 +353,7 @@ export function emitCommandOrchestration(model: ModuleModel, command: Command): 
         `    effects: ${effectsName}`,
         `    gateways: ${gatewaysName}`,
         `    journal: Journal`,
-        `    transaction: Transaction`
+        `    spawn: Spawn`
     );
     for (const mod of foreignEffectModules) {
         lines.push(`    ${mod}Effects: ${pascal(mod)}Effects`);
@@ -389,7 +389,6 @@ export function emitCommandOrchestration(model: ModuleModel, command: Command): 
     lines.push(`)${returnTs} {`);
     lines.push(`    let stage: JournalStage = 'beforePins';`);
     lines.push(`    let outcome: ${outcomeName};`);
-    lines.push(`    await deps.transaction.begin();`);
     lines.push(`    try {`);
     lines.push(
         ...emitJournalWrite([
@@ -459,7 +458,18 @@ export function emitCommandOrchestration(model: ModuleModel, command: Command): 
             'outcome'
         ])
     );
-    lines.push(`        await deps.transaction.commit();`);
+    for (const outcomeNode of command.outcomes) {
+        const followUps = [
+            ...emitOutcomeCalls(outcomeNode, '            '),
+            ...emitOutcomeSpawns(outcomeNode, '            ')
+        ];
+        if (followUps.length === 0) {
+            continue;
+        }
+        lines.push(`        if (outcome === '${outcomeNode.name}') {`);
+        lines.push(...followUps);
+        lines.push(`        }`);
+    }
 
     lines.push(`    } catch (error) {`);
     lines.push(`        try {`);
@@ -481,11 +491,10 @@ export function emitCommandOrchestration(model: ModuleModel, command: Command): 
     );
     lines.push(`        } catch {`);
     lines.push(`        }`);
-    lines.push(`        await deps.transaction.rollback();`, `        throw error;`, `    }`);
+    lines.push(`        throw error;`, `    }`);
 
     for (const outcomeNode of command.outcomes) {
         lines.push(`    if (outcome === '${outcomeNode.name}') {`);
-        lines.push(...emitOutcomeCalls(outcomeNode));
         lines.push(...emitCommandReturn(returnMatch));
         lines.push(`    }`);
     }
@@ -695,11 +704,21 @@ function collectCallTargets(command: Command): Command[] {
                 byName.set(target.name, target);
             }
         }
+        for (const targetRef of outcome.spawn?.targets ?? []) {
+            const target = targetRef.ref;
+            if (target) {
+                byName.set(target.name, target);
+            }
+        }
     }
     return [...byName.values()];
 }
 
-function emitOutcomeCalls(outcome: On): string[] {
+function emitTargetArgs(target: Command): string {
+    return target.params.map((p) => (p.optional ? `bag.${p.name}` : `bag.${p.name}!`)).join(', ');
+}
+
+function emitOutcomeCalls(outcome: On, indent: string): string[] {
     const lines: string[] = [];
     for (const targetRef of outcome.calls?.targets ?? []) {
         const target = targetRef.ref;
@@ -707,12 +726,27 @@ function emitOutcomeCalls(outcome: On): string[] {
             continue;
         }
         if (target.params.length === 0) {
-            lines.push(`            await ${target.name}(deps);`);
+            lines.push(`${indent}await ${target.name}(deps);`);
         } else {
-            const args = target.params
-                .map((p) => (p.optional ? `bag.${p.name}` : `bag.${p.name}!`))
-                .join(', ');
-            lines.push(`            await ${target.name}(${args}, deps);`);
+            lines.push(`${indent}await ${target.name}(${emitTargetArgs(target)}, deps);`);
+        }
+    }
+    return lines;
+}
+
+function emitOutcomeSpawns(outcome: On, indent: string): string[] {
+    const lines: string[] = [];
+    for (const targetRef of outcome.spawn?.targets ?? []) {
+        const target = targetRef.ref;
+        if (!target) {
+            continue;
+        }
+        if (target.params.length === 0) {
+            lines.push(`${indent}deps.spawn(() => ${target.name}(deps));`);
+        } else {
+            lines.push(
+                `${indent}deps.spawn(() => ${target.name}(${emitTargetArgs(target)}, deps));`
+            );
         }
     }
     return lines;
@@ -1123,7 +1157,7 @@ export function emitModuleDispatch(model: ModuleModel): string {
         `import type { Runtime, SimulationFlag, DevExecuteFlag } from '../utils/runtime.js';`
     ];
     if (hasCommands) {
-        lines.push(`import type { Transaction } from '../utils/transaction.js';`);
+        lines.push(`import type { Spawn } from '../utils/spawn.js';`);
     }
     lines.push(
         `import type { ${lookupsName} } from './${model.name}Lookups.js';`,
@@ -1161,7 +1195,7 @@ export function emitModuleDispatch(model: ModuleModel): string {
     }
     lines.push(`    gateways: ${gatewaysName}`, `    journal: Journal`);
     if (hasCommands) {
-        lines.push(`    transaction: Transaction`);
+        lines.push(`    spawn: Spawn`);
     }
     for (const mod of foreignEffectList) {
         lines.push(`    ${mod}Effects: ${pascal(mod)}Effects`);

@@ -8,7 +8,7 @@
         },
         {
             "name": "keyword.control.metacode",
-            "match": "\\b(DateTime|gateways|Boolean|command|effects|gateway|Integer|lookups|version|import|module|String|calls|Float|query|type|Uuid|Any|pin|set|on)\\b"
+            "match": "\\b(DateTime|gateways|Boolean|command|effects|gateway|Integer|lookups|version|import|module|String|calls|Float|query|spawn|type|Uuid|Any|pin|set|on)\\b"
         }
     ],
     "repository": {

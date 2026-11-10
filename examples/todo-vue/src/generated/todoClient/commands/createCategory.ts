@@ -1,6 +1,6 @@
 import { APP_VERSION, type Journal, type JournalStage } from '../../journal/journal.js';
 import type { Runtime, SimulationFlag, DevExecuteFlag } from '../../utils/runtime.js';
-import type { Transaction } from '../../utils/transaction.js';
+import type { Spawn } from '../../utils/spawn.js';
 import { createCategoryFunctions } from '../../../todoClient/createCategoryFunctions.js';
 import { submitCreateCategory } from './submitCreateCategory.js';
 import type { TodoClientLookups } from '../todoClientLookups.js';
@@ -17,7 +17,7 @@ export type CreateCategoryDeps = Runtime & SimulationFlag & DevExecuteFlag & {
     effects: TodoClientEffects
     gateways: TodoClientGateways
     journal: Journal
-    transaction: Transaction
+    spawn: Spawn
 };
 
 export type CreateCategoryCallOptions = {
@@ -47,7 +47,6 @@ export async function executeCreateCategory(
 ): Promise<void> {
     let stage: JournalStage = 'beforePins';
     let outcome: CreateCategoryOutcome;
-    await deps.transaction.begin();
     try {
         await deps.journal.write({
             stage,
@@ -99,7 +98,9 @@ export async function executeCreateCategory(
             bag,
             outcome,
         });
-        await deps.transaction.commit();
+        if (outcome === 'success') {
+            await submitCreateCategory(bag.name!, bag.filter!, deps);
+        }
     } catch (error) {
         try {
             await deps.journal.write({
@@ -115,14 +116,12 @@ export async function executeCreateCategory(
             });
         } catch {
         }
-        await deps.transaction.rollback();
         throw error;
     }
     if (outcome === 'empty') {
             return;
     }
     if (outcome === 'success') {
-            await submitCreateCategory(bag.name!, bag.filter!, deps);
             return;
     }
     const _exhaustive: never = outcome;

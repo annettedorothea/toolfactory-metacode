@@ -1,6 +1,6 @@
 import { APP_VERSION, type Journal, type JournalStage } from '../../journal/journal.js';
 import type { Runtime, SimulationFlag, DevExecuteFlag } from '../../utils/runtime.js';
-import type { Transaction } from '../../utils/transaction.js';
+import type { Spawn } from '../../utils/spawn.js';
 import { editedCategoryKeyPressedFunctions } from '../../../todoClient/editedCategoryKeyPressedFunctions.js';
 import { renameCategory } from './renameCategory.js';
 import type { TodoClientLookups } from '../todoClientLookups.js';
@@ -17,7 +17,7 @@ export type EditedCategoryKeyPressedDeps = Runtime & SimulationFlag & DevExecute
     effects: TodoClientEffects
     gateways: TodoClientGateways
     journal: Journal
-    transaction: Transaction
+    spawn: Spawn
 };
 
 export type EditedCategoryKeyPressedCallOptions = {
@@ -53,7 +53,6 @@ export async function executeEditedCategoryKeyPressed(
 ): Promise<void> {
     let stage: JournalStage = 'beforePins';
     let outcome: EditedCategoryKeyPressedOutcome;
-    await deps.transaction.begin();
     try {
         await deps.journal.write({
             stage,
@@ -105,7 +104,9 @@ export async function executeEditedCategoryKeyPressed(
             bag,
             outcome,
         });
-        await deps.transaction.commit();
+        if (outcome === 'enter') {
+            await renameCategory(bag.targetCategoryId!, bag.name!, bag.activeCategoryId!, bag.filter!, deps);
+        }
     } catch (error) {
         try {
             await deps.journal.write({
@@ -121,11 +122,9 @@ export async function executeEditedCategoryKeyPressed(
             });
         } catch {
         }
-        await deps.transaction.rollback();
         throw error;
     }
     if (outcome === 'enter') {
-            await renameCategory(bag.targetCategoryId!, bag.name!, bag.activeCategoryId!, bag.filter!, deps);
             return;
     }
     if (outcome === 'esc') {

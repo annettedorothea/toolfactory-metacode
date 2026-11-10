@@ -1,6 +1,6 @@
 import { APP_VERSION, type Journal, type JournalStage } from '../../journal/journal.js';
 import type { Runtime, SimulationFlag, DevExecuteFlag } from '../../utils/runtime.js';
-import type { Transaction } from '../../utils/transaction.js';
+import type { Spawn } from '../../utils/spawn.js';
 import { submitUpdateTodoFunctions } from '../../../todoClient/submitUpdateTodoFunctions.js';
 import { reloadTodos } from './reloadTodos.js';
 import type { TodoClientLookups } from '../todoClientLookups.js';
@@ -17,7 +17,7 @@ export type SubmitUpdateTodoDeps = Runtime & SimulationFlag & DevExecuteFlag & {
     effects: TodoClientEffects
     gateways: TodoClientGateways
     journal: Journal
-    transaction: Transaction
+    spawn: Spawn
 };
 
 export type SubmitUpdateTodoCallOptions = {
@@ -55,7 +55,6 @@ export async function executeSubmitUpdateTodo(
 ): Promise<void> {
     let stage: JournalStage = 'beforePins';
     let outcome: SubmitUpdateTodoOutcome;
-    await deps.transaction.begin();
     try {
         await deps.journal.write({
             stage,
@@ -117,7 +116,9 @@ export async function executeSubmitUpdateTodo(
             bag,
             outcome,
         });
-        await deps.transaction.commit();
+        if (outcome === 'success') {
+            await reloadTodos(bag.categoryId!, bag.categoryName!, bag.filter!, deps);
+        }
     } catch (error) {
         try {
             await deps.journal.write({
@@ -133,11 +134,9 @@ export async function executeSubmitUpdateTodo(
             });
         } catch {
         }
-        await deps.transaction.rollback();
         throw error;
     }
     if (outcome === 'success') {
-            await reloadTodos(bag.categoryId!, bag.categoryName!, bag.filter!, deps);
             return;
     }
     const _exhaustive: never = outcome;

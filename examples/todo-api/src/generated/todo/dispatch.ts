@@ -1,6 +1,6 @@
 import type { Journal } from '../journal/journal.js';
 import type { Runtime, SimulationFlag, DevExecuteFlag } from '../utils/runtime.js';
-import type { Transaction } from '../utils/transaction.js';
+import type { Spawn } from '../utils/spawn.js';
 import type { TodoLookups } from './todoLookups.js';
 import type { TodoGateways } from './todoGateways.js';
 import type { TodoEffects } from './todoEffects.js';
@@ -10,6 +10,8 @@ import { executeUpdateCategory } from './commands/updateCategory.js';
 import type { UpdateCategoryBag } from './todoTypes.js';
 import { executeDeleteCategory } from './commands/deleteCategory.js';
 import type { DeleteCategoryBag } from './todoTypes.js';
+import { executeNotifyTodoCreated } from './commands/notifyTodoCreated.js';
+import type { NotifyTodoCreatedBag } from './todoTypes.js';
 import { executeCreateTodo } from './commands/createTodo.js';
 import type { CreateTodoBag } from './todoTypes.js';
 import { executeToggleTodo } from './commands/toggleTodo.js';
@@ -32,7 +34,7 @@ export type TodoDispatchDeps = Runtime & SimulationFlag & DevExecuteFlag & {
     effects: TodoEffects
     gateways: TodoGateways
     journal: Journal
-    transaction: Transaction
+    spawn: Spawn
 };
 
 export async function dispatch(
@@ -48,6 +50,9 @@ export async function dispatch(
     }
     if (op === 'deleteCategory') {
         return executeDeleteCategory(bag as DeleteCategoryBag, deps);
+    }
+    if (op === 'notifyTodoCreated') {
+        return executeNotifyTodoCreated(bag as NotifyTodoCreatedBag, deps);
     }
     if (op === 'createTodo') {
         return executeCreateTodo(bag as CreateTodoBag, deps);
