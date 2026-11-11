@@ -1,19 +1,19 @@
 ---
 name: metacode-release
 description: >-
-    Release toolfactory-metacode: quality gates, then version bump, git tag, and a
-    GitHub Release with the VSIX. Marketplace publish is a later step and stays
-    off unless the user asks for it in this run. Use when the user asks for a
-    release, to ship, tag, or publish a version, or for the old QA / release
-    check / smoke gates.
+    Release toolfactory-metacode: quality gates, then version bump, npm publish
+    of @toolfactory.dev/metacode, git tag, and a GitHub Release with the VSIX.
+    Marketplace publish is a later step and stays off unless the user asks for
+    it in this run. Use when the user asks for a release, to ship, tag, or
+    publish a version, or for the old QA / release check / smoke gates.
 disable-model-invocation: true
 ---
 
 # toolfactory-metacode release
 
-Release procedure for this repo. Quality gates first. Version, tag, and GitHub
-Release only after the user confirms each of those. Marketplace publish is not
-part of a normal release.
+Release procedure for this repo. Quality gates first. Version, npm publish,
+tag, and GitHub Release only after the user confirms each of those. Marketplace
+publish is not part of a normal release.
 
 Run steps in order. Do not skip a failed gate. Stop and fix (or ask) before the
 next step.
@@ -24,18 +24,19 @@ want the VSIX) and do not bump, commit, tag, or publish.
 Demo package: mini-monorepo at `examples/` (`todo-api`, `todo-vue`, `todo-mcp`;
 self-contained; no language `bin` required to `build`/`start`).
 
-Repo: `annettedorothea/toolfactory-metacode`. One version for the monorepo. Tag
-form `vX.Y.Z` matches that version. The GitHub Release asset is the VSIX from
-`npm run package`.
+Repo: `annettedorothea/toolfactory-metacode`. One version for the monorepo
+(root, language, extension, examples). Tag form `vX.Y.Z` matches that version
+and the published `@toolfactory.dev/metacode` package. The GitHub Release asset
+is the VSIX from `npm run package`. A normal release publishes **both** the npm
+CLI/language package and the VSIX (same version).
 
 ## Who runs commands
 
 The user runs every shell command. You never do.
 
 Do not call the shell, `gh`, or git for any command in this skill — not to
-check, not a subset, not “while they run the rest”. File edits for the version
-bump (step 6) are the only change you apply yourself, and only after they pick
-the bump.
+check, not a subset, not “while they run the rest”. The version bump is a
+script the user runs (step 6); you do not edit `package.json` files yourself.
 
 For the current step only:
 
@@ -53,16 +54,17 @@ For the current step only:
 
 ## Coverage map
 
-| Gate                                           | Command                     | Manual |
-| ---------------------------------------------- | --------------------------- | ------ |
-| Root QA (build + tc + lint + format + test)    | `npm run qa`                | —      |
-| Examples MCP verify                            | `npm run qa:examples`       | —      |
-| Preview: DSL validator/generator (`.mcode`)    | —                           | yes    |
-| Examples MCP smoke: run-specs                  | agent skill                 | yes    |
-| VSIX                                           | `npm run package`           | —      |
-| Version bump + lockfile                        | edit `package.json` files   | ask    |
-| Commit, tag `vX.Y.Z`, push, GitHub Release     | `git` / `gh release create` | ask    |
-| VS Code Marketplace / Open VSX                 | later                       | ask    |
+| Gate                                        | Command                        | Manual |
+| ------------------------------------------- | ------------------------------ | ------ |
+| Root QA (build + tc + lint + format + test) | `npm run qa`                   | —      |
+| Examples MCP verify                         | `npm run qa:examples`          | —      |
+| Preview: DSL validator/generator (`.mcode`) | —                              | yes    |
+| Examples MCP smoke: run-specs               | agent skill                    | yes    |
+| VSIX                                        | `npm run package`              | —      |
+| Version bump + lockfile                     | `npm run bump` + install       | ask    |
+| npm publish `@toolfactory.dev/metacode`     | `npm run publish:metacode`     | ask    |
+| Commit, tag `vX.Y.Z`, push, GitHub Release  | `git` / `npm run vsix:release` | ask    |
+| VS Code Marketplace / Open VSX              | later                          | ask    |
 
 Root `qa` already includes Vue Playwright e2e. Specs under `todo-api/specs/` are
 manual agent checklists (step 4), not a CI runner.
@@ -79,8 +81,9 @@ Release Progress:
 - [ ] 4 Examples MCP smoke (run-specs)
 - [ ] 5 VSIX
 - [ ] 6 Version bump
-- [ ] 7 Commit, tag, push, GitHub Release
-- [ ] 8 Marketplace (only if the user asked)
+- [ ] 7 npm publish @toolfactory.dev/metacode
+- [ ] 8 Commit, tag, push, GitHub Release
+- [ ] 9 Marketplace (only if the user asked)
 ```
 
 ---
@@ -194,39 +197,49 @@ Stop. **weiter** or the error.
 ## Step 6 — Version bump
 
 Ask which bump: **patch** (default), **minor**, or **major**. Read the current
-version from the root `package.json`. Compute the next semver. Do not invent a
-version the user did not choose. Wait for the choice before editing.
+version from the root `package.json` and state the resulting next version. Do
+not invent a version the user did not choose. Wait for the choice.
 
-After they choose, set that exact version in:
+The bump must be **higher** than any already-published `@toolfactory.dev/metacode`
+on npm (same version cannot be republished). Nested `todo-api` / `todo-vue` /
+`todo-mcp` versions stay untouched.
 
-- `package.json`
-- `language/package.json`
-- `examples/package.json`
-- `extension/package.json` (`version` and the `metacode-language` dependency,
-  which is pinned to the language package version, not a range)
-
-Do not bump nested `todo-api` / `todo-vue` / `todo-mcp` versions.
-
-Show the version diff. Do not run `npm version` (it commits and tags on its own).
-Do not commit in this step.
-
-Then the lockfile is their command. Cwd: repo root.
+After they choose, hand this block (replace `patch` with their choice). Cwd:
+repo root. Do not run `npm version` (it commits/tags). Do not commit here.
 
 ```sh
+npm run bump -- patch
 npm install
 ```
 
-They confirm `package-lock.json` records the new version for `""`, `examples`,
-`extension`, `language`, and `extension`'s `metacode-language` dependency — or
-paste the error.
+They confirm every listed `package.json` and the lockfile show the new version
+(root, language `@toolfactory.dev/metacode`, examples, extension + pinned
+`@toolfactory.dev/metacode` dependency) — or paste the error.
 
 Stop. **weiter** or the error.
 
 ---
 
-## Step 7 — Commit, tag, push, GitHub Release
+## Step 7 — npm publish `@toolfactory.dev/metacode`
 
-Stop if steps 1–6 are not confirmed. Never force-push, never skip hooks, never
+Cwd: repo root. Requires npm auth for Org `toolfactory.dev`. Publish is
+**public**. Same version as the VSIX / monorepo.
+
+```sh
+npm run publish:metacode
+```
+
+Expect `+ @toolfactory.dev/metacode@X.Y.Z`. If 403/402, fix auth/billing before
+continuing — do not skip. A normal release always publishes this package with
+the VSIX.
+
+Stop. **weiter** or the error.
+
+---
+
+## Step 8 — Commit, tag, push, GitHub Release
+
+Stop if steps 1–7 are not confirmed. Never force-push, never skip hooks, never
 update git config. You still do not run these commands.
 
 Give the steps one block at a time. Wait for **weiter** or the error after each
@@ -252,8 +265,8 @@ EOF
 )"
 ```
 
-Add further paths only when they already said those files ship. Do not add
-secrets.
+Add further paths only when they already said those files ship (e.g.
+`language/README.md`, `scripts/bump-version.mjs`). Do not add secrets.
 
 3. Annotated tag on that commit: `vX.Y.Z`. Do not move an existing tag.
 
@@ -268,34 +281,33 @@ git push origin HEAD
 git push origin vX.Y.Z
 ```
 
-5. Create the GitHub Release and attach the VSIX from step 5. If the filename
-   still has the old version, hand `npm run package` again first and wait,
-   then this block. If `gh` is not authenticated, stop and say so — do not log
-   in for them.
+5. Create the GitHub Release and attach the VSIX from step 5
+   (`npm run vsix:release` → `gh release create` with
+   `extension/metacode-extension-X.Y.Z.vsix`). If the filename still has the
+   old version, hand `npm run package` again first and wait, then this block.
+   If `gh` is not authenticated, stop and say so — do not log in for them.
 
 ```sh
-gh release create vX.Y.Z extension/metacode-extension-X.Y.Z.vsix \
-  --title "vX.Y.Z" \
-  --generate-notes
+npm run vsix:release
 ```
 
-Replace `X.Y.Z` in the commands before you hand them over. Ask them to paste the
-release URL back.
+Ask them to paste the release URL back.
 
 Stop after each block. **weiter** or the error.
 
 ---
 
-## Step 8 — Marketplaces (later)
+## Step 9 — Marketplaces (later)
 
 Do not hand these commands unless the user explicitly says to publish to a
-marketplace in this run. The packages stay `"private": true`. License is MIT
-(`LICENSE` at the repo root; the extension build copies it). Marketplace is not
-part of the release.
+marketplace in this run. The **extension** package stays `"private": true`;
+`@toolfactory.dev/metacode` is the npm publish. License is MIT (`LICENSE` at
+the repo root; the extension build copies it). Marketplace is not part of the
+release.
 
 Still required before a marketplace publish, and not done yet:
 
-- `"private": true` removed from the package that is published
+- `"private": true` removed from the **extension** package that is published
 - a `repository` field (`vsce package` still uses `--allow-missing-repository`)
 - publisher `toolfactory` logged in (`npx @vscode/vsce login toolfactory`)
 

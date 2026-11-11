@@ -5,9 +5,11 @@ import {
     type DefaultSharedModuleContext,
     type LangiumServices,
     type LangiumSharedServices,
-    type PartialLangiumServices
+    type PartialLangiumServices,
+    type PartialLangiumSharedServices
 } from 'langium/lsp';
 import { MetacodeGeneratedModule, MetacodeGeneratedSharedModule } from './generated/module.js';
+import { MetacodeExecuteCommandHandler } from './lsp/execute-command-handler.js';
 import { MetacodeScopeComputation, MetacodeScopeProvider } from './metacode-scope.js';
 import { MetacodeValidator, registerValidationChecks } from './metacode-validator.js';
 
@@ -18,6 +20,12 @@ export type MetacodeAddedServices = {
 };
 
 export type MetacodeServices = LangiumServices & MetacodeAddedServices;
+
+export const MetacodeSharedModule: Module<LangiumSharedServices, PartialLangiumSharedServices> = {
+    lsp: {
+        ExecuteCommandHandler: (services) => new MetacodeExecuteCommandHandler(services)
+    }
+};
 
 export const MetacodeModule: Module<
     MetacodeServices,
@@ -36,7 +44,11 @@ export function createMetacodeServices(context: DefaultSharedModuleContext): {
     shared: LangiumSharedServices;
     Metacode: MetacodeServices;
 } {
-    const shared = inject(createDefaultSharedModule(context), MetacodeGeneratedSharedModule);
+    const shared = inject(
+        createDefaultSharedModule(context),
+        MetacodeGeneratedSharedModule,
+        MetacodeSharedModule
+    );
     const Metacode = inject(
         createDefaultModule({ shared }),
         MetacodeGeneratedModule,

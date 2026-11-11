@@ -1,6 +1,6 @@
 {
     "name": "metacode-extension",
-    "displayName": "Metacode",
+    "displayName": "Toolfactory Metacode",
     "description": "Language support for Metacode",
     "publisher": "toolfactory",
     "version": "0.0.1",
@@ -38,6 +38,10 @@
             {
                 "command": "metacode.createDemoWorkspace",
                 "title": "Metacode: Create Todo demo workspace"
+            },
+            {
+                "command": "metacode.generate",
+                "title": "Metacode: Generate"
             }
         ]
     },
@@ -50,7 +54,7 @@
         "package": "vsce package --allow-missing-repository"
     },
     "dependencies": {
-        "metacode-language": "0.0.1",
+        "@toolfactory.dev/metacode": "0.0.1",
         "vscode-languageclient": "~10.1.0",
         "vscode-languageserver": "~10.1.0"
     },

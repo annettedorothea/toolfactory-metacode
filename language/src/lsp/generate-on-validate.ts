@@ -7,9 +7,20 @@ import { listSiblingMcodeFiles } from '../project-files.js';
 
 export { listSiblingMcodeFiles } from '../project-files.js';
 
+export type GenerateProjectOutcome =
+    | { status: 'generated'; projectRoot: string; written: number }
+    | {
+          status: 'skipped';
+          projectRoot: string;
+          reason: 'no-files' | 'validation-errors' | 'busy' | 'invalid-ast';
+          errorCount?: number;
+      }
+    | { status: 'failed'; projectRoot: string; message: string };
+
+const generatingProjects = new Set<string>();
+
 export function registerGenerateOnValidate(shared: LangiumSharedServices): void {
     const timers = new Map<string, ReturnType<typeof setTimeout>>();
-    const generating = new Set<string>();
 
     shared.workspace.DocumentBuilder.onBuildPhase(DocumentState.Validated, (documents) => {
         for (const document of documents) {
@@ -17,7 +28,7 @@ export function registerGenerateOnValidate(shared: LangiumSharedServices): void 
                 continue;
             }
             const projectRoot = path.dirname(document.uri.fsPath);
-            if (generating.has(projectRoot)) {
+            if (generatingProjects.has(projectRoot)) {
                 continue;
             }
             const previous = timers.get(projectRoot);
@@ -28,7 +39,7 @@ export function registerGenerateOnValidate(shared: LangiumSharedServices): void 
                 projectRoot,
                 setTimeout(() => {
                     timers.delete(projectRoot);
-                    void runGenerate(projectRoot, shared, generating).catch((error) => {
+                    void generateProjectIfValid(projectRoot, shared).catch((error) => {
                         console.error('[metacode] generate failed:', error);
                     });
                 }, 400)
@@ -37,19 +48,18 @@ export function registerGenerateOnValidate(shared: LangiumSharedServices): void 
     });
 }
 
-async function runGenerate(
+export async function generateProjectIfValid(
     projectRoot: string,
-    shared: LangiumSharedServices,
-    generating: Set<string>
-): Promise<void> {
-    if (generating.has(projectRoot)) {
-        return;
+    shared: LangiumSharedServices
+): Promise<GenerateProjectOutcome> {
+    if (generatingProjects.has(projectRoot)) {
+        return { status: 'skipped', projectRoot, reason: 'busy' };
     }
-    generating.add(projectRoot);
+    generatingProjects.add(projectRoot);
     try {
         const files = await listSiblingMcodeFiles(projectRoot);
         if (files.length === 0) {
-            return;
+            return { status: 'skipped', projectRoot, reason: 'no-files' };
         }
 
         const documents: LangiumDocument[] = [];
@@ -61,20 +71,29 @@ async function runGenerate(
         await shared.workspace.DocumentBuilder.build(documents, { validation: true });
 
         const modules: MetacodeFile[] = [];
+        let errorCount = 0;
         for (const document of documents) {
             const errors = (document.diagnostics ?? []).filter((d) => d.severity === 1);
+            errorCount += errors.length;
             if (errors.length > 0) {
-                return;
+                continue;
             }
             const ast = document.parseResult.value;
             if (!isMetacodeFile(ast)) {
-                return;
+                return { status: 'skipped', projectRoot, reason: 'invalid-ast' };
             }
             modules.push(ast);
         }
+        if (errorCount > 0) {
+            return { status: 'skipped', projectRoot, reason: 'validation-errors', errorCount };
+        }
 
-        await generateProject({ projectRoot, modules });
+        const result = await generateProject({ projectRoot, modules });
+        return { status: 'generated', projectRoot, written: result.written.length };
+    } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        return { status: 'failed', projectRoot, message };
     } finally {
-        generating.delete(projectRoot);
+        generatingProjects.delete(projectRoot);
     }
 }

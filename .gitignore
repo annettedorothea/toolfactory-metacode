@@ -16,3 +16,4 @@ extension/examples/
 extension/syntaxes/
 .cursor/plans/*
 .local/*
+.npmrc

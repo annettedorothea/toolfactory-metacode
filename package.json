@@ -8,7 +8,10 @@
     "scripts": {
         "clean": "npm run clean --workspaces && npm run clean --prefix examples",
         "build": "npm run langium:generate && npm run generate:todo && tsc -b tsconfig.build.json && npm run build --workspaces && npm run build --prefix examples",
-        "langium:generate": "npm run langium:generate -w metacode-language && prettier --write language/syntaxes/metacode.tmLanguage.json",
+        "langium:generate": "npm run langium:generate -w @toolfactory.dev/metacode && prettier --write language/syntaxes/metacode.tmLanguage.json",
+        "bump": "node scripts/bump-version.mjs",
+        "publish:metacode": "npm publish -w @toolfactory.dev/metacode --access public",
+        "vsix:release": "node scripts/vsix-release.mjs",
         "tc": "tsc -b tsconfig.build.json --pretty false && npm run tc --prefix examples",
         "lint": "eslint .",
         "lint:fix": "eslint . --fix",
@@ -23,7 +26,7 @@
         "dev:todo-api": "npm run dev:todo-api --prefix examples",
         "dev:todo-api:sim": "npm run dev:todo-api:sim --prefix examples",
         "preview:extension": "npm run generate:todo && npm run build -w metacode-extension && \"${CURSOR_BIN:-/Applications/Cursor.app/Contents/Resources/app/bin/cursor}\" --extensionDevelopmentPath=\"$PWD/extension\" --disable-extensions \"$PWD/examples\"",
-        "test": "npm run test -w metacode-language && npm run test --prefix examples",
+        "test": "npm run test -w @toolfactory.dev/metacode && npm run test --prefix examples",
         "qa": "npm run build && npm run tc && npm run lint && npm run format:check && npm run test",
         "qa:examples": "npm run verify --prefix examples",
         "package": "npm run build && npm run package -w metacode-extension"

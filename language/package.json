@@ -1,18 +1,29 @@
 {
-    "name": "metacode-language",
-    "description": "Metacode language services",
+    "name": "@toolfactory.dev/metacode",
+    "description": "Metacode language services and CLI (check / generate)",
     "version": "0.0.1",
     "license": "MIT",
-    "private": true,
     "type": "module",
     "engines": {
         "node": ">=20.10.0",
         "npm": ">=10.2.3"
     },
+    "publishConfig": {
+        "access": "public"
+    },
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/annettedorothea/toolfactory-metacode.git",
+        "directory": "language"
+    },
     "files": [
         "out",
-        "src",
-        "bin"
+        "!out/**/*.test.js",
+        "!out/**/*.test.js.map",
+        "!out/**/*.test.d.ts",
+        "bin",
+        "LICENSE",
+        "README.md"
     ],
     "main": "./out/index.js",
     "bin": {
@@ -26,7 +37,8 @@
     },
     "scripts": {
         "clean": "shx rm -fr *.tsbuildinfo out",
-        "build": "echo 'Compiled by the workspace project references'",
+        "build": "tsc -b tsconfig.src.json",
+        "prepublishOnly": "cp ../LICENSE ./LICENSE && npm run build",
         "langium:generate": "langium generate",
         "langium:watch": "langium generate --watch",
         "test": "node --test 'out/**/*.test.js'"
