@@ -1,0 +1,12 @@
+{
+    "devMcpCatalog": {
+        "pathPrefix": "/dev/execute",
+        "module": "todoClient",
+        "out": "../todo-vue-dev-mcp/src/todoClient/generated/adapters/mcp/catalog.json"
+    },
+    "simulationMcpCatalog": {
+        "pathPrefix": "/dev/execute",
+        "module": "todoClient",
+        "out": "../todo-vue-sim-mcp/src/todoClient/generated/adapters/mcp/catalog.json"
+    }
+}

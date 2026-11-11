@@ -2,13 +2,15 @@
 
 Mini-monorepo shipped with the Metacode VSIX (`createDemoWorkspace`).
 
-| Package        | Role                                                     |
-| -------------- | -------------------------------------------------------- |
-| `todo-api`     | Hono + SQLite HTTP API (`.mcode`)                        |
-| `todo-vue`     | Vue client + Playwright e2e                              |
-| `todo-mcp`     | Product MCP (OpenAPI / `.mcp` catalog)                   |
-| `todo-dev-mcp` | Dev MCP (`dev_*` tools → `/dev/execute`)                 |
-| `todo-sim-mcp` | Sim MCP (`sim_*` tools → `/dev/execute` + gateway stubs) |
+| Package            | Role                                                        |
+| ------------------ | ----------------------------------------------------------- |
+| `todo-api`         | Hono + SQLite HTTP API (`.mcode`)                           |
+| `todo-vue`         | Vue client + Playwright e2e                                 |
+| `todo-mcp`         | Product MCP (OpenAPI / `.mcp` catalog)                      |
+| `todo-dev-mcp`     | API Dev MCP (`dev_*` → `:3000/dev/execute`)                 |
+| `todo-sim-mcp`     | API Sim MCP (`sim_*` → `:3000/dev/execute` + gateway stubs) |
+| `todo-vue-dev-mcp` | Vue Dev MCP (`dev_*` → `:5173/dev/execute`, Live-Tab)       |
+| `todo-vue-sim-mcp` | Vue Sim MCP (`sim_*` → `:5173/dev/execute` + gateway stubs) |
 
 ```sh
 npm run setup   # install + build (+ Playwright Chromium)
@@ -25,6 +27,8 @@ workspace — `npm install` here installs the host into this folder’s `node_mo
 After `setup`, start the API (`npm start` or `todo-api` alone) before using MCP tools.
 For Dev MCP (`todomcp-dev`) use `npm run dev:todo-api` so `/dev/execute` is on.
 For Sim MCP (`todomcp-sim`) use `npm run dev:todo-api:sim` (`TODO_DEV_EXECUTE=1` + `METACODE_SIMULATION=1`).
+For Vue Dev MCP (`todomcp-vue-dev`) use `npm run dev:todo-vue` and keep a browser tab on `:5173`.
+For Vue Sim MCP (`todomcp-vue-sim`) use `npm run dev:todo-vue:sim` (same + `METACODE_SIMULATION=1`) with a tab open.
 
 While changing the Metacode language in the monorepo, use root `npm run preview:extension`
 (builds generator + regenerates demos) and uninstall an older Metacode VSIX if it fights Preview.

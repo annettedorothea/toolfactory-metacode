@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
+import { execSync, spawn } from 'node:child_process';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { createRequire } from 'node:module';
 import path from 'node:path';
@@ -61,17 +61,39 @@ async function waitForApi(url) {
     throw new Error(`API did not become ready at ${url}`);
 }
 
+function freeListenPort(listenPort) {
+    let out = '';
+    try {
+        out = execSync(`lsof -tiTCP:${listenPort} -sTCP:LISTEN`, {
+            encoding: 'utf8',
+            stdio: ['ignore', 'pipe', 'ignore']
+        }).trim();
+    } catch {
+        return;
+    }
+    for (const pid of out.split(/\s+/).filter(Boolean)) {
+        try {
+            process.kill(Number(pid), 'SIGTERM');
+        } catch {
+            // already gone
+        }
+    }
+}
+
 console.log(`MCP verify → ${baseUrl}${ownServer ? ' (ephemeral :memory:)' : ''}`);
 
 let server;
 if (ownServer) {
+    freeListenPort(port);
+    await sleep(200);
     server = spawn(process.execPath, ['out/adapters/http/start.js'], {
         cwd: todoRoot,
         env: {
             ...process.env,
             TODO_DB: ':memory:',
             PORT: String(port),
-            TODO_DEV_EXECUTE: '1'
+            TODO_DEV_EXECUTE: '1',
+            TODO_GATEWAY_PASSTHROUGH: '1'
         },
         stdio: ['ignore', 'pipe', 'pipe']
     });

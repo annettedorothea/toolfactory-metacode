@@ -44,6 +44,7 @@ const {
 } = storeToRefs(store);
 
 const deps = createAppDeps();
+const simulation = import.meta.env.VITE_METACODE_SIMULATION === '1';
 
 type DueStatus = 'none' | 'overdue' | 'today' | 'upcoming';
 
@@ -201,7 +202,10 @@ onUnmounted(() => {
 
 <template>
     <div class="shell">
-        <p class="brand">todos</p>
+        <p class="brand">
+            todos
+            <span v-if="simulation" class="mode-badge">simulation</span>
+        </p>
         <p class="lede">
             MetaCode client — Pinia holds state, Vue only renders and fires commands.
         </p>

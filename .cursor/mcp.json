@@ -44,6 +44,36 @@
             "env": {
                 "TODOMVC_METACODE_SIM_BASE_URL": "http://localhost:3000"
             }
+        },
+        "todomcp-vue-dev": {
+            "command": "node",
+            "args": [
+                "${workspaceFolder}/examples/node_modules/@toolfactory.dev/mcp-runtime/out/adapters/mcp/main.js",
+                "--module",
+                "${workspaceFolder}/examples/todo-vue-dev-mcp/out/todoClient/generated/adapters/mcp/module.json",
+                "--mode",
+                "stdio",
+                "--base-url-env",
+                "TODOMVC_METACODE_VUE_DEV_BASE_URL"
+            ],
+            "env": {
+                "TODOMVC_METACODE_VUE_DEV_BASE_URL": "http://localhost:5173"
+            }
+        },
+        "todomcp-vue-sim": {
+            "command": "node",
+            "args": [
+                "${workspaceFolder}/examples/node_modules/@toolfactory.dev/mcp-runtime/out/adapters/mcp/main.js",
+                "--module",
+                "${workspaceFolder}/examples/todo-vue-sim-mcp/out/todoClient/generated/adapters/mcp/module.json",
+                "--mode",
+                "stdio",
+                "--base-url-env",
+                "TODOMVC_METACODE_VUE_SIM_BASE_URL"
+            ],
+            "env": {
+                "TODOMVC_METACODE_VUE_SIM_BASE_URL": "http://localhost:5173"
+            }
         }
     }
 }

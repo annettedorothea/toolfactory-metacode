@@ -1,9 +1,18 @@
 import { defineConfig } from 'vite';
 import vue from '@vitejs/plugin-vue';
+import { metacodeDevExecutePlugin } from './vite-plugin-dev-execute';
+
+const enableDevExecute = process.env.TODO_FE_DEV_EXECUTE === '1';
 
 export default defineConfig({
-    plugins: [vue()],
+    plugins: [vue(), ...(enableDevExecute ? [metacodeDevExecutePlugin()] : [])],
     appType: 'spa',
+    define: {
+        'import.meta.env.VITE_TODO_FE_DEV_EXECUTE': JSON.stringify(enableDevExecute ? '1' : ''),
+        'import.meta.env.VITE_METACODE_SIMULATION': JSON.stringify(
+            process.env.METACODE_SIMULATION === '1' ? '1' : ''
+        )
+    },
     server: {
         port: 5173,
         proxy: {

@@ -19,6 +19,7 @@
         "start:examples": "npm start --prefix examples",
         "start:todo-api": "npm run start --prefix examples/todo-api",
         "dev:todo-vue": "npm run dev --prefix examples/todo-vue",
+        "dev:todo-vue:sim": "npm run dev:sim --prefix examples/todo-vue",
         "dev:todo-api": "npm run dev:todo-api --prefix examples",
         "dev:todo-api:sim": "npm run dev:todo-api:sim --prefix examples",
         "preview:extension": "npm run generate:todo && npm run build -w metacode-extension && \"${CURSOR_BIN:-/Applications/Cursor.app/Contents/Resources/app/bin/cursor}\" --extensionDevelopmentPath=\"$PWD/extension\" --disable-extensions \"$PWD/examples\"",

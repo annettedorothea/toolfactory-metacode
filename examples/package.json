@@ -10,19 +10,23 @@
         "todo-vue",
         "todo-mcp",
         "todo-dev-mcp",
-        "todo-sim-mcp"
+        "todo-sim-mcp",
+        "todo-vue-dev-mcp",
+        "todo-vue-sim-mcp"
     ],
     "scripts": {
         "setup": "npm install && npm run build && npm exec --prefix todo-vue -- playwright install chromium",
         "clean": "npm run clean --prefix todo-api && npm run clean --prefix todo-vue",
-        "build": "npm run build --prefix todo-api && npm run build --prefix todo-mcp && npm run build --prefix todo-dev-mcp && npm run build --prefix todo-sim-mcp && npm run build --prefix todo-vue",
-        "tc": "npm run build --prefix todo-api && npm run build --prefix todo-mcp && npm run build --prefix todo-dev-mcp && npm run build --prefix todo-sim-mcp && npm run tc --prefix todo-vue",
+        "build": "npm run build --prefix todo-api && npm run build --prefix todo-mcp && npm run build --prefix todo-dev-mcp && npm run build --prefix todo-sim-mcp && npm run build --prefix todo-vue-dev-mcp && npm run build --prefix todo-vue-sim-mcp && npm run build --prefix todo-vue",
+        "tc": "npm run build --prefix todo-api && npm run build --prefix todo-mcp && npm run build --prefix todo-dev-mcp && npm run build --prefix todo-sim-mcp && npm run build --prefix todo-vue-dev-mcp && npm run build --prefix todo-vue-sim-mcp && npm run tc --prefix todo-vue",
         "start": "node scripts/start-demo.mjs",
         "dev:todo-api": "npm run dev --prefix todo-api",
         "dev:todo-api:sim": "npm run dev:sim --prefix todo-api",
+        "dev:todo-vue": "npm run dev --prefix todo-vue",
+        "dev:todo-vue:sim": "npm run dev:sim --prefix todo-vue",
         "demo:kill-all": "node scripts/demo-kill-all.mjs",
         "test": "npm run test --prefix todo-api && npm run test:e2e --prefix todo-vue",
-        "verify": "npm run build --prefix todo-api && npm run build --prefix todo-mcp && npm run build --prefix todo-dev-mcp && npm run build --prefix todo-sim-mcp && node todo-api/scripts/verify-mcp.mjs",
+        "verify": "npm run build --prefix todo-api && npm run build --prefix todo-mcp && npm run build --prefix todo-dev-mcp && npm run build --prefix todo-sim-mcp && npm run build --prefix todo-vue-dev-mcp && npm run build --prefix todo-vue-sim-mcp && node todo-api/scripts/verify-mcp.mjs",
         "qa": "npm run tc && npm run test && npm run verify"
     },
     "dependencies": {

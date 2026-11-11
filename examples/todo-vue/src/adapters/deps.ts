@@ -10,7 +10,12 @@ import { createBrowserRuntime } from './runtime.js';
 
 export type AppDeps = CreateTodoDeps;
 
-export function createAppDeps(): AppDeps {
+export type AppDepsOptions = {
+    simulation?: boolean;
+    devExecute?: boolean;
+};
+
+export function createAppDeps(options: AppDepsOptions = {}): AppDeps {
     const runtime = createBrowserRuntime();
     const journalStore = useJournalStore();
 
@@ -35,8 +40,8 @@ export function createAppDeps(): AppDeps {
         gateways: createGateways(),
         journal,
         spawn,
-        simulation: false,
-        devExecute: false
+        simulation: options.simulation ?? import.meta.env.VITE_METACODE_SIMULATION === '1',
+        devExecute: options.devExecute ?? false
     };
 }
 

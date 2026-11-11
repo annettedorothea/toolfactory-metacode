@@ -58,7 +58,7 @@ For the current step only:
 | Root QA (build + tc + lint + format + test)    | `npm run qa`                | —      |
 | Examples MCP verify                            | `npm run qa:examples`       | —      |
 | Preview: DSL validator/generator (`.mcode`)    | —                           | yes    |
-| Examples MCP smoke: test-mcp-tools + run-specs | agent skills                | yes    |
+| Examples MCP smoke: run-specs                  | agent skill                 | yes    |
 | VSIX                                           | `npm run package`           | —      |
 | Version bump + lockfile                        | edit `package.json` files   | ask    |
 | Commit, tag `vX.Y.Z`, push, GitHub Release     | `git` / `gh release create` | ask    |
@@ -76,7 +76,7 @@ Release Progress:
 - [ ] 1 Root automated (qa)
 - [ ] 2 qa:examples (MCP verify)
 - [ ] 3 Preview: DSL validator/generator (.mcode)
-- [ ] 4 Examples MCP smoke (test-mcp-tools + run-specs)
+- [ ] 4 Examples MCP smoke (run-specs)
 - [ ] 5 VSIX
 - [ ] 6 Version bump
 - [ ] 7 Commit, tag, push, GitHub Release
@@ -141,7 +141,7 @@ Stop. **weiter** or what failed.
 
 ---
 
-## Step 4 — Examples MCP smoke (skills)
+## Step 4 — Examples MCP smoke (run-specs)
 
 Still in the Preview / `examples/` workspace. Start a fresh API (and Vue if
 desired):
@@ -156,18 +156,18 @@ npm start
 TODO_DB=:memory: PORT=3000 npm run start:memory --prefix todo-api
 ```
 
-Manual agent gates — point them at the skills, do not invent a substitute
+Manual agent gate — point them at the skill, do not invent a substitute
 checklist:
 
-- `examples/.agents/skills/test-mcp-tools/SKILL.md` — every tool on `todomcp`
-  from `.cursor/mcp.json`
 - `examples/.agents/skills/run-specs/SKILL.md` — all specs under
-  `todo-api/specs/`
+  `todo-api/specs/` via `todomcp`
 
-They (or an agent in that workspace) run both skills and report the verdicts.
-Down hosts / missing MCP namespace are hints per the skills, not automatic fails.
+Step 2 (`qa:examples` / `verify-mcp.mjs`) already exercises the MCP tools
+mechanically; `test-mcp-tools` is not part of the release gate. They (or an
+agent in that workspace) run `run-specs` and report the verdict. Down hosts /
+missing MCP namespace are hints per the skill, not automatic fails.
 
-Stop. **weiter** when both audits are acceptable, or paste what failed.
+Stop. **weiter** when the audit is acceptable, or paste what failed.
 
 ---
 
