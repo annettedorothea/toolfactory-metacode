@@ -106,3 +106,10 @@ export function emitSpawn(): string {
     return `export type Spawn = (work: () => void | Promise<void>) => void
 `;
 }
+
+export function emitTransaction(): string {
+    return `export type Transaction = {
+    run<T>(fn: () => Promise<T>): Promise<T>
+};
+`;
+}

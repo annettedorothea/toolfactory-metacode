@@ -1,6 +1,7 @@
 import { APP_VERSION, type Journal, type JournalStage } from '../../journal/journal.js';
 import type { Runtime, SimulationFlag, DevExecuteFlag } from '../../utils/runtime.js';
 import type { Spawn } from '../../utils/spawn.js';
+import type { Transaction } from '../../utils/transaction.js';
 import { toggleAllFunctions } from '../../../todoClient/toggleAllFunctions.js';
 import { reloadTodos } from './reloadTodos.js';
 import type { TodoClientLookups } from '../todoClientLookups.js';
@@ -18,6 +19,7 @@ export type ToggleAllDeps = Runtime & SimulationFlag & DevExecuteFlag & {
     gateways: TodoClientGateways
     journal: Journal
     spawn: Spawn
+    transaction: Transaction
 };
 
 export type ToggleAllCallOptions = {
@@ -44,6 +46,13 @@ export async function toggleAll(
 }
 
 export async function executeToggleAll(
+    bag: ToggleAllBag,
+    deps: ToggleAllDeps
+): Promise<void> {
+    return deps.transaction.run(() => runToggleAll(bag, deps));
+}
+
+async function runToggleAll(
     bag: ToggleAllBag,
     deps: ToggleAllDeps
 ): Promise<void> {

@@ -17,13 +17,10 @@ export function baseDeps(
         gateways: overrides?.gateways ?? sqlite.gateways,
         journal: sqlite.journal,
         spawn: sqlite.spawn,
+        transaction: sqlite.transaction,
         uuid: sqlite.uuid,
         now: sqlite.now,
         simulation: overrides?.simulation ?? false,
         devExecute: overrides?.devExecute ?? false
     };
-}
-
-export function runCmd<T>(sqlite: TodoSqlite, fn: () => Promise<T>): Promise<T> {
-    return sqlite.unitOfWork.run(fn);
 }

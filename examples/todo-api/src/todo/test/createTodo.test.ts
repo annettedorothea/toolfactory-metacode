@@ -14,7 +14,7 @@ import { dispatch } from '../../generated/todo/dispatch.js';
 import type { TodoEffects } from '../../generated/todo/todoEffects.js';
 import type { TodoGateways } from '../../generated/todo/todoGateways.js';
 import { BAG_VERSION, type CreateTodoBag } from '../../generated/todo/todoTypes.js';
-import { baseDeps, runCmd } from './deps.js';
+import { baseDeps } from './deps.js';
 
 describe('createTodo', () => {
     it('success: return, row, journal stages', async () => {
@@ -22,12 +22,10 @@ describe('createTodo', () => {
         const deps = baseDeps(sqlite);
         drainTodoNotifications();
 
-        const { category } = await runCmd(sqlite, () =>
-            createCategory('work', deps, { id: 'cat-work' })
-        );
-        const result = await runCmd(sqlite, () =>
-            createTodo('buy milk', category.categoryId, undefined, deps, { id: 'todo-a' })
-        );
+        const { category } = await createCategory('work', deps, { id: 'cat-work' });
+        const result = await createTodo('buy milk', category.categoryId, undefined, deps, {
+            id: 'todo-a'
+        });
         assert.ok(result.todo);
         assert.equal(result.todo.id, 'todo-a');
         assert.equal(result.todo.description, 'buy milk');
@@ -61,7 +59,7 @@ describe('createTodo', () => {
         drainTodoNotifications();
 
         await assert.rejects(
-            () => runCmd(sqlite, () => createTodo('orphan', 'missing', undefined, deps)),
+            () => createTodo('orphan', 'missing', undefined, deps),
             (err: unknown) => {
                 assert.ok(err instanceof DomainError);
                 assert.equal(err.kind, 'invalid');
@@ -83,13 +81,11 @@ describe('createTodo', () => {
         const deps = baseDeps(sqlite);
         const fixedTs = '2020-01-01T00:00:00.000Z';
 
-        await runCmd(sqlite, () => createCategory('work', deps, { id: 'cat-work' }));
-        const viaOptions = await runCmd(sqlite, () =>
-            createTodo('from-options', 'cat-work', undefined, deps, {
-                id: 'todo-pinned',
-                timestamp: fixedTs
-            })
-        );
+        await createCategory('work', deps, { id: 'cat-work' });
+        const viaOptions = await createTodo('from-options', 'cat-work', undefined, deps, {
+            id: 'todo-pinned',
+            timestamp: fixedTs
+        });
         assert.equal(viaOptions.todo.id, 'todo-pinned');
         assert.equal(viaOptions.todo.createdDateTime, fixedTs);
 
@@ -100,23 +96,21 @@ describe('createTodo', () => {
             description: 'from-dispatch',
             categoryId: 'cat-work'
         };
-        const viaDispatch = (await runCmd(sqlite, () => dispatch('createTodo', bag, deps))) as {
+        const viaDispatch = (await dispatch('createTodo', bag, deps)) as {
             todo: { id: string; createdDateTime: string };
         };
         assert.equal(viaDispatch.todo.id, 'todo-dispatch');
         assert.equal(viaDispatch.todo.createdDateTime, '2019-06-15T12:00:00.000Z');
 
-        const viaExecute = await runCmd(sqlite, () =>
-            executeCreateTodo(
-                {
-                    id: 'todo-execute',
-                    timestamp: '2018-01-01T00:00:00.000Z',
-                    bagVersion: BAG_VERSION,
-                    description: 'from-execute',
-                    categoryId: 'cat-work'
-                },
-                deps
-            )
+        const viaExecute = await executeCreateTodo(
+            {
+                id: 'todo-execute',
+                timestamp: '2018-01-01T00:00:00.000Z',
+                bagVersion: BAG_VERSION,
+                description: 'from-execute',
+                categoryId: 'cat-work'
+            },
+            deps
         );
         assert.equal(viaExecute.todo.id, 'todo-execute');
         assert.equal(viaExecute.todo.createdDateTime, '2018-01-01T00:00:00.000Z');
@@ -131,10 +125,8 @@ describe('createTodo', () => {
         const sqlite = openTodoDb(':memory:', { gateways });
         const deps = baseDeps(sqlite);
 
-        await runCmd(sqlite, () => createCategory('work', deps, { id: 'cat-work' }));
-        const result = await runCmd(sqlite, () =>
-            createTodo('buy milk', 'cat-work', undefined, deps, { id: 'todo-tr' })
-        );
+        await createCategory('work', deps, { id: 'cat-work' });
+        const result = await createTodo('buy milk', 'cat-work', undefined, deps, { id: 'todo-tr' });
         assert.equal(result.todo.description, 'DE:buy milk');
     });
 
@@ -142,21 +134,19 @@ describe('createTodo', () => {
         const sqlite = openTestTodoDb();
         const deps = baseDeps(sqlite, { devExecute: true });
 
-        await runCmd(sqlite, () => createCategory('work', deps, { id: 'cat-work' }));
+        await createCategory('work', deps, { id: 'cat-work' });
         await assert.rejects(
             () =>
-                runCmd(sqlite, () =>
-                    executeCreateTodo(
-                        {
-                            id: 'todo-stub',
-                            timestamp: '2020-01-01T00:00:00.000Z',
-                            bagVersion: BAG_VERSION,
-                            description: 'buy milk',
-                            categoryId: 'cat-work',
-                            translation: { translatedText: 'Milch kaufen' }
-                        },
-                        deps
-                    )
+                executeCreateTodo(
+                    {
+                        id: 'todo-stub',
+                        timestamp: '2020-01-01T00:00:00.000Z',
+                        bagVersion: BAG_VERSION,
+                        description: 'buy milk',
+                        categoryId: 'cat-work',
+                        translation: { translatedText: 'Milch kaufen' }
+                    },
+                    deps
                 ),
             (err: unknown) => {
                 assert.ok(err instanceof Error);
@@ -173,19 +163,17 @@ describe('createTodo', () => {
         const sqlite = openTestTodoDb();
         const deps = baseDeps(sqlite, { simulation: true, devExecute: true });
 
-        await runCmd(sqlite, () => createCategory('work', deps, { id: 'cat-work' }));
-        const result = await runCmd(sqlite, () =>
-            executeCreateTodo(
-                {
-                    id: 'todo-sim',
-                    timestamp: '2020-01-01T00:00:00.000Z',
-                    bagVersion: BAG_VERSION,
-                    description: 'buy milk',
-                    categoryId: 'cat-work',
-                    translation: { translatedText: 'Milch kaufen' }
-                },
-                deps
-            )
+        await createCategory('work', deps, { id: 'cat-work' });
+        const result = await executeCreateTodo(
+            {
+                id: 'todo-sim',
+                timestamp: '2020-01-01T00:00:00.000Z',
+                bagVersion: BAG_VERSION,
+                description: 'buy milk',
+                categoryId: 'cat-work',
+                translation: { translatedText: 'Milch kaufen' }
+            },
+            deps
         );
         assert.equal(result.todo.description, 'Milch kaufen');
     });
@@ -200,10 +188,10 @@ describe('createTodo', () => {
         };
         const deps = baseDeps(sqlite, { effects: failingEffects });
 
-        await runCmd(sqlite, () => createCategory('work', deps, { id: 'cat-work' }));
-        const result = await runCmd(sqlite, () =>
-            createTodo('keep me', 'cat-work', undefined, deps, { id: 'todo-keep' })
-        );
+        await createCategory('work', deps, { id: 'cat-work' });
+        const result = await createTodo('keep me', 'cat-work', undefined, deps, {
+            id: 'todo-keep'
+        });
         assert.equal(result.todo.id, 'todo-keep');
         assert.equal((await sqlite.lookups.itemsByCategory('cat-work')).length, 1);
 

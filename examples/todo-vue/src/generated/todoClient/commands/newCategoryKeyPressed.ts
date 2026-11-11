@@ -1,6 +1,7 @@
 import { APP_VERSION, type Journal, type JournalStage } from '../../journal/journal.js';
 import type { Runtime, SimulationFlag, DevExecuteFlag } from '../../utils/runtime.js';
 import type { Spawn } from '../../utils/spawn.js';
+import type { Transaction } from '../../utils/transaction.js';
 import { newCategoryKeyPressedFunctions } from '../../../todoClient/newCategoryKeyPressedFunctions.js';
 import { createCategory } from './createCategory.js';
 import type { TodoClientLookups } from '../todoClientLookups.js';
@@ -18,6 +19,7 @@ export type NewCategoryKeyPressedDeps = Runtime & SimulationFlag & DevExecuteFla
     gateways: TodoClientGateways
     journal: Journal
     spawn: Spawn
+    transaction: Transaction
 };
 
 export type NewCategoryKeyPressedCallOptions = {
@@ -44,6 +46,13 @@ export async function newCategoryKeyPressed(
 }
 
 export async function executeNewCategoryKeyPressed(
+    bag: NewCategoryKeyPressedBag,
+    deps: NewCategoryKeyPressedDeps
+): Promise<void> {
+    return deps.transaction.run(() => runNewCategoryKeyPressed(bag, deps));
+}
+
+async function runNewCategoryKeyPressed(
     bag: NewCategoryKeyPressedBag,
     deps: NewCategoryKeyPressedDeps
 ): Promise<void> {

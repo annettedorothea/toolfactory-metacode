@@ -2,6 +2,7 @@ import { APP_VERSION, type Journal, type JournalStage } from '../../journal/jour
 import { requireBagFields } from '../../utils/requireBagFields.js';
 import type { Runtime, SimulationFlag, DevExecuteFlag } from '../../utils/runtime.js';
 import type { Spawn } from '../../utils/spawn.js';
+import type { Transaction } from '../../utils/transaction.js';
 import { newTodoChangedFunctions } from '../../../todoClient/newTodoChangedFunctions.js';
 import type { TodoClientLookups } from '../todoClientLookups.js';
 import type { TodoClientEffects } from '../todoClientEffects.js';
@@ -18,6 +19,7 @@ export type NewTodoChangedDeps = Runtime & SimulationFlag & DevExecuteFlag & {
     gateways: TodoClientGateways
     journal: Journal
     spawn: Spawn
+    transaction: Transaction
 };
 
 export type NewTodoChangedCallOptions = {
@@ -40,6 +42,13 @@ export async function newTodoChanged(
 }
 
 export async function executeNewTodoChanged(
+    bag: NewTodoChangedBag,
+    deps: NewTodoChangedDeps
+): Promise<void> {
+    return deps.transaction.run(() => runNewTodoChanged(bag, deps));
+}
+
+async function runNewTodoChanged(
     bag: NewTodoChangedBag,
     deps: NewTodoChangedDeps
 ): Promise<void> {

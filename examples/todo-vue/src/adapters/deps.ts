@@ -1,5 +1,6 @@
 import type { Journal } from '../generated/journal/journal.js';
 import type { Spawn } from '../generated/utils/spawn.js';
+import type { Transaction } from '../generated/utils/transaction.js';
 import type { CreateTodoDeps } from '../generated/todoClient/commands/createTodo.js';
 import { useJournalStore } from '../stores/journalStore.js';
 import { useTodoStore } from '../stores/todoStore.js';
@@ -33,6 +34,12 @@ export function createAppDeps(options: AppDepsOptions = {}): AppDeps {
             });
     };
 
+    const transaction: Transaction = {
+        async run(fn) {
+            return fn();
+        }
+    };
+
     return {
         ...runtime,
         lookups: createLookups(),
@@ -40,6 +47,7 @@ export function createAppDeps(options: AppDepsOptions = {}): AppDeps {
         gateways: createGateways(),
         journal,
         spawn,
+        transaction,
         simulation: options.simulation ?? import.meta.env.VITE_METACODE_SIMULATION === '1',
         devExecute: options.devExecute ?? false
     };

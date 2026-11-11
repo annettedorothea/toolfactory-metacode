@@ -8,14 +8,11 @@ import type { TodoGateways } from '../../generated/todo/todoGateways.js';
 import type { TodoLookups } from '../../generated/todo/todoLookups.js';
 import type { Runtime } from '../../generated/utils/runtime.js';
 import type { Spawn } from '../../generated/utils/spawn.js';
+import type { Transaction } from '../../generated/utils/transaction.js';
 import { createNodeRuntime } from '../runtime.js';
 import { createTodoEffects } from './effects.js';
 import { createPassthroughTodoGateways, createTodoGateways } from './gateways.js';
 import { createTodoLookups } from './lookups.js';
-
-export type UnitOfWork = {
-    run<T>(fn: () => Promise<T>): Promise<T>;
-};
 
 export type TodoSqlite = Runtime & {
     db: Database.Database;
@@ -23,7 +20,7 @@ export type TodoSqlite = Runtime & {
     effects: TodoEffects;
     gateways: TodoGateways;
     journal: Journal;
-    unitOfWork: UnitOfWork;
+    transaction: Transaction;
     spawn: Spawn;
 };
 
@@ -205,9 +202,7 @@ export function openTodoDb(path: string = ':memory:', options?: OpenTodoDbOption
         void (async () => {
             for (const work of batch) {
                 try {
-                    await unitOfWork.run(async () => {
-                        await work();
-                    });
+                    await work();
                 } catch (err) {
                     console.error('spawn failed', err);
                 }
@@ -215,7 +210,7 @@ export function openTodoDb(path: string = ':memory:', options?: OpenTodoDbOption
         })();
     }
 
-    const unitOfWork: UnitOfWork = {
+    const transaction: Transaction = {
         async run<T>(fn: () => Promise<T>): Promise<T> {
             const outermost = runDepth === 0;
             if (outermost) {
@@ -251,10 +246,8 @@ export function openTodoDb(path: string = ':memory:', options?: OpenTodoDbOption
             spawnQueue.push(work);
             return;
         }
-        void unitOfWork
-            .run(async () => {
-                await work();
-            })
+        void Promise.resolve()
+            .then(() => work())
             .catch((err) => {
                 console.error('spawn failed', err);
             });
@@ -266,7 +259,7 @@ export function openTodoDb(path: string = ':memory:', options?: OpenTodoDbOption
         effects,
         gateways,
         journal,
-        unitOfWork,
+        transaction,
         spawn,
         ...createNodeRuntime()
     };

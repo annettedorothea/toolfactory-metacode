@@ -2,6 +2,7 @@ import { APP_VERSION, type Journal, type JournalStage } from '../../journal/jour
 import { requireBagFields } from '../../utils/requireBagFields.js';
 import type { Runtime, SimulationFlag, DevExecuteFlag } from '../../utils/runtime.js';
 import type { Spawn } from '../../utils/spawn.js';
+import type { Transaction } from '../../utils/transaction.js';
 import { createCategoryFunctions } from '../../../todo/createCategoryFunctions.js';
 import type { TodoLookups } from '../todoLookups.js';
 import type { TodoEffects } from '../todoEffects.js';
@@ -18,6 +19,7 @@ export type CreateCategoryDeps = Runtime & SimulationFlag & DevExecuteFlag & {
     gateways: TodoGateways
     journal: Journal
     spawn: Spawn
+    transaction: Transaction
 };
 
 export type CreateCategoryCallOptions = {
@@ -40,6 +42,13 @@ export async function createCategory(
 }
 
 export async function executeCreateCategory(
+    bag: CreateCategoryBag,
+    deps: CreateCategoryDeps
+): Promise<{ category: Category }> {
+    return deps.transaction.run(() => runCreateCategory(bag, deps));
+}
+
+async function runCreateCategory(
     bag: CreateCategoryBag,
     deps: CreateCategoryDeps
 ): Promise<{ category: Category }> {

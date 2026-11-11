@@ -42,7 +42,8 @@ command start(categoryId: String): { categoryId: String } {
         assert.ok(callIdx >= 0);
         assert.ok(catchIdx > callIdx);
         assert.ok(returnIdx > catchIdx);
-        assert.equal(start.includes('deps.transaction'), false);
+        assert.match(start, /return deps\.transaction\.run\(\(\) => runStart\(bag, deps\)\);/);
+        assert.match(start, /transaction: Transaction/);
         assert.match(start, /import \{ followUp \} from '\.\/followUp\.js';/);
         assert.match(start, /spawn: Spawn/);
     });

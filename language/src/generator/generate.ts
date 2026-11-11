@@ -34,7 +34,8 @@ import {
     emitJournal,
     emitRequireBagFields,
     emitRuntime,
-    emitSpawn
+    emitSpawn,
+    emitTransaction
 } from './emit-static.js';
 import { bagFieldsForCommand, buildModuleModel } from './module-model.js';
 
@@ -72,6 +73,11 @@ export async function generateProject(options: {
         written
     );
     await writeGenerated(path.join(generatedRoot, 'utils', 'spawn.ts'), emitSpawn(), written);
+    await writeGenerated(
+        path.join(generatedRoot, 'utils', 'transaction.ts'),
+        emitTransaction(),
+        written
+    );
     await writeGenerated(
         path.join(generatedRoot, 'journal', 'journal.ts'),
         emitJournal(appVersion),

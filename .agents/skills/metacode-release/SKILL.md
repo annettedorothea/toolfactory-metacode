@@ -18,8 +18,8 @@ publish is not part of a normal release.
 Run steps in order. Do not skip a failed gate. Stop and fix (or ask) before the
 next step.
 
-If the user only wants the checks, stop after step 4 (or after step 5 if they
-want the VSIX) and do not bump, commit, tag, or publish.
+If the user only wants the checks, stop after step 4 and do not bump, package,
+commit, tag, or publish. A local VSIX without npm/GitHub still needs steps 5–6.
 
 Demo package: mini-monorepo at `examples/` (`todo-api`, `todo-vue`, `todo-mcp`;
 self-contained; no language `bin` required to `build`/`start`).
@@ -32,13 +32,18 @@ CLI/language package and the VSIX (same version).
 
 ## Who runs commands
 
-The user runs every shell command. You never do.
+The user runs the release shell commands (qa, bump, package, publish, tag,
+push, `vsix:release`). They **commit in the IDE** (step 8a). You do not run
+those for them.
 
-Do not call the shell, `gh`, or git for any command in this skill — not to
-check, not a subset, not “while they run the rest”. The version bump is a
-script the user runs (step 6); you do not edit `package.json` files yourself.
+Exception — **step 8 review only:** you may run readonly `git status` /
+`git diff` / `git log` yourself to check for secrets and do a short change
+review. You still never `git add`, `commit`, `tag`, `push`, or `gh`.
 
-For the current step only:
+The version bump is a script the user runs (step 5); you do not edit
+`package.json` files yourself.
+
+For each user-run step:
 
 1. Give **one** fenced `sh` block with every command for that step, copy-paste
    ready, cwd stated in one line above the block. No extra commands, no preview
@@ -60,8 +65,8 @@ For the current step only:
 | Examples MCP verify                         | `npm run qa:examples`          | —      |
 | Preview: DSL validator/generator (`.mcode`) | —                              | yes    |
 | Examples MCP smoke: run-specs               | agent skill                    | yes    |
-| VSIX                                        | `npm run package`              | —      |
 | Version bump + lockfile                     | `npm run bump` + install       | ask    |
+| VSIX                                        | `npm run package`              | —      |
 | npm publish `@toolfactory.dev/metacode`     | `npm run publish:metacode`     | ask    |
 | Commit, tag `vX.Y.Z`, push, GitHub Release  | `git` / `npm run vsix:release` | ask    |
 | VS Code Marketplace / Open VSX              | later                          | ask    |
@@ -79,8 +84,8 @@ Release Progress:
 - [ ] 2 qa:examples (MCP verify)
 - [ ] 3 Preview: DSL validator/generator (.mcode)
 - [ ] 4 Examples MCP smoke (run-specs)
-- [ ] 5 VSIX
-- [ ] 6 Version bump
+- [ ] 5 Version bump
+- [ ] 6 VSIX
 - [ ] 7 npm publish @toolfactory.dev/metacode
 - [ ] 8 Commit, tag, push, GitHub Release
 - [ ] 9 Marketplace (only if the user asked)
@@ -174,31 +179,12 @@ Stop. **weiter** when the audit is acceptable, or paste what failed.
 
 ---
 
-## Step 5 — VSIX
+## Step 5 — Version bump
 
-Required before a GitHub Release. Skip only when the user stopped after the checks.
-
-Cwd: repo root.
-
-```sh
-npm run package
-```
-
-They should see one `.vsix` under `extension/` (vsce names it
-`metacode-extension-<version>.vsix`). `build:prepare` copies `LICENSE` and
-`examples/`, then runs `scripts/strip-examples.mjs`.
-
-Do not publish this file yet.
-
-Stop. **weiter** or the error.
-
----
-
-## Step 6 — Version bump
-
-Ask which bump: **patch** (default), **minor**, or **major**. Read the current
-version from the root `package.json` and state the resulting next version. Do
-not invent a version the user did not choose. Wait for the choice.
+Bump **before** packaging so the VSIX filename and extension version match the
+release. Ask which bump: **patch** (default), **minor**, or **major**. Read the
+current version from the root `package.json` and state the resulting next
+version. Do not invent a version the user did not choose. Wait for the choice.
 
 The bump must be **higher** than any already-published `@toolfactory.dev/metacode`
 on npm (same version cannot be republished). Nested `todo-api` / `todo-vue` /
@@ -215,6 +201,28 @@ npm install
 They confirm every listed `package.json` and the lockfile show the new version
 (root, language `@toolfactory.dev/metacode`, examples, extension + pinned
 `@toolfactory.dev/metacode` dependency) — or paste the error.
+
+Stop. **weiter** or the error.
+
+---
+
+## Step 6 — VSIX
+
+Required before a GitHub Release. Skip only when the user stopped after the
+checks. Run only after the version bump so
+`extension/metacode-extension-X.Y.Z.vsix` matches the release version.
+
+Cwd: repo root.
+
+```sh
+npm run package
+```
+
+They should see one `.vsix` under `extension/` (vsce names it
+`metacode-extension-<version>.vsix`). `build:prepare` copies `LICENSE` and
+`examples/`, then runs `scripts/strip-examples.mjs`.
+
+Do not publish this file yet.
 
 Stop. **weiter** or the error.
 
@@ -237,63 +245,57 @@ Stop. **weiter** or the error.
 
 ---
 
-## Step 8 — Commit, tag, push, GitHub Release
+## Step 8 — Review, commit message, tag, push, GitHub Release
 
 Stop if steps 1–7 are not confirmed. Never force-push, never skip hooks, never
-update git config. You still do not run these commands.
+update git config. You never run commit / tag / push / `gh` yourself.
 
-Give the steps one block at a time. Wait for **weiter** or the error after each
-block. Refuse secrets (`.env`, credentials) if they appear in the status output
-they paste.
+### 8a — Your review + commit message (IDE commit)
 
-1. Cwd: repo root. The release commit is the version bump, the lockfile, and any
-   other files they already said ship in this release.
+At repo root, run readonly git yourself (`status`, `diff`, recent `log`). Then:
 
-```sh
-git status
-```
+1. **Secrets:** refuse anything that looks like secrets (`.env`, credentials,
+   tokens, private keys). Do not hand a commit message until that is clear.
+2. **Short change review:** a few bullets — what ships, anything odd or
+   missing for this release. Keep it brief. Call out unstaged files that should
+   be included (they stage in the IDE).
+3. If ok: give **only** a ready-to-paste **commit message** in a fenced text
+   (or plain) block — title `Release vX.Y.Z`, short body optional. Do **not**
+   hand `git add` / `git commit` shell commands; they commit in the IDE.
 
-2. After they paste the status and the file list is the release: commit.
-   Message: `Release vX.Y.Z`. Replace `X.Y.Z`.
+Stop. Wait for **weiter** after they have committed (and ideally pushed the
+branch from the IDE, or say they will push with the tag).
 
-```sh
-git add package.json package-lock.json language/package.json examples/package.json extension/package.json
-git commit -m "$(cat <<'EOF'
-Release vX.Y.Z
+### 8b — Tag + push tag
 
-EOF
-)"
-```
-
-Add further paths only when they already said those files ship (e.g.
-`language/README.md`, `scripts/bump-version.mjs`). Do not add secrets.
-
-3. Annotated tag on that commit: `vX.Y.Z`. Do not move an existing tag.
+After the commit is confirmed (**weiter**), hand **one** block for the
+annotated tag and pushes (fill in `X.Y.Z`). Do not move an existing tag.
 
 ```sh
 git tag -a vX.Y.Z -m "vX.Y.Z"
-```
-
-4. Push the branch and the tag.
-
-```sh
 git push origin HEAD
 git push origin vX.Y.Z
 ```
 
-5. Create the GitHub Release and attach the VSIX from step 5
-   (`npm run vsix:release` → `gh release create` with
-   `extension/metacode-extension-X.Y.Z.vsix`). If the filename still has the
-   old version, hand `npm run package` again first and wait, then this block.
-   If `gh` is not authenticated, stop and say so — do not log in for them.
+If they already pushed the branch from the IDE, `git push origin HEAD` is a
+no-op / fast confirm — keep it in the block anyway. Stop. **weiter** or the
+error.
+
+### 8c — GitHub Release
+
+After tag push is confirmed (**weiter**), hand the VSIX release (VSIX from
+step 6):
 
 ```sh
 npm run vsix:release
 ```
 
-Ask them to paste the release URL back.
+(`gh release create` with `extension/metacode-extension-X.Y.Z.vsix`). If the
+VSIX is missing or has the wrong version, hand `npm run package` again first
+and wait, then this block. If `gh` is not authenticated, stop and say so — do
+not log in for them.
 
-Stop after each block. **weiter** or the error.
+Ask them to paste the release URL back. Stop. **weiter** or the error.
 
 ---
 

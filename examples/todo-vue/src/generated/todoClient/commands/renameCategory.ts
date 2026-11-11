@@ -1,6 +1,7 @@
 import { APP_VERSION, type Journal, type JournalStage } from '../../journal/journal.js';
 import type { Runtime, SimulationFlag, DevExecuteFlag } from '../../utils/runtime.js';
 import type { Spawn } from '../../utils/spawn.js';
+import type { Transaction } from '../../utils/transaction.js';
 import { renameCategoryFunctions } from '../../../todoClient/renameCategoryFunctions.js';
 import { submitRenameCategory } from './submitRenameCategory.js';
 import type { TodoClientLookups } from '../todoClientLookups.js';
@@ -18,6 +19,7 @@ export type RenameCategoryDeps = Runtime & SimulationFlag & DevExecuteFlag & {
     gateways: TodoClientGateways
     journal: Journal
     spawn: Spawn
+    transaction: Transaction
 };
 
 export type RenameCategoryCallOptions = {
@@ -46,6 +48,13 @@ export async function renameCategory(
 }
 
 export async function executeRenameCategory(
+    bag: RenameCategoryBag,
+    deps: RenameCategoryDeps
+): Promise<void> {
+    return deps.transaction.run(() => runRenameCategory(bag, deps));
+}
+
+async function runRenameCategory(
     bag: RenameCategoryBag,
     deps: RenameCategoryDeps
 ): Promise<void> {

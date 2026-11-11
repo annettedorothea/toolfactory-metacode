@@ -1,0 +1,133 @@
+# Metacode cheatsheet
+
+`.mcode` describes **orchestration** (types + flow). Hand-written code fills **decisions** (`*Functions`) and **wiring** (adapters).
+
+Reference demos: [`examples/todo-api/todo.mcode`](../examples/todo-api/todo.mcode) (API), [`examples/todo-vue/todo-client.mcode`](../examples/todo-vue/todo-client.mcode) (Vue FE).
+
+---
+
+## Module shape
+
+```text
+module name
+version v1
+
+type … { … }
+
+lookups  { … }   // pure reads
+effects  { … }   // state changes (domain or UI)
+gateways { … }   // external I/O
+
+command … { … }
+query   … { … }
+```
+
+| Block               | Role                            | Implemented by           |
+| ------------------- | ------------------------------- | ------------------------ |
+| `type`              | Data shapes                     | generated TS types       |
+| `lookups`           | Pure reads (DB, UI store, …)    | adapter                  |
+| `effects`           | Mutations applied after outcome | adapter                  |
+| `gateways`          | External APIs / systems         | adapter                  |
+| `command` / `query` | Flow over a bag                 | generated + `*Functions` |
+
+---
+
+## Command vs query
+
+|         | `command`                              | `query`                          |
+| ------- | -------------------------------------- | -------------------------------- |
+| Purpose | Change something (or drive UI)         | Read / assemble a result         |
+| Body    | `pin` / `set` / `gateway`, then `on …` | `pin` / `set` / `gateway` only   |
+| Outcome | `on name { effects; calls?; spawn? }`  | none — return type is the result |
+| Effects | yes                                    | no                               |
+
+---
+
+## Flow primitives
+
+Every run has a **bag** (params + derived fields). Built-in on every op: `id`, `timestamp` (overridable via call options / Dev MCP).
+
+| Keyword                    | Meaning                                                                                                                                                                          |
+| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pin name: Uuid \| Type`   | Nail down a non-deterministic value (ids, times, …) so runs stay reproducible — e.g. time-independent tests. `id`/`timestamp` are always pinned; extra `pin`s are rare in demos. |
+| `set name: Type`           | Derive a bag field in `*Functions` (`setName(bag, lookups)`), often from lookup or gateway result.                                                                               |
+| `gateway Fn bagName: Type` | Call a declared gateway; result lands in `bag.bagName`.                                                                                                                          |
+| `on outcome { … }`         | Named path after `resolveOutcome` (e.g. `success`, `empty`, `conflict`).                                                                                                         |
+| `calls (otherCmd)`         | Awaited follow-up; **same transaction** as the caller (typical client chains).                                                                                                   |
+| `spawn (otherCmd)`         | Fire-and-forget; **own transaction** after the caller commits (typical API side effects).                                                                                        |
+
+Effect binding in an outcome: `effectName` or `effectName bag: Type` when the effect returns a value into the bag.
+
+```text
+command createTodo(description: String, categoryId: String, dueDate: DateTime?): { todo: Todo } {
+  gateway translateToGerman translation: Translation
+  set done: Boolean
+  set createdDateTime: DateTime
+  on success {
+    addTodo todo: Todo
+    spawn (notifyTodoCreated)
+  }
+}
+```
+
+Hand-written counterpart (`src/<module>/createTodoFunctions.ts`): `setDone`, `setCreatedDateTime`, `resolveOutcome` → `'success'`.
+
+---
+
+## Runtime architecture (short)
+
+```text
+HTTP / UI / MCP
+      ↓
+ generated command (deps.transaction.run) | query
+      ↓  journal stages: beforePins → beforeResolve → afterResolve → beforeReturn
+ *Functions (set* / resolveOutcome)
+      ↓
+ adapters: lookups · gateways · effects · transaction
+      ↓
+ DB / Vue store / external API
+```
+
+Each **command** runs in `deps.transaction.run` (includes nested `calls`). BE adapter maps that to a real DB transaction; client is a no-op. Queries are not wrapped.
+
+**Journal** — append-only log of bag snapshots per stage (plus outcome/error). Enables replay of effects after resolve and Dev/Sim inspection. You don’t declare it in `.mcode`; the generator wires it.
+
+**Adapters** — hand-written objects that implement the generated `*Lookups` / `*Effects` / `*Gateways` interfaces plus `transaction` / `spawn` (`src/adapters/…`). Keep I/O and persistence here, not in `*Functions`.
+
+**`*Functions`** — per command/query: fill `set*` fields and choose the outcome string. May use lookups; must not talk to HTTP/DB directly.
+
+---
+
+## API vs Vue FE
+
+### API (server domain)
+
+- Lookups/effects → persistence (e.g. SQLite).
+- Gateways → truly external services only.
+- Commands write effects; `spawn` for side commands.
+- Queries: `set` from lookups, return DTO.
+- Pattern: validate in `resolveOutcome`, mutate via effects.
+
+### Vue FE (client)
+
+- Lookups/effects → UI state (drafts, lists, route, edit mode).
+- Gateways → calls into the HTTP API.
+- Prefer `calls` chains: UI event → local command → `submit*` (gateway) → `reload*`.
+- Multiple `on` branches for keys/validation (`enter` / `esc` / `empty` / `conflict`).
+
+| Concern         | API module          | Client module                             |
+| --------------- | ------------------- | ----------------------------------------- |
+| Source of truth | DB via effects      | Server via gateways; local UX via effects |
+| Follow-ups      | mostly `spawn`      | mostly `calls`                            |
+| Outcomes        | often one `success` | many small UX outcomes                    |
+
+---
+
+## Checklist when writing `.mcode`
+
+1. Types first (shared DTOs).
+2. Declare lookups / effects / gateways before using them.
+3. Put I/O in `gateways`, state changes in `effects`, reads in `lookups`.
+4. Command: steps then at least one `on`; query: steps + return type, no `on`.
+5. Name outcomes for `resolveOutcome` to return as strings.
+6. Generate → fill new `*Functions` stubs → implement or extend adapters.

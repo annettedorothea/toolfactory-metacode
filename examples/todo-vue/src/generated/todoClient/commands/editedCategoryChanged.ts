@@ -2,6 +2,7 @@ import { APP_VERSION, type Journal, type JournalStage } from '../../journal/jour
 import { requireBagFields } from '../../utils/requireBagFields.js';
 import type { Runtime, SimulationFlag, DevExecuteFlag } from '../../utils/runtime.js';
 import type { Spawn } from '../../utils/spawn.js';
+import type { Transaction } from '../../utils/transaction.js';
 import { editedCategoryChangedFunctions } from '../../../todoClient/editedCategoryChangedFunctions.js';
 import type { TodoClientLookups } from '../todoClientLookups.js';
 import type { TodoClientEffects } from '../todoClientEffects.js';
@@ -18,6 +19,7 @@ export type EditedCategoryChangedDeps = Runtime & SimulationFlag & DevExecuteFla
     gateways: TodoClientGateways
     journal: Journal
     spawn: Spawn
+    transaction: Transaction
 };
 
 export type EditedCategoryChangedCallOptions = {
@@ -40,6 +42,13 @@ export async function editedCategoryChanged(
 }
 
 export async function executeEditedCategoryChanged(
+    bag: EditedCategoryChangedBag,
+    deps: EditedCategoryChangedDeps
+): Promise<void> {
+    return deps.transaction.run(() => runEditedCategoryChanged(bag, deps));
+}
+
+async function runEditedCategoryChanged(
     bag: EditedCategoryChangedBag,
     deps: EditedCategoryChangedDeps
 ): Promise<void> {

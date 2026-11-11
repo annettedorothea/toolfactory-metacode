@@ -2,6 +2,7 @@ import { APP_VERSION, type Journal, type JournalStage } from '../../journal/jour
 import { requireBagFields } from '../../utils/requireBagFields.js';
 import type { Runtime, SimulationFlag, DevExecuteFlag } from '../../utils/runtime.js';
 import type { Spawn } from '../../utils/spawn.js';
+import type { Transaction } from '../../utils/transaction.js';
 import { removeCategoryFunctions } from '../../../todoClient/removeCategoryFunctions.js';
 import type { TodoClientLookups } from '../todoClientLookups.js';
 import type { TodoClientEffects } from '../todoClientEffects.js';
@@ -18,6 +19,7 @@ export type RemoveCategoryDeps = Runtime & SimulationFlag & DevExecuteFlag & {
     gateways: TodoClientGateways
     journal: Journal
     spawn: Spawn
+    transaction: Transaction
 };
 
 export type RemoveCategoryCallOptions = {
@@ -44,6 +46,13 @@ export async function removeCategory(
 }
 
 export async function executeRemoveCategory(
+    bag: RemoveCategoryBag,
+    deps: RemoveCategoryDeps
+): Promise<void> {
+    return deps.transaction.run(() => runRemoveCategory(bag, deps));
+}
+
+async function runRemoveCategory(
     bag: RemoveCategoryBag,
     deps: RemoveCategoryDeps
 ): Promise<void> {

@@ -1,6 +1,7 @@
 import { APP_VERSION, type Journal, type JournalStage } from '../../journal/journal.js';
 import type { Runtime, SimulationFlag, DevExecuteFlag } from '../../utils/runtime.js';
 import type { Spawn } from '../../utils/spawn.js';
+import type { Transaction } from '../../utils/transaction.js';
 import { editedTodoKeyPressedFunctions } from '../../../todoClient/editedTodoKeyPressedFunctions.js';
 import { updateTodo } from './updateTodo.js';
 import type { TodoClientLookups } from '../todoClientLookups.js';
@@ -18,6 +19,7 @@ export type EditedTodoKeyPressedDeps = Runtime & SimulationFlag & DevExecuteFlag
     gateways: TodoClientGateways
     journal: Journal
     spawn: Spawn
+    transaction: Transaction
 };
 
 export type EditedTodoKeyPressedCallOptions = {
@@ -52,6 +54,13 @@ export async function editedTodoKeyPressed(
 }
 
 export async function executeEditedTodoKeyPressed(
+    bag: EditedTodoKeyPressedBag,
+    deps: EditedTodoKeyPressedDeps
+): Promise<void> {
+    return deps.transaction.run(() => runEditedTodoKeyPressed(bag, deps));
+}
+
+async function runEditedTodoKeyPressed(
     bag: EditedTodoKeyPressedBag,
     deps: EditedTodoKeyPressedDeps
 ): Promise<void> {

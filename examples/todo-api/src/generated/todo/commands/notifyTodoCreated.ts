@@ -2,6 +2,7 @@ import { APP_VERSION, type Journal, type JournalStage } from '../../journal/jour
 import { requireBagFields } from '../../utils/requireBagFields.js';
 import type { Runtime, SimulationFlag, DevExecuteFlag } from '../../utils/runtime.js';
 import type { Spawn } from '../../utils/spawn.js';
+import type { Transaction } from '../../utils/transaction.js';
 import { notifyTodoCreatedFunctions } from '../../../todo/notifyTodoCreatedFunctions.js';
 import type { TodoLookups } from '../todoLookups.js';
 import type { TodoEffects } from '../todoEffects.js';
@@ -18,6 +19,7 @@ export type NotifyTodoCreatedDeps = Runtime & SimulationFlag & DevExecuteFlag & 
     gateways: TodoGateways
     journal: Journal
     spawn: Spawn
+    transaction: Transaction
 };
 
 export type NotifyTodoCreatedCallOptions = {
@@ -40,6 +42,13 @@ export async function notifyTodoCreated(
 }
 
 export async function executeNotifyTodoCreated(
+    bag: NotifyTodoCreatedBag,
+    deps: NotifyTodoCreatedDeps
+): Promise<void> {
+    return deps.transaction.run(() => runNotifyTodoCreated(bag, deps));
+}
+
+async function runNotifyTodoCreated(
     bag: NotifyTodoCreatedBag,
     deps: NotifyTodoCreatedDeps
 ): Promise<void> {

@@ -322,6 +322,7 @@ export function emitCommandOrchestration(model: ModuleModel, command: Command): 
     lines.push(
         `import type { Runtime, SimulationFlag, DevExecuteFlag } from '../../utils/runtime.js';`,
         `import type { Spawn } from '../../utils/spawn.js';`,
+        `import type { Transaction } from '../../utils/transaction.js';`,
         `import { ${functionsName} } from '../../../${model.name}/${functionsName}.js';`
     );
     for (const target of callTargets) {
@@ -353,7 +354,8 @@ export function emitCommandOrchestration(model: ModuleModel, command: Command): 
         `    effects: ${effectsName}`,
         `    gateways: ${gatewaysName}`,
         `    journal: Journal`,
-        `    spawn: Spawn`
+        `    spawn: Spawn`,
+        `    transaction: Transaction`
     );
     for (const mod of foreignEffectModules) {
         lines.push(`    ${mod}Effects: ${pascal(mod)}Effects`);
@@ -363,6 +365,7 @@ export function emitCommandOrchestration(model: ModuleModel, command: Command): 
     lines.push(...emitCallOptionsType(optionsName, command.pins, model.name));
 
     const returnTs = `: Promise<${commandReturnTs(command)}>`;
+    const runName = `run${cmdPascal}`;
 
     lines.push(`export async function ${command.name}(`);
     for (const p of command.params) {
@@ -384,6 +387,13 @@ export function emitCommandOrchestration(model: ModuleModel, command: Command): 
     lines.push(`    return ${executeName}(bag, deps);`, `}`, ``);
 
     lines.push(`export async function ${executeName}(`);
+    lines.push(`    bag: ${bagName},`);
+    lines.push(`    deps: ${depsName}`);
+    lines.push(`)${returnTs} {`);
+    lines.push(`    return deps.transaction.run(() => ${runName}(bag, deps));`);
+    lines.push(`}`, ``);
+
+    lines.push(`async function ${runName}(`);
     lines.push(`    bag: ${bagName},`);
     lines.push(`    deps: ${depsName}`);
     lines.push(`)${returnTs} {`);
@@ -1158,6 +1168,7 @@ export function emitModuleDispatch(model: ModuleModel): string {
     ];
     if (hasCommands) {
         lines.push(`import type { Spawn } from '../utils/spawn.js';`);
+        lines.push(`import type { Transaction } from '../utils/transaction.js';`);
     }
     lines.push(
         `import type { ${lookupsName} } from './${model.name}Lookups.js';`,
@@ -1196,6 +1207,7 @@ export function emitModuleDispatch(model: ModuleModel): string {
     lines.push(`    gateways: ${gatewaysName}`, `    journal: Journal`);
     if (hasCommands) {
         lines.push(`    spawn: Spawn`);
+        lines.push(`    transaction: Transaction`);
     }
     for (const mod of foreignEffectList) {
         lines.push(`    ${mod}Effects: ${pascal(mod)}Effects`);

@@ -2,6 +2,7 @@ import { APP_VERSION, type Journal, type JournalStage } from '../../journal/jour
 import { requireBagFields } from '../../utils/requireBagFields.js';
 import type { Runtime, SimulationFlag, DevExecuteFlag } from '../../utils/runtime.js';
 import type { Spawn } from '../../utils/spawn.js';
+import type { Transaction } from '../../utils/transaction.js';
 import { submitCreateCategoryFunctions } from '../../../todoClient/submitCreateCategoryFunctions.js';
 import type { TodoClientLookups } from '../todoClientLookups.js';
 import type { TodoClientEffects } from '../todoClientEffects.js';
@@ -18,6 +19,7 @@ export type SubmitCreateCategoryDeps = Runtime & SimulationFlag & DevExecuteFlag
     gateways: TodoClientGateways
     journal: Journal
     spawn: Spawn
+    transaction: Transaction
 };
 
 export type SubmitCreateCategoryCallOptions = {
@@ -42,6 +44,13 @@ export async function submitCreateCategory(
 }
 
 export async function executeSubmitCreateCategory(
+    bag: SubmitCreateCategoryBag,
+    deps: SubmitCreateCategoryDeps
+): Promise<void> {
+    return deps.transaction.run(() => runSubmitCreateCategory(bag, deps));
+}
+
+async function runSubmitCreateCategory(
     bag: SubmitCreateCategoryBag,
     deps: SubmitCreateCategoryDeps
 ): Promise<void> {

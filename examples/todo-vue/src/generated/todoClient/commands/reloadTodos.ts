@@ -2,6 +2,7 @@ import { APP_VERSION, type Journal, type JournalStage } from '../../journal/jour
 import { requireBagFields } from '../../utils/requireBagFields.js';
 import type { Runtime, SimulationFlag, DevExecuteFlag } from '../../utils/runtime.js';
 import type { Spawn } from '../../utils/spawn.js';
+import type { Transaction } from '../../utils/transaction.js';
 import { reloadTodosFunctions } from '../../../todoClient/reloadTodosFunctions.js';
 import type { TodoClientLookups } from '../todoClientLookups.js';
 import type { TodoClientEffects } from '../todoClientEffects.js';
@@ -18,6 +19,7 @@ export type ReloadTodosDeps = Runtime & SimulationFlag & DevExecuteFlag & {
     gateways: TodoClientGateways
     journal: Journal
     spawn: Spawn
+    transaction: Transaction
 };
 
 export type ReloadTodosCallOptions = {
@@ -44,6 +46,13 @@ export async function reloadTodos(
 }
 
 export async function executeReloadTodos(
+    bag: ReloadTodosBag,
+    deps: ReloadTodosDeps
+): Promise<void> {
+    return deps.transaction.run(() => runReloadTodos(bag, deps));
+}
+
+async function runReloadTodos(
     bag: ReloadTodosBag,
     deps: ReloadTodosDeps
 ): Promise<void> {

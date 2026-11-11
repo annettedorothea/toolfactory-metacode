@@ -1,6 +1,7 @@
 import { APP_VERSION, type Journal, type JournalStage } from '../../journal/journal.js';
 import type { Runtime, SimulationFlag, DevExecuteFlag } from '../../utils/runtime.js';
 import type { Spawn } from '../../utils/spawn.js';
+import type { Transaction } from '../../utils/transaction.js';
 import { updateTodoFunctions } from '../../../todoClient/updateTodoFunctions.js';
 import { submitUpdateTodo } from './submitUpdateTodo.js';
 import type { TodoClientLookups } from '../todoClientLookups.js';
@@ -18,6 +19,7 @@ export type UpdateTodoDeps = Runtime & SimulationFlag & DevExecuteFlag & {
     gateways: TodoClientGateways
     journal: Journal
     spawn: Spawn
+    transaction: Transaction
 };
 
 export type UpdateTodoCallOptions = {
@@ -50,6 +52,13 @@ export async function updateTodo(
 }
 
 export async function executeUpdateTodo(
+    bag: UpdateTodoBag,
+    deps: UpdateTodoDeps
+): Promise<void> {
+    return deps.transaction.run(() => runUpdateTodo(bag, deps));
+}
+
+async function runUpdateTodo(
     bag: UpdateTodoBag,
     deps: UpdateTodoDeps
 ): Promise<void> {

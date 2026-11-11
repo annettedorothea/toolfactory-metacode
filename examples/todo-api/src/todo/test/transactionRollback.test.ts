@@ -6,18 +6,16 @@ import { createCategory } from '../../generated/todo/commands/createCategory.js'
 import { createTodo } from '../../generated/todo/commands/createTodo.js';
 import { toggleTodo } from '../../generated/todo/commands/toggleTodo.js';
 import type { TodoEffects } from '../../generated/todo/todoEffects.js';
-import { baseDeps, runCmd } from './deps.js';
+import { baseDeps } from './deps.js';
 
 describe('command transaction', () => {
     it('rolls back domain writes but keeps journal including error', async () => {
         const sqlite = openTestTodoDb();
         const deps = baseDeps(sqlite);
 
-        await runCmd(sqlite, () => createCategory('work', deps, { id: 'cat-work' }));
-        await runCmd(sqlite, () =>
-            createTodo('done item', 'cat-work', undefined, deps, { id: 'todo-done' })
-        );
-        await runCmd(sqlite, () => toggleTodo('todo-done', deps));
+        await createCategory('work', deps, { id: 'cat-work' });
+        await createTodo('done item', 'cat-work', undefined, deps, { id: 'todo-done' });
+        await toggleTodo('todo-done', deps);
 
         const failingEffects: TodoEffects = {
             ...sqlite.effects,
@@ -27,10 +25,7 @@ describe('command transaction', () => {
         };
         const failingDeps = baseDeps(sqlite, { effects: failingEffects });
 
-        await assert.rejects(
-            () => runCmd(sqlite, () => clearDone('cat-work', failingDeps)),
-            /effect failed/
-        );
+        await assert.rejects(() => clearDone('cat-work', failingDeps), /effect failed/);
 
         const items = await sqlite.lookups.itemsByCategory('cat-work');
         assert.equal(items.length, 1);
@@ -55,11 +50,9 @@ describe('command transaction', () => {
         const sqlite = openTestTodoDb();
         const deps = baseDeps(sqlite);
 
-        await runCmd(sqlite, () => createCategory('work', deps, { id: 'cat-work' }));
-        await runCmd(sqlite, () =>
-            createTodo('done item', 'cat-work', undefined, deps, { id: 'todo-done' })
-        );
-        await runCmd(sqlite, () => toggleTodo('todo-done', deps));
+        await createCategory('work', deps, { id: 'cat-work' });
+        await createTodo('done item', 'cat-work', undefined, deps, { id: 'todo-done' });
+        await toggleTodo('todo-done', deps);
 
         const failingEffects: TodoEffects = {
             ...sqlite.effects,
@@ -68,10 +61,7 @@ describe('command transaction', () => {
             }
         };
         await assert.rejects(
-            () =>
-                runCmd(sqlite, () =>
-                    clearDone('cat-work', baseDeps(sqlite, { effects: failingEffects }))
-                ),
+            () => clearDone('cat-work', baseDeps(sqlite, { effects: failingEffects })),
             /effect failed/
         );
 

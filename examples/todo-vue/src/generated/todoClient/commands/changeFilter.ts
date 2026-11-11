@@ -2,6 +2,7 @@ import { APP_VERSION, type Journal, type JournalStage } from '../../journal/jour
 import { requireBagFields } from '../../utils/requireBagFields.js';
 import type { Runtime, SimulationFlag, DevExecuteFlag } from '../../utils/runtime.js';
 import type { Spawn } from '../../utils/spawn.js';
+import type { Transaction } from '../../utils/transaction.js';
 import { changeFilterFunctions } from '../../../todoClient/changeFilterFunctions.js';
 import type { TodoClientLookups } from '../todoClientLookups.js';
 import type { TodoClientEffects } from '../todoClientEffects.js';
@@ -18,6 +19,7 @@ export type ChangeFilterDeps = Runtime & SimulationFlag & DevExecuteFlag & {
     gateways: TodoClientGateways
     journal: Journal
     spawn: Spawn
+    transaction: Transaction
 };
 
 export type ChangeFilterCallOptions = {
@@ -44,6 +46,13 @@ export async function changeFilter(
 }
 
 export async function executeChangeFilter(
+    bag: ChangeFilterBag,
+    deps: ChangeFilterDeps
+): Promise<void> {
+    return deps.transaction.run(() => runChangeFilter(bag, deps));
+}
+
+async function runChangeFilter(
     bag: ChangeFilterBag,
     deps: ChangeFilterDeps
 ): Promise<void> {

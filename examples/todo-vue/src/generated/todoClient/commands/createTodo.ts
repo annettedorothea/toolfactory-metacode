@@ -1,6 +1,7 @@
 import { APP_VERSION, type Journal, type JournalStage } from '../../journal/journal.js';
 import type { Runtime, SimulationFlag, DevExecuteFlag } from '../../utils/runtime.js';
 import type { Spawn } from '../../utils/spawn.js';
+import type { Transaction } from '../../utils/transaction.js';
 import { createTodoFunctions } from '../../../todoClient/createTodoFunctions.js';
 import { submitCreateTodo } from './submitCreateTodo.js';
 import type { TodoClientLookups } from '../todoClientLookups.js';
@@ -18,6 +19,7 @@ export type CreateTodoDeps = Runtime & SimulationFlag & DevExecuteFlag & {
     gateways: TodoClientGateways
     journal: Journal
     spawn: Spawn
+    transaction: Transaction
 };
 
 export type CreateTodoCallOptions = {
@@ -48,6 +50,13 @@ export async function createTodo(
 }
 
 export async function executeCreateTodo(
+    bag: CreateTodoBag,
+    deps: CreateTodoDeps
+): Promise<void> {
+    return deps.transaction.run(() => runCreateTodo(bag, deps));
+}
+
+async function runCreateTodo(
     bag: CreateTodoBag,
     deps: CreateTodoDeps
 ): Promise<void> {

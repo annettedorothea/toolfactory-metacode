@@ -1,6 +1,7 @@
 import { APP_VERSION, type Journal, type JournalStage } from '../../journal/journal.js';
 import type { Runtime, SimulationFlag, DevExecuteFlag } from '../../utils/runtime.js';
 import type { Spawn } from '../../utils/spawn.js';
+import type { Transaction } from '../../utils/transaction.js';
 import { initFunctions } from '../../../todoClient/initFunctions.js';
 import { loadApp } from './loadApp.js';
 import type { TodoClientLookups } from '../todoClientLookups.js';
@@ -18,6 +19,7 @@ export type InitDeps = Runtime & SimulationFlag & DevExecuteFlag & {
     gateways: TodoClientGateways
     journal: Journal
     spawn: Spawn
+    transaction: Transaction
 };
 
 export type InitCallOptions = {
@@ -42,6 +44,13 @@ export async function init(
 }
 
 export async function executeInit(
+    bag: InitBag,
+    deps: InitDeps
+): Promise<void> {
+    return deps.transaction.run(() => runInit(bag, deps));
+}
+
+async function runInit(
     bag: InitBag,
     deps: InitDeps
 ): Promise<void> {

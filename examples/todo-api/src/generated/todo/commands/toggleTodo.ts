@@ -2,6 +2,7 @@ import { APP_VERSION, type Journal, type JournalStage } from '../../journal/jour
 import { requireBagFields } from '../../utils/requireBagFields.js';
 import type { Runtime, SimulationFlag, DevExecuteFlag } from '../../utils/runtime.js';
 import type { Spawn } from '../../utils/spawn.js';
+import type { Transaction } from '../../utils/transaction.js';
 import { toggleTodoFunctions } from '../../../todo/toggleTodoFunctions.js';
 import type { TodoLookups } from '../todoLookups.js';
 import type { TodoEffects } from '../todoEffects.js';
@@ -18,6 +19,7 @@ export type ToggleTodoDeps = Runtime & SimulationFlag & DevExecuteFlag & {
     gateways: TodoGateways
     journal: Journal
     spawn: Spawn
+    transaction: Transaction
 };
 
 export type ToggleTodoCallOptions = {
@@ -40,6 +42,13 @@ export async function toggleTodo(
 }
 
 export async function executeToggleTodo(
+    bag: ToggleTodoBag,
+    deps: ToggleTodoDeps
+): Promise<{ todo: Todo }> {
+    return deps.transaction.run(() => runToggleTodo(bag, deps));
+}
+
+async function runToggleTodo(
     bag: ToggleTodoBag,
     deps: ToggleTodoDeps
 ): Promise<{ todo: Todo }> {
