@@ -28,10 +28,6 @@ type CategoryByNameResult {
   category: Category?
 }
 
-type Translation {
-  translatedText: String
-}
-
 lookups {
   hasCategory(categoryId: String): Boolean
   hasCategoryName(name: String): Boolean
@@ -54,10 +50,6 @@ effects {
   deleteTodo(todoId: String)
   clearDone(categoryId: String)
   recordTodoCreatedNotification(description: String)
-}
-
-gateways {
-  translateToGerman(description: String): Translation
 }
 
 command createCategory(name: String): { category: Category } {
@@ -85,7 +77,6 @@ command notifyTodoCreated(description: String) {
 }
 
 command createTodo(description: String, categoryId: String, dueDate: DateTime?): { todo: Todo } {
-  gateway translateToGerman translation: Translation
   set done: Boolean
   set createdDateTime: DateTime
   on success {

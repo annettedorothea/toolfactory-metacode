@@ -62,7 +62,6 @@ Effect binding in an outcome: `effectName` or `effectName bag: Type` (effects ar
 
 ```text
 command createTodo(description: String, categoryId: String, dueDate: DateTime?): { todo: Todo } {
-  gateway translateToGerman translation: Translation
   set done: Boolean
   set createdDateTime: DateTime
   on success {

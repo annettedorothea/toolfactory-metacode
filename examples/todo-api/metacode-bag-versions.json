@@ -70,11 +70,6 @@
               "optional": true
             },
             {
-              "name": "translation",
-              "ts": "Translation",
-              "optional": true
-            },
-            {
               "name": "done",
               "ts": "boolean",
               "optional": true

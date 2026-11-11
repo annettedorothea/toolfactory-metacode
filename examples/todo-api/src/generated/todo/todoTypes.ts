@@ -25,10 +25,6 @@ export type CategoryByNameResult = {
     category?: Category
 };
 
-export type Translation = {
-    translatedText: string
-};
-
 export type BagAuto = {
     id: string
     timestamp: string
@@ -90,7 +86,6 @@ export type CreateTodoBagV1 = {
     description: string
     categoryId: string
     dueDate?: string
-    translation?: Translation
     done?: boolean
     createdDateTime?: string
     todo?: Todo

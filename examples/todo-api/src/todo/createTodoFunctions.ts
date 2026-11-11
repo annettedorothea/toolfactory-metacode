@@ -12,7 +12,6 @@ export const createTodoFunctions: CreateTodoFunctions = {
         if (!(await lookups.hasCategory(bag.categoryId))) {
             invalid(bag, `category ${bag.categoryId} does not exist.`);
         }
-        bag.description = bag.translation!.translatedText;
         return 'success';
     }
 };

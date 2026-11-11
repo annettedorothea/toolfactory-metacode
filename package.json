@@ -25,6 +25,7 @@
         "dev:todo-vue:sim": "npm run dev:sim --prefix examples/todo-vue",
         "dev:todo-api": "npm run dev:todo-api --prefix examples",
         "dev:todo-api:sim": "npm run dev:todo-api:sim --prefix examples",
+        "dev:todo-api:file": "npm run dev:todo-api:file --prefix examples",
         "preview:extension": "npm run generate:todo && npm run build -w metacode-extension && \"${CURSOR_BIN:-/Applications/Cursor.app/Contents/Resources/app/bin/cursor}\" --extensionDevelopmentPath=\"$PWD/extension\" --disable-extensions \"$PWD/examples\"",
         "test": "npm run test -w @toolfactory.dev/metacode && npm run test --prefix examples",
         "qa": "npm run build && npm run tc && npm run lint && npm run format:check && npm run test",

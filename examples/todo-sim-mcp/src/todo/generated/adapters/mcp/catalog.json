@@ -186,10 +186,6 @@
                 "dueDate": {
                     "type": "string"
                 },
-                "translation": {
-                    "type": "object",
-                    "description": "Required gateway stub for translateToGerman (simulation)"
-                },
                 "id": {
                     "type": "string",
                     "description": "Optional journal id of this call. Omit it and the server assigns one."
@@ -201,8 +197,7 @@
             },
             "required": [
                 "description",
-                "categoryId",
-                "translation"
+                "categoryId"
             ],
             "additionalProperties": false
         },
@@ -218,9 +213,6 @@
                     "in": "body"
                 },
                 "dueDate": {
-                    "in": "body"
-                },
-                "translation": {
                     "in": "body"
                 },
                 "id": {
