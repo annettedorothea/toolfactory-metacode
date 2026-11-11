@@ -30,7 +30,7 @@ export type MetacodeKeywordNames =
     | "String"
     | "Uuid"
     | "[]"
-    | "calls"
+    | "call"
     | "command"
     | "effects"
     | "gateway"
@@ -50,19 +50,19 @@ export type MetacodeKeywordNames =
 
 export type MetacodeTokenNames = MetacodeTerminalNames | MetacodeKeywordNames;
 
-export interface Calls extends langium.AstNode {
+export interface Call extends langium.AstNode {
     readonly $container: On;
-    readonly $type: 'Calls';
-    targets: Array<langium.Reference<Command>>;
+    readonly $type: 'Call';
+    targets: Array<FollowTarget>;
 }
 
-export const Calls = {
-    $type: 'Calls',
+export const Call = {
+    $type: 'Call',
     targets: 'targets'
 } as const;
 
-export function isCalls(item: unknown): item is Calls {
-    return reflection.isInstance(item, Calls.$type);
+export function isCall(item: unknown): item is Call {
+    return reflection.isInstance(item, Call.$type);
 }
 
 export interface Command extends langium.AstNode {
@@ -96,15 +96,13 @@ export interface EffectBinding extends langium.AstNode {
     bagName?: string;
     bagType?: TypeExpr;
     effect: langium.Reference<EffectFunction>;
-    module?: langium.Reference<MetacodeFile>;
 }
 
 export const EffectBinding = {
     $type: 'EffectBinding',
     bagName: 'bagName',
     bagType: 'bagType',
-    effect: 'effect',
-    module: 'module'
+    effect: 'effect'
 } as const;
 
 export function isEffectBinding(item: unknown): item is EffectBinding {
@@ -162,6 +160,23 @@ export const Field = {
 
 export function isField(item: unknown): item is Field {
     return reflection.isInstance(item, Field.$type);
+}
+
+export interface FollowTarget extends langium.AstNode {
+    readonly $container: Call | Spawn;
+    readonly $type: 'FollowTarget';
+    command: langium.Reference<Command>;
+    module?: langium.Reference<MetacodeFile>;
+}
+
+export const FollowTarget = {
+    $type: 'FollowTarget',
+    command: 'command',
+    module: 'module'
+} as const;
+
+export function isFollowTarget(item: unknown): item is FollowTarget {
+    return reflection.isInstance(item, FollowTarget.$type);
 }
 
 export interface GatewayFunction extends langium.AstNode {
@@ -316,7 +331,7 @@ export function isNamedType(item: unknown): item is NamedType {
 export interface On extends langium.AstNode {
     readonly $container: Command;
     readonly $type: 'On';
-    calls?: Calls;
+    call?: Call;
     effects: Array<EffectBinding>;
     name: string;
     spawn?: Spawn;
@@ -324,7 +339,7 @@ export interface On extends langium.AstNode {
 
 export const On = {
     $type: 'On',
-    calls: 'calls',
+    call: 'call',
     effects: 'effects',
     name: 'name',
     spawn: 'spawn'
@@ -421,7 +436,7 @@ export function isSetField(item: unknown): item is SetField {
 export interface Spawn extends langium.AstNode {
     readonly $container: On;
     readonly $type: 'Spawn';
-    targets: Array<langium.Reference<Command>>;
+    targets: Array<FollowTarget>;
 }
 
 export const Spawn = {
@@ -483,12 +498,13 @@ export function isTypeExpr(item: unknown): item is TypeExpr {
 }
 
 export type MetacodeAstType = {
-    Calls: Calls
+    Call: Call
     Command: Command
     EffectBinding: EffectBinding
     EffectFunction: EffectFunction
     Effects: Effects
     Field: Field
+    FollowTarget: FollowTarget
     GatewayFunction: GatewayFunction
     GatewayStep: GatewayStep
     Gateways: Gateways
@@ -512,13 +528,12 @@ export type MetacodeAstType = {
 
 export class MetacodeAstReflection extends langium.AbstractAstReflection {
     override readonly types = {
-        Calls: {
-            name: Calls.$type,
+        Call: {
+            name: Call.$type,
             properties: {
                 targets: {
-                    name: Calls.targets,
-                    defaultValue: [],
-                    referenceType: Command.$type
+                    name: Call.targets,
+                    defaultValue: []
                 }
             },
             superTypes: []
@@ -569,11 +584,6 @@ export class MetacodeAstReflection extends langium.AbstractAstReflection {
                 effect: {
                     name: EffectBinding.effect,
                     referenceType: EffectFunction.$type
-                },
-                module: {
-                    name: EffectBinding.module,
-                    referenceType: MetacodeFile.$type,
-                    optional: true
                 }
             },
             superTypes: []
@@ -620,6 +630,21 @@ export class MetacodeAstReflection extends langium.AbstractAstReflection {
                 },
                 type: {
                     name: Field.type
+                }
+            },
+            superTypes: []
+        },
+        FollowTarget: {
+            name: FollowTarget.$type,
+            properties: {
+                command: {
+                    name: FollowTarget.command,
+                    referenceType: Command.$type
+                },
+                module: {
+                    name: FollowTarget.module,
+                    referenceType: MetacodeFile.$type,
+                    optional: true
                 }
             },
             superTypes: []
@@ -753,8 +778,8 @@ export class MetacodeAstReflection extends langium.AbstractAstReflection {
         On: {
             name: On.$type,
             properties: {
-                calls: {
-                    name: On.calls,
+                call: {
+                    name: On.call,
                     optional: true
                 },
                 effects: {
@@ -848,8 +873,7 @@ export class MetacodeAstReflection extends langium.AbstractAstReflection {
             properties: {
                 targets: {
                     name: Spawn.targets,
-                    defaultValue: [],
-                    referenceType: Command.$type
+                    defaultValue: []
                 }
             },
             superTypes: []

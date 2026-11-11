@@ -33,8 +33,8 @@ CLI/language package and the VSIX (same version).
 ## Who runs commands
 
 The user runs the release shell commands (qa, bump, package, publish, tag,
-push, `vsix:release`). They **commit in the IDE** (step 8a). You do not run
-those for them.
+tag-push, `vsix:release`). They **commit and push the branch in the IDE**
+(step 8a). You do not run those for them.
 
 Exception — **step 8 review only:** you may run readonly `git status` /
 `git diff` / `git log` yourself to check for secrets and do a short change
@@ -261,25 +261,23 @@ At repo root, run readonly git yourself (`status`, `diff`, recent `log`). Then:
    be included (they stage in the IDE).
 3. If ok: give **only** a ready-to-paste **commit message** in a fenced text
    (or plain) block — title `Release vX.Y.Z`, short body optional. Do **not**
-   hand `git add` / `git commit` shell commands; they commit in the IDE.
+   hand `git add` / `git commit` / branch-`push` shell commands; they commit
+   and push the branch in the IDE.
 
-Stop. Wait for **weiter** after they have committed (and ideally pushed the
-branch from the IDE, or say they will push with the tag).
+Stop. Wait for **weiter** after they have committed and pushed the branch.
 
 ### 8b — Tag + push tag
 
-After the commit is confirmed (**weiter**), hand **one** block for the
-annotated tag and pushes (fill in `X.Y.Z`). Do not move an existing tag.
+After the branch push is confirmed (**weiter**), hand **one** block for the
+annotated tag and **tag** push only (fill in `X.Y.Z`). Do not move an existing
+tag. Do not push the branch again.
 
 ```sh
 git tag -a vX.Y.Z -m "vX.Y.Z"
-git push origin HEAD
 git push origin vX.Y.Z
 ```
 
-If they already pushed the branch from the IDE, `git push origin HEAD` is a
-no-op / fast confirm — keep it in the block anyway. Stop. **weiter** or the
-error.
+Stop. **weiter** or the error.
 
 ### 8c — GitHub Release
 

@@ -38,7 +38,7 @@ query   … { … }
 | ------- | -------------------------------------- | -------------------------------- |
 | Purpose | Change something (or drive UI)         | Read / assemble a result         |
 | Body    | `pin` / `set` / `gateway`, then `on …` | `pin` / `set` / `gateway` only   |
-| Outcome | `on name { effects; calls?; spawn? }`  | none — return type is the result |
+| Outcome | `on name { effects; call?; spawn? }`   | none — return type is the result |
 | Effects | yes                                    | no                               |
 
 ---
@@ -47,16 +47,16 @@ query   … { … }
 
 Every run has a **bag** (params + derived fields). Built-in on every op: `id`, `timestamp` (overridable via call options / Dev MCP).
 
-| Keyword                    | Meaning                                                                                                                                                                          |
-| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `pin name: Uuid \| Type`   | Nail down a non-deterministic value (ids, times, …) so runs stay reproducible — e.g. time-independent tests. `id`/`timestamp` are always pinned; extra `pin`s are rare in demos. |
-| `set name: Type`           | Derive a bag field in `*Functions` (`setName(bag, lookups)`), often from lookup or gateway result.                                                                               |
-| `gateway Fn bagName: Type` | Call a declared gateway; result lands in `bag.bagName`.                                                                                                                          |
-| `on outcome { … }`         | Named path after `resolveOutcome` (e.g. `success`, `empty`, `conflict`).                                                                                                         |
-| `calls (otherCmd)`         | Awaited follow-up; **same transaction** as the caller (typical client chains).                                                                                                   |
-| `spawn (otherCmd)`         | Fire-and-forget; **own transaction** after the caller commits (typical API side effects).                                                                                        |
+| Keyword                                | Meaning                                                                                                                                                                          |
+| -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pin name: Uuid \| Type`               | Nail down a non-deterministic value (ids, times, …) so runs stay reproducible — e.g. time-independent tests. `id`/`timestamp` are always pinned; extra `pin`s are rare in demos. |
+| `set name: Type`                       | Derive a bag field in `*Functions` (`setName(bag, lookups)`), often from lookup or gateway result.                                                                               |
+| `gateway Fn bagName: Type`             | Call a declared gateway; result lands in `bag.bagName`.                                                                                                                          |
+| `on outcome { … }`                     | Named path after `resolveOutcome` (e.g. `success`, `empty`, `conflict`).                                                                                                         |
+| `call (otherCmd)` / `call (mod.cmd)`   | Awaited follow-up; **same transaction**; may target another imported module.                                                                                                     |
+| `spawn (otherCmd)` / `spawn (mod.cmd)` | Fire-and-forget; **own transaction** after commit; may target another imported module.                                                                                           |
 
-Effect binding in an outcome: `effectName` or `effectName bag: Type` when the effect returns a value into the bag.
+Effect binding in an outcome: `effectName` or `effectName bag: Type` (effects are **module-local** only).
 
 ```text
 command createTodo(description: String, categoryId: String, dueDate: DateTime?): { todo: Todo } {
@@ -88,7 +88,7 @@ HTTP / UI / MCP
  DB / Vue store / external API
 ```
 
-Each **command** runs in `deps.transaction.run` (includes nested `calls`). BE adapter maps that to a real DB transaction; client is a no-op. Queries are not wrapped.
+Each **command** runs in `deps.transaction.run` (includes nested `call`). BE adapter maps that to a real DB transaction; client is a no-op. Queries are not wrapped.
 
 **Journal** — append-only log of bag snapshots per stage (plus outcome/error). Enables replay of effects after resolve and Dev/Sim inspection. You don’t declare it in `.mcode`; the generator wires it.
 
@@ -111,14 +111,14 @@ Each **command** runs in `deps.transaction.run` (includes nested `calls`). BE ad
 ### Vue FE (client)
 
 - Lookups/effects → UI state (drafts, lists, route, edit mode).
-- Gateways → calls into the HTTP API.
-- Prefer `calls` chains: UI event → local command → `submit*` (gateway) → `reload*`.
+- Gateways → call into the HTTP API.
+- Prefer `call` chains: UI event → local command → `submit*` (gateway) → `reload*`.
 - Multiple `on` branches for keys/validation (`enter` / `esc` / `empty` / `conflict`).
 
 | Concern         | API module          | Client module                             |
 | --------------- | ------------------- | ----------------------------------------- |
 | Source of truth | DB via effects      | Server via gateways; local UX via effects |
-| Follow-ups      | mostly `spawn`      | mostly `calls`                            |
+| Follow-ups      | mostly `spawn`      | mostly `call`                             |
 | Outcomes        | often one `success` | many small UX outcomes                    |
 
 ---

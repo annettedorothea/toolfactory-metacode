@@ -78,7 +78,7 @@ gateways {
 
 command init(categoryName: String, filter: String) {
   on success {
-    calls (loadApp)
+    call (loadApp)
   }
 }
 
@@ -124,7 +124,7 @@ command newTodoDueDateChanged(value: String) {
 
 command newTodoKeyPressed(keyCode: Integer, description: String, dueDate: String, categoryId: String, categoryName: String, filter: String) {
   on enter {
-    calls (createTodo)
+    call (createTodo)
   }
   on esc {
     clearDraft
@@ -138,14 +138,14 @@ command createTodo(description: String, dueDate: String, categoryId: String, cat
   }
   on success {
     clearDraft
-    calls (submitCreateTodo)
+    call (submitCreateTodo)
   }
 }
 
 command submitCreateTodo(description: String, dueDate: String, categoryId: String, categoryName: String, filter: String) {
   gateway apiCreateTodo created: Boolean
   on success {
-    calls (reloadTodos)
+    call (reloadTodos)
   }
 }
 
@@ -161,14 +161,14 @@ command reloadTodos(categoryId: String, categoryName: String, filter: String) {
 command toggleTodo(todoId: String, categoryId: String, categoryName: String, filter: String) {
   gateway apiToggleTodo toggled: Boolean
   on success {
-    calls (reloadTodos)
+    call (reloadTodos)
   }
 }
 
 command toggleAll(categoryId: String, categoryName: String, filter: String) {
   gateway apiToggleAll toggled: Boolean
   on success {
-    calls (reloadTodos)
+    call (reloadTodos)
   }
 }
 
@@ -192,7 +192,7 @@ command editedTodoDueDateChanged(dueDate: String) {
 
 command editedTodoKeyPressed(keyCode: Integer, todoId: String, description: String, dueDate: String, categoryId: String, categoryName: String, filter: String) {
   on enter {
-    calls (updateTodo)
+    call (updateTodo)
   }
   on esc {
     endEdit
@@ -207,28 +207,28 @@ command updateTodo(todoId: String, description: String, dueDate: String, categor
   }
   on success {
     endEdit
-    calls (submitUpdateTodo)
+    call (submitUpdateTodo)
   }
 }
 
 command submitUpdateTodo(todoId: String, description: String, dueDate: String, categoryId: String, categoryName: String, filter: String) {
   gateway apiUpdateTodo updated: Boolean
   on success {
-    calls (reloadTodos)
+    call (reloadTodos)
   }
 }
 
 command deleteTodo(todoId: String, categoryId: String, categoryName: String, filter: String) {
   gateway apiDeleteTodo deleted: Boolean
   on success {
-    calls (reloadTodos)
+    call (reloadTodos)
   }
 }
 
 command clearDone(categoryId: String, categoryName: String, filter: String) {
   gateway apiClearDone cleared: Boolean
   on success {
-    calls (reloadTodos)
+    call (reloadTodos)
   }
 }
 
@@ -240,7 +240,7 @@ command newCategoryChanged(value: String) {
 
 command newCategoryKeyPressed(keyCode: Integer, name: String, filter: String) {
   on enter {
-    calls (createCategory)
+    call (createCategory)
   }
   on esc {
     clearCategoryDraft
@@ -254,7 +254,7 @@ command createCategory(name: String, filter: String) {
   }
   on success {
     clearCategoryDraft
-    calls (submitCreateCategory)
+    call (submitCreateCategory)
   }
 }
 
@@ -287,7 +287,7 @@ command editedCategoryChanged(name: String) {
 
 command editedCategoryKeyPressed(keyCode: Integer, targetCategoryId: String, name: String, activeCategoryId: String, filter: String) {
   on enter {
-    calls (renameCategory)
+    call (renameCategory)
   }
   on esc {
     endCategoryEdit
@@ -301,7 +301,7 @@ command renameCategory(targetCategoryId: String, name: String, activeCategoryId:
     endCategoryEdit
   }
   on success {
-    calls (submitRenameCategory)
+    call (submitRenameCategory)
   }
 }
 

@@ -18,10 +18,9 @@ import {
 } from 'langium';
 import {
     type MetacodeFile,
-    type EffectBinding,
     type NamedType,
+    type FollowTarget,
     MetacodeFile as MetacodeFileType,
-    EffectBinding as EffectBindingType,
     EffectFunction,
     Import,
     isEffects,
@@ -30,8 +29,7 @@ import {
     isQuery,
     isTypeDecl,
     NamedType as NamedTypeType,
-    Calls as CallsType,
-    Spawn as SpawnType,
+    FollowTarget as FollowTargetType,
     Command,
     TypeDecl
 } from './generated/ast.js';
@@ -51,11 +49,7 @@ export class MetacodeScopeComputation extends DefaultScopeComputation {
             await interruptAndCheck(cancelToken);
             if (isTypeDecl(member) || isCommand(member) || isQuery(member)) {
                 this.addExportedSymbol(member, exports, document);
-            } else if (isEffects(member)) {
-                for (const fn of member.functions) {
-                    this.addExportedSymbol(fn, exports, document);
-                }
-            } else if (isGateways(member)) {
+            } else if (isEffects(member) || isGateways(member)) {
                 for (const fn of member.functions) {
                     this.addExportedSymbol(fn, exports, document);
                 }
@@ -102,21 +96,24 @@ export class MetacodeScopeProvider extends DefaultScopeProvider {
             return this.getGlobalScope(MetacodeFileType.$type, context);
         }
 
-        if (EffectBindingType.$type === container.$type && property === EffectBindingType.effect) {
-            return this.scopeMembers(
-                context,
-                EffectFunction.$type,
-                (container as EffectBinding).module
+        if (property === 'effect' && container.$type === 'EffectBinding') {
+            const document = AstUtils.getDocument(container);
+            return this.createScope(
+                this.indexManager.allElements(
+                    EffectFunction.$type,
+                    new Set([document.uri.toString()])
+                )
             );
         }
         if (NamedTypeType.$type === container.$type && property === NamedTypeType.decl) {
             return this.scopeMembers(context, TypeDecl.$type, (container as NamedType).module);
         }
-        if (
-            (CallsType.$type === container.$type && property === CallsType.targets) ||
-            (SpawnType.$type === container.$type && property === SpawnType.targets)
-        ) {
-            const document = AstUtils.getDocument(context.container);
+        if (FollowTargetType.$type === container.$type && property === FollowTargetType.command) {
+            const target = container as FollowTarget;
+            if (target.module) {
+                return this.scopeMembers(context, Command.$type, target.module);
+            }
+            const document = AstUtils.getDocument(container);
             return this.createScope(
                 this.indexManager.allElements(Command.$type, new Set([document.uri.toString()]))
             );
@@ -128,8 +125,7 @@ export class MetacodeScopeProvider extends DefaultScopeProvider {
     private isModuleReference(container: AstNode, property: string): boolean {
         return (
             (Import.$type === container.$type && property === Import.module) ||
-            (EffectBindingType.$type === container.$type &&
-                property === EffectBindingType.module) ||
+            (FollowTargetType.$type === container.$type && property === FollowTargetType.module) ||
             (NamedTypeType.$type === container.$type && property === NamedTypeType.module)
         );
     }

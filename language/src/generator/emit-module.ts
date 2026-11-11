@@ -305,13 +305,8 @@ export function emitCommandOrchestration(model: ModuleModel, command: Command): 
     }
 
     const callTargets = collectCallTargets(command);
-    const foreignEffectModules = collectForeignEffectModules(command, model.name);
-    const applyArgs = [
-        'outcome',
-        'bag',
-        'deps.effects',
-        ...foreignEffectModules.map((mod) => `deps.${mod}Effects`)
-    ].join(', ');
+    const foreignCallModules = collectForeignCallModules(callTargets, model.name);
+    const applyArgs = ['outcome', 'bag', 'deps.effects'].join(', ');
 
     const lines: string[] = [
         `import { APP_VERSION, type Journal, type JournalStage } from '../../journal/journal.js';`
@@ -326,15 +321,29 @@ export function emitCommandOrchestration(model: ModuleModel, command: Command): 
         `import { ${functionsName} } from '../../../${model.name}/${functionsName}.js';`
     );
     for (const target of callTargets) {
-        lines.push(`import { ${target.name} } from '${commandImportPath(model.name, target)}';`);
+        const targetDeps = `${pascal(target.name)}Deps`;
+        if (target.$container.name === model.name) {
+            lines.push(
+                `import { ${target.name} } from '${commandImportPath(model.name, target)}';`
+            );
+        } else {
+            lines.push(
+                `import { ${target.name}, type ${targetDeps} } from '${commandImportPath(model.name, target)}';`
+            );
+        }
     }
     for (const ref of uniqueForeignTypeImports(namedRefs)) {
         lines.push(
             `import type { ${ref.typeName} as ${pascal(ref.moduleName)}${ref.typeName} } from '../../${ref.moduleName}/${ref.moduleName}Types.js';`
         );
     }
-    for (const mod of foreignEffectModules) {
-        lines.push(`import type { ${pascal(mod)}Effects } from '../../${mod}/${mod}Effects.js';`);
+    for (const mod of foreignCallModules) {
+        const p = pascal(mod);
+        lines.push(
+            `import type { ${p}Lookups } from '../../${mod}/${mod}Lookups.js';`,
+            `import type { ${p}Effects } from '../../${mod}/${mod}Effects.js';`,
+            `import type { ${p}Gateways } from '../../${mod}/${mod}Gateways.js';`
+        );
     }
     lines.push(
         `import type { ${lookupsName} } from '../${model.name}Lookups.js';`,
@@ -357,8 +366,13 @@ export function emitCommandOrchestration(model: ModuleModel, command: Command): 
         `    spawn: Spawn`,
         `    transaction: Transaction`
     );
-    for (const mod of foreignEffectModules) {
-        lines.push(`    ${mod}Effects: ${pascal(mod)}Effects`);
+    for (const mod of foreignCallModules) {
+        const p = pascal(mod);
+        lines.push(
+            `    ${mod}Lookups: ${p}Lookups`,
+            `    ${mod}Effects: ${p}Effects`,
+            `    ${mod}Gateways: ${p}Gateways`
+        );
     }
     lines.push(`};`, ``);
 
@@ -470,8 +484,8 @@ export function emitCommandOrchestration(model: ModuleModel, command: Command): 
     );
     for (const outcomeNode of command.outcomes) {
         const followUps = [
-            ...emitOutcomeCalls(outcomeNode, '            '),
-            ...emitOutcomeSpawns(outcomeNode, '            ')
+            ...emitOutcomeCalls(outcomeNode, model.name, '            '),
+            ...emitOutcomeSpawns(outcomeNode, model.name, '            ')
         ];
         if (followUps.length === 0) {
             continue;
@@ -515,17 +529,7 @@ export function emitCommandOrchestration(model: ModuleModel, command: Command): 
         ``
     );
 
-    lines.push(
-        ...emitApplyEffects(
-            command,
-            applyName,
-            effectsName,
-            bagName,
-            outcomeName,
-            model.name,
-            foreignEffectModules
-        )
-    );
+    lines.push(...emitApplyEffects(command, applyName, effectsName, bagName, outcomeName));
 
     return lines.join('\n');
 }
@@ -565,33 +569,23 @@ function emitApplyPinOptions(pins: Command['pins'] | Query['pins']): string[] {
     return lines;
 }
 
-function emitEffectCalls(
-    bindings: EffectBinding[],
-    effectsExpr: string,
-    indent: string,
-    homeModule?: string
-): string[] {
+function emitEffectCalls(bindings: EffectBinding[], effectsExpr: string, indent: string): string[] {
     const lines: string[] = [];
     for (const binding of bindings) {
         const effect = binding.effect.ref;
         if (!effect) {
             continue;
         }
-        const foreign = binding.module?.ref?.name;
-        const access =
-            homeModule && foreign && foreign !== homeModule
-                ? `deps.${foreign}Effects`
-                : effectsExpr;
         const assign = binding.bagName ? `bag.${binding.bagName} = ` : '';
         if (effect.params.length === 0) {
-            lines.push(`${indent}${assign}await ${access}.${effect.name}();`);
+            lines.push(`${indent}${assign}await ${effectsExpr}.${effect.name}();`);
         } else {
             const required = effect.params.filter((p) => !p.optional);
             if (required.length > 0) {
                 const fieldList = required.map((p) => `'${p.name}'`).join(', ');
                 lines.push(`${indent}requireBagFields(bag, [${fieldList}] as const);`);
             }
-            lines.push(`${indent}${assign}await ${access}.${effect.name}({`);
+            lines.push(`${indent}${assign}await ${effectsExpr}.${effect.name}({`);
             for (const param of effect.params) {
                 lines.push(`${indent}    ${param.name}: bag.${param.name},`);
             }
@@ -606,9 +600,7 @@ function emitApplyEffects(
     applyName: string,
     effectsName: string,
     bagName: string,
-    outcomeName: string,
-    homeModule: string,
-    foreignEffectModules: string[]
+    outcomeName: string
 ): string[] {
     const effectBindings = command.outcomes.flatMap((outcome) => outcome.effects);
     const usesEffects = effectBindings.length > 0;
@@ -617,26 +609,13 @@ function emitApplyEffects(
     );
     const bagParam = usesBag ? `bag: ${bagName}` : `_bag: ${bagName}`;
     const effectsParam = usesEffects ? `effects: ${effectsName}` : `_effects: ${effectsName}`;
-    const foreignParams = foreignEffectModules
-        .map((mod) => `${mod}Effects: ${pascal(mod)}Effects`)
-        .join(', ');
-    const paramList = foreignParams
-        ? `outcome: ${outcomeName}, ${bagParam}, ${effectsParam}, ${foreignParams}`
-        : `outcome: ${outcomeName}, ${bagParam}, ${effectsParam}`;
-    const lines: string[] = [`export async function ${applyName}(${paramList}): Promise<void> {`];
-
-    let effectsExpr = 'effects';
-    if (foreignEffectModules.length > 0) {
-        const depsFields = ['effects', ...foreignEffectModules.map((mod) => `${mod}Effects`)].join(
-            ', '
-        );
-        lines.push(`    const deps = { ${depsFields} };`);
-        effectsExpr = 'deps.effects';
-    }
+    const lines: string[] = [
+        `export async function ${applyName}(outcome: ${outcomeName}, ${bagParam}, ${effectsParam}): Promise<void> {`
+    ];
 
     for (const outcome of command.outcomes) {
         lines.push(`    if (outcome === '${outcome.name}') {`);
-        lines.push(...emitEffectCalls(outcome.effects, effectsExpr, '        ', homeModule));
+        lines.push(...emitEffectCalls(outcome.effects, 'effects', '        '));
         lines.push(`        return;`);
         lines.push(`    }`);
     }
@@ -706,56 +685,78 @@ function emitCommandReturn(match: ReturnType<typeof matchCommandReturn>): string
 }
 
 function collectCallTargets(command: Command): Command[] {
-    const byName = new Map<string, Command>();
+    const byKey = new Map<string, Command>();
     for (const outcome of command.outcomes) {
-        for (const targetRef of outcome.calls?.targets ?? []) {
-            const target = targetRef.ref;
+        for (const followTarget of outcome.call?.targets ?? []) {
+            const target = followTarget.command.ref;
             if (target) {
-                byName.set(target.name, target);
+                byKey.set(`${target.$container.name}.${target.name}`, target);
             }
         }
-        for (const targetRef of outcome.spawn?.targets ?? []) {
-            const target = targetRef.ref;
+        for (const followTarget of outcome.spawn?.targets ?? []) {
+            const target = followTarget.command.ref;
             if (target) {
-                byName.set(target.name, target);
+                byKey.set(`${target.$container.name}.${target.name}`, target);
             }
         }
     }
-    return [...byName.values()];
+    return [...byKey.values()];
+}
+
+function collectForeignCallModules(targets: Command[], homeModule: string): string[] {
+    const mods = new Set<string>();
+    for (const target of targets) {
+        const mod = target.$container.name;
+        if (mod !== homeModule) {
+            mods.add(mod);
+        }
+    }
+    return [...mods];
 }
 
 function emitTargetArgs(target: Command): string {
     return target.params.map((p) => (p.optional ? `bag.${p.name}` : `bag.${p.name}!`)).join(', ');
 }
 
-function emitOutcomeCalls(outcome: On, indent: string): string[] {
+function emitFollowDeps(target: Command, homeModule: string): string {
+    if (target.$container.name === homeModule) {
+        return 'deps';
+    }
+    const mod = target.$container.name;
+    const depsType = `${pascal(target.name)}Deps`;
+    return `({ ...deps, lookups: deps.${mod}Lookups, effects: deps.${mod}Effects, gateways: deps.${mod}Gateways } as ${depsType})`;
+}
+
+function emitOutcomeCalls(outcome: On, homeModule: string, indent: string): string[] {
     const lines: string[] = [];
-    for (const targetRef of outcome.calls?.targets ?? []) {
-        const target = targetRef.ref;
+    for (const followTarget of outcome.call?.targets ?? []) {
+        const target = followTarget.command.ref;
         if (!target) {
             continue;
         }
+        const depsExpr = emitFollowDeps(target, homeModule);
         if (target.params.length === 0) {
-            lines.push(`${indent}await ${target.name}(deps);`);
+            lines.push(`${indent}await ${target.name}(${depsExpr});`);
         } else {
-            lines.push(`${indent}await ${target.name}(${emitTargetArgs(target)}, deps);`);
+            lines.push(`${indent}await ${target.name}(${emitTargetArgs(target)}, ${depsExpr});`);
         }
     }
     return lines;
 }
 
-function emitOutcomeSpawns(outcome: On, indent: string): string[] {
+function emitOutcomeSpawns(outcome: On, homeModule: string, indent: string): string[] {
     const lines: string[] = [];
-    for (const targetRef of outcome.spawn?.targets ?? []) {
-        const target = targetRef.ref;
+    for (const followTarget of outcome.spawn?.targets ?? []) {
+        const target = followTarget.command.ref;
         if (!target) {
             continue;
         }
+        const depsExpr = emitFollowDeps(target, homeModule);
         if (target.params.length === 0) {
-            lines.push(`${indent}deps.spawn(() => ${target.name}(deps));`);
+            lines.push(`${indent}deps.spawn(() => ${target.name}(${depsExpr}));`);
         } else {
             lines.push(
-                `${indent}deps.spawn(() => ${target.name}(${emitTargetArgs(target)}, deps));`
+                `${indent}deps.spawn(() => ${target.name}(${emitTargetArgs(target)}, ${depsExpr}));`
             );
         }
     }
@@ -827,19 +828,6 @@ function uniqueForeignTypeImports(refs: NamedTypeRef[]): NamedTypeRef[] {
         out.push(ref);
     }
     return out;
-}
-
-function collectForeignEffectModules(command: Command, homeModule: string): string[] {
-    const mods = new Set<string>();
-    for (const outcome of command.outcomes) {
-        for (const binding of outcome.effects) {
-            const name = binding.module?.ref?.name;
-            if (name && name !== homeModule) {
-                mods.add(name);
-            }
-        }
-    }
-    return [...mods];
 }
 
 function collectModuleNamedTypes(model: ModuleModel): NamedTypeRef[] {
@@ -1154,13 +1142,13 @@ export function emitModuleDispatch(model: ModuleModel): string {
     const gatewaysName = `${model.pascalName}Gateways`;
     const depsName = `${model.pascalName}DispatchDeps`;
     const hasCommands = model.commands.length > 0;
-    const allForeignEffects = new Set<string>();
+    const foreignCallModules = new Set<string>();
     for (const command of model.commands) {
-        for (const mod of collectForeignEffectModules(command, model.name)) {
-            allForeignEffects.add(mod);
+        for (const mod of collectForeignCallModules(collectCallTargets(command), model.name)) {
+            foreignCallModules.add(mod);
         }
     }
-    const foreignEffectList = [...allForeignEffects];
+    const foreignCallList = [...foreignCallModules];
 
     const lines: string[] = [
         `import type { Journal } from '../journal/journal.js';`,
@@ -1177,8 +1165,13 @@ export function emitModuleDispatch(model: ModuleModel): string {
     if (hasCommands) {
         lines.push(`import type { ${effectsName} } from './${model.name}Effects.js';`);
     }
-    for (const mod of foreignEffectList) {
-        lines.push(`import type { ${pascal(mod)}Effects } from '../${mod}/${mod}Effects.js';`);
+    for (const mod of foreignCallList) {
+        const p = pascal(mod);
+        lines.push(
+            `import type { ${p}Lookups } from '../${mod}/${mod}Lookups.js';`,
+            `import type { ${p}Effects } from '../${mod}/${mod}Effects.js';`,
+            `import type { ${p}Gateways } from '../${mod}/${mod}Gateways.js';`
+        );
     }
 
     for (const command of model.commands) {
@@ -1209,8 +1202,13 @@ export function emitModuleDispatch(model: ModuleModel): string {
         lines.push(`    spawn: Spawn`);
         lines.push(`    transaction: Transaction`);
     }
-    for (const mod of foreignEffectList) {
-        lines.push(`    ${mod}Effects: ${pascal(mod)}Effects`);
+    for (const mod of foreignCallList) {
+        const p = pascal(mod);
+        lines.push(
+            `    ${mod}Lookups: ${p}Lookups`,
+            `    ${mod}Effects: ${p}Effects`,
+            `    ${mod}Gateways: ${p}Gateways`
+        );
     }
     lines.push(`};`, ``);
 
@@ -1240,22 +1238,12 @@ export function emitModuleDispatch(model: ModuleModel): string {
 
 export function emitModuleReplay(model: ModuleModel): string {
     const effectsName = `${model.pascalName}Effects`;
-    const allForeignEffects = new Set<string>();
-    for (const command of model.commands) {
-        for (const mod of collectForeignEffectModules(command, model.name)) {
-            allForeignEffects.add(mod);
-        }
-    }
-    const foreignEffectList = [...allForeignEffects];
 
     const lines: string[] = [
         `import type { JournalRecord } from '../journal/journal.js';`,
         `import type { ${effectsName} } from './${model.name}Effects.js';`,
         `import { migrateBag } from '../../${model.name}/migrate.js';`
     ];
-    for (const mod of foreignEffectList) {
-        lines.push(`import type { ${pascal(mod)}Effects } from '../${mod}/${mod}Effects.js';`);
-    }
 
     for (const command of model.commands) {
         const cmdPascal = pascal(command.name);
@@ -1265,11 +1253,7 @@ export function emitModuleReplay(model: ModuleModel): string {
         );
     }
 
-    const replayParams = [
-        'records: JournalRecord[]',
-        `effects: ${effectsName}`,
-        ...foreignEffectList.map((mod) => `${mod}Effects: ${pascal(mod)}Effects`)
-    ].join(', ');
+    const replayParams = ['records: JournalRecord[]', `effects: ${effectsName}`].join(', ');
 
     lines.push(
         ``,
@@ -1311,17 +1295,12 @@ export function emitModuleReplay(model: ModuleModel): string {
 
     for (const command of model.commands) {
         const cmdPascal = pascal(command.name);
-        const foreign = collectForeignEffectModules(command, model.name);
-        const applyArgs = [
-            `outcome as ${cmdPascal}Outcome`,
-            `migrated.bag as ${cmdPascal}Bag`,
-            'effects',
-            ...foreign.map((mod) => `${mod}Effects`)
-        ].join(',\n                ');
         lines.push(
             `        if (migrated.command === '${command.name}') {`,
             `            await apply${cmdPascal}Effects(`,
-            `                ${applyArgs}`,
+            `                outcome as ${cmdPascal}Outcome,`,
+            `                migrated.bag as ${cmdPascal}Bag,`,
+            `                effects`,
             `            );`,
             `            continue;`,
             `        }`

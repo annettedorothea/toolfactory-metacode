@@ -284,8 +284,8 @@ command op(a: { z: String z: Integer }) {
     });
 });
 
-describe('calls', () => {
-    it('accepts calls when target params are on the bag', async () => {
+describe('call', () => {
+    it('accepts call when target params are on the bag', async () => {
         const { diagnostics, dispose } = await validate(`
 module m
 command createCategory(categoryId: String) {
@@ -298,7 +298,7 @@ command loadTodos(categoryId: String) {
 }
 command bootstrap(categoryId: String) {
   on success {
-    calls (createCategory, loadTodos)
+    call (createCategory, loadTodos)
   }
 }
 `);
@@ -314,7 +314,7 @@ command bootstrap(categoryId: String) {
 module m
 command loop(categoryId: String) {
   on success {
-    calls (loop)
+    call (loop)
   }
 }
 `);
@@ -325,7 +325,7 @@ command loop(categoryId: String) {
         }
     });
 
-    it('rejects calls when a target param is missing from the bag', async () => {
+    it('rejects call when a target param is missing from the bag', async () => {
         const { diagnostics, dispose } = await validate(`
 module m
 command createCategory(categoryId: String) {
@@ -334,7 +334,7 @@ command createCategory(categoryId: String) {
 }
 command bootstrap() {
   on success {
-    calls (createCategory)
+    call (createCategory)
   }
 }
 `);
@@ -352,12 +352,12 @@ command bootstrap() {
 module m
 command a(x: String) {
   on success {
-    calls (b)
+    call (b)
   }
 }
 command b(x: String) {
   on success {
-    calls (a)
+    call (a)
   }
 }
 `);
@@ -368,7 +368,7 @@ command b(x: String) {
         }
     });
 
-    it('rejects calls when bag field type mismatches', async () => {
+    it('rejects call when bag field type mismatches', async () => {
         const { diagnostics, dispose } = await validate(`
 module m
 command follow(n: Integer) {
@@ -377,7 +377,7 @@ command follow(n: Integer) {
 }
 command start(n: String) {
   on success {
-    calls (follow)
+    call (follow)
   }
 }
 `);
@@ -392,7 +392,7 @@ command start(n: String) {
         }
     });
 
-    it('accepts calls when required param comes from a set field', async () => {
+    it('accepts call when required param comes from a set field', async () => {
         const { diagnostics, dispose } = await validate(`
 module m
 command follow(n: Integer) {
@@ -402,7 +402,7 @@ command follow(n: Integer) {
 command start() {
   set n: Integer
   on success {
-    calls (follow)
+    call (follow)
   }
 }
 `);

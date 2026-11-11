@@ -1,4 +1,5 @@
 import type { AstNode, ValidationAcceptor, ValidationChecks } from 'langium';
+import { AstUtils } from 'langium';
 import type { MetacodeServices } from './metacode-module.js';
 import {
     type MetacodeAstType,
@@ -6,6 +7,9 @@ import {
     type EffectBinding,
     type EffectFunction,
     type Field,
+    type FollowTarget,
+    type Call,
+    type Spawn,
     type Command,
     type LookupFunction,
     type On,
@@ -235,12 +239,12 @@ export class MetacodeValidator {
             }
         }
 
-        this.checkFollowTargets(outcome.calls, command, bag, 'Call', accept);
+        this.checkFollowTargets(outcome.call, command, bag, 'Call', accept);
         this.checkFollowTargets(outcome.spawn, command, bag, 'Spawn', accept);
     };
 
     private checkFollowTargets(
-        follow: (AstNode & { targets: Array<{ ref?: Command }> }) | undefined,
+        follow: Call | Spawn | undefined,
         command: Command,
         bag: Map<string, BagEntry>,
         kind: 'Call' | 'Spawn',
@@ -250,8 +254,12 @@ export class MetacodeValidator {
             return;
         }
         const verb = kind === 'Call' ? 'call' : 'spawn';
-        for (const targetRef of follow.targets) {
-            const target = targetRef.ref;
+        const home = AstUtils.getDocument(command).parseResult.value as MetacodeFile;
+        const imported = new Set(home.imports.map((imp) => imp.module.$refText).filter(Boolean));
+
+        for (const followTarget of follow.targets) {
+            this.checkFollowTargetImport(followTarget, home, imported, accept);
+            const target = followTarget.command.ref;
             if (!target) {
                 continue;
             }
@@ -286,21 +294,43 @@ export class MetacodeValidator {
         }
     }
 
+    private checkFollowTargetImport(
+        followTarget: FollowTarget,
+        home: MetacodeFile,
+        imported: Set<string>,
+        accept: ValidationAcceptor
+    ): void {
+        const moduleRef = followTarget.module;
+        if (!moduleRef) {
+            return;
+        }
+        const name = moduleRef.$refText;
+        if (!name || name === home.name) {
+            return;
+        }
+        if (!imported.has(name)) {
+            accept('error', `Module '${name}' must be imported before use.`, {
+                node: followTarget,
+                property: 'module'
+            });
+        }
+    }
+
     private checkCallCycles(command: Command, accept: ValidationAcceptor): void {
         for (const outcome of command.outcomes) {
-            const calls = outcome.calls;
-            if (!calls) {
+            const call = outcome.call;
+            if (!call) {
                 continue;
             }
-            for (const targetRef of calls.targets) {
-                const target = targetRef.ref;
+            for (const followTarget of call.targets) {
+                const target = followTarget.command.ref;
                 if (!target || target === command) {
                     continue;
                 }
                 const stack = new Set<Command>([command]);
                 if (this.reachesCommand(target, command, stack)) {
                     accept('error', `Call cycle involving '${command.name}'.`, {
-                        node: calls,
+                        node: call,
                         property: 'targets'
                     });
                     return;
@@ -318,8 +348,8 @@ export class MetacodeValidator {
         }
         stack.add(current);
         for (const outcome of current.outcomes) {
-            for (const targetRef of outcome.calls?.targets ?? []) {
-                const target = targetRef.ref;
+            for (const followTarget of outcome.call?.targets ?? []) {
+                const target = followTarget.command.ref;
                 if (target && this.reachesCommand(target, goal, stack)) {
                     return true;
                 }

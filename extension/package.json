@@ -3,7 +3,7 @@
     "displayName": "Toolfactory Metacode",
     "description": "Language support for Metacode",
     "publisher": "toolfactory",
-    "version": "0.0.2",
+    "version": "0.0.3",
     "private": true,
     "type": "module",
     "license": "MIT",
@@ -54,7 +54,7 @@
         "package": "vsce package --allow-missing-repository"
     },
     "dependencies": {
-        "@toolfactory.dev/metacode": "0.0.2",
+        "@toolfactory.dev/metacode": "0.0.3",
         "vscode-languageclient": "~10.1.0",
         "vscode-languageserver": "~10.1.0"
     },

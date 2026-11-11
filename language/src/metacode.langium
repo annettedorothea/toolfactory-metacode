@@ -58,18 +58,21 @@ GatewayStep:
 On:
     'on' name=ID '{'
         effects+=EffectBinding*
-        (calls=Calls)?
+        (call=Call)?
         (spawn=Spawn)?
     '}';
 
-Calls:
-    'calls' '(' targets+=[Command:ID] (',' targets+=[Command:ID])* ')';
+Call:
+    'call' '(' targets+=FollowTarget (',' targets+=FollowTarget)* ')';
 
 Spawn:
-    'spawn' '(' targets+=[Command:ID] (',' targets+=[Command:ID])* ')';
+    'spawn' '(' targets+=FollowTarget (',' targets+=FollowTarget)* ')';
+
+FollowTarget:
+    (module=[MetacodeFile:ID] '.')? command=[Command:ID];
 
 EffectBinding:
-    (module=[MetacodeFile:ID] '.')? effect=[EffectFunction:ID] (bagName=ID ':' bagType=TypeExpr)?;
+    effect=[EffectFunction:ID] (bagName=ID ':' bagType=TypeExpr)?;
 
 Field:
     name=ID ':' type=TypeExpr optional?='?'?;

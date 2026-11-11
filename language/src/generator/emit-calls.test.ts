@@ -6,8 +6,8 @@ import { describe, it } from 'node:test';
 import { loadMetacodePaths } from '../cli/load.js';
 import { generateProject } from './generate.js';
 
-describe('emit calls', () => {
-    it('awaits calls inside try before return', async () => {
+describe('emit call', () => {
+    it('awaits call inside try before return', async () => {
         const projectRoot = await mkdtemp(path.join(os.tmpdir(), 'metacode-calls-'));
         await writeFile(
             path.join(projectRoot, 'package.json'),
@@ -24,7 +24,7 @@ command followUp(categoryId: String) {
 }
 command start(categoryId: String): { categoryId: String } {
   on success {
-    calls (followUp)
+    call (followUp)
   }
 }
 `
@@ -48,7 +48,7 @@ command start(categoryId: String): { categoryId: String } {
         assert.match(start, /spawn: Spawn/);
     });
 
-    it('omits empty follow-up if when outcome has neither calls nor spawn', async () => {
+    it('omits empty follow-up if when outcome has neither call nor spawn', async () => {
         const projectRoot = await mkdtemp(path.join(os.tmpdir(), 'metacode-nofollow-'));
         await writeFile(
             path.join(projectRoot, 'package.json'),

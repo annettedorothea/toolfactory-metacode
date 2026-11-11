@@ -14,7 +14,7 @@ const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../
 const tscBin = path.join(repoRoot, 'node_modules/typescript/bin/tsc');
 
 describe('generate → tsc', () => {
-    it('compiles cross-module types, effects, calls, and empty bodies', async () => {
+    it('compiles cross-module types, local effects, call, and empty bodies', async () => {
         const projectRoot = await mkdtemp(path.join(os.tmpdir(), 'metacode-tsc-'));
         try {
             await writeFile(
@@ -47,8 +47,9 @@ version v1
 type Thing {
   label: String
 }
-effects {
-  ping(value: String): Thing
+command notify(value: String) {
+  on success {
+  }
 }
 `
             );
@@ -62,6 +63,7 @@ type Own {
 }
 effects {
   local(value: String)
+  ping(value: String): shared.Thing
 }
 command follow(value: String) {
   on success {
@@ -69,9 +71,10 @@ command follow(value: String) {
 }
 command start(value: String, own: Own): { value: String } {
   on success {
-    shared.ping result: shared.Thing
+    ping result: shared.Thing
     local
-    calls (follow)
+    call (follow)
+    call (shared.notify)
   }
 }
 query peek(box: { nested: {} }): { value: String } {
@@ -139,6 +142,17 @@ export const peekFunctions: PeekFunctions = {
 ): { command: string; bag: object } {
     return { command, bag };
 }
+`
+            );
+            await writeFile(
+                path.join(projectRoot, 'src/shared/notifyFunctions.ts'),
+                `import type { NotifyFunctions } from '../generated/shared/notifyFunctions.js';
+
+export const notifyFunctions: NotifyFunctions = {
+    async resolveOutcome() {
+        return 'success';
+    }
+};
 `
             );
 
