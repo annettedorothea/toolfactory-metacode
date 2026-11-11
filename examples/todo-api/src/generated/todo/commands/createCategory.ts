@@ -47,7 +47,7 @@ export async function executeCreateCategory(
     bag: CreateCategoryBag,
     deps: CreateCategoryDeps
 ): Promise<{ category: Category }> {
-    return deps.transaction.run(() => runCreateCategory(bag, deps));
+    return deps.transaction.run('todo.createCategory', () => runCreateCategory(bag, deps));
 }
 
 async function runCreateCategory(

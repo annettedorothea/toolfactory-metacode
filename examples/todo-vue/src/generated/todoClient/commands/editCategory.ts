@@ -49,7 +49,7 @@ export async function executeEditCategory(
     bag: EditCategoryBag,
     deps: EditCategoryDeps
 ): Promise<void> {
-    return deps.transaction.run(() => runEditCategory(bag, deps));
+    return deps.transaction.run('todoClient.editCategory', () => runEditCategory(bag, deps));
 }
 
 async function runEditCategory(

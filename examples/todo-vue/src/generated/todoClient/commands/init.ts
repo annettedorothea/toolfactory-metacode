@@ -48,7 +48,7 @@ export async function executeInit(
     bag: InitBag,
     deps: InitDeps
 ): Promise<void> {
-    return deps.transaction.run(() => runInit(bag, deps));
+    return deps.transaction.run('todoClient.init', () => runInit(bag, deps));
 }
 
 async function runInit(

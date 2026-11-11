@@ -51,7 +51,7 @@ export async function executeEditTodo(
     bag: EditTodoBag,
     deps: EditTodoDeps
 ): Promise<void> {
-    return deps.transaction.run(() => runEditTodo(bag, deps));
+    return deps.transaction.run('todoClient.editTodo', () => runEditTodo(bag, deps));
 }
 
 async function runEditTodo(

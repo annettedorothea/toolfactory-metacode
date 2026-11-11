@@ -47,7 +47,7 @@ export async function executeNewCategoryChanged(
     bag: NewCategoryChangedBag,
     deps: NewCategoryChangedDeps
 ): Promise<void> {
-    return deps.transaction.run(() => runNewCategoryChanged(bag, deps));
+    return deps.transaction.run('todoClient.newCategoryChanged', () => runNewCategoryChanged(bag, deps));
 }
 
 async function runNewCategoryChanged(

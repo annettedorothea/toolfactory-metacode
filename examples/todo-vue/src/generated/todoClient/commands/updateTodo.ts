@@ -56,7 +56,7 @@ export async function executeUpdateTodo(
     bag: UpdateTodoBag,
     deps: UpdateTodoDeps
 ): Promise<void> {
-    return deps.transaction.run(() => runUpdateTodo(bag, deps));
+    return deps.transaction.run('todoClient.updateTodo', () => runUpdateTodo(bag, deps));
 }
 
 async function runUpdateTodo(

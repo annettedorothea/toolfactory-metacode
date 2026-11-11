@@ -54,7 +54,7 @@ export async function executeEditedCategoryKeyPressed(
     bag: EditedCategoryKeyPressedBag,
     deps: EditedCategoryKeyPressedDeps
 ): Promise<void> {
-    return deps.transaction.run(() => runEditedCategoryKeyPressed(bag, deps));
+    return deps.transaction.run('todoClient.editedCategoryKeyPressed', () => runEditedCategoryKeyPressed(bag, deps));
 }
 
 async function runEditedCategoryKeyPressed(

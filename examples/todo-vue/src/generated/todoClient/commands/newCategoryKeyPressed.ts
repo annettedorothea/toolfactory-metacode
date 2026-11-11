@@ -50,7 +50,7 @@ export async function executeNewCategoryKeyPressed(
     bag: NewCategoryKeyPressedBag,
     deps: NewCategoryKeyPressedDeps
 ): Promise<void> {
-    return deps.transaction.run(() => runNewCategoryKeyPressed(bag, deps));
+    return deps.transaction.run('todoClient.newCategoryKeyPressed', () => runNewCategoryKeyPressed(bag, deps));
 }
 
 async function runNewCategoryKeyPressed(

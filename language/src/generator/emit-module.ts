@@ -378,7 +378,9 @@ export function emitCommandOrchestration(model: ModuleModel, command: Command): 
     lines.push(`    bag: ${bagName},`);
     lines.push(`    deps: ${depsName}`);
     lines.push(`)${returnTs} {`);
-    lines.push(`    return deps.transaction.run(() => ${runName}(bag, deps));`);
+    lines.push(
+        `    return deps.transaction.run('${model.name}.${command.name}', () => ${runName}(bag, deps));`
+    );
     lines.push(`}`, ``);
 
     lines.push(`async function ${runName}(`);

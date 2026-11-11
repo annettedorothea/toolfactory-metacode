@@ -211,7 +211,7 @@ export function openTodoDb(path: string = ':memory:', options?: OpenTodoDbOption
     }
 
     const transaction: Transaction = {
-        async run<T>(fn: () => Promise<T>): Promise<T> {
+        async run<T>(_key: string, fn: () => Promise<T>): Promise<T> {
             const outermost = runDepth === 0;
             if (outermost) {
                 db.exec('BEGIN');

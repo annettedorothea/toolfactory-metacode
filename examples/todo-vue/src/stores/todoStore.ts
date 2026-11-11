@@ -16,6 +16,14 @@ export const useTodoStore = defineStore('todo', () => {
     const editedDueDate = ref('');
     const editingCategoryId = ref('');
     const editedCategoryName = ref('');
+    const loading = ref<Record<string, number>>({});
+
+    function bumpLoading(id: string, delta: 1 | -1) {
+        const next = Math.max(0, (loading.value[id] ?? 0) + delta);
+        loading.value = { ...loading.value, [id]: next };
+    }
+
+    const appLoading = computed(() => (loading.value.app ?? 0) > 0);
 
     const visibleTodos = computed(() => {
         if (filter.value === 'open') {
@@ -50,6 +58,9 @@ export const useTodoStore = defineStore('todo', () => {
         editedDueDate,
         editingCategoryId,
         editedCategoryName,
+        loading,
+        bumpLoading,
+        appLoading,
         visibleTodos,
         itemsLeft,
         itemsLeftLabel,

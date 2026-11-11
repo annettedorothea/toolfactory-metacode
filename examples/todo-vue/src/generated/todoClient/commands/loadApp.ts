@@ -49,7 +49,7 @@ export async function executeLoadApp(
     bag: LoadAppBag,
     deps: LoadAppDeps
 ): Promise<void> {
-    return deps.transaction.run(() => runLoadApp(bag, deps));
+    return deps.transaction.run('todoClient.loadApp', () => runLoadApp(bag, deps));
 }
 
 async function runLoadApp(

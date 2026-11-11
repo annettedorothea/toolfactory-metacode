@@ -47,7 +47,7 @@ export async function executeEditedCategoryChanged(
     bag: EditedCategoryChangedBag,
     deps: EditedCategoryChangedDeps
 ): Promise<void> {
-    return deps.transaction.run(() => runEditedCategoryChanged(bag, deps));
+    return deps.transaction.run('todoClient.editedCategoryChanged', () => runEditedCategoryChanged(bag, deps));
 }
 
 async function runEditedCategoryChanged(

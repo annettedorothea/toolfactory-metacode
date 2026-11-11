@@ -90,11 +90,11 @@ HTTP / UI / MCP
  DB / Vue store / external API
 ```
 
-Each **command** runs in `deps.transaction.run` (includes nested `call`). BE adapter maps that to a real DB transaction; client is a no-op. Queries are not wrapped.
+Each **command** runs in `deps.transaction.run('<module>.<op>', …)` (includes nested `call`). BE adapter maps that to a real DB transaction (key unused for now); client may use the key for loading indicators. Queries are not wrapped.
 
 **Journal** — append-only log of bag snapshots per stage (plus outcome/error). Enables replay of effects after resolve and Dev/Sim inspection. You don’t declare it in `.mcode`; the generator wires it.
 
-**Adapters** — hand-written objects that implement the generated `*Lookups` / `*Effects` / `*Gateways` interfaces plus `transaction` / `spawn` (`src/adapters/…`). Keep I/O and persistence here, not in `*Functions`.
+**Adapters** — hand-written objects that implement the generated `*Lookups` / `*Effects` / `*Gateways` interfaces plus `transaction` / `spawn` (`src/adapters/…`). Keep I/O and persistence here, not in `*Functions`. FE `transaction.run(key, …)` may map selected keys to loading indicators; unmapped keys (e.g. keystrokes) are ignored.
 
 **`*Functions`** — per command/query: fill `set*` fields and choose the outcome string. May use lookups; must not talk to HTTP/DB directly.
 

@@ -47,7 +47,7 @@ export async function executeEditedTodoDueDateChanged(
     bag: EditedTodoDueDateChangedBag,
     deps: EditedTodoDueDateChangedDeps
 ): Promise<void> {
-    return deps.transaction.run(() => runEditedTodoDueDateChanged(bag, deps));
+    return deps.transaction.run('todoClient.editedTodoDueDateChanged', () => runEditedTodoDueDateChanged(bag, deps));
 }
 
 async function runEditedTodoDueDateChanged(

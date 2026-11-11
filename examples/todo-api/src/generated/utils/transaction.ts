@@ -1,3 +1,3 @@
 export type Transaction = {
-    run<T>(fn: () => Promise<T>): Promise<T>
+    run<T>(key: string, fn: () => Promise<T>): Promise<T>
 };

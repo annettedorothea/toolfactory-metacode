@@ -51,7 +51,7 @@ export async function executeSelectCategory(
     bag: SelectCategoryBag,
     deps: SelectCategoryDeps
 ): Promise<void> {
-    return deps.transaction.run(() => runSelectCategory(bag, deps));
+    return deps.transaction.run('todoClient.selectCategory', () => runSelectCategory(bag, deps));
 }
 
 async function runSelectCategory(

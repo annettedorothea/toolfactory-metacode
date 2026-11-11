@@ -47,7 +47,7 @@ export async function executeNotifyTodoCreated(
     bag: NotifyTodoCreatedBag,
     deps: NotifyTodoCreatedDeps
 ): Promise<void> {
-    return deps.transaction.run(() => runNotifyTodoCreated(bag, deps));
+    return deps.transaction.run('todo.notifyTodoCreated', () => runNotifyTodoCreated(bag, deps));
 }
 
 async function runNotifyTodoCreated(

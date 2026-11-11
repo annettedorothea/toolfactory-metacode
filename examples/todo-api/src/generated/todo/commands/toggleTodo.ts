@@ -47,7 +47,7 @@ export async function executeToggleTodo(
     bag: ToggleTodoBag,
     deps: ToggleTodoDeps
 ): Promise<{ todo: Todo }> {
-    return deps.transaction.run(() => runToggleTodo(bag, deps));
+    return deps.transaction.run('todo.toggleTodo', () => runToggleTodo(bag, deps));
 }
 
 async function runToggleTodo(

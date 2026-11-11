@@ -20,7 +20,8 @@ const {
     categoryName,
     categories,
     editingCategoryId,
-    editedCategoryName
+    editedCategoryName,
+    appLoading
 } = storeToRefs(store);
 
 const deps = createAppDeps();
@@ -213,16 +214,17 @@ onUnmounted(() => {
 </script>
 
 <template>
-    <div class="shell">
+    <div class="shell" :aria-busy="appLoading">
         <p class="brand">
             todos
             <span v-if="simulation" class="mode-badge">simulation</span>
+            <span v-if="appLoading" class="loading-badge">Loading…</span>
         </p>
         <p class="lede">
             MetaCode client — Pinia holds state, Vue only renders and fires commands.
         </p>
 
-        <div class="layout">
+        <div class="layout" :class="{ 'is-loading': appLoading }">
             <aside class="sidebar">
                 <p class="sidebar-title">Categories</p>
                 <ul class="category-list">

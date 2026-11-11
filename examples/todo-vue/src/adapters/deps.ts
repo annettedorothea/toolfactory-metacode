@@ -38,9 +38,34 @@ export function createAppDeps(options: AppDepsOptions = {}): AppDeps {
             });
     };
 
+    const loadingRoutes: Record<string, string> = {
+        'todoClient.loadApp': 'app',
+        'todoClient.selectCategory': 'app',
+        'todoClient.reloadTodos': 'app',
+        'todoClient.submitCreateTodo': 'app',
+        'todoClient.submitUpdateTodo': 'app',
+        'todoClient.toggleTodo': 'app',
+        'todoClient.toggleAll': 'app',
+        'todoClient.deleteTodo': 'app',
+        'todoClient.clearDone': 'app',
+        'todoClient.submitCreateCategory': 'app',
+        'todoClient.submitRenameCategory': 'app',
+        'todoClient.removeCategory': 'app'
+    };
+
     const transaction: Transaction = {
-        async run(fn) {
-            return fn();
+        async run(key, fn) {
+            const indicator = loadingRoutes[key];
+            if (!indicator) {
+                return fn();
+            }
+            const store = useTodoStore();
+            store.bumpLoading(indicator, 1);
+            try {
+                return await fn();
+            } finally {
+                store.bumpLoading(indicator, -1);
+            }
         }
     };
 

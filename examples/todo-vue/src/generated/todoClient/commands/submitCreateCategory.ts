@@ -49,7 +49,7 @@ export async function executeSubmitCreateCategory(
     bag: SubmitCreateCategoryBag,
     deps: SubmitCreateCategoryDeps
 ): Promise<void> {
-    return deps.transaction.run(() => runSubmitCreateCategory(bag, deps));
+    return deps.transaction.run('todoClient.submitCreateCategory', () => runSubmitCreateCategory(bag, deps));
 }
 
 async function runSubmitCreateCategory(

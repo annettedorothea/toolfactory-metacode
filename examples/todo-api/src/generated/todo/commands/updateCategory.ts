@@ -49,7 +49,7 @@ export async function executeUpdateCategory(
     bag: UpdateCategoryBag,
     deps: UpdateCategoryDeps
 ): Promise<{ category: Category }> {
-    return deps.transaction.run(() => runUpdateCategory(bag, deps));
+    return deps.transaction.run('todo.updateCategory', () => runUpdateCategory(bag, deps));
 }
 
 async function runUpdateCategory(

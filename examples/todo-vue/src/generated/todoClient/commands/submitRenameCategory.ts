@@ -53,7 +53,7 @@ export async function executeSubmitRenameCategory(
     bag: SubmitRenameCategoryBag,
     deps: SubmitRenameCategoryDeps
 ): Promise<void> {
-    return deps.transaction.run(() => runSubmitRenameCategory(bag, deps));
+    return deps.transaction.run('todoClient.submitRenameCategory', () => runSubmitRenameCategory(bag, deps));
 }
 
 async function runSubmitRenameCategory(

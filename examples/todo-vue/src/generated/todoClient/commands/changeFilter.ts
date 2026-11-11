@@ -51,7 +51,7 @@ export async function executeChangeFilter(
     bag: ChangeFilterBag,
     deps: ChangeFilterDeps
 ): Promise<void> {
-    return deps.transaction.run(() => runChangeFilter(bag, deps));
+    return deps.transaction.run('todoClient.changeFilter', () => runChangeFilter(bag, deps));
 }
 
 async function runChangeFilter(

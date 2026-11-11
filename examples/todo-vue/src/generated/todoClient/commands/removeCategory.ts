@@ -51,7 +51,7 @@ export async function executeRemoveCategory(
     bag: RemoveCategoryBag,
     deps: RemoveCategoryDeps
 ): Promise<void> {
-    return deps.transaction.run(() => runRemoveCategory(bag, deps));
+    return deps.transaction.run('todoClient.removeCategory', () => runRemoveCategory(bag, deps));
 }
 
 async function runRemoveCategory(

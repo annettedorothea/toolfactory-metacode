@@ -58,7 +58,7 @@ export async function executeEditedTodoKeyPressed(
     bag: EditedTodoKeyPressedBag,
     deps: EditedTodoKeyPressedDeps
 ): Promise<void> {
-    return deps.transaction.run(() => runEditedTodoKeyPressed(bag, deps));
+    return deps.transaction.run('todoClient.editedTodoKeyPressed', () => runEditedTodoKeyPressed(bag, deps));
 }
 
 async function runEditedTodoKeyPressed(

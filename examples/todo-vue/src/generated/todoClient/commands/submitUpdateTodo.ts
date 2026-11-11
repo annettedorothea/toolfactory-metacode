@@ -56,7 +56,7 @@ export async function executeSubmitUpdateTodo(
     bag: SubmitUpdateTodoBag,
     deps: SubmitUpdateTodoDeps
 ): Promise<void> {
-    return deps.transaction.run(() => runSubmitUpdateTodo(bag, deps));
+    return deps.transaction.run('todoClient.submitUpdateTodo', () => runSubmitUpdateTodo(bag, deps));
 }
 
 async function runSubmitUpdateTodo(

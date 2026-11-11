@@ -52,7 +52,7 @@ export async function executeDeleteTodo(
     bag: DeleteTodoBag,
     deps: DeleteTodoDeps
 ): Promise<void> {
-    return deps.transaction.run(() => runDeleteTodo(bag, deps));
+    return deps.transaction.run('todoClient.deleteTodo', () => runDeleteTodo(bag, deps));
 }
 
 async function runDeleteTodo(

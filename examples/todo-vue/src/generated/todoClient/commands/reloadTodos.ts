@@ -51,7 +51,7 @@ export async function executeReloadTodos(
     bag: ReloadTodosBag,
     deps: ReloadTodosDeps
 ): Promise<void> {
-    return deps.transaction.run(() => runReloadTodos(bag, deps));
+    return deps.transaction.run('todoClient.reloadTodos', () => runReloadTodos(bag, deps));
 }
 
 async function runReloadTodos(

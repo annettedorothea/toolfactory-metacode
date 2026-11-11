@@ -47,7 +47,7 @@ export async function executeNewTodoChanged(
     bag: NewTodoChangedBag,
     deps: NewTodoChangedDeps
 ): Promise<void> {
-    return deps.transaction.run(() => runNewTodoChanged(bag, deps));
+    return deps.transaction.run('todoClient.newTodoChanged', () => runNewTodoChanged(bag, deps));
 }
 
 async function runNewTodoChanged(

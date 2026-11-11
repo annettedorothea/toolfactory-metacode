@@ -44,6 +44,12 @@ body {
     grid-template-columns: 220px minmax(0, 1fr);
     gap: 1.25rem;
     align-items: start;
+    transition: opacity 0.15s ease;
+}
+
+.layout.is-loading {
+    opacity: 0.55;
+    pointer-events: none;
 }
 
 .sidebar {
@@ -144,7 +150,8 @@ body {
     gap: 0.65rem;
 }
 
-.mode-badge {
+.mode-badge,
+.loading-badge {
     font-family: 'IBM Plex Sans', system-ui, sans-serif;
     font-size: 0.72rem;
     font-weight: 700;
@@ -153,9 +160,18 @@ body {
     vertical-align: middle;
     padding: 0.28rem 0.55rem;
     border-radius: 999px;
+}
+
+.mode-badge {
     color: var(--due-today);
     background: color-mix(in srgb, var(--due-today) 16%, white);
     border: 1px solid color-mix(in srgb, var(--due-today) 35%, white);
+}
+
+.loading-badge {
+    color: var(--mint-deep);
+    background: color-mix(in srgb, var(--mint) 16%, white);
+    border: 1px solid color-mix(in srgb, var(--mint) 35%, white);
 }
 
 .lede {

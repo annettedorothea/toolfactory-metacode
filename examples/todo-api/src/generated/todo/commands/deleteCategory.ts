@@ -47,7 +47,7 @@ export async function executeDeleteCategory(
     bag: DeleteCategoryBag,
     deps: DeleteCategoryDeps
 ): Promise<void> {
-    return deps.transaction.run(() => runDeleteCategory(bag, deps));
+    return deps.transaction.run('todo.deleteCategory', () => runDeleteCategory(bag, deps));
 }
 
 async function runDeleteCategory(

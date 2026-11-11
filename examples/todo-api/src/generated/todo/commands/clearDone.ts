@@ -47,7 +47,7 @@ export async function executeClearDone(
     bag: ClearDoneBag,
     deps: ClearDoneDeps
 ): Promise<void> {
-    return deps.transaction.run(() => runClearDone(bag, deps));
+    return deps.transaction.run('todo.clearDone', () => runClearDone(bag, deps));
 }
 
 async function runClearDone(

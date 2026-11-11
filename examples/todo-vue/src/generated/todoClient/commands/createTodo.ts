@@ -54,7 +54,7 @@ export async function executeCreateTodo(
     bag: CreateTodoBag,
     deps: CreateTodoDeps
 ): Promise<void> {
-    return deps.transaction.run(() => runCreateTodo(bag, deps));
+    return deps.transaction.run('todoClient.createTodo', () => runCreateTodo(bag, deps));
 }
 
 async function runCreateTodo(

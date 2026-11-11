@@ -44,7 +44,10 @@ command start(categoryId: String): { categoryId: String } {
         assert.ok(callIdx >= 0);
         assert.ok(catchIdx > callIdx);
         assert.ok(returnIdx > catchIdx);
-        assert.match(start, /return deps\.transaction\.run\(\(\) => runStart\(bag, deps\)\);/);
+        assert.match(
+            start,
+            /return deps\.transaction\.run\('demo\.start', \(\) => runStart\(bag, deps\)\);/
+        );
         assert.match(start, /transaction: Transaction/);
         assert.match(start, /modules: DemoModules/);
         assert.doesNotMatch(start, /import \{ followUp \}/);
