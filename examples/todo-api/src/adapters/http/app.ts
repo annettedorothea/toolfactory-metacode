@@ -1,19 +1,9 @@
 import { Hono } from 'hono';
 import type { Context } from 'hono';
 import { DomainError } from '../../generated/utils/domainError.js';
-import { clearDone } from '../../generated/todo/commands/clearDone.js';
-import { createCategory } from '../../generated/todo/commands/createCategory.js';
-import { createTodo } from '../../generated/todo/commands/createTodo.js';
-import { deleteCategory } from '../../generated/todo/commands/deleteCategory.js';
-import { deleteTodo } from '../../generated/todo/commands/deleteTodo.js';
-import { dispatch } from '../../generated/todo/dispatch.js';
-import { getAllCategories } from '../../generated/todo/queries/getAllCategories.js';
-import { getAllTodos } from '../../generated/todo/queries/getAllTodos.js';
+import { dispatch, type TodoDispatchDeps } from '../../generated/todo/dispatch.js';
+import { createTodoApi, type TodoModules } from '../../generated/todo/todoApi.js';
 import { BAG_VERSION } from '../../generated/todo/todoTypes.js';
-import { toggleAll } from '../../generated/todo/commands/toggleAll.js';
-import { toggleTodo } from '../../generated/todo/commands/toggleTodo.js';
-import { updateCategory } from '../../generated/todo/commands/updateCategory.js';
-import { updateTodo } from '../../generated/todo/commands/updateTodo.js';
 import { openTodoDb, type TodoSqlite } from '../sqlite/todoDb.js';
 
 export type TodoApp = {
@@ -61,7 +51,9 @@ export function createTodoApp(
         c.header('Access-Control-Allow-Headers', 'content-type');
     });
     app.options('*', (c) => c.body(null, 204));
-    const deps = {
+
+    const modules = {} as TodoModules;
+    const deps: TodoDispatchDeps = {
         lookups: sqlite.lookups,
         effects: sqlite.effects,
         gateways: sqlite.gateways,
@@ -71,8 +63,11 @@ export function createTodoApp(
         uuid: sqlite.uuid,
         now: sqlite.now,
         simulation: process.env.METACODE_SIMULATION === '1',
-        devExecute: false
+        devExecute: false,
+        modules
     };
+    modules.todo = createTodoApi(deps);
+    const todo = deps.modules.todo;
 
     app.onError((err, c) => {
         if (err instanceof DomainError) {
@@ -117,7 +112,7 @@ export function createTodoApp(
     }
 
     app.get('/api/categories', async (c) => {
-        const result = await getAllCategories(deps);
+        const result = await todo.getAllCategories({});
         return c.json({ categories: result.categories });
     });
 
@@ -130,7 +125,7 @@ export function createTodoApp(
         if (typeof name !== 'string' || name.length === 0) {
             return c.text('payload must not be null', 400);
         }
-        const result = await createCategory(name, deps, callIdOptions(c));
+        const result = await todo.createCategory({ name }, callIdOptions(c));
         return c.json(result);
     });
 
@@ -143,7 +138,7 @@ export function createTodoApp(
         if (typeof categoryId !== 'string' || typeof name !== 'string' || name.length === 0) {
             return c.text('payload must not be null', 400);
         }
-        const result = await updateCategory(categoryId, name, deps, callIdOptions(c));
+        const result = await todo.updateCategory({ categoryId, name }, callIdOptions(c));
         return c.json(result);
     });
 
@@ -152,7 +147,7 @@ export function createTodoApp(
         if (typeof categoryId !== 'string' || categoryId.length === 0) {
             return c.text('payload must not be null', 400);
         }
-        await deleteCategory(categoryId, deps, callIdOptions(c));
+        await todo.deleteCategory({ categoryId }, callIdOptions(c));
         return emptyOk();
     });
 
@@ -170,7 +165,10 @@ export function createTodoApp(
             return c.text('payload must not be null', 400);
         }
         const due = typeof dueDate === 'string' && dueDate.length > 0 ? dueDate : undefined;
-        const result = await createTodo(description, categoryId, due, deps, callIdOptions(c));
+        const result = await todo.createTodo(
+            { description, categoryId, dueDate: due },
+            callIdOptions(c)
+        );
         return c.json(result);
     });
 
@@ -179,7 +177,7 @@ export function createTodoApp(
         if (!(await sqlite.lookups.hasCategory(categoryId))) {
             return c.json({ todoList: null });
         }
-        const result = await getAllTodos(categoryId, deps);
+        const result = await todo.getAllTodos({ categoryId });
         return c.json({ todoList: result.todoList });
     });
 
@@ -188,13 +186,13 @@ export function createTodoApp(
         if (typeof id !== 'string' || id.length === 0) {
             return c.text('payload must not be null', 400);
         }
-        const result = await toggleTodo(id, deps);
+        const result = await todo.toggleTodo({ todoId: id });
         return c.json(result);
     });
 
     app.put('/api/todos/toggle-all', async (c) => {
         const categoryId = c.req.query('categoryId') ?? '';
-        await toggleAll(categoryId, deps);
+        await todo.toggleAll({ categoryId });
         return emptyOk();
     });
 
@@ -216,7 +214,7 @@ export function createTodoApp(
             : typeof dueDate === 'string' && dueDate.length > 0
               ? dueDate
               : '';
-        await updateTodo(id, description, due, deps);
+        await todo.updateTodo({ todoId: id, description, dueDate: due });
         return emptyOk();
     });
 
@@ -225,13 +223,13 @@ export function createTodoApp(
         if (typeof id !== 'string' || id.length === 0) {
             return c.text('payload must not be null', 400);
         }
-        await deleteTodo(id, deps);
+        await todo.deleteTodo({ todoId: id });
         return emptyOk();
     });
 
     app.delete('/api/todos/clear-done', async (c) => {
         const categoryId = c.req.query('categoryId') ?? '';
-        await clearDone(categoryId, deps);
+        await todo.clearDone({ categoryId });
         return emptyOk();
     });
 

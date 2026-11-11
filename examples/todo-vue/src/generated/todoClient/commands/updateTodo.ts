@@ -3,7 +3,7 @@ import type { Runtime, SimulationFlag, DevExecuteFlag } from '../../utils/runtim
 import type { Spawn } from '../../utils/spawn.js';
 import type { Transaction } from '../../utils/transaction.js';
 import { updateTodoFunctions } from '../../../todoClient/updateTodoFunctions.js';
-import { submitUpdateTodo } from './submitUpdateTodo.js';
+import type { TodoClientModules } from '../todoClientApi.js';
 import type { TodoClientLookups } from '../todoClientLookups.js';
 import type { TodoClientEffects } from '../todoClientEffects.js';
 import type { TodoClientGateways } from '../todoClientGateways.js';
@@ -20,6 +20,7 @@ export type UpdateTodoDeps = Runtime & SimulationFlag & DevExecuteFlag & {
     journal: Journal
     spawn: Spawn
     transaction: Transaction
+    modules: TodoClientModules
 };
 
 export type UpdateTodoCallOptions = {
@@ -116,7 +117,7 @@ async function runUpdateTodo(
             outcome,
         });
         if (outcome === 'success') {
-            await submitUpdateTodo(bag.todoId!, bag.description!, bag.dueDate!, bag.categoryId!, bag.categoryName!, bag.filter!, deps);
+            await deps.modules.todoClient.submitUpdateTodo({ todoId: bag.todoId!, description: bag.description!, dueDate: bag.dueDate!, categoryId: bag.categoryId!, categoryName: bag.categoryName!, filter: bag.filter! });
         }
     } catch (error) {
         try {

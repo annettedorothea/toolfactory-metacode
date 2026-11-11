@@ -4,6 +4,7 @@ import type { Runtime, SimulationFlag, DevExecuteFlag } from '../../utils/runtim
 import type { Spawn } from '../../utils/spawn.js';
 import type { Transaction } from '../../utils/transaction.js';
 import { clearDoneFunctions } from '../../../todo/clearDoneFunctions.js';
+import type { TodoModules } from '../todoApi.js';
 import type { TodoLookups } from '../todoLookups.js';
 import type { TodoEffects } from '../todoEffects.js';
 import type { TodoGateways } from '../todoGateways.js';
@@ -20,6 +21,7 @@ export type ClearDoneDeps = Runtime & SimulationFlag & DevExecuteFlag & {
     journal: Journal
     spawn: Spawn
     transaction: Transaction
+    modules: TodoModules
 };
 
 export type ClearDoneCallOptions = {

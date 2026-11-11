@@ -3,7 +3,7 @@ import type { Runtime, SimulationFlag, DevExecuteFlag } from '../../utils/runtim
 import type { Spawn } from '../../utils/spawn.js';
 import type { Transaction } from '../../utils/transaction.js';
 import { clearDoneFunctions } from '../../../todoClient/clearDoneFunctions.js';
-import { reloadTodos } from './reloadTodos.js';
+import type { TodoClientModules } from '../todoClientApi.js';
 import type { TodoClientLookups } from '../todoClientLookups.js';
 import type { TodoClientEffects } from '../todoClientEffects.js';
 import type { TodoClientGateways } from '../todoClientGateways.js';
@@ -20,6 +20,7 @@ export type ClearDoneDeps = Runtime & SimulationFlag & DevExecuteFlag & {
     journal: Journal
     spawn: Spawn
     transaction: Transaction
+    modules: TodoClientModules
 };
 
 export type ClearDoneCallOptions = {
@@ -120,7 +121,7 @@ async function runClearDone(
             outcome,
         });
         if (outcome === 'success') {
-            await reloadTodos(bag.categoryId!, bag.categoryName!, bag.filter!, deps);
+            await deps.modules.todoClient.reloadTodos({ categoryId: bag.categoryId!, categoryName: bag.categoryName!, filter: bag.filter! });
         }
     } catch (error) {
         try {

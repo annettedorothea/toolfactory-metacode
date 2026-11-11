@@ -2,26 +2,6 @@
 import { storeToRefs } from 'pinia';
 import { onMounted, onUnmounted } from 'vue';
 import { createAppDeps, routeFromPath } from './adapters/deps.js';
-import { changeFilter } from './generated/todoClient/commands/changeFilter.js';
-import { clearDone } from './generated/todoClient/commands/clearDone.js';
-import { deleteTodo } from './generated/todoClient/commands/deleteTodo.js';
-import { editCategory } from './generated/todoClient/commands/editCategory.js';
-import { editTodo } from './generated/todoClient/commands/editTodo.js';
-import { editedCategoryChanged } from './generated/todoClient/commands/editedCategoryChanged.js';
-import { editedCategoryKeyPressed } from './generated/todoClient/commands/editedCategoryKeyPressed.js';
-import { editedTodoChanged } from './generated/todoClient/commands/editedTodoChanged.js';
-import { editedTodoDueDateChanged } from './generated/todoClient/commands/editedTodoDueDateChanged.js';
-import { editedTodoKeyPressed } from './generated/todoClient/commands/editedTodoKeyPressed.js';
-import { init } from './generated/todoClient/commands/init.js';
-import { newCategoryChanged } from './generated/todoClient/commands/newCategoryChanged.js';
-import { newCategoryKeyPressed } from './generated/todoClient/commands/newCategoryKeyPressed.js';
-import { newTodoChanged } from './generated/todoClient/commands/newTodoChanged.js';
-import { newTodoDueDateChanged } from './generated/todoClient/commands/newTodoDueDateChanged.js';
-import { newTodoKeyPressed } from './generated/todoClient/commands/newTodoKeyPressed.js';
-import { removeCategory } from './generated/todoClient/commands/removeCategory.js';
-import { selectCategory } from './generated/todoClient/commands/selectCategory.js';
-import { toggleAll } from './generated/todoClient/commands/toggleAll.js';
-import { toggleTodo } from './generated/todoClient/commands/toggleTodo.js';
 import { useTodoStore } from './stores/todoStore.js';
 
 const store = useTodoStore();
@@ -44,6 +24,7 @@ const {
 } = storeToRefs(store);
 
 const deps = createAppDeps();
+const todo = deps.modules.todoClient;
 const simulation = import.meta.env.VITE_METACODE_SIMULATION === '1';
 
 type DueStatus = 'none' | 'overdue' | 'today' | 'upcoming';
@@ -77,15 +58,15 @@ function dueStatus(dueDate: string | undefined, done: boolean): DueStatus {
 
 async function bootstrap() {
     const route = routeFromPath();
-    await init(route.categoryName, route.filter, deps);
+    await todo.init({ categoryName: route.categoryName, filter: route.filter });
 }
 
 async function onDraftInput(event: Event) {
-    await newTodoChanged((event.target as HTMLInputElement).value, deps);
+    await todo.newTodoChanged({ value: (event.target as HTMLInputElement).value });
 }
 
 async function onDraftDueDateInput(event: Event) {
-    await newTodoDueDateChanged((event.target as HTMLInputElement).value, deps);
+    await todo.newTodoDueDateChanged({ value: (event.target as HTMLInputElement).value });
 }
 
 function keyCodeOf(event: KeyboardEvent): number {
@@ -95,95 +76,126 @@ function keyCodeOf(event: KeyboardEvent): number {
 }
 
 async function onDraftKey(event: KeyboardEvent) {
-    await newTodoKeyPressed(
-        keyCodeOf(event),
-        store.draft,
-        store.draftDueDate,
-        store.categoryId,
-        store.categoryName,
-        store.filter,
-        deps
-    );
+    await todo.newTodoKeyPressed({
+        keyCode: keyCodeOf(event),
+        description: store.draft,
+        dueDate: store.draftDueDate,
+        categoryId: store.categoryId,
+        categoryName: store.categoryName,
+        filter: store.filter
+    });
 }
 
 async function onToggle(todoId: string) {
-    await toggleTodo(todoId, store.categoryId, store.categoryName, store.filter, deps);
+    await todo.toggleTodo({
+        todoId,
+        categoryId: store.categoryId,
+        categoryName: store.categoryName,
+        filter: store.filter
+    });
 }
 
 async function onToggleAll() {
-    await toggleAll(store.categoryId, store.categoryName, store.filter, deps);
+    await todo.toggleAll({
+        categoryId: store.categoryId,
+        categoryName: store.categoryName,
+        filter: store.filter
+    });
 }
 
 async function onDelete(todoId: string) {
-    await deleteTodo(todoId, store.categoryId, store.categoryName, store.filter, deps);
+    await todo.deleteTodo({
+        todoId,
+        categoryId: store.categoryId,
+        categoryName: store.categoryName,
+        filter: store.filter
+    });
 }
 
 async function onClearDone() {
-    await clearDone(store.categoryId, store.categoryName, store.filter, deps);
+    await todo.clearDone({
+        categoryId: store.categoryId,
+        categoryName: store.categoryName,
+        filter: store.filter
+    });
 }
 
 async function onFilter(next: 'all' | 'open' | 'done') {
-    await changeFilter(store.categoryId, store.categoryName, next, deps);
+    await todo.changeFilter({
+        categoryId: store.categoryId,
+        categoryName: store.categoryName,
+        filter: next
+    });
 }
 
 async function onEdit(todoId: string, description: string, dueDate?: string) {
-    await editTodo(todoId, description, dueDate ?? '', deps);
+    await todo.editTodo({ todoId, description, dueDate: dueDate ?? '' });
 }
 
 async function onEditedInput(event: Event) {
-    await editedTodoChanged((event.target as HTMLInputElement).value, deps);
+    await todo.editedTodoChanged({ description: (event.target as HTMLInputElement).value });
 }
 
 async function onEditedDueDateInput(event: Event) {
-    await editedTodoDueDateChanged((event.target as HTMLInputElement).value, deps);
+    await todo.editedTodoDueDateChanged({ dueDate: (event.target as HTMLInputElement).value });
 }
 
 async function onEditedKey(event: KeyboardEvent, todoId: string) {
-    await editedTodoKeyPressed(
-        keyCodeOf(event),
+    await todo.editedTodoKeyPressed({
+        keyCode: keyCodeOf(event),
         todoId,
-        store.editedDescription,
-        store.editedDueDate,
-        store.categoryId,
-        store.categoryName,
-        store.filter,
-        deps
-    );
+        description: store.editedDescription,
+        dueDate: store.editedDueDate,
+        categoryId: store.categoryId,
+        categoryName: store.categoryName,
+        filter: store.filter
+    });
 }
 
 async function onSelectCategory(nextId: string, nextName: string) {
-    await selectCategory(nextId, nextName, store.filter, deps);
+    await todo.selectCategory({
+        categoryId: nextId,
+        categoryName: nextName,
+        filter: store.filter
+    });
 }
 
 async function onCategoryDraftInput(event: Event) {
-    await newCategoryChanged((event.target as HTMLInputElement).value, deps);
+    await todo.newCategoryChanged({ value: (event.target as HTMLInputElement).value });
 }
 
 async function onCategoryDraftKey(event: KeyboardEvent) {
-    await newCategoryKeyPressed(keyCodeOf(event), store.categoryDraft, store.filter, deps);
+    await todo.newCategoryKeyPressed({
+        keyCode: keyCodeOf(event),
+        name: store.categoryDraft,
+        filter: store.filter
+    });
 }
 
 async function onEditCategory(id: string, name: string) {
-    await editCategory(id, name, deps);
+    await todo.editCategory({ categoryId: id, name });
 }
 
 async function onEditedCategoryInput(event: Event) {
-    await editedCategoryChanged((event.target as HTMLInputElement).value, deps);
+    await todo.editedCategoryChanged({ name: (event.target as HTMLInputElement).value });
 }
 
 async function onEditedCategoryKey(event: KeyboardEvent, id: string) {
-    await editedCategoryKeyPressed(
-        keyCodeOf(event),
-        id,
-        store.editedCategoryName,
-        store.categoryId,
-        store.filter,
-        deps
-    );
+    await todo.editedCategoryKeyPressed({
+        keyCode: keyCodeOf(event),
+        targetCategoryId: id,
+        name: store.editedCategoryName,
+        activeCategoryId: store.categoryId,
+        filter: store.filter
+    });
 }
 
 async function onDeleteCategory(id: string) {
-    await removeCategory(id, store.categoryId, store.filter, deps);
+    await todo.removeCategory({
+        targetCategoryId: id,
+        activeCategoryId: store.categoryId,
+        filter: store.filter
+    });
 }
 
 function onPopState() {

@@ -3,7 +3,7 @@ import type { Runtime, SimulationFlag, DevExecuteFlag } from '../../utils/runtim
 import type { Spawn } from '../../utils/spawn.js';
 import type { Transaction } from '../../utils/transaction.js';
 import { editedTodoKeyPressedFunctions } from '../../../todoClient/editedTodoKeyPressedFunctions.js';
-import { updateTodo } from './updateTodo.js';
+import type { TodoClientModules } from '../todoClientApi.js';
 import type { TodoClientLookups } from '../todoClientLookups.js';
 import type { TodoClientEffects } from '../todoClientEffects.js';
 import type { TodoClientGateways } from '../todoClientGateways.js';
@@ -20,6 +20,7 @@ export type EditedTodoKeyPressedDeps = Runtime & SimulationFlag & DevExecuteFlag
     journal: Journal
     spawn: Spawn
     transaction: Transaction
+    modules: TodoClientModules
 };
 
 export type EditedTodoKeyPressedCallOptions = {
@@ -118,7 +119,7 @@ async function runEditedTodoKeyPressed(
             outcome,
         });
         if (outcome === 'enter') {
-            await updateTodo(bag.todoId!, bag.description!, bag.dueDate!, bag.categoryId!, bag.categoryName!, bag.filter!, deps);
+            await deps.modules.todoClient.updateTodo({ todoId: bag.todoId!, description: bag.description!, dueDate: bag.dueDate!, categoryId: bag.categoryId!, categoryName: bag.categoryName!, filter: bag.filter! });
         }
     } catch (error) {
         try {

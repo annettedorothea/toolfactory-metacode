@@ -3,7 +3,7 @@ import type { Runtime, SimulationFlag, DevExecuteFlag } from '../../utils/runtim
 import type { Spawn } from '../../utils/spawn.js';
 import type { Transaction } from '../../utils/transaction.js';
 import { renameCategoryFunctions } from '../../../todoClient/renameCategoryFunctions.js';
-import { submitRenameCategory } from './submitRenameCategory.js';
+import type { TodoClientModules } from '../todoClientApi.js';
 import type { TodoClientLookups } from '../todoClientLookups.js';
 import type { TodoClientEffects } from '../todoClientEffects.js';
 import type { TodoClientGateways } from '../todoClientGateways.js';
@@ -20,6 +20,7 @@ export type RenameCategoryDeps = Runtime & SimulationFlag & DevExecuteFlag & {
     journal: Journal
     spawn: Spawn
     transaction: Transaction
+    modules: TodoClientModules
 };
 
 export type RenameCategoryCallOptions = {
@@ -112,7 +113,7 @@ async function runRenameCategory(
             outcome,
         });
         if (outcome === 'success') {
-            await submitRenameCategory(bag.targetCategoryId!, bag.name!, bag.activeCategoryId!, bag.filter!, deps);
+            await deps.modules.todoClient.submitRenameCategory({ targetCategoryId: bag.targetCategoryId!, name: bag.name!, activeCategoryId: bag.activeCategoryId!, filter: bag.filter! });
         }
     } catch (error) {
         try {

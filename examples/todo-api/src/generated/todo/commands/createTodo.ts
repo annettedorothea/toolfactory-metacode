@@ -4,7 +4,7 @@ import type { Runtime, SimulationFlag, DevExecuteFlag } from '../../utils/runtim
 import type { Spawn } from '../../utils/spawn.js';
 import type { Transaction } from '../../utils/transaction.js';
 import { createTodoFunctions } from '../../../todo/createTodoFunctions.js';
-import { notifyTodoCreated } from './notifyTodoCreated.js';
+import type { TodoModules } from '../todoApi.js';
 import type { TodoLookups } from '../todoLookups.js';
 import type { TodoEffects } from '../todoEffects.js';
 import type { TodoGateways } from '../todoGateways.js';
@@ -21,6 +21,7 @@ export type CreateTodoDeps = Runtime & SimulationFlag & DevExecuteFlag & {
     journal: Journal
     spawn: Spawn
     transaction: Transaction
+    modules: TodoModules
 };
 
 export type CreateTodoCallOptions = {
@@ -123,7 +124,7 @@ async function runCreateTodo(
             outcome,
         });
         if (outcome === 'success') {
-            deps.spawn(() => notifyTodoCreated(bag.description!, deps));
+            deps.spawn(() => deps.modules.todo.notifyTodoCreated({ description: bag.description! }));
         }
     } catch (error) {
         try {

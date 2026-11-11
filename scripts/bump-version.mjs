@@ -17,6 +17,16 @@ const targets = [
     {
         file: 'extension/package.json',
         pinDeps: ['@toolfactory.dev/metacode']
+    },
+    {
+        file: 'examples/todo-api/package.json',
+        pinDepsOnly: true,
+        pinDeps: ['@toolfactory.dev/metacode']
+    },
+    {
+        file: 'examples/todo-vue/package.json',
+        pinDepsOnly: true,
+        pinDeps: ['@toolfactory.dev/metacode']
     }
 ];
 
@@ -59,7 +69,9 @@ const next = nextVersion(current, arg);
 for (const target of targets) {
     const filePath = path.join(root, target.file);
     const pkg = JSON.parse(readFileSync(filePath, 'utf8'));
-    pkg.version = next;
+    if (!target.pinDepsOnly) {
+        pkg.version = next;
+    }
     for (const dep of target.pinDeps ?? []) {
         if (pkg.dependencies?.[dep] !== undefined) {
             pkg.dependencies[dep] = next;
@@ -69,7 +81,11 @@ for (const target of targets) {
         }
     }
     writeFileSync(filePath, `${JSON.stringify(pkg, null, 4)}\n`);
-    console.log(`${target.file}: ${current} → ${next}`);
+    console.log(
+        target.pinDepsOnly
+            ? `${target.file}: pinned ${target.pinDeps.join(', ')} → ${next}`
+            : `${target.file}: ${current} → ${next}`
+    );
 }
 
 console.log(`Bumped to ${next}`);

@@ -20,6 +20,7 @@ import {
     emitHandwrittenCommandSkeleton,
     emitHandwrittenMigrateSkeleton,
     emitHandwrittenQuerySkeleton,
+    emitModuleApi,
     emitModuleDispatch,
     emitModuleEffects,
     emitModuleGateways,
@@ -181,6 +182,11 @@ export async function generateProject(options: {
             await writeGenerated(
                 path.join(modGen, 'dispatch.ts'),
                 emitModuleDispatch(model),
+                written
+            );
+            await writeGenerated(
+                path.join(modGen, `${model.name}Api.ts`),
+                emitModuleApi(model),
                 written
             );
         }

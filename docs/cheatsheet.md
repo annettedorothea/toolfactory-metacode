@@ -53,10 +53,12 @@ Every run has a **bag** (params + derived fields). Built-in on every op: `id`, `
 | `set name: Type`                       | Derive a bag field in `*Functions` (`setName(bag, lookups)`), often from lookup or gateway result.                                                                               |
 | `gateway Fn bagName: Type`             | Call a declared gateway; result lands in `bag.bagName`.                                                                                                                          |
 | `on outcome { … }`                     | Named path after `resolveOutcome` (e.g. `success`, `empty`, `conflict`).                                                                                                         |
-| `call (otherCmd)` / `call (mod.cmd)`   | Awaited follow-up; **same transaction**; may target another imported module.                                                                                                     |
-| `spawn (otherCmd)` / `spawn (mod.cmd)` | Fire-and-forget; **own transaction** after commit; may target another imported module.                                                                                           |
+| `call (otherCmd)` / `call (mod.cmd)`   | Awaited via `deps.modules.<mod>.<cmd>({…})`; **same transaction**.                                                                                                               |
+| `spawn (otherCmd)` / `spawn (mod.cmd)` | Fire-and-forget via modules API; **own transaction** after commit.                                                                                                               |
 
 Effect binding in an outcome: `effectName` or `effectName bag: Type` (effects are **module-local** only).
+
+**Module API** — generated `createXxxApi(deps)` closes over deps; UI/HTTP and `call`/`spawn` use `modules.<mod>.createTodo({…})` (no deps argument at the call site).
 
 ```text
 command createTodo(description: String, categoryId: String, dueDate: DateTime?): { todo: Todo } {
@@ -112,7 +114,7 @@ Each **command** runs in `deps.transaction.run` (includes nested `call`). BE ada
 
 - Lookups/effects → UI state (drafts, lists, route, edit mode).
 - Gateways → call into the HTTP API.
-- Prefer `call` chains: UI event → local command → `submit*` (gateway) → `reload*`.
+- Prefer `call` chains via `modules.todoClient.…`: UI event → local command → `submit*` (gateway) → `reload*`.
 - Multiple `on` branches for keys/validation (`enter` / `esc` / `empty` / `conflict`).
 
 | Concern         | API module          | Client module                             |

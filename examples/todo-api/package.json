@@ -1,11 +1,12 @@
 {
     "name": "metacode-todo-api",
-    "description": "Metacode Todo HTTP API (self-contained). src/generated comes from the Metacode extension when todo.mcode validates.",
+    "description": "Metacode Todo HTTP API (self-contained). src/generated via npm run generate or the Metacode extension.",
     "version": "0.0.1",
     "private": true,
     "type": "module",
     "scripts": {
         "clean": "rm -rf *.tsbuildinfo out",
+        "generate": "metacode generate .",
         "build": "tsc -b tsconfig.src.json",
         "test": "npm run build && node --test out/**/*.test.js",
         "start": "npm run build && node out/adapters/http/start.js",
@@ -21,6 +22,7 @@
         "hono": "^4.13.14"
     },
     "devDependencies": {
+        "@toolfactory.dev/metacode": "0.0.3",
         "@types/better-sqlite3": "^7.6.13",
         "@types/node": "~24.10.0",
         "typescript": "~5.9.3"

@@ -1,4 +1,6 @@
 import type { TodoSqlite } from '../../adapters/sqlite/todoDb.js';
+import { createTodoApi, type TodoModules } from '../../generated/todo/todoApi.js';
+import type { TodoDispatchDeps } from '../../generated/todo/dispatch.js';
 import type { TodoEffects } from '../../generated/todo/todoEffects.js';
 import type { TodoGateways } from '../../generated/todo/todoGateways.js';
 
@@ -10,8 +12,9 @@ export function baseDeps(
         simulation?: boolean;
         devExecute?: boolean;
     }
-) {
-    return {
+): TodoDispatchDeps {
+    const modules = {} as TodoModules;
+    const deps: TodoDispatchDeps = {
         lookups: sqlite.lookups,
         effects: overrides?.effects ?? sqlite.effects,
         gateways: overrides?.gateways ?? sqlite.gateways,
@@ -21,6 +24,9 @@ export function baseDeps(
         uuid: sqlite.uuid,
         now: sqlite.now,
         simulation: overrides?.simulation ?? false,
-        devExecute: overrides?.devExecute ?? false
+        devExecute: overrides?.devExecute ?? false,
+        modules
     };
+    modules.todo = createTodoApi(deps);
+    return deps;
 }

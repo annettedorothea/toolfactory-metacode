@@ -7,7 +7,7 @@ import { loadMetacodePaths } from '../cli/load.js';
 import { generateProject } from './generate.js';
 
 describe('emit call', () => {
-    it('awaits call inside try before return', async () => {
+    it('awaits call via modules api inside try before return', async () => {
         const projectRoot = await mkdtemp(path.join(os.tmpdir(), 'metacode-calls-'));
         await writeFile(
             path.join(projectRoot, 'package.json'),
@@ -36,7 +36,9 @@ command start(categoryId: String): { categoryId: String } {
             path.join(projectRoot, 'src/generated/demo/commands/start.ts'),
             'utf8'
         );
-        const callIdx = start.indexOf('await followUp(bag.categoryId!, deps);');
+        const callIdx = start.indexOf(
+            'await deps.modules.demo.followUp({ categoryId: bag.categoryId! });'
+        );
         const catchIdx = start.indexOf('} catch (error) {');
         const returnIdx = start.indexOf('return { categoryId: bag.categoryId! };');
         assert.ok(callIdx >= 0);
@@ -44,7 +46,8 @@ command start(categoryId: String): { categoryId: String } {
         assert.ok(returnIdx > catchIdx);
         assert.match(start, /return deps\.transaction\.run\(\(\) => runStart\(bag, deps\)\);/);
         assert.match(start, /transaction: Transaction/);
-        assert.match(start, /import \{ followUp \} from '\.\/followUp\.js';/);
+        assert.match(start, /modules: DemoModules/);
+        assert.doesNotMatch(start, /import \{ followUp \}/);
         assert.match(start, /spawn: Spawn/);
     });
 
@@ -76,7 +79,7 @@ command start {
         assert.equal(tryBody.includes("if (outcome === 'success')"), false);
     });
 
-    it('emits spawn without await inside try', async () => {
+    it('emits spawn via modules api without await inside try', async () => {
         const projectRoot = await mkdtemp(path.join(os.tmpdir(), 'metacode-spawn-'));
         await writeFile(
             path.join(projectRoot, 'package.json'),
@@ -105,10 +108,12 @@ command start(description: String) {
             path.join(projectRoot, 'src/generated/demo/commands/start.ts'),
             'utf8'
         );
-        const spawnIdx = start.indexOf('deps.spawn(() => notify(bag.description!, deps));');
+        const spawnIdx = start.indexOf(
+            'deps.spawn(() => deps.modules.demo.notify({ description: bag.description! }));'
+        );
         const catchIdx = start.indexOf('} catch (error) {');
         assert.ok(spawnIdx >= 0);
         assert.ok(catchIdx > spawnIdx);
-        assert.match(start, /import \{ notify \} from '\.\/notify\.js';/);
+        assert.doesNotMatch(start, /import \{ notify \}/);
     });
 });

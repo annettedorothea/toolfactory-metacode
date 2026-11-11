@@ -3,7 +3,7 @@ import type { Runtime, SimulationFlag, DevExecuteFlag } from '../../utils/runtim
 import type { Spawn } from '../../utils/spawn.js';
 import type { Transaction } from '../../utils/transaction.js';
 import { editedCategoryKeyPressedFunctions } from '../../../todoClient/editedCategoryKeyPressedFunctions.js';
-import { renameCategory } from './renameCategory.js';
+import type { TodoClientModules } from '../todoClientApi.js';
 import type { TodoClientLookups } from '../todoClientLookups.js';
 import type { TodoClientEffects } from '../todoClientEffects.js';
 import type { TodoClientGateways } from '../todoClientGateways.js';
@@ -20,6 +20,7 @@ export type EditedCategoryKeyPressedDeps = Runtime & SimulationFlag & DevExecute
     journal: Journal
     spawn: Spawn
     transaction: Transaction
+    modules: TodoClientModules
 };
 
 export type EditedCategoryKeyPressedCallOptions = {
@@ -114,7 +115,7 @@ async function runEditedCategoryKeyPressed(
             outcome,
         });
         if (outcome === 'enter') {
-            await renameCategory(bag.targetCategoryId!, bag.name!, bag.activeCategoryId!, bag.filter!, deps);
+            await deps.modules.todoClient.renameCategory({ targetCategoryId: bag.targetCategoryId!, name: bag.name!, activeCategoryId: bag.activeCategoryId!, filter: bag.filter! });
         }
     } catch (error) {
         try {

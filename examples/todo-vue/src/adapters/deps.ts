@@ -1,7 +1,11 @@
 import type { Journal } from '../generated/journal/journal.js';
 import type { Spawn } from '../generated/utils/spawn.js';
 import type { Transaction } from '../generated/utils/transaction.js';
-import type { CreateTodoDeps } from '../generated/todoClient/commands/createTodo.js';
+import {
+    createTodoClientApi,
+    type TodoClientModules
+} from '../generated/todoClient/todoClientApi.js';
+import type { TodoClientDispatchDeps } from '../generated/todoClient/dispatch.js';
 import { useJournalStore } from '../stores/journalStore.js';
 import { useTodoStore } from '../stores/todoStore.js';
 import { createEffects } from './effects.js';
@@ -9,7 +13,7 @@ import { createGateways } from './gateways.js';
 import { createLookups } from './lookups.js';
 import { createBrowserRuntime } from './runtime.js';
 
-export type AppDeps = CreateTodoDeps;
+export type AppDeps = TodoClientDispatchDeps;
 
 export type AppDepsOptions = {
     simulation?: boolean;
@@ -40,7 +44,8 @@ export function createAppDeps(options: AppDepsOptions = {}): AppDeps {
         }
     };
 
-    return {
+    const modules = {} as TodoClientModules;
+    const deps: AppDeps = {
         ...runtime,
         lookups: createLookups(),
         effects: createEffects(),
@@ -49,8 +54,11 @@ export function createAppDeps(options: AppDepsOptions = {}): AppDeps {
         spawn,
         transaction,
         simulation: options.simulation ?? import.meta.env.VITE_METACODE_SIMULATION === '1',
-        devExecute: options.devExecute ?? false
+        devExecute: options.devExecute ?? false,
+        modules
     };
+    modules.todoClient = createTodoClientApi(deps);
+    return deps;
 }
 
 export function routeFromPath(): { categoryName: string; filter: string } {
