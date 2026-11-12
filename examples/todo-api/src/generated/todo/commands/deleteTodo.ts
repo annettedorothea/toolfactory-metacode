@@ -2,7 +2,9 @@ import { APP_VERSION, type Journal, type JournalStage } from '../../journal/jour
 import { requireBagFields } from '../../utils/requireBagFields.js';
 import type { Runtime, SimulationFlag, DevExecuteFlag } from '../../utils/runtime.js';
 import type { Spawn } from '../../utils/spawn.js';
+import type { Transaction } from '../../utils/transaction.js';
 import { deleteTodoFunctions } from '../../../todo/deleteTodoFunctions.js';
+import type { TodoModules } from '../todoApi.js';
 import type { TodoLookups } from '../todoLookups.js';
 import type { TodoEffects } from '../todoEffects.js';
 import type { TodoGateways } from '../todoGateways.js';
@@ -18,6 +20,8 @@ export type DeleteTodoDeps = Runtime & SimulationFlag & DevExecuteFlag & {
     gateways: TodoGateways
     journal: Journal
     spawn: Spawn
+    transaction: Transaction
+    modules: TodoModules
 };
 
 export type DeleteTodoCallOptions = {
@@ -40,6 +44,13 @@ export async function deleteTodo(
 }
 
 export async function executeDeleteTodo(
+    bag: DeleteTodoBag,
+    deps: DeleteTodoDeps
+): Promise<void> {
+    return deps.transaction.run('todo.deleteTodo', () => runDeleteTodo(bag, deps));
+}
+
+async function runDeleteTodo(
     bag: DeleteTodoBag,
     deps: DeleteTodoDeps
 ): Promise<void> {

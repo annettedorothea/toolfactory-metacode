@@ -2,8 +2,9 @@ import { APP_VERSION, type Journal, type JournalStage } from '../../journal/jour
 import { requireBagFields } from '../../utils/requireBagFields.js';
 import type { Runtime, SimulationFlag, DevExecuteFlag } from '../../utils/runtime.js';
 import type { Spawn } from '../../utils/spawn.js';
+import type { Transaction } from '../../utils/transaction.js';
 import { createTodoFunctions } from '../../../todo/createTodoFunctions.js';
-import { notifyTodoCreated } from './notifyTodoCreated.js';
+import type { TodoModules } from '../todoApi.js';
 import type { TodoLookups } from '../todoLookups.js';
 import type { TodoEffects } from '../todoEffects.js';
 import type { TodoGateways } from '../todoGateways.js';
@@ -19,6 +20,8 @@ export type CreateTodoDeps = Runtime & SimulationFlag & DevExecuteFlag & {
     gateways: TodoGateways
     journal: Journal
     spawn: Spawn
+    transaction: Transaction
+    modules: TodoModules
 };
 
 export type CreateTodoCallOptions = {
@@ -45,6 +48,13 @@ export async function createTodo(
 }
 
 export async function executeCreateTodo(
+    bag: CreateTodoBag,
+    deps: CreateTodoDeps
+): Promise<{ todo: Todo }> {
+    return deps.transaction.run('todo.createTodo', () => runCreateTodo(bag, deps));
+}
+
+async function runCreateTodo(
     bag: CreateTodoBag,
     deps: CreateTodoDeps
 ): Promise<{ todo: Todo }> {
@@ -104,7 +114,7 @@ export async function executeCreateTodo(
             outcome,
         });
         if (outcome === 'success') {
-            deps.spawn(() => notifyTodoCreated(bag.description!, deps));
+            deps.spawn(() => deps.modules.todo.notifyTodoCreated({ description: bag.description! }));
         }
     } catch (error) {
         try {

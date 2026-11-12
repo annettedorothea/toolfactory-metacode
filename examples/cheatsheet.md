@@ -2,7 +2,7 @@
 
 `.mcode` describes **orchestration** (types + flow). Hand-written code fills **decisions** (`*Functions`) and **wiring** (adapters).
 
-Reference demos: [`todo-api/todo.mcode`](todo-api/todo.mcode) (API), [`todo-vue/todo-client.mcode`](todo-vue/todo-client.mcode) (Vue FE).
+Reference demos: [`todo-api/todo.mcode`](todo-api/todo.mcode) (API), [`todo-vue/todo-client.mcode`](todo-vue/todo-client.mcode) (Vue FE), [`todo-vanilla`](todo-vanilla/) (vanilla FE, same client `.mcode`). Shared DOM e2e: [`todo-e2e`](todo-e2e/).
 
 ---
 
@@ -86,7 +86,7 @@ HTTP / UI / MCP
       ↓
  adapters: lookups · gateways · effects · transaction
       ↓
- DB / Vue store / external API
+ DB / UI store (Pinia or mini-store) / external API
 ```
 
 Each **command** runs in `deps.transaction.run('<module>.<op>', …)` (includes nested `call`). BE adapter maps that to a real DB transaction (key unused for now); client may use the key for loading indicators. Queries are not wrapped.

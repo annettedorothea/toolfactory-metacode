@@ -1,6 +1,6 @@
 {
     "name": "metacode-todo-vue-example",
-    "description": "Metacode Todo Vue frontend. Playwright e2e is the DOM contract; API is sibling todo-api.",
+    "description": "Metacode Todo Vue frontend. Shared DOM e2e lives in sibling todo-e2e.",
     "version": "0.0.1",
     "private": true,
     "type": "module",
@@ -11,15 +11,13 @@
         "build": "vite build",
         "preview": "vite preview",
         "tc": "vue-tsc --noEmit --pretty false",
-        "test:e2e": "npm run build --prefix ../todo-api && playwright test",
-        "test:e2e:report": "playwright show-report"
+        "test:e2e": "npm run test:e2e --prefix ../todo-e2e"
     },
     "dependencies": {
         "pinia": "^3.0.3",
         "vue": "^3.5.22"
     },
     "devDependencies": {
-        "@playwright/test": "^1.56.1",
         "@toolfactory.dev/metacode": "0.0.3",
         "@types/ws": "^8.18.2",
         "@vitejs/plugin-vue": "^6.0.1",
