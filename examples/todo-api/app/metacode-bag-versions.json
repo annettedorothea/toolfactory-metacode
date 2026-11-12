@@ -1,0 +1,406 @@
+{
+  "modules": {
+    "todo": {
+      "createCategory": [
+        {
+          "id": "v1",
+          "kind": "interface",
+          "fields": [
+            {
+              "name": "id",
+              "ts": "string",
+              "optional": false
+            },
+            {
+              "name": "timestamp",
+              "ts": "string",
+              "optional": false
+            },
+            {
+              "name": "bagVersion",
+              "ts": "string",
+              "optional": false
+            },
+            {
+              "name": "name",
+              "ts": "string",
+              "optional": false
+            },
+            {
+              "name": "category",
+              "ts": "Category",
+              "optional": true
+            }
+          ]
+        }
+      ],
+      "createTodo": [
+        {
+          "id": "v1",
+          "kind": "interface",
+          "fields": [
+            {
+              "name": "id",
+              "ts": "string",
+              "optional": false
+            },
+            {
+              "name": "timestamp",
+              "ts": "string",
+              "optional": false
+            },
+            {
+              "name": "bagVersion",
+              "ts": "string",
+              "optional": false
+            },
+            {
+              "name": "description",
+              "ts": "string",
+              "optional": false
+            },
+            {
+              "name": "categoryId",
+              "ts": "string",
+              "optional": false
+            },
+            {
+              "name": "dueDate",
+              "ts": "string",
+              "optional": true
+            },
+            {
+              "name": "assignee",
+              "ts": "string",
+              "optional": true
+            },
+            {
+              "name": "done",
+              "ts": "boolean",
+              "optional": true
+            },
+            {
+              "name": "createdDateTime",
+              "ts": "string",
+              "optional": true
+            },
+            {
+              "name": "todo",
+              "ts": "Todo",
+              "optional": true
+            }
+          ]
+        }
+      ],
+      "toggleTodo": [
+        {
+          "id": "v1",
+          "kind": "interface",
+          "fields": [
+            {
+              "name": "id",
+              "ts": "string",
+              "optional": false
+            },
+            {
+              "name": "timestamp",
+              "ts": "string",
+              "optional": false
+            },
+            {
+              "name": "bagVersion",
+              "ts": "string",
+              "optional": false
+            },
+            {
+              "name": "todoId",
+              "ts": "string",
+              "optional": false
+            },
+            {
+              "name": "done",
+              "ts": "boolean",
+              "optional": true
+            },
+            {
+              "name": "updatedDateTime",
+              "ts": "string",
+              "optional": true
+            },
+            {
+              "name": "todo",
+              "ts": "Todo",
+              "optional": true
+            }
+          ]
+        }
+      ],
+      "toggleAll": [
+        {
+          "id": "v1",
+          "kind": "interface",
+          "fields": [
+            {
+              "name": "id",
+              "ts": "string",
+              "optional": false
+            },
+            {
+              "name": "timestamp",
+              "ts": "string",
+              "optional": false
+            },
+            {
+              "name": "bagVersion",
+              "ts": "string",
+              "optional": false
+            },
+            {
+              "name": "categoryId",
+              "ts": "string",
+              "optional": false
+            },
+            {
+              "name": "done",
+              "ts": "boolean",
+              "optional": true
+            },
+            {
+              "name": "ids",
+              "ts": "string[]",
+              "optional": true
+            },
+            {
+              "name": "updatedDateTime",
+              "ts": "string",
+              "optional": true
+            }
+          ]
+        }
+      ],
+      "updateTodo": [
+        {
+          "id": "v1",
+          "kind": "interface",
+          "fields": [
+            {
+              "name": "id",
+              "ts": "string",
+              "optional": false
+            },
+            {
+              "name": "timestamp",
+              "ts": "string",
+              "optional": false
+            },
+            {
+              "name": "bagVersion",
+              "ts": "string",
+              "optional": false
+            },
+            {
+              "name": "todoId",
+              "ts": "string",
+              "optional": false
+            },
+            {
+              "name": "description",
+              "ts": "string",
+              "optional": false
+            },
+            {
+              "name": "dueDate",
+              "ts": "string",
+              "optional": true
+            },
+            {
+              "name": "updatedDateTime",
+              "ts": "string",
+              "optional": true
+            }
+          ]
+        }
+      ],
+      "deleteTodo": [
+        {
+          "id": "v1",
+          "kind": "interface",
+          "fields": [
+            {
+              "name": "id",
+              "ts": "string",
+              "optional": false
+            },
+            {
+              "name": "timestamp",
+              "ts": "string",
+              "optional": false
+            },
+            {
+              "name": "bagVersion",
+              "ts": "string",
+              "optional": false
+            },
+            {
+              "name": "todoId",
+              "ts": "string",
+              "optional": false
+            }
+          ]
+        }
+      ],
+      "clearDone": [
+        {
+          "id": "v1",
+          "kind": "interface",
+          "fields": [
+            {
+              "name": "id",
+              "ts": "string",
+              "optional": false
+            },
+            {
+              "name": "timestamp",
+              "ts": "string",
+              "optional": false
+            },
+            {
+              "name": "bagVersion",
+              "ts": "string",
+              "optional": false
+            },
+            {
+              "name": "categoryId",
+              "ts": "string",
+              "optional": false
+            }
+          ]
+        }
+      ],
+      "updateCategory": [
+        {
+          "id": "v1",
+          "kind": "interface",
+          "fields": [
+            {
+              "name": "id",
+              "ts": "string",
+              "optional": false
+            },
+            {
+              "name": "timestamp",
+              "ts": "string",
+              "optional": false
+            },
+            {
+              "name": "bagVersion",
+              "ts": "string",
+              "optional": false
+            },
+            {
+              "name": "categoryId",
+              "ts": "string",
+              "optional": false
+            },
+            {
+              "name": "name",
+              "ts": "string",
+              "optional": false
+            },
+            {
+              "name": "category",
+              "ts": "Category",
+              "optional": true
+            }
+          ]
+        }
+      ],
+      "deleteCategory": [
+        {
+          "id": "v1",
+          "kind": "interface",
+          "fields": [
+            {
+              "name": "id",
+              "ts": "string",
+              "optional": false
+            },
+            {
+              "name": "timestamp",
+              "ts": "string",
+              "optional": false
+            },
+            {
+              "name": "bagVersion",
+              "ts": "string",
+              "optional": false
+            },
+            {
+              "name": "categoryId",
+              "ts": "string",
+              "optional": false
+            }
+          ]
+        }
+      ],
+      "notifyTodoCreated": [
+        {
+          "id": "v1",
+          "kind": "interface",
+          "fields": [
+            {
+              "name": "id",
+              "ts": "string",
+              "optional": false
+            },
+            {
+              "name": "timestamp",
+              "ts": "string",
+              "optional": false
+            },
+            {
+              "name": "bagVersion",
+              "ts": "string",
+              "optional": false
+            },
+            {
+              "name": "description",
+              "ts": "string",
+              "optional": false
+            }
+          ]
+        }
+      ]
+    },
+    "logging": {
+      "log": [
+        {
+          "id": "v1",
+          "kind": "interface",
+          "fields": [
+            {
+              "name": "id",
+              "ts": "string",
+              "optional": false
+            },
+            {
+              "name": "timestamp",
+              "ts": "string",
+              "optional": false
+            },
+            {
+              "name": "bagVersion",
+              "ts": "string",
+              "optional": false
+            },
+            {
+              "name": "description",
+              "ts": "string",
+              "optional": false
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

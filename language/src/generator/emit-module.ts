@@ -250,20 +250,25 @@ export function emitQueryFunctionsInterface(model: ModuleModel, query: Query): s
     const lookupsName = `${model.pascalName}Lookups`;
     const bagName = `${queryPascal}Bag`;
     const iface = `${queryPascal}Functions`;
+    const sets = setFieldsOf(query);
+    const needsImports = query.pins.length > 0 || sets.length > 0;
 
-    const lines: string[] = [
-        `import type { ${lookupsName} } from './${model.name}Lookups.js';`,
-        `import type { ${bagName} } from './${model.name}Types.js';`,
-        ``,
-        `export interface ${iface} {`
-    ];
+    const lines: string[] = [];
+    if (needsImports) {
+        lines.push(
+            `import type { ${lookupsName} } from './${model.name}Lookups.js';`,
+            `import type { ${bagName} } from './${model.name}Types.js';`,
+            ``
+        );
+    }
+    lines.push(`export interface ${iface} {`);
 
     for (const pin of query.pins) {
         lines.push(
             `    ${pinMethodName(pin.name)}(bag: ${bagName}, lookups: ${lookupsName}): Promise<${pinTsType(pin, model.name)}>`
         );
     }
-    for (const set of setFieldsOf(query)) {
+    for (const set of sets) {
         lines.push(
             `    ${setMethodName(set.name)}(bag: ${bagName}, lookups: ${lookupsName}): Promise<void>`
         );
@@ -871,8 +876,6 @@ export function emitQueryOrchestration(model: ModuleModel, query: Query): string
     for (const step of query.steps) {
         if (isSetField(step)) {
             namedRefs.push(...collectNamedTypeRefs(step.type, model.name));
-        } else if (isGatewayStep(step)) {
-            namedRefs.push(...collectNamedTypeRefs(step.bagType, model.name));
         }
     }
     for (const field of query.returnType.fields) {
@@ -886,14 +889,19 @@ export function emitQueryOrchestration(model: ModuleModel, query: Query): string
         }
     }
 
+    const needsFunctions = query.pins.length > 0 || setFieldsOf(query).length > 0;
     const returnTs = `Promise<${tsTypeBody(query.returnType, model.name)}>`;
     const retFields = query.returnType.fields.map((f) => `${f.name}: bag.${f.name}!`).join(', ');
 
     const lines: string[] = [
         `import { APP_VERSION, type Journal, type JournalStage } from '../../journal/journal.js';`,
-        `import type { Runtime, SimulationFlag, DevExecuteFlag } from '../../utils/runtime.js';`,
-        `import { ${functionsName} } from '../../../${model.name}/${functionsName}.js';`
+        `import type { Runtime, SimulationFlag, DevExecuteFlag } from '../../utils/runtime.js';`
     ];
+    if (needsFunctions) {
+        lines.push(
+            `import { ${functionsName} } from '../../../${model.name}/${functionsName}.js';`
+        );
+    }
     for (const ref of uniqueForeignTypeImports(namedRefs)) {
         lines.push(
             `import type { ${ref.typeName} as ${pascal(ref.moduleName)}${ref.typeName} } from '../../${ref.moduleName}/${ref.moduleName}Types.js';`

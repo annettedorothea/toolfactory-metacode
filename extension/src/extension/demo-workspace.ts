@@ -10,10 +10,10 @@ export function registerCreateDemoWorkspaceCommand(context: vscode.ExtensionCont
         }
 
         const targetDir = targetUri.fsPath;
-        const marker = path.join(targetDir, 'todo-api', 'todo.mcode');
+        const marker = path.join(targetDir, 'todo-api', 'app', 'todo.mcode');
         if (fs.existsSync(marker)) {
             const overwrite = await vscode.window.showWarningMessage(
-                'Metacode: Target folder already contains todo-api/todo.mcode. Overwrite demo files?',
+                'Metacode: Target folder already contains todo-api/app/todo.mcode. Overwrite demo files?',
                 { modal: true },
                 'Overwrite'
             );
@@ -36,7 +36,7 @@ export function registerCreateDemoWorkspaceCommand(context: vscode.ExtensionCont
         }
 
         const sourceDir = context.asAbsolutePath('examples');
-        if (!fs.existsSync(path.join(sourceDir, 'todo-api', 'todo.mcode'))) {
+        if (!fs.existsSync(path.join(sourceDir, 'todo-api', 'app', 'todo.mcode'))) {
             void vscode.window.showErrorMessage(
                 'Metacode: Bundled examples folder missing. Reinstall the extension or rebuild the VSIX.'
             );
@@ -69,7 +69,7 @@ export function registerCreateDemoWorkspaceCommand(context: vscode.ExtensionCont
 
         const openFolder = 'Open folder';
         const choice = await vscode.window.showInformationMessage(
-            `Metacode: Todo demo ready in ${targetDir}. Run npm run setup, then open todo-api/todo.mcode. See cheatsheet.md for the language overview.`,
+            `Metacode: Todo demo ready in ${targetDir}. Run npm run setup, then open todo-api/app/todo.mcode. See cheatsheet.md for the language overview.`,
             openFolder
         );
         if (choice === openFolder) {

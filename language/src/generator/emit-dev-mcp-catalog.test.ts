@@ -38,7 +38,7 @@ query listItems(): { itemId: String } {
             JSON.stringify({
                 devMcpCatalog: {
                     pathPrefix: '/dev/execute',
-                    module: 'demo',
+                    modules: ['demo'],
                     out: './out/catalog.json'
                 }
             })
@@ -60,9 +60,9 @@ query listItems(): { itemId: String } {
         }>;
 
         assert.equal(catalog.length, 2);
-        const create = catalog.find((t) => t.toolName === 'dev_createItem');
+        const create = catalog.find((t) => t.toolName === 'dev_demo_createItem');
         assert.ok(create);
-        assert.equal(create.title, 'Dev: createItem');
+        assert.equal(create.title, 'Dev: demo.createItem');
         assert.match(create.description, /Dev execute demo\/createItem/);
         assert.equal(create.annotations, undefined);
         assert.deepEqual(create.inputSchema.required, ['title']);
@@ -75,7 +75,7 @@ query listItems(): { itemId: String } {
         assert.equal(create.binding.params.itemId.in, 'body');
         assert.equal(create.binding.params.title.in, 'body');
 
-        const list = catalog.find((t) => t.toolName === 'dev_listItems');
+        const list = catalog.find((t) => t.toolName === 'dev_demo_listItems');
         assert.ok(list);
         assert.equal(list.binding.path, '/dev/execute/demo/listItems');
 
@@ -85,6 +85,59 @@ query listItems(): { itemId: String } {
         assert.equal(moduleJson.serverName, 'toolfactory-mcp-demo-dev');
         assert.equal(moduleJson.catalog, './catalog.json');
         assert.equal(moduleJson.resolveCredential, undefined);
+    });
+
+    it('emits tools from all listed modules with module-prefixed tool names', async () => {
+        const projectRoot = await mkdtemp(path.join(os.tmpdir(), 'metacode-multicat-'));
+        await writeFile(
+            path.join(projectRoot, 'package.json'),
+            JSON.stringify({ name: 'multicat-fixture', version: '0.0.1' })
+        );
+        await writeFile(
+            path.join(projectRoot, 'alpha.mcode'),
+            `module alpha
+version v1
+command ping() {
+}
+`
+        );
+        await writeFile(
+            path.join(projectRoot, 'beta.mcode'),
+            `module beta
+version v1
+command pong(value: String) {
+}
+`
+        );
+        await writeFile(
+            path.join(projectRoot, 'metacode.config.json'),
+            JSON.stringify({
+                devMcpCatalog: {
+                    pathPrefix: '/dev/execute',
+                    modules: ['alpha', 'beta'],
+                    out: './out/catalog.json'
+                }
+            })
+        );
+
+        const loaded = await loadMetacodePaths([projectRoot]);
+        await generateProject({ projectRoot, modules: loaded.modules });
+
+        const catalog = JSON.parse(
+            await readFile(path.join(projectRoot, 'out', 'catalog.json'), 'utf8')
+        ) as Array<{ toolName: string; binding: { path: string } }>;
+        assert.equal(catalog.length, 2);
+        const ping = catalog.find((t) => t.toolName === 'dev_alpha_ping');
+        const pong = catalog.find((t) => t.toolName === 'dev_beta_pong');
+        assert.ok(ping);
+        assert.ok(pong);
+        assert.equal(ping.binding.path, '/dev/execute/alpha/ping');
+        assert.equal(pong.binding.path, '/dev/execute/beta/pong');
+
+        const moduleJson = JSON.parse(
+            await readFile(path.join(projectRoot, 'out', 'module.json'), 'utf8')
+        ) as { serverName: string };
+        assert.equal(moduleJson.serverName, 'toolfactory-mcp-alpha-beta-dev');
     });
 
     it('emits simulation catalog with required gateway stubs and omits stubs from dev', async () => {
@@ -117,12 +170,12 @@ command createItem(title: String): { itemId: String } {
             JSON.stringify({
                 devMcpCatalog: {
                     pathPrefix: '/dev/execute',
-                    module: 'demo',
+                    modules: ['demo'],
                     out: './out/dev/catalog.json'
                 },
                 simulationMcpCatalog: {
                     pathPrefix: '/dev/execute',
-                    module: 'demo',
+                    modules: ['demo'],
                     out: './out/sim/catalog.json'
                 }
             })
@@ -137,7 +190,7 @@ command createItem(title: String): { itemId: String } {
             toolName: string;
             inputSchema: { properties: Record<string, unknown>; required: string[] };
         }>;
-        const devCreate = devCatalog.find((t) => t.toolName === 'dev_createItem');
+        const devCreate = devCatalog.find((t) => t.toolName === 'dev_demo_createItem');
         assert.ok(devCreate);
         assert.equal(devCreate.inputSchema.properties.echoResult, undefined);
         assert.deepEqual(devCreate.inputSchema.required, ['title']);
@@ -151,9 +204,9 @@ command createItem(title: String): { itemId: String } {
             inputSchema: { properties: Record<string, unknown>; required: string[] };
             binding: { path: string; params: Record<string, { in: string }> };
         }>;
-        const simCreate = simCatalog.find((t) => t.toolName === 'sim_createItem');
+        const simCreate = simCatalog.find((t) => t.toolName === 'sim_demo_createItem');
         assert.ok(simCreate);
-        assert.equal(simCreate.title, 'Sim: createItem');
+        assert.equal(simCreate.title, 'Sim: demo.createItem');
         assert.match(simCreate.description, /METACODE_SIMULATION=1/);
         assert.ok(simCreate.inputSchema.properties.echoResult);
         assert.deepEqual(simCreate.inputSchema.required, ['title', 'echoResult']);

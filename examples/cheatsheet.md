@@ -2,7 +2,7 @@
 
 `.mcode` describes **orchestration** (types + flow). Hand-written code fills **decisions** (`*Functions`) and **wiring** (adapters).
 
-Reference demos: [`todo-api/todo.mcode`](todo-api/todo.mcode) (API), [`todo-vue/todo-client.mcode`](todo-vue/todo-client.mcode) (Vue FE), [`todo-vanilla`](todo-vanilla/) (vanilla FE, same client `.mcode`). Shared DOM e2e: [`todo-e2e`](todo-e2e/).
+Reference demos: [`todo-api/app/todo.mcode`](todo-api/app/todo.mcode) + [`logging.mcode`](todo-api/app/logging.mcode) (API), FE split [`commons.mcode`](todo-web/vue/commons.mcode) / [`categories.mcode`](todo-web/vue/categories.mcode) / [`todos.mcode`](todo-web/vue/todos.mcode) (Vue + Vanilla copies). Shared DOM e2e: [`todo-e2e`](todo-e2e/).
 
 ---
 
@@ -66,12 +66,14 @@ command createTodo(description: String, categoryId: String, dueDate: DateTime?):
   set createdDateTime: DateTime
   on success {
     addTodo todo: Todo
-    spawn (notifyTodoCreated)
+    spawn (notifyTodoCreated, logging.log)   // same- + cross-module
   }
 }
 ```
 
 Hand-written counterpart (`src/<module>/createTodoFunctions.ts`): `setDone`, `setCreatedDateTime`, `resolveOutcome` → `'success'`.
+
+**Multi-module demos** — FE: `commons` → `call (categories.loadForRoute)` / `call (todos.reloadTodos)`; BE: `todo` → `spawn (logging.log)`. One MCP catalog lists several modules via `metacode.config.json` `modules: […]`; Dev/Sim tool names are `{dev|sim}_{module}_{op}` (e.g. `dev_todos_newTodoChanged`, `dev_todo_createTodo`). Product MCP tool names stay unprefixed.
 
 ---
 
@@ -113,14 +115,14 @@ Each **command** runs in `deps.transaction.run('<module>.<op>', …)` (includes 
 
 - Lookups/effects → UI state (drafts, lists, route, edit mode).
 - Gateways → call into the HTTP API.
-- Prefer `call` chains via `modules.todoClient.…`: UI event → local command → `submit*` (gateway) → `reload*`.
+- Prefer `call` chains via `modules.commons|categories|todos.…`: UI event → local command → `submit*` (gateway) → `reload*`.
 - Multiple `on` branches for keys/validation (`enter` / `esc` / `empty` / `conflict`).
 
-| Concern         | API module          | Client module                             |
-| --------------- | ------------------- | ----------------------------------------- |
-| Source of truth | DB via effects      | Server via gateways; local UX via effects |
-| Follow-ups      | mostly `spawn`      | mostly `call`                             |
-| Outcomes        | often one `success` | many small UX outcomes                    |
+| Concern         | API modules (`todo` + `logging`) | FE modules (`commons` / `categories` / `todos`) |
+| --------------- | -------------------------------- | ----------------------------------------------- |
+| Source of truth | DB via effects                   | Server via gateways; local UX via effects       |
+| Follow-ups      | mostly `spawn` (same + cross)    | mostly `call` (same + cross)                    |
+| Outcomes        | often one `success`              | many small UX outcomes                          |
 
 ---
 

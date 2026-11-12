@@ -3,7 +3,7 @@
     "displayName": "Toolfactory Metacode",
     "description": "Language support for Metacode",
     "publisher": "toolfactory",
-    "version": "0.0.3",
+    "version": "0.0.4",
     "private": true,
     "type": "module",
     "license": "MIT",
@@ -55,16 +55,18 @@
         "vscode:prepublish": "npm run build",
         "build:prepare": "shx cp -f ../LICENSE ./LICENSE && shx mkdir -p ./syntaxes && shx cp -f ../language/syntaxes/metacode.tmLanguage.json ./syntaxes/metacode.tmLanguage.json && shx rm -rf ./examples && shx mkdir -p ./examples && shx cp -R ../examples/. ./examples/ && node ./scripts/strip-examples.mjs",
         "build": "npm run build:prepare && tsc -b tsconfig.json && node esbuild.mjs",
-        "package": "vsce package --allow-missing-repository"
+        "package": "vsce package --allow-missing-repository",
+        "audit": "npm audit",
+        "audit:fix": "npm audit fix"
     },
     "dependencies": {
-        "@toolfactory.dev/metacode": "0.0.3",
+        "@toolfactory.dev/metacode": "0.0.4",
         "vscode-languageclient": "~10.1.0",
         "vscode-languageserver": "~10.1.0"
     },
     "devDependencies": {
         "@types/vscode": "~1.91.0",
-        "@vscode/vsce": "~3.7.0",
+        "@vscode/vsce": "~4.1.0",
         "esbuild": "0.28.2"
     },
     "vsce": {

@@ -1,0 +1,5 @@
+categoryId,purchaseCount,refundCount,cancelCount,revenue
+books,7,2,2,94.49
+food,6,1,2,40
+gadgets,6,2,2,328
+home,5,2,1,180

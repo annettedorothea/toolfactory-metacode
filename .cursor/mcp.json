@@ -5,7 +5,7 @@
             "args": [
                 "${workspaceFolder}/examples/node_modules/@toolfactory.dev/mcp-runtime/out/adapters/mcp/main.js",
                 "--module",
-                "${workspaceFolder}/examples/todo-mcp/out/todo/generated/adapters/mcp/module.json",
+                "${workspaceFolder}/examples/todo-api/mcp/out/todo/generated/adapters/mcp/module.json",
                 "--mode",
                 "stdio",
                 "--base-url-env",
@@ -20,14 +20,14 @@
             "args": [
                 "${workspaceFolder}/examples/node_modules/@toolfactory.dev/mcp-runtime/out/adapters/mcp/main.js",
                 "--module",
-                "${workspaceFolder}/examples/todo-dev-mcp/out/todo/generated/adapters/mcp/module.json",
+                "${workspaceFolder}/examples/todo-api/mcp-dev/out/todo/generated/adapters/mcp/module.json",
                 "--mode",
                 "stdio",
                 "--base-url-env",
                 "TODOMVC_METACODE_DEV_BASE_URL"
             ],
             "env": {
-                "TODOMVC_METACODE_DEV_BASE_URL": "http://localhost:3000"
+                "TODOMVC_METACODE_DEV_BASE_URL": "http://localhost:3001"
             }
         },
         "todomcp-sim": {
@@ -35,14 +35,14 @@
             "args": [
                 "${workspaceFolder}/examples/node_modules/@toolfactory.dev/mcp-runtime/out/adapters/mcp/main.js",
                 "--module",
-                "${workspaceFolder}/examples/todo-sim-mcp/out/todo/generated/adapters/mcp/module.json",
+                "${workspaceFolder}/examples/todo-api/mcp-sim/out/todo/generated/adapters/mcp/module.json",
                 "--mode",
                 "stdio",
                 "--base-url-env",
                 "TODOMVC_METACODE_SIM_BASE_URL"
             ],
             "env": {
-                "TODOMVC_METACODE_SIM_BASE_URL": "http://localhost:3000"
+                "TODOMVC_METACODE_SIM_BASE_URL": "http://localhost:3002"
             }
         },
         "todomcp-vue-dev": {
@@ -50,14 +50,14 @@
             "args": [
                 "${workspaceFolder}/examples/node_modules/@toolfactory.dev/mcp-runtime/out/adapters/mcp/main.js",
                 "--module",
-                "${workspaceFolder}/examples/todo-vue-dev-mcp/out/todoClient/generated/adapters/mcp/module.json",
+                "${workspaceFolder}/examples/todo-web/mcp-dev/out/todoClient/generated/adapters/mcp/module.json",
                 "--mode",
                 "stdio",
                 "--base-url-env",
                 "TODOMVC_METACODE_VUE_DEV_BASE_URL"
             ],
             "env": {
-                "TODOMVC_METACODE_VUE_DEV_BASE_URL": "http://localhost:5173"
+                "TODOMVC_METACODE_VUE_DEV_BASE_URL": "http://localhost:5174"
             }
         },
         "todomcp-vue-sim": {
@@ -65,14 +65,44 @@
             "args": [
                 "${workspaceFolder}/examples/node_modules/@toolfactory.dev/mcp-runtime/out/adapters/mcp/main.js",
                 "--module",
-                "${workspaceFolder}/examples/todo-vue-sim-mcp/out/todoClient/generated/adapters/mcp/module.json",
+                "${workspaceFolder}/examples/todo-web/mcp-sim/out/todoClient/generated/adapters/mcp/module.json",
                 "--mode",
                 "stdio",
                 "--base-url-env",
                 "TODOMVC_METACODE_VUE_SIM_BASE_URL"
             ],
             "env": {
-                "TODOMVC_METACODE_VUE_SIM_BASE_URL": "http://localhost:5173"
+                "TODOMVC_METACODE_VUE_SIM_BASE_URL": "http://localhost:5175"
+            }
+        },
+        "todomcp-vanilla-dev": {
+            "command": "node",
+            "args": [
+                "${workspaceFolder}/examples/node_modules/@toolfactory.dev/mcp-runtime/out/adapters/mcp/main.js",
+                "--module",
+                "${workspaceFolder}/examples/todo-web/mcp-dev/out/todoClient/generated/adapters/mcp/module.json",
+                "--mode",
+                "stdio",
+                "--base-url-env",
+                "TODOMVC_METACODE_VANILLA_DEV_BASE_URL"
+            ],
+            "env": {
+                "TODOMVC_METACODE_VANILLA_DEV_BASE_URL": "http://localhost:5184"
+            }
+        },
+        "todomcp-vanilla-sim": {
+            "command": "node",
+            "args": [
+                "${workspaceFolder}/examples/node_modules/@toolfactory.dev/mcp-runtime/out/adapters/mcp/main.js",
+                "--module",
+                "${workspaceFolder}/examples/todo-web/mcp-sim/out/todoClient/generated/adapters/mcp/module.json",
+                "--mode",
+                "stdio",
+                "--base-url-env",
+                "TODOMVC_METACODE_VANILLA_SIM_BASE_URL"
+            ],
+            "env": {
+                "TODOMVC_METACODE_VANILLA_SIM_BASE_URL": "http://localhost:5185"
             }
         }
     }

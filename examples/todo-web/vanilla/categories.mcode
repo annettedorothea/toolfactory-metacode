@@ -1,0 +1,153 @@
+module categories
+version v1
+
+import todos
+
+type Category {
+  categoryId: String
+  name: String
+}
+
+type CategoriesResult {
+  categories: Category[]
+}
+
+type UpdateCategoryResult {
+  ok: Boolean
+  conflict: Boolean
+  category: Category?
+}
+
+lookups {
+  categoryDraft(): String
+  editingCategoryId(): String
+  editedCategoryName(): String
+}
+
+effects {
+  setRoute(categoryId: String, categoryName: String, filter: String)
+  setCategories(categories: Category[])
+  setCategoryDraft(value: String)
+  clearCategoryDraft()
+  beginCategoryEdit(categoryId: String, name: String)
+  setEditedCategoryName(name: String)
+  endCategoryEdit()
+}
+
+gateways {
+  fetchCategories(): CategoriesResult
+  apiCreateCategory(name: String): Category
+  apiUpdateCategory(categoryId: String, name: String): UpdateCategoryResult
+  apiDeleteCategory(categoryId: String): Boolean
+}
+
+command loadForRoute(categoryName: String, filter: String) {
+  gateway fetchCategories categoriesResult: CategoriesResult
+  set categories: Category[]
+  set categoryId: String
+  on ok {
+    setCategories
+    setRoute
+    call (todos.reloadTodos, todos.loadUserNames)
+  }
+}
+
+command newCategoryChanged(value: String) {
+  on success {
+    setCategoryDraft
+  }
+}
+
+command newCategoryKeyPressed(keyCode: Integer, name: String, filter: String) {
+  on enter {
+    call (createCategory)
+  }
+  on esc {
+    clearCategoryDraft
+  }
+  on other {
+  }
+}
+
+command createCategory(name: String, filter: String) {
+  on empty {
+  }
+  on success {
+    clearCategoryDraft
+    call (submitCreateCategory)
+  }
+}
+
+command submitCreateCategory(name: String, filter: String) {
+  gateway apiCreateCategory created: Category
+  set categoryId: String
+  set categoryName: String
+  gateway fetchCategories categoriesResult: CategoriesResult
+  set categories: Category[]
+  on success {
+    setCategories
+    setRoute
+    call (todos.reloadTodos)
+  }
+}
+
+command editCategory(categoryId: String, name: String) {
+  on success {
+    beginCategoryEdit
+  }
+}
+
+command editedCategoryChanged(name: String) {
+  on success {
+    setEditedCategoryName
+  }
+}
+
+command editedCategoryKeyPressed(keyCode: Integer, targetCategoryId: String, name: String, activeCategoryId: String, filter: String) {
+  on enter {
+    call (renameCategory)
+  }
+  on esc {
+    endCategoryEdit
+  }
+  on other {
+  }
+}
+
+command renameCategory(targetCategoryId: String, name: String, activeCategoryId: String, filter: String) {
+  on empty {
+    endCategoryEdit
+  }
+  on success {
+    call (submitRenameCategory)
+  }
+}
+
+command submitRenameCategory(targetCategoryId: String, name: String, activeCategoryId: String, filter: String) {
+  set categoryId: String
+  gateway apiUpdateCategory updateResult: UpdateCategoryResult
+  gateway fetchCategories categoriesResult: CategoriesResult
+  set categories: Category[]
+  set categoryName: String
+  on conflict {
+  }
+  on success {
+    endCategoryEdit
+    setCategories
+    setRoute
+    call (todos.reloadTodos)
+  }
+}
+
+command removeCategory(targetCategoryId: String, activeCategoryId: String, filter: String) {
+  gateway apiDeleteCategory deleted: Boolean
+  gateway fetchCategories categoriesResult: CategoriesResult
+  set categories: Category[]
+  set categoryId: String
+  set categoryName: String
+  on success {
+    setCategories
+    setRoute
+    call (todos.reloadTodos)
+  }
+}

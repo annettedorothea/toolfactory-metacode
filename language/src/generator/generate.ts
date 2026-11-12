@@ -251,15 +251,18 @@ async function writeMcpCatalog(options: {
 }): Promise<void> {
     const { projectRoot, modules, written, config } = options;
     const configKey = config.mode === 'dev' ? 'devMcpCatalog' : 'simulationMcpCatalog';
-    const modelFile = modules.find((file) => isMetacodeFile(file) && file.name === config.module);
-    if (!modelFile || !isMetacodeFile(modelFile)) {
-        throw new Error(
-            `metacode.config.json: ${configKey}.module "${config.module}" not found in project`
-        );
+    const models = [];
+    for (const moduleName of config.modules) {
+        const modelFile = modules.find((file) => isMetacodeFile(file) && file.name === moduleName);
+        if (!modelFile || !isMetacodeFile(modelFile)) {
+            throw new Error(
+                `metacode.config.json: ${configKey}.modules entry "${moduleName}" not found in project`
+            );
+        }
+        models.push(buildModuleModel(modelFile));
     }
-    const model = buildModuleModel(modelFile);
 
-    const catalog = emitDevMcpCatalog(model, config);
+    const catalog = emitDevMcpCatalog(models, config);
     const catalogOut = path.resolve(projectRoot, config.out);
     await mkdir(path.dirname(catalogOut), { recursive: true });
     await writeFile(catalogOut, `${JSON.stringify(catalog, null, 4)}\n`, 'utf8');
@@ -267,10 +270,11 @@ async function writeMcpCatalog(options: {
 
     const moduleOut = path.join(path.dirname(catalogOut), 'module.json');
     const suffix = config.mode === 'dev' ? 'dev' : 'sim';
+    const serverLabel = config.modules.join('-');
     await writeFile(
         moduleOut,
         emitDevModuleJson({
-            serverName: `toolfactory-mcp-${config.module}-${suffix}`,
+            serverName: `toolfactory-mcp-${serverLabel}-${suffix}`,
             catalogFileName: path.basename(catalogOut)
         }),
         'utf8'

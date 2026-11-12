@@ -1,0 +1,12 @@
+{
+    "devMcpCatalog": {
+        "pathPrefix": "/dev/execute",
+        "modules": ["commons", "categories", "todos"],
+        "out": "../mcp-dev/src/todoClient/generated/adapters/mcp/catalog.json"
+    },
+    "simulationMcpCatalog": {
+        "pathPrefix": "/dev/execute",
+        "modules": ["commons", "categories", "todos"],
+        "out": "../mcp-sim/src/todoClient/generated/adapters/mcp/catalog.json"
+    }
+}

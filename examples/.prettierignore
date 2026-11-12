@@ -1,0 +1,11 @@
+node_modules
+out
+**/out
+**/dist
+**/playwright-report
+**/test-results
+**/*.tsbuildinfo
+**/src/generated
+**/generated/**
+**/metacode-bag-versions.json
+package-lock.json

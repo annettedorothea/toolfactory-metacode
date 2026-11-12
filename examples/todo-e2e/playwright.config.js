@@ -4,12 +4,12 @@ import { fileURLToPath } from 'node:url';
 import { defineConfig, devices } from '@playwright/test';
 
 const root = path.dirname(fileURLToPath(import.meta.url));
-const todoRoot = path.join(root, '../todo-api');
-const vueRoot = path.join(root, '../todo-vue');
-const vanillaRoot = path.join(root, '../todo-vanilla');
+const todoRoot = path.join(root, '../todo-api/app');
+const vueRoot = path.join(root, '../todo-web/vue');
+const vanillaRoot = path.join(root, '../todo-web/vanilla');
 const apiPort = process.env.E2E_API_PORT || '3457';
-const vuePort = process.env.E2E_VUE_PORT || '5174';
-const vanillaPort = process.env.E2E_VANILLA_PORT || '5175';
+const vuePort = process.env.E2E_VUE_PORT || '5273';
+const vanillaPort = process.env.E2E_VANILLA_PORT || '5275';
 const apiUrl = `http://127.0.0.1:${apiPort}`;
 const vueUrl = `http://127.0.0.1:${vuePort}`;
 const vanillaUrl = `http://127.0.0.1:${vanillaPort}`;
@@ -29,7 +29,7 @@ const apiServer = {
         TODO_GATEWAY_PASSTHROUGH: '1',
         PORT: apiPort
     },
-    url: `${apiUrl}/api/todos/all?categoryId=defaultCategory`,
+    url: `${apiUrl}/api`,
     reuseExistingServer: !process.env.CI,
     timeout: 120_000
 };

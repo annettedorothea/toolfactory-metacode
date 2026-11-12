@@ -1,8 +1,5 @@
 import type { Journal } from '../generated/journal/journal.js';
-import {
-    createOrdersApi,
-    type OrdersModules
-} from '../generated/orders/ordersApi.js';
+import { createOrdersApi, type OrdersModules } from '../generated/orders/ordersApi.js';
 import type { OrdersDispatchDeps } from '../generated/orders/dispatch.js';
 import type { OrdersGateways } from '../generated/orders/ordersGateways.js';
 import type { Spawn } from '../generated/utils/spawn.js';

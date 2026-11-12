@@ -1,0 +1,24 @@
+{
+    "name": "metacode-todo-vanilla-example",
+    "description": "Metacode Todo vanilla frontend (mini-store + HTML templates). Shared DOM e2e lives in todo-e2e.",
+    "version": "0.0.1",
+    "private": true,
+    "type": "module",
+    "scripts": {
+        "generate": "metacode generate .",
+        "start": "PORT=${PORT:-5183} vite",
+        "dev": "TODO_FE_DEV_EXECUTE=1 PORT=${PORT:-5184} vite",
+        "dev:sim": "TODO_FE_DEV_EXECUTE=1 METACODE_SIMULATION=1 PORT=${PORT:-5185} vite",
+        "build": "vite build",
+        "preview": "vite preview",
+        "tc": "tsc --noEmit --pretty false",
+        "clean": "rm -rf dist"
+    },
+    "devDependencies": {
+        "@toolfactory.dev/metacode": "0.0.4",
+        "@types/ws": "^8.18.2",
+        "typescript": "~5.9.3",
+        "vite": "^7.1.7",
+        "ws": "^8.22.2"
+    }
+}

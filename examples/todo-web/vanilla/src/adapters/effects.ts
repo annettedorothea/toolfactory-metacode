@@ -1,0 +1,110 @@
+import type { CategoriesEffects } from '../generated/categories/categoriesEffects.js';
+import type { CommonsEffects } from '../generated/commons/commonsEffects.js';
+import type { TodosEffects } from '../generated/todos/todosEffects.js';
+import { getState, notify } from './todoStore.js';
+
+const setRoute: CommonsEffects['setRoute'] = async ({ categoryId, categoryName, filter }) => {
+    const state = getState();
+    const normalized = filter === 'open' || filter === 'done' ? filter : 'all';
+    state.categoryId = categoryId;
+    state.categoryName = categoryName;
+    state.filter = normalized;
+    const next = `/${encodeURIComponent(categoryName)}/${normalized}`;
+    if (`${window.location.pathname}${window.location.search}` !== next) {
+        window.history.pushState(null, '', next);
+    }
+    notify();
+};
+
+export function createCommonsEffects(): CommonsEffects {
+    return { setRoute };
+}
+
+export function createCategoriesEffects(): CategoriesEffects {
+    return {
+        setRoute,
+        async setCategories({ categories }) {
+            getState().categories = categories;
+            notify();
+        },
+        async setCategoryDraft({ value }) {
+            getState().categoryDraft = value;
+            notify();
+        },
+        async clearCategoryDraft() {
+            getState().categoryDraft = '';
+            notify();
+        },
+        async beginCategoryEdit({ categoryId, name }) {
+            const state = getState();
+            state.editingCategoryId = categoryId;
+            state.editedCategoryName = name;
+            notify();
+        },
+        async setEditedCategoryName({ name }) {
+            getState().editedCategoryName = name;
+            notify();
+        },
+        async endCategoryEdit() {
+            const state = getState();
+            state.editingCategoryId = '';
+            state.editedCategoryName = '';
+            notify();
+        }
+    };
+}
+
+export function createTodosEffects(): TodosEffects {
+    return {
+        setRoute,
+        async setTodos({ todoList }) {
+            getState().todos = todoList;
+            notify();
+        },
+        async setUserNames({ names }) {
+            getState().userNames = names;
+            notify();
+        },
+        async setDraft({ value }) {
+            getState().draft = value;
+            notify();
+        },
+        async setDraftDueDate({ value }) {
+            getState().draftDueDate = value;
+            notify();
+        },
+        async setDraftAssignee({ value }) {
+            getState().draftAssignee = value;
+            notify();
+        },
+        async clearDraft() {
+            const state = getState();
+            state.draft = '';
+            state.draftDueDate = '';
+            state.draftAssignee = '';
+            notify();
+        },
+        async beginEdit({ todoId, description, dueDate }) {
+            const state = getState();
+            state.editingId = todoId;
+            state.editedDescription = description;
+            state.editedDueDate = dueDate;
+            notify();
+        },
+        async setEditedDescription({ description }) {
+            getState().editedDescription = description;
+            notify();
+        },
+        async setEditedDueDate({ dueDate }) {
+            getState().editedDueDate = dueDate;
+            notify();
+        },
+        async endEdit() {
+            const state = getState();
+            state.editingId = '';
+            state.editedDescription = '';
+            state.editedDueDate = '';
+            notify();
+        }
+    };
+}

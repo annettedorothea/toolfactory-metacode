@@ -1,13 +1,13 @@
 {
     "name": "metacode-todo-e2e",
-    "description": "Shared TodoMVC DOM contract e2e for todo-vue and todo-vanilla.",
+    "description": "Shared Todo DOM contract e2e for todo-web/vue and todo-web/vanilla.",
     "version": "0.0.1",
     "private": true,
     "type": "module",
     "scripts": {
-        "test:e2e": "npm run build --prefix ../todo-api && playwright test",
-        "test:e2e:vanilla": "npm run build --prefix ../todo-api && E2E_PROJECT=vanilla playwright test --project=vanilla",
-        "test:e2e:vue": "npm run build --prefix ../todo-api && E2E_PROJECT=vue playwright test --project=vue",
+        "test:e2e": "npm run build --prefix ../todo-api/app && E2E_PROJECT=vue playwright test --project=vue && E2E_PROJECT=vanilla playwright test --project=vanilla",
+        "test:e2e:vue": "npm run build --prefix ../todo-api/app && E2E_PROJECT=vue playwright test --project=vue",
+        "test:e2e:vanilla": "npm run build --prefix ../todo-api/app && E2E_PROJECT=vanilla playwright test --project=vanilla",
         "test:e2e:report": "playwright show-report"
     },
     "devDependencies": {

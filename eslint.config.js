@@ -15,7 +15,7 @@ export default tseslint.config(
             '**/playwright-report/**',
             '**/test-results/**',
             'language/src/generated/**',
-            'examples/**/src/generated/**',
+            'examples/**',
             'extension/examples/**',
             'extension/syntaxes/**',
             '**/*.cjs',

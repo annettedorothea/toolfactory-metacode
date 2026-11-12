@@ -2,10 +2,10 @@
 
 JSONL orders → per-line `processOrderLine` (outcomes) → in-memory projection → **CSV**.
 
-| Layer | Owns |
-| --- | --- |
+| Layer          | Owns                                                                                                      |
+| -------------- | --------------------------------------------------------------------------------------------------------- |
 | `orders.mcode` | Outcomes (`purchase` / `refund` / `cancel` / `invalid`), projection effects, `getProjection`, alert spawn |
-| Adapters | JSONL streaming, parse, transform loop, CSV write |
+| Adapters       | JSONL streaming, parse, transform loop, CSV write                                                         |
 
 ```sh
 npm run generate   # or Metacode extension validate-on-save

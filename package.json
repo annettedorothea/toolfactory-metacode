@@ -1,37 +1,31 @@
 {
     "name": "toolfactory-metacode",
     "description": "DSL and VS Code/Cursor extension that generates deterministic TypeScript app flows from a schema — with a Todo demo.",
-    "version": "0.0.3",
+    "version": "0.0.4",
     "license": "MIT",
     "type": "module",
     "private": true,
     "scripts": {
         "clean": "npm run clean --workspaces && npm run clean --prefix examples",
-        "build": "npm run langium:generate && npm run generate:todo && tsc -b tsconfig.build.json && npm run build --workspaces && npm run build --prefix examples",
+        "build": "npm run build:lang && npm run generate && npm run build --prefix examples",
+        "build:lang": "npm run langium:generate && tsc -b tsconfig.build.json && npm run build --workspaces",
         "langium:generate": "npm run langium:generate -w @toolfactory.dev/metacode && prettier --write language/syntaxes/metacode.tmLanguage.json",
         "bump": "node scripts/bump-version.mjs",
         "publish:metacode": "npm publish -w @toolfactory.dev/metacode --access public",
         "vsix:release": "node scripts/vsix-release.mjs",
-        "tc": "tsc -b tsconfig.build.json --pretty false && npm run tc --prefix examples",
-        "lint": "eslint .",
-        "lint:fix": "eslint . --fix",
-        "format": "prettier --write .",
-        "format:check": "prettier --check .",
-        "generate:todo": "npx tsc -b language/tsconfig.src.json && node language/bin/metacode.js generate examples/todo-api",
-        "generate:demos": "npx tsc -b language/tsconfig.src.json && node language/bin/metacode.js generate examples/todo-api examples/todo-vue examples/todo-vanilla examples/orders-stream",
-        "start:orders-stream": "npm run start:orders-stream --prefix examples",
-        "start:examples": "npm start --prefix examples",
-        "start:todo-api": "npm run start --prefix examples/todo-api",
-        "dev:todo-vue": "npm run dev --prefix examples/todo-vue",
-        "dev:todo-vue:sim": "npm run dev:sim --prefix examples/todo-vue",
-        "dev:todo-vanilla": "npm run dev --prefix examples/todo-vanilla",
-        "dev:todo-api": "npm run dev:todo-api --prefix examples",
-        "dev:todo-api:sim": "npm run dev:todo-api:sim --prefix examples",
-        "dev:todo-api:file": "npm run dev:todo-api:file --prefix examples",
+        "tc": "tsc -b tsconfig.build.json --pretty false",
+        "lint": "eslint language extension eslint.config.js",
+        "lint:fix": "eslint language extension eslint.config.js --fix",
+        "format": "prettier --write language extension scripts package.json eslint.config.js .prettierrc.json README.md tsconfig.json tsconfig.build.json && npm run format --prefix examples",
+        "format:check": "prettier --check language extension scripts package.json eslint.config.js .prettierrc.json README.md tsconfig.json tsconfig.build.json && npm run format:check --prefix examples",
+        "generate": "npx tsc -b language/tsconfig.src.json && node language/bin/metacode.js generate examples/todo-api/app examples/todo-web/vue examples/todo-web/vanilla examples/orders-stream",
+        "generate:todo": "npx tsc -b language/tsconfig.src.json && node language/bin/metacode.js generate examples/todo-api/app",
+        "generate:demos": "npm run generate",
         "preview:extension": "npm run generate:todo && npm run build -w metacode-extension && \"${CURSOR_BIN:-/Applications/Cursor.app/Contents/Resources/app/bin/cursor}\" --extensionDevelopmentPath=\"$PWD/extension\" --disable-extensions \"$PWD/examples\"",
-        "test": "npm run test -w @toolfactory.dev/metacode && npm run test --prefix examples",
-        "qa": "npm run build && npm run tc && npm run lint && npm run format:check && npm run test",
-        "qa:examples": "npm run verify --prefix examples",
+        "test": "npm run build -w @toolfactory.dev/metacode && npm run test -w @toolfactory.dev/metacode",
+        "qa": "npm run build:lang && npm run generate && npm run format:check && npm run lint && npm run tc && npm run test && npm run lint --prefix examples && npm run tc --prefix examples && npm run test --prefix examples",
+        "audit": "npm audit && npm run audit --prefix examples",
+        "audit:fix": "npm audit fix && npm run audit:fix --prefix examples",
         "package": "npm run build && npm run package -w metacode-extension"
     },
     "devDependencies": {
@@ -49,7 +43,14 @@
         "language",
         "extension"
     ],
+    "overrides": {
+        "minimatch": "^11.0.8",
+        "glob": "^14.0.6"
+    },
     "allowScripts": {
-        "better-sqlite3@12.11.1": true
+        "better-sqlite3@12.11.1": true,
+        "@vscode/vsce-sign@2.1.0": true,
+        "esbuild@0.28.2": true,
+        "keytar@7.9.0": true
     }
 }

@@ -1,0 +1,55 @@
+---
+description: Specs nur über MCP ausführen; bei fehlendem MCP/API/FE User starten lassen
+alwaysApply: true
+---
+
+# Specs über MCP
+
+- Specs unter `**/specs/` **nur** über die passenden MCP-Tools ausführen (`todomcp`, `todomcp-dev`, `todomcp-sim`, Web-MCPs, …).
+- **Nicht** Specs per `curl`, `fetch`, direktem HTTP gegen `/api` oder `/dev/execute`, oder stdio-Workarounds „wie MCP“ nachspielen.
+- **Nicht** Web-Specs headless mit Playwright fahren (das ist `smoke:mcp` / e2e). Spec-Lauf = MCP + sichtbarer Browser.
+
+## Wenn etwas nicht läuft
+
+Nicht selbst starten, patchen, umbiegen oder HTTP-Fallback bauen. Kurz melden und den User bitten zu starten:
+
+| Fehlt | Bitte den User |
+| --- | --- |
+| MCP-Server (Namespace fehlt / not found) | MCP in Cursor aktivieren / starten (Eintrag in `.cursor/mcp.json`) |
+| Product-API `:3000` | `npm run api` |
+| API Dev `:3001` | `npm run api:dev` |
+| API Sim `:3002` | `npm run api:sim` |
+| Vue Dev/Sim | `npm run vue:dev` / `npm run vue:sim` |
+| Vanilla Dev/Sim | `npm run vanilla:dev` / `npm run vanilla:sim` |
+| Alles auf einmal | `npm run start:all` (Default für `run-specs` / Release Step 3) |
+
+Vor Spec-Läufen: Clean-Check der Product-DB per MCP (nur `defaultCategory`,
+Default-Todos `[]`). Sonst User um frischen `start:all` / API bitten — nicht
+auf verschmutzter DB weiterlaufen.
+
+Mapping Spec-Ordner → MCP steht in `README.md` und im Skill `run-specs`.
+
+## Web-Specs (halbautomatisch)
+
+Für `todo-web/mcp-dev` und `todo-web/mcp-sim` — **Vue und Vanilla**, Dev und Sim:
+
+1. URL nennen → User öffnet Browser-Tab → auf **ok** warten (Alias: weiter).
+2. MCP-Call ausführen.
+3. Sichtprüfung: erwartetes UI-Ergebnis (User bestätigt mit **ok** oder Agent im Tab).
+4. Pro Client/Mode eigene Audit-Zeile.
+
+## Audit nach jeder Spec
+
+Nach **jeder** Spec ein kompaktes Audit im Chat (keine Datei):
+
+- Eine Zeile pro Call (bzw. pro Client bei Web): Tool · kurzes Ergebnis · ✅ oder ❌
+- Sichtprüfung bei Web: eigene Zeile ✅/❌
+- Am Ende Gesamturteil: ✅ Pass / ❌ Fail
+
+```text
+01-dev-new-todo-changed (vue-dev)
+✅ URL geöffnet · ok
+✅ dev_todos_newTodoChanged → ok
+✅ Sicht: Draft „smoke from mcp“
+→ ✅ Pass
+```

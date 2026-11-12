@@ -1,0 +1,195 @@
+module todos
+version v1
+
+type TodoItem {
+  id: String
+  description: String
+  done: Boolean
+  createdDateTime: DateTime
+  dueDate: DateTime?
+  assignee: String?
+}
+
+type UserNamesResult {
+  names: String[]
+}
+
+type TodoListResult {
+  found: Boolean
+  todoList: TodoItem[]
+}
+
+lookups {
+  draft(): String
+  draftDueDate(): String
+  draftAssignee(): String
+  currentCategoryId(): String
+  currentCategoryName(): String
+  currentFilter(): String
+  todos(): TodoItem[]
+  userNames(): String[]
+  editingId(): String
+  editedDescription(): String
+  editedDueDate(): String
+}
+
+effects {
+  setRoute(categoryId: String, categoryName: String, filter: String)
+  setTodos(todoList: TodoItem[])
+  setUserNames(names: String[])
+  setDraft(value: String)
+  setDraftDueDate(value: String)
+  setDraftAssignee(value: String)
+  clearDraft()
+  beginEdit(todoId: String, description: String, dueDate: String)
+  setEditedDescription(description: String)
+  setEditedDueDate(dueDate: String)
+  endEdit()
+}
+
+gateways {
+  fetchTodos(categoryId: String): TodoListResult
+  fetchUserNames(): UserNamesResult
+  apiCreateTodo(description: String, categoryId: String, dueDate: String, assignee: String): Boolean
+  apiToggleTodo(todoId: String): Boolean
+  apiToggleAll(categoryId: String): Boolean
+  apiUpdateTodo(todoId: String, description: String, dueDate: String): Boolean
+  apiDeleteTodo(todoId: String): Boolean
+  apiClearDone(categoryId: String): Boolean
+}
+
+command reloadTodos(categoryId: String, categoryName: String, filter: String) {
+  gateway fetchTodos todosResult: TodoListResult
+  set todoList: TodoItem[]
+  on ok {
+    setRoute
+    setTodos
+  }
+}
+
+command loadUserNames() {
+  gateway fetchUserNames userNamesResult: UserNamesResult
+  set names: String[]
+  on ok {
+    setUserNames
+  }
+}
+
+command newTodoChanged(value: String) {
+  on success {
+    setDraft
+  }
+}
+
+command newTodoDueDateChanged(value: String) {
+  on success {
+    setDraftDueDate
+  }
+}
+
+command newTodoAssigneeChanged(value: String) {
+  on success {
+    setDraftAssignee
+  }
+}
+
+command newTodoKeyPressed(keyCode: Integer, description: String, dueDate: String, assignee: String, categoryId: String, categoryName: String, filter: String) {
+  on enter {
+    call (createTodo)
+  }
+  on esc {
+    clearDraft
+  }
+  on other {
+  }
+}
+
+command createTodo(description: String, dueDate: String, assignee: String, categoryId: String, categoryName: String, filter: String) {
+  on empty {
+  }
+  on success {
+    clearDraft
+    call (submitCreateTodo)
+  }
+}
+
+command submitCreateTodo(description: String, dueDate: String, assignee: String, categoryId: String, categoryName: String, filter: String) {
+  gateway apiCreateTodo created: Boolean
+  on success {
+    call (reloadTodos)
+  }
+}
+
+command toggleTodo(todoId: String, categoryId: String, categoryName: String, filter: String) {
+  gateway apiToggleTodo toggled: Boolean
+  on success {
+    call (reloadTodos)
+  }
+}
+
+command toggleAll(categoryId: String, categoryName: String, filter: String) {
+  gateway apiToggleAll toggled: Boolean
+  on success {
+    call (reloadTodos)
+  }
+}
+
+command editTodo(todoId: String, description: String, dueDate: String) {
+  on success {
+    beginEdit
+  }
+}
+
+command editedTodoChanged(description: String) {
+  on success {
+    setEditedDescription
+  }
+}
+
+command editedTodoDueDateChanged(dueDate: String) {
+  on success {
+    setEditedDueDate
+  }
+}
+
+command editedTodoKeyPressed(keyCode: Integer, todoId: String, description: String, dueDate: String, categoryId: String, categoryName: String, filter: String) {
+  on enter {
+    call (updateTodo)
+  }
+  on esc {
+    endEdit
+  }
+  on other {
+  }
+}
+
+command updateTodo(todoId: String, description: String, dueDate: String, categoryId: String, categoryName: String, filter: String) {
+  on empty {
+    endEdit
+  }
+  on success {
+    endEdit
+    call (submitUpdateTodo)
+  }
+}
+
+command submitUpdateTodo(todoId: String, description: String, dueDate: String, categoryId: String, categoryName: String, filter: String) {
+  gateway apiUpdateTodo updated: Boolean
+  on success {
+    call (reloadTodos)
+  }
+}
+
+command deleteTodo(todoId: String, categoryId: String, categoryName: String, filter: String) {
+  gateway apiDeleteTodo deleted: Boolean
+  on success {
+    call (reloadTodos)
+  }
+}
+
+command clearDone(categoryId: String, categoryName: String, filter: String) {
+  gateway apiClearDone cleared: Boolean
+  on success {
+    call (reloadTodos)
+  }
+}

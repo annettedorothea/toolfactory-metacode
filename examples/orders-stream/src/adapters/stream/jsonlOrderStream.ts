@@ -10,9 +10,7 @@ export type ParsedOrderLine = {
     amount: number;
 };
 
-export async function* readJsonlOrderLines(
-    inputPath: string
-): AsyncGenerator<ParsedOrderLine> {
+export async function* readJsonlOrderLines(inputPath: string): AsyncGenerator<ParsedOrderLine> {
     const rl = createInterface({
         input: createReadStream(inputPath, { encoding: 'utf8' }),
         crlfDelay: Infinity
@@ -25,11 +23,7 @@ export async function* readJsonlOrderLines(
         }
         try {
             const parsed: unknown = JSON.parse(line);
-            if (
-                parsed === null ||
-                typeof parsed !== 'object' ||
-                Array.isArray(parsed)
-            ) {
+            if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) {
                 yield {
                     orderId: '',
                     kind: 'invalid',
@@ -41,12 +35,9 @@ export async function* readJsonlOrderLines(
             const obj = parsed as Record<string, unknown>;
             const orderId = typeof obj.orderId === 'string' ? obj.orderId : '';
             const kind = typeof obj.kind === 'string' ? obj.kind : 'invalid';
-            const categoryId =
-                typeof obj.categoryId === 'string' ? obj.categoryId : '';
+            const categoryId = typeof obj.categoryId === 'string' ? obj.categoryId : '';
             const amount =
-                typeof obj.amount === 'number' && Number.isFinite(obj.amount)
-                    ? obj.amount
-                    : 0;
+                typeof obj.amount === 'number' && Number.isFinite(obj.amount) ? obj.amount : 0;
             yield { orderId, kind, categoryId, amount };
         } catch {
             yield {
@@ -71,9 +62,7 @@ export type RunTransformResult = {
     outputCsvPath: string;
 };
 
-export async function runTransform(
-    options: RunTransformOptions
-): Promise<RunTransformResult> {
+export async function runTransform(options: RunTransformOptions): Promise<RunTransformResult> {
     let lines = 0;
     for await (const line of readJsonlOrderLines(options.inputPath)) {
         lines += 1;

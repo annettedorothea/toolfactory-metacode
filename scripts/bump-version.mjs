@@ -19,12 +19,17 @@ const targets = [
         pinDeps: ['@toolfactory.dev/metacode']
     },
     {
-        file: 'examples/todo-api/package.json',
+        file: 'examples/todo-api/app/package.json',
         pinDepsOnly: true,
         pinDeps: ['@toolfactory.dev/metacode']
     },
     {
-        file: 'examples/todo-vue/package.json',
+        file: 'examples/todo-web/vue/package.json',
+        pinDepsOnly: true,
+        pinDeps: ['@toolfactory.dev/metacode']
+    },
+    {
+        file: 'examples/todo-web/vanilla/package.json',
         pinDepsOnly: true,
         pinDeps: ['@toolfactory.dev/metacode']
     },

@@ -6,7 +6,7 @@ export type McpCatalogMode = 'dev' | 'simulation';
 
 export type DevMcpCatalogConfig = {
     pathPrefix: string;
-    module: string;
+    modules: string[];
     out: string;
     mode: McpCatalogMode;
 };
@@ -48,16 +48,19 @@ function parseCatalogBlock(
         return undefined;
     }
     const cfg = block as Record<string, unknown>;
+    if (typeof cfg.pathPrefix !== 'string' || typeof cfg.out !== 'string') {
+        throw new Error(`metacode.config.json: ${key} requires pathPrefix, modules, out`);
+    }
     if (
-        typeof cfg.pathPrefix !== 'string' ||
-        typeof cfg.module !== 'string' ||
-        typeof cfg.out !== 'string'
+        !Array.isArray(cfg.modules) ||
+        cfg.modules.length === 0 ||
+        !cfg.modules.every((m) => typeof m === 'string' && m.length > 0)
     ) {
-        throw new Error(`metacode.config.json: ${key} requires pathPrefix, module, out`);
+        throw new Error(`metacode.config.json: ${key}.modules must be a non-empty string array`);
     }
     return {
         pathPrefix: cfg.pathPrefix,
-        module: cfg.module,
+        modules: cfg.modules as string[],
         out: cfg.out,
         mode
     };
@@ -72,17 +75,19 @@ export function parseSimulationMcpCatalogConfig(raw: unknown): DevMcpCatalogConf
 }
 
 export function emitDevMcpCatalog(
-    model: ModuleModel,
+    models: ModuleModel[],
     config: DevMcpCatalogConfig
 ): DevCatalogTool[] {
     const prefix = config.pathPrefix.replace(/\/$/, '');
     const tools: DevCatalogTool[] = [];
 
-    for (const command of model.commands) {
-        tools.push(buildTool(command.name, command, prefix, config.module, config.mode));
-    }
-    for (const query of model.queries) {
-        tools.push(buildTool(query.name, query, prefix, config.module, config.mode));
+    for (const model of models) {
+        for (const command of model.commands) {
+            tools.push(buildTool(command.name, command, prefix, model.name, config.mode));
+        }
+        for (const query of model.queries) {
+            tools.push(buildTool(query.name, query, prefix, model.name, config.mode));
+        }
     }
     return tools;
 }
@@ -147,8 +152,8 @@ function buildTool(
             : `Simulated execute ${moduleName}/${op}. Pass params, pins, required gateway stubs, and optional id/timestamp. Server must run with METACODE_SIMULATION=1.`;
 
     return {
-        toolName: `${prefix}_${op}`,
-        title: `${label}: ${op}`,
+        toolName: `${prefix}_${moduleName}_${op}`,
+        title: `${label}: ${moduleName}.${op}`,
         description,
         inputSchema: {
             type: 'object',

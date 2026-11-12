@@ -1,0 +1,12 @@
+module logging
+version v1
+
+effects {
+  appendLog(description: String)
+}
+
+command log(description: String) {
+  on success {
+    appendLog
+  }
+}

@@ -1,0 +1,29 @@
+{
+    "name": "metacode-todo-api",
+    "description": "Metacode Todo HTTP API (self-contained). src/generated via npm run generate or the Metacode extension.",
+    "version": "0.0.1",
+    "private": true,
+    "type": "module",
+    "scripts": {
+        "clean": "rm -rf out tsconfig.src.tsbuildinfo",
+        "generate": "metacode generate .",
+        "build": "test -d out || tsc -b tsconfig.src.json --force; tsc -b tsconfig.src.json",
+        "test": "npm run build && node --test out/**/*.test.js",
+        "start": "npm run build && PORT=${PORT:-3000} node scripts/dev-server.mjs",
+        "start:memory": "npm run build && TODO_DB=:memory: PORT=${PORT:-3000} node scripts/dev-server.mjs",
+        "dev": "npm run build && TODO_DB=:memory: TODO_DEV_EXECUTE=1 PORT=${PORT:-3001} node scripts/dev-server.mjs",
+        "dev:sim": "npm run build && TODO_DB=:memory: TODO_DEV_EXECUTE=1 METACODE_SIMULATION=1 PORT=${PORT:-3002} node scripts/dev-server.mjs",
+        "dev:file": "npm run build && TODO_DEV_EXECUTE=1 PORT=${PORT:-3001} node scripts/dev-server.mjs"
+    },
+    "dependencies": {
+        "@hono/node-server": "^2.1.5",
+        "better-sqlite3": "^12.4.1",
+        "hono": "^4.13.14"
+    },
+    "devDependencies": {
+        "@toolfactory.dev/metacode": "0.0.4",
+        "@types/better-sqlite3": "^7.6.13",
+        "@types/node": "~24.10.0",
+        "typescript": "~5.9.3"
+    }
+}

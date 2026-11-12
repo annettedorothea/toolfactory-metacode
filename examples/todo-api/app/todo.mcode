@@ -1,0 +1,143 @@
+module todo
+version v1
+
+import logging
+
+type Category {
+  categoryId: String
+  name: String
+}
+
+type Todo {
+  id: String
+  description: String
+  done: Boolean
+  createdDateTime: DateTime
+  updatedDateTime: DateTime?
+  dueDate: DateTime?
+  assignee: String?
+  categoryId: String
+}
+
+type TodoItem {
+  id: String
+  description: String
+  done: Boolean
+  createdDateTime: DateTime
+  dueDate: DateTime?
+  assignee: String?
+}
+
+type CategoryByNameResult {
+  found: Boolean
+  category: Category?
+}
+
+lookups {
+  hasCategory(categoryId: String): Boolean
+  hasCategoryName(name: String): Boolean
+  categoryByName(name: String): CategoryByNameResult
+  allCategories(): Category[]
+  hasTodo(todoId: String): Boolean
+  isDone(todoId: String): Boolean
+  todosByCategory(categoryId: String): Todo[]
+  itemsByCategory(categoryId: String): TodoItem[]
+}
+
+effects {
+  addCategory(id: String, name: String): Category
+  updateCategory(categoryId: String, name: String): Category
+  deleteCategory(categoryId: String)
+  addTodo(id: String, description: String, done: Boolean, categoryId: String, createdDateTime: DateTime, dueDate: DateTime?, assignee: String?): Todo
+  toggleTodo(todoId: String, done: Boolean, updatedDateTime: DateTime): Todo
+  toggleAll(ids: String[], done: Boolean, updatedDateTime: DateTime)
+  updateTodo(todoId: String, description: String, dueDate: DateTime?, updatedDateTime: DateTime)
+  deleteTodo(todoId: String)
+  clearDone(categoryId: String)
+  recordTodoCreatedNotification(description: String)
+}
+
+gateways {
+  listUserNames(): String[]
+}
+
+command createCategory(name: String): { category: Category } {
+  on success {
+    addCategory category: Category
+  }
+}
+
+command updateCategory(categoryId: String, name: String): { category: Category } {
+  on success {
+    updateCategory category: Category
+  }
+}
+
+command deleteCategory(categoryId: String) {
+  on success {
+    deleteCategory
+  }
+}
+
+command notifyTodoCreated(description: String) {
+  on success {
+    recordTodoCreatedNotification
+  }
+}
+
+command createTodo(description: String, categoryId: String, dueDate: DateTime?, assignee: String?): { todo: Todo } {
+  set done: Boolean
+  set createdDateTime: DateTime
+  on success {
+    addTodo todo: Todo
+    spawn (notifyTodoCreated, logging.log)
+  }
+}
+
+command toggleTodo(todoId: String): { todo: Todo } {
+  set done: Boolean
+  set updatedDateTime: DateTime
+  on success {
+    toggleTodo todo: Todo
+  }
+}
+
+command toggleAll(categoryId: String) {
+  set done: Boolean
+  set ids: String[]
+  set updatedDateTime: DateTime
+  on success {
+    toggleAll
+  }
+}
+
+command updateTodo(todoId: String, description: String, dueDate: DateTime?) {
+  set updatedDateTime: DateTime
+  on success {
+    updateTodo
+  }
+}
+
+command deleteTodo(todoId: String) {
+  on success {
+    deleteTodo
+  }
+}
+
+command clearDone(categoryId: String) {
+  on success {
+    clearDone
+  }
+}
+
+query getAllTodos(categoryId: String): { todoList: TodoItem[] } {
+  set todoList: TodoItem[]
+}
+
+query getAllCategories(): { categories: Category[] } {
+  set categories: Category[]
+}
+
+query getUserNames(): { names: String[] } {
+  gateway listUserNames names: String[]
+}

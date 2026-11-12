@@ -1,0 +1,34 @@
+module commons
+version v1
+
+import categories
+import todos
+
+effects {
+  setRoute(categoryId: String, categoryName: String, filter: String)
+}
+
+command init(categoryName: String, filter: String) {
+  on success {
+    call (loadApp)
+  }
+}
+
+command loadApp(categoryName: String, filter: String) {
+  on success {
+    call (categories.loadForRoute)
+  }
+}
+
+command changeFilter(categoryId: String, categoryName: String, filter: String) {
+  on success {
+    setRoute
+  }
+}
+
+command selectCategory(categoryId: String, categoryName: String, filter: String) {
+  on success {
+    setRoute
+    call (todos.reloadTodos)
+  }
+}
