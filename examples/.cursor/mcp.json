@@ -5,7 +5,7 @@
             "args": [
                 "${workspaceFolder}/node_modules/@toolfactory.dev/mcp-runtime/out/adapters/mcp/main.js",
                 "--module",
-                "${workspaceFolder}/todo-api/mcp/out/todo/generated/adapters/mcp/module.json",
+                "${workspaceFolder}/todo-api/mcp/src/todo/generated/adapters/mcp/module.json",
                 "--mode",
                 "stdio",
                 "--base-url-env",
@@ -20,7 +20,7 @@
             "args": [
                 "${workspaceFolder}/node_modules/@toolfactory.dev/mcp-runtime/out/adapters/mcp/main.js",
                 "--module",
-                "${workspaceFolder}/todo-api/mcp-dev/out/todo/generated/adapters/mcp/module.json",
+                "${workspaceFolder}/todo-api/mcp-dev/src/todo/generated/adapters/mcp/module.json",
                 "--mode",
                 "stdio",
                 "--base-url-env",
@@ -35,7 +35,7 @@
             "args": [
                 "${workspaceFolder}/node_modules/@toolfactory.dev/mcp-runtime/out/adapters/mcp/main.js",
                 "--module",
-                "${workspaceFolder}/todo-api/mcp-sim/out/todo/generated/adapters/mcp/module.json",
+                "${workspaceFolder}/todo-api/mcp-sim/src/todo/generated/adapters/mcp/module.json",
                 "--mode",
                 "stdio",
                 "--base-url-env",
@@ -50,7 +50,7 @@
             "args": [
                 "${workspaceFolder}/node_modules/@toolfactory.dev/mcp-runtime/out/adapters/mcp/main.js",
                 "--module",
-                "${workspaceFolder}/todo-web/mcp-dev/out/todoClient/generated/adapters/mcp/module.json",
+                "${workspaceFolder}/todo-web/mcp-dev/src/todoClient/generated/adapters/mcp/module.json",
                 "--mode",
                 "stdio",
                 "--base-url-env",
@@ -65,7 +65,7 @@
             "args": [
                 "${workspaceFolder}/node_modules/@toolfactory.dev/mcp-runtime/out/adapters/mcp/main.js",
                 "--module",
-                "${workspaceFolder}/todo-web/mcp-sim/out/todoClient/generated/adapters/mcp/module.json",
+                "${workspaceFolder}/todo-web/mcp-sim/src/todoClient/generated/adapters/mcp/module.json",
                 "--mode",
                 "stdio",
                 "--base-url-env",
@@ -80,7 +80,7 @@
             "args": [
                 "${workspaceFolder}/node_modules/@toolfactory.dev/mcp-runtime/out/adapters/mcp/main.js",
                 "--module",
-                "${workspaceFolder}/todo-web/mcp-dev/out/todoClient/generated/adapters/mcp/module.json",
+                "${workspaceFolder}/todo-web/mcp-dev/src/todoClient/generated/adapters/mcp/module.json",
                 "--mode",
                 "stdio",
                 "--base-url-env",
@@ -95,7 +95,7 @@
             "args": [
                 "${workspaceFolder}/node_modules/@toolfactory.dev/mcp-runtime/out/adapters/mcp/main.js",
                 "--module",
-                "${workspaceFolder}/todo-web/mcp-sim/out/todoClient/generated/adapters/mcp/module.json",
+                "${workspaceFolder}/todo-web/mcp-sim/src/todoClient/generated/adapters/mcp/module.json",
                 "--mode",
                 "stdio",
                 "--base-url-env",

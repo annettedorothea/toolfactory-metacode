@@ -4,6 +4,7 @@
     "description": "Language support for Metacode",
     "publisher": "toolfactory",
     "version": "0.0.4",
+    "icon": "metacode.png",
     "private": true,
     "type": "module",
     "license": "MIT",

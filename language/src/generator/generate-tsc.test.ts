@@ -123,28 +123,6 @@ export const peekFunctions: PeekFunctions = {
 `
             );
             await writeFile(
-                path.join(projectRoot, 'src/app/migrate.ts'),
-                `export function migrateBag(
-    command: string,
-    _bagVersion: string,
-    bag: object
-): { command: string; bag: object } {
-    return { command, bag };
-}
-`
-            );
-            await writeFile(
-                path.join(projectRoot, 'src/shared/migrate.ts'),
-                `export function migrateBag(
-    command: string,
-    _bagVersion: string,
-    bag: object
-): { command: string; bag: object } {
-    return { command, bag };
-}
-`
-            );
-            await writeFile(
                 path.join(projectRoot, 'src/shared/notifyFunctions.ts'),
                 `import type { NotifyFunctions } from '../generated/shared/notifyFunctions.js';
 

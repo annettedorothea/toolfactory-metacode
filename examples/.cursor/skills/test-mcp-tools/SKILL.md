@@ -27,7 +27,7 @@ Im Workspace `examples/`:
 npm run api
 ```
 
-Cursor startet `todomcp` aus `.cursor/mcp.json` (`todo-api/mcp/out/.../main.js`,
+Cursor startet `todomcp` aus `.cursor/mcp.json` (`todo-api/mcp/src/.../module.json`,
 `TODOMVC_METACODE_BASE_URL=http://localhost:3000/api`).
 
 `mcp_auth` nie als Ergebniszeile zählen.

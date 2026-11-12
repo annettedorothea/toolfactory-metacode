@@ -269,7 +269,7 @@ async function main() {
         await smoke('todomcp', () =>
             callMcp({
                 name: 'todomcp',
-                moduleRel: 'todo-api/mcp/out/todo/generated/adapters/mcp/module.json',
+                moduleRel: 'todo-api/mcp/src/todo/generated/adapters/mcp/module.json',
                 baseUrlEnv: 'TODOMVC_METACODE_BASE_URL',
                 baseUrl: `http://127.0.0.1:${API_PORT}/api`,
                 tool: 'getAllCategories'
@@ -281,7 +281,7 @@ async function main() {
         await smoke('todomcp-dev', () =>
             callMcp({
                 name: 'todomcp-dev',
-                moduleRel: 'todo-api/mcp-dev/out/todo/generated/adapters/mcp/module.json',
+                moduleRel: 'todo-api/mcp-dev/src/todo/generated/adapters/mcp/module.json',
                 baseUrlEnv: 'TODOMVC_METACODE_DEV_BASE_URL',
                 baseUrl: `http://127.0.0.1:${API_PORT}`,
                 tool: 'dev_todo_getAllCategories',
@@ -297,7 +297,7 @@ async function main() {
         await smoke('todomcp-sim', () =>
             callMcp({
                 name: 'todomcp-sim',
-                moduleRel: 'todo-api/mcp-sim/out/todo/generated/adapters/mcp/module.json',
+                moduleRel: 'todo-api/mcp-sim/src/todo/generated/adapters/mcp/module.json',
                 baseUrlEnv: 'TODOMVC_METACODE_SIM_BASE_URL',
                 baseUrl: `http://127.0.0.1:${API_SIM_PORT}`,
                 tool: 'sim_todo_getUserNames',
@@ -315,7 +315,7 @@ async function main() {
                 labelPrefix: 'todomcp-vue-dev',
                 cwd: path.join(root, 'todo-web/vue'),
                 port: VUE_PORT,
-                moduleRel: 'todo-web/mcp-dev/out/todoClient/generated/adapters/mcp/module.json',
+                moduleRel: 'todo-web/mcp-dev/src/todoClient/generated/adapters/mcp/module.json',
                 baseUrlEnv: 'TODOMVC_METACODE_VUE_DEV_BASE_URL',
                 simulation: false
             })
@@ -328,7 +328,7 @@ async function main() {
                 labelPrefix: 'todomcp-vue-sim',
                 cwd: path.join(root, 'todo-web/vue'),
                 port: VUE_PORT,
-                moduleRel: 'todo-web/mcp-sim/out/todoClient/generated/adapters/mcp/module.json',
+                moduleRel: 'todo-web/mcp-sim/src/todoClient/generated/adapters/mcp/module.json',
                 baseUrlEnv: 'TODOMVC_METACODE_VUE_SIM_BASE_URL',
                 simulation: true
             })
@@ -341,7 +341,7 @@ async function main() {
                 labelPrefix: 'todomcp-vanilla-dev',
                 cwd: path.join(root, 'todo-web/vanilla'),
                 port: VANILLA_PORT,
-                moduleRel: 'todo-web/mcp-dev/out/todoClient/generated/adapters/mcp/module.json',
+                moduleRel: 'todo-web/mcp-dev/src/todoClient/generated/adapters/mcp/module.json',
                 baseUrlEnv: 'TODOMVC_METACODE_VANILLA_DEV_BASE_URL',
                 simulation: false
             })
@@ -354,7 +354,7 @@ async function main() {
                 labelPrefix: 'todomcp-vanilla-sim',
                 cwd: path.join(root, 'todo-web/vanilla'),
                 port: VANILLA_PORT,
-                moduleRel: 'todo-web/mcp-sim/out/todoClient/generated/adapters/mcp/module.json',
+                moduleRel: 'todo-web/mcp-sim/src/todoClient/generated/adapters/mcp/module.json',
                 baseUrlEnv: 'TODOMVC_METACODE_VANILLA_SIM_BASE_URL',
                 simulation: true
             })

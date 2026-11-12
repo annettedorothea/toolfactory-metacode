@@ -7,5 +7,4 @@ out
 **/*.tsbuildinfo
 **/src/generated
 **/generated/**
-**/metacode-bag-versions.json
 package-lock.json

@@ -5,13 +5,11 @@ export type BagAuto = {
 
 export const BAG_VERSION = 'v1';
 
-export type LogBagV1 = {
+export type LogBag = {
     id: string
     timestamp: string
     bagVersion: string
     description: string
 };
-
-export type LogBag = LogBagV1;
 
 export type LogOutcome = 'success';

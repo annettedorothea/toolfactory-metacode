@@ -3,11 +3,6 @@ import path from 'node:path';
 import type { MetacodeFile } from '../generated/ast.js';
 import { isMetacodeFile } from '../generated/ast.js';
 import {
-    type BagVersionEntry,
-    type BagVersionsFile,
-    upsertOperationBagVersion
-} from './bag-versions.js';
-import {
     emitDevMcpCatalog,
     emitDevModuleJson,
     parseDevMcpCatalogConfig,
@@ -18,14 +13,12 @@ import {
     emitCommandFunctionsInterface,
     emitCommandOrchestration,
     emitHandwrittenCommandSkeleton,
-    emitHandwrittenMigrateSkeleton,
     emitHandwrittenQuerySkeleton,
     emitModuleApi,
     emitModuleDispatch,
     emitModuleEffects,
     emitModuleGateways,
     emitModuleLookups,
-    emitModuleReplay,
     emitModuleTypes,
     emitQueryFunctionsInterface,
     emitQueryOrchestration
@@ -38,14 +31,12 @@ import {
     emitSpawn,
     emitTransaction
 } from './emit-static.js';
-import { bagFieldsForCommand, buildModuleModel } from './module-model.js';
+import { buildModuleModel } from './module-model.js';
 
 export type GenerateResult = {
     written: string[];
     skippedHandwritten: string[];
 };
-
-const BAG_VERSIONS_FILE = 'metacode-bag-versions.json';
 
 export async function generateProject(options: {
     projectRoot: string;
@@ -55,9 +46,7 @@ export async function generateProject(options: {
     const written: string[] = [];
     const skippedHandwritten: string[] = [];
 
-    const versionsPath = path.join(projectRoot, BAG_VERSIONS_FILE);
     const appVersion = await readAppVersion(projectRoot);
-    const versionsFile = await loadBagVersions(versionsPath);
 
     const generatedRoot = path.join(projectRoot, 'src', 'generated');
     await rm(generatedRoot, { recursive: true, force: true });
@@ -91,26 +80,10 @@ export async function generateProject(options: {
         }
         const model = buildModuleModel(file);
         const modGen = path.join(generatedRoot, model.name);
-        const moduleVersions = versionsFile.modules[model.name] ?? {};
-
-        const commandVersions: Record<string, BagVersionEntry[]> = {};
-        for (const command of model.commands) {
-            const fields = bagFieldsForCommand(command);
-            const previous = moduleVersions[command.name] ?? [];
-            commandVersions[command.name] = upsertOperationBagVersion(
-                previous,
-                model.version,
-                fields
-            );
-        }
-        versionsFile.modules[model.name] = {
-            ...moduleVersions,
-            ...commandVersions
-        };
 
         await writeGenerated(
             path.join(modGen, `${model.name}Types.ts`),
-            emitModuleTypes(model, commandVersions),
+            emitModuleTypes(model),
             written
         );
         await writeGenerated(
@@ -190,21 +163,7 @@ export async function generateProject(options: {
                 written
             );
         }
-
-        if (model.commands.length > 0) {
-            await writeGenerated(path.join(modGen, 'replay.ts'), emitModuleReplay(model), written);
-
-            const migratePath = path.join(projectRoot, 'src', model.name, 'migrate.ts');
-            if (await exists(migratePath)) {
-                skippedHandwritten.push(migratePath);
-            } else {
-                await writeGenerated(migratePath, emitHandwrittenMigrateSkeleton(model), written);
-            }
-        }
     }
-
-    await writeFile(versionsPath, `${JSON.stringify(versionsFile, null, 2)}\n`, 'utf8');
-    written.push(versionsPath);
 
     await maybeEmitMcpCatalogs({ projectRoot, modules, written });
 
@@ -294,43 +253,6 @@ async function readAppVersion(projectRoot: string): Promise<string> {
         // fall through
     }
     throw new Error(`Could not read version from ${packagePath}`);
-}
-
-async function loadBagVersions(filePath: string): Promise<BagVersionsFile> {
-    try {
-        const raw = await readFile(filePath, 'utf8');
-        const parsed: unknown = JSON.parse(raw);
-        if (!isBagVersionsFile(parsed)) {
-            throw new Error(`Invalid ${path.basename(filePath)}: expected { "modules": { ... } }`);
-        }
-        return parsed;
-    } catch (error) {
-        if (isErrnoException(error) && error.code === 'ENOENT') {
-            return { modules: {} };
-        }
-        throw error;
-    }
-}
-
-function isBagVersionsFile(value: unknown): value is BagVersionsFile {
-    if (value === null || typeof value !== 'object' || Array.isArray(value)) {
-        return false;
-    }
-    const modules = (value as { modules?: unknown }).modules;
-    if (modules === null || typeof modules !== 'object' || Array.isArray(modules)) {
-        return false;
-    }
-    for (const moduleEntry of Object.values(modules as Record<string, unknown>)) {
-        if (moduleEntry === null || typeof moduleEntry !== 'object' || Array.isArray(moduleEntry)) {
-            return false;
-        }
-        for (const versions of Object.values(moduleEntry as Record<string, unknown>)) {
-            if (!Array.isArray(versions)) {
-                return false;
-            }
-        }
-    }
-    return true;
 }
 
 function isErrnoException(error: unknown): error is NodeJS.ErrnoException {

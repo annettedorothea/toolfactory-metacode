@@ -142,15 +142,16 @@ Manual. Do not claim this passed without **weiter**.
     - **Validator:** introduce a small error → diagnostics; fix → clean.
     - **Generator:** save a valid change → `src/generated/**` updates (Output
       channel **Metacode** if errors).
-3. Optional manual demo sweep (separate terminal, cwd `examples/`):
+3. Optional manual demo sweep (separate terminal, repo root):
 
 ```sh
 npm run start:all
 ```
 
-   Starts product/dev/sim API plus Vue/Vanilla normal/dev/sim. Open browser tabs
-   on the `*:dev` / `*:sim` FE URLs before poking Web MCP. Ctrl+C stops all;
-   `npm run kill:all` frees the demo ports if anything is left.
+   Starts product/dev/sim API plus Vue/Vanilla normal/dev/sim (delegates to
+   `examples/`). Open browser tabs on the `*:dev` / `*:sim` FE URLs before poking
+   Web MCP. Ctrl+C stops all; `npm run kill:all` frees the demo ports if
+   anything is left.
 
 Stop. **weiter** or what failed.
 
@@ -162,7 +163,7 @@ Still in the Preview / `examples/` workspace. Agent skill:
 
 - `examples/.cursor/skills/run-specs/SKILL.md`
 
-**Voraussetzung für Block A + B:** Demo-Stack (User startet, Agent nicht):
+**Voraussetzung für Block A + B:** Demo-Stack vom Repo-Root (User startet, Agent nicht):
 
 ```sh
 npm run start:all

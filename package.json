@@ -22,6 +22,8 @@
         "generate:todo": "npx tsc -b language/tsconfig.src.json && node language/bin/metacode.js generate examples/todo-api/app",
         "generate:demos": "npm run generate",
         "preview:extension": "npm run generate:todo && npm run build -w metacode-extension && \"${CURSOR_BIN:-/Applications/Cursor.app/Contents/Resources/app/bin/cursor}\" --extensionDevelopmentPath=\"$PWD/extension\" --disable-extensions \"$PWD/examples\"",
+        "start:all": "npm run start:all --prefix examples",
+        "kill:all": "npm run kill:all --prefix examples",
         "test": "npm run build -w @toolfactory.dev/metacode && npm run test -w @toolfactory.dev/metacode",
         "qa": "npm run build:lang && npm run generate && npm run format:check && npm run lint && npm run tc && npm run test && npm run lint --prefix examples && npm run tc --prefix examples && npm run test --prefix examples",
         "audit": "npm audit && npm run audit --prefix examples",

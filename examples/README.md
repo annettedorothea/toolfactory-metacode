@@ -101,7 +101,7 @@ CLI. Monorepo release / generator changes: from repo root use `npm run generate`
 (local `language/bin`) and `npm run qa` (orchestrates examples format/lint/tc/test).
 
 Open this folder as the workspace so `.cursor/mcp.json` resolves
-`node_modules/@toolfactory.dev/mcp-runtime/…/main.js` + MCP `out/…/module.json`
+`node_modules/@toolfactory.dev/mcp-runtime/…/main.js` + MCP `src/…/module.json`
 (same layout as toolfactory-mcp demos: `examples/` is self-contained, not a root
 workspace — `npm install` here installs the host into this folder’s `node_modules`).
 After `setup`, start the matching process for each MCP (also start `npm run api`

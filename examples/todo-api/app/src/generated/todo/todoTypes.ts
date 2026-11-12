@@ -35,19 +35,17 @@ export type BagAuto = {
 
 export const BAG_VERSION = 'v1';
 
-export type CreateCategoryBagV1 = {
+export type CreateCategoryBag = {
     id: string
     timestamp: string
     bagVersion: string
     name: string
     category?: Category
 };
-
-export type CreateCategoryBag = CreateCategoryBagV1;
 
 export type CreateCategoryOutcome = 'success';
 
-export type UpdateCategoryBagV1 = {
+export type UpdateCategoryBag = {
     id: string
     timestamp: string
     bagVersion: string
@@ -56,33 +54,27 @@ export type UpdateCategoryBagV1 = {
     category?: Category
 };
 
-export type UpdateCategoryBag = UpdateCategoryBagV1;
-
 export type UpdateCategoryOutcome = 'success';
 
-export type DeleteCategoryBagV1 = {
+export type DeleteCategoryBag = {
     id: string
     timestamp: string
     bagVersion: string
     categoryId: string
 };
 
-export type DeleteCategoryBag = DeleteCategoryBagV1;
-
 export type DeleteCategoryOutcome = 'success';
 
-export type NotifyTodoCreatedBagV1 = {
+export type NotifyTodoCreatedBag = {
     id: string
     timestamp: string
     bagVersion: string
     description: string
 };
 
-export type NotifyTodoCreatedBag = NotifyTodoCreatedBagV1;
-
 export type NotifyTodoCreatedOutcome = 'success';
 
-export type CreateTodoBagV1 = {
+export type CreateTodoBag = {
     id: string
     timestamp: string
     bagVersion: string
@@ -95,11 +87,9 @@ export type CreateTodoBagV1 = {
     todo?: Todo
 };
 
-export type CreateTodoBag = CreateTodoBagV1;
-
 export type CreateTodoOutcome = 'success';
 
-export type ToggleTodoBagV1 = {
+export type ToggleTodoBag = {
     id: string
     timestamp: string
     bagVersion: string
@@ -109,11 +99,9 @@ export type ToggleTodoBagV1 = {
     todo?: Todo
 };
 
-export type ToggleTodoBag = ToggleTodoBagV1;
-
 export type ToggleTodoOutcome = 'success';
 
-export type ToggleAllBagV1 = {
+export type ToggleAllBag = {
     id: string
     timestamp: string
     bagVersion: string
@@ -123,11 +111,9 @@ export type ToggleAllBagV1 = {
     updatedDateTime?: string
 };
 
-export type ToggleAllBag = ToggleAllBagV1;
-
 export type ToggleAllOutcome = 'success';
 
-export type UpdateTodoBagV1 = {
+export type UpdateTodoBag = {
     id: string
     timestamp: string
     bagVersion: string
@@ -137,29 +123,23 @@ export type UpdateTodoBagV1 = {
     updatedDateTime?: string
 };
 
-export type UpdateTodoBag = UpdateTodoBagV1;
-
 export type UpdateTodoOutcome = 'success';
 
-export type DeleteTodoBagV1 = {
+export type DeleteTodoBag = {
     id: string
     timestamp: string
     bagVersion: string
     todoId: string
 };
 
-export type DeleteTodoBag = DeleteTodoBagV1;
-
 export type DeleteTodoOutcome = 'success';
 
-export type ClearDoneBagV1 = {
+export type ClearDoneBag = {
     id: string
     timestamp: string
     bagVersion: string
     categoryId: string
 };
-
-export type ClearDoneBag = ClearDoneBagV1;
 
 export type ClearDoneOutcome = 'success';
 

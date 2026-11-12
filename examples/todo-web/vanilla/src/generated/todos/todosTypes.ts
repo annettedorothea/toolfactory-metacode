@@ -23,7 +23,7 @@ export type BagAuto = {
 
 export const BAG_VERSION = 'v1';
 
-export type ReloadTodosBagV1 = {
+export type ReloadTodosBag = {
     id: string
     timestamp: string
     bagVersion: string
@@ -34,11 +34,9 @@ export type ReloadTodosBagV1 = {
     todoList?: TodoItem[]
 };
 
-export type ReloadTodosBag = ReloadTodosBagV1;
-
 export type ReloadTodosOutcome = 'ok';
 
-export type LoadUserNamesBagV1 = {
+export type LoadUserNamesBag = {
     id: string
     timestamp: string
     bagVersion: string
@@ -46,44 +44,36 @@ export type LoadUserNamesBagV1 = {
     names?: string[]
 };
 
-export type LoadUserNamesBag = LoadUserNamesBagV1;
-
 export type LoadUserNamesOutcome = 'ok';
 
-export type NewTodoChangedBagV1 = {
+export type NewTodoChangedBag = {
     id: string
     timestamp: string
     bagVersion: string
     value: string
 };
-
-export type NewTodoChangedBag = NewTodoChangedBagV1;
 
 export type NewTodoChangedOutcome = 'success';
 
-export type NewTodoDueDateChangedBagV1 = {
+export type NewTodoDueDateChangedBag = {
     id: string
     timestamp: string
     bagVersion: string
     value: string
 };
-
-export type NewTodoDueDateChangedBag = NewTodoDueDateChangedBagV1;
 
 export type NewTodoDueDateChangedOutcome = 'success';
 
-export type NewTodoAssigneeChangedBagV1 = {
+export type NewTodoAssigneeChangedBag = {
     id: string
     timestamp: string
     bagVersion: string
     value: string
 };
 
-export type NewTodoAssigneeChangedBag = NewTodoAssigneeChangedBagV1;
-
 export type NewTodoAssigneeChangedOutcome = 'success';
 
-export type NewTodoKeyPressedBagV1 = {
+export type NewTodoKeyPressedBag = {
     id: string
     timestamp: string
     bagVersion: string
@@ -96,11 +86,9 @@ export type NewTodoKeyPressedBagV1 = {
     filter: string
 };
 
-export type NewTodoKeyPressedBag = NewTodoKeyPressedBagV1;
-
 export type NewTodoKeyPressedOutcome = 'enter' | 'esc' | 'other';
 
-export type CreateTodoBagV1 = {
+export type CreateTodoBag = {
     id: string
     timestamp: string
     bagVersion: string
@@ -112,11 +100,9 @@ export type CreateTodoBagV1 = {
     filter: string
 };
 
-export type CreateTodoBag = CreateTodoBagV1;
-
 export type CreateTodoOutcome = 'empty' | 'success';
 
-export type SubmitCreateTodoBagV1 = {
+export type SubmitCreateTodoBag = {
     id: string
     timestamp: string
     bagVersion: string
@@ -129,11 +115,9 @@ export type SubmitCreateTodoBagV1 = {
     created?: boolean
 };
 
-export type SubmitCreateTodoBag = SubmitCreateTodoBagV1;
-
 export type SubmitCreateTodoOutcome = 'success';
 
-export type ToggleTodoBagV1 = {
+export type ToggleTodoBag = {
     id: string
     timestamp: string
     bagVersion: string
@@ -143,12 +127,10 @@ export type ToggleTodoBagV1 = {
     filter: string
     toggled?: boolean
 };
-
-export type ToggleTodoBag = ToggleTodoBagV1;
 
 export type ToggleTodoOutcome = 'success';
 
-export type ToggleAllBagV1 = {
+export type ToggleAllBag = {
     id: string
     timestamp: string
     bagVersion: string
@@ -158,11 +140,9 @@ export type ToggleAllBagV1 = {
     toggled?: boolean
 };
 
-export type ToggleAllBag = ToggleAllBagV1;
-
 export type ToggleAllOutcome = 'success';
 
-export type EditTodoBagV1 = {
+export type EditTodoBag = {
     id: string
     timestamp: string
     bagVersion: string
@@ -171,33 +151,27 @@ export type EditTodoBagV1 = {
     dueDate: string
 };
 
-export type EditTodoBag = EditTodoBagV1;
-
 export type EditTodoOutcome = 'success';
 
-export type EditedTodoChangedBagV1 = {
+export type EditedTodoChangedBag = {
     id: string
     timestamp: string
     bagVersion: string
     description: string
 };
 
-export type EditedTodoChangedBag = EditedTodoChangedBagV1;
-
 export type EditedTodoChangedOutcome = 'success';
 
-export type EditedTodoDueDateChangedBagV1 = {
+export type EditedTodoDueDateChangedBag = {
     id: string
     timestamp: string
     bagVersion: string
     dueDate: string
 };
 
-export type EditedTodoDueDateChangedBag = EditedTodoDueDateChangedBagV1;
-
 export type EditedTodoDueDateChangedOutcome = 'success';
 
-export type EditedTodoKeyPressedBagV1 = {
+export type EditedTodoKeyPressedBag = {
     id: string
     timestamp: string
     bagVersion: string
@@ -210,11 +184,9 @@ export type EditedTodoKeyPressedBagV1 = {
     filter: string
 };
 
-export type EditedTodoKeyPressedBag = EditedTodoKeyPressedBagV1;
-
 export type EditedTodoKeyPressedOutcome = 'enter' | 'esc' | 'other';
 
-export type UpdateTodoBagV1 = {
+export type UpdateTodoBag = {
     id: string
     timestamp: string
     bagVersion: string
@@ -226,11 +198,9 @@ export type UpdateTodoBagV1 = {
     filter: string
 };
 
-export type UpdateTodoBag = UpdateTodoBagV1;
-
 export type UpdateTodoOutcome = 'empty' | 'success';
 
-export type SubmitUpdateTodoBagV1 = {
+export type SubmitUpdateTodoBag = {
     id: string
     timestamp: string
     bagVersion: string
@@ -243,11 +213,9 @@ export type SubmitUpdateTodoBagV1 = {
     updated?: boolean
 };
 
-export type SubmitUpdateTodoBag = SubmitUpdateTodoBagV1;
-
 export type SubmitUpdateTodoOutcome = 'success';
 
-export type DeleteTodoBagV1 = {
+export type DeleteTodoBag = {
     id: string
     timestamp: string
     bagVersion: string
@@ -258,11 +226,9 @@ export type DeleteTodoBagV1 = {
     deleted?: boolean
 };
 
-export type DeleteTodoBag = DeleteTodoBagV1;
-
 export type DeleteTodoOutcome = 'success';
 
-export type ClearDoneBagV1 = {
+export type ClearDoneBag = {
     id: string
     timestamp: string
     bagVersion: string
@@ -271,7 +237,5 @@ export type ClearDoneBagV1 = {
     filter: string
     cleared?: boolean
 };
-
-export type ClearDoneBag = ClearDoneBagV1;
 
 export type ClearDoneOutcome = 'success';

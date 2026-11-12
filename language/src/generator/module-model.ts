@@ -26,7 +26,12 @@ import {
     tsTypeBody,
     tsTypeFromExpr
 } from './ts-type.js';
-import type { BagFieldShape } from './bag-versions.js';
+
+export type BagFieldShape = {
+    name: string;
+    ts: string;
+    optional: boolean;
+};
 
 export type ModuleModel = {
     name: string;

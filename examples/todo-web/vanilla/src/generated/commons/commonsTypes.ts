@@ -5,31 +5,27 @@ export type BagAuto = {
 
 export const BAG_VERSION = 'v1';
 
-export type InitBagV1 = {
+export type InitBag = {
     id: string
     timestamp: string
     bagVersion: string
     categoryName: string
     filter: string
 };
-
-export type InitBag = InitBagV1;
 
 export type InitOutcome = 'success';
 
-export type LoadAppBagV1 = {
+export type LoadAppBag = {
     id: string
     timestamp: string
     bagVersion: string
     categoryName: string
     filter: string
 };
-
-export type LoadAppBag = LoadAppBagV1;
 
 export type LoadAppOutcome = 'success';
 
-export type ChangeFilterBagV1 = {
+export type ChangeFilterBag = {
     id: string
     timestamp: string
     bagVersion: string
@@ -37,12 +33,10 @@ export type ChangeFilterBagV1 = {
     categoryName: string
     filter: string
 };
-
-export type ChangeFilterBag = ChangeFilterBagV1;
 
 export type ChangeFilterOutcome = 'success';
 
-export type SelectCategoryBagV1 = {
+export type SelectCategoryBag = {
     id: string
     timestamp: string
     bagVersion: string
@@ -50,7 +44,5 @@ export type SelectCategoryBagV1 = {
     categoryName: string
     filter: string
 };
-
-export type SelectCategoryBag = SelectCategoryBagV1;
 
 export type SelectCategoryOutcome = 'success';

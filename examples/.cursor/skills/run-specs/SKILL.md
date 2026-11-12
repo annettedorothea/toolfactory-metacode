@@ -25,7 +25,7 @@ Zusätzlich nur wenn der User explizit will:
 
 ## Voraussetzung (Block A + B)
 
-User startet den Demo-Stack (cwd `examples/`):
+User startet den Demo-Stack (Repo-Root oder `examples/`):
 
 ```sh
 npm run start:all

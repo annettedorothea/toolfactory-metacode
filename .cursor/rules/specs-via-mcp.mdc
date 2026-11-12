@@ -21,7 +21,7 @@ Nicht selbst starten, patchen, umbiegen oder HTTP-Fallback bauen. Kurz melden un
 | API Sim `:3002` | `npm run api:sim` |
 | Vue Dev/Sim | `npm run vue:dev` / `npm run vue:sim` |
 | Vanilla Dev/Sim | `npm run vanilla:dev` / `npm run vanilla:sim` |
-| Alles auf einmal | `npm run start:all` (Default für `run-specs` / Release Step 3) |
+| Alles auf einmal | Repo-Root: `npm run start:all` (Default für `run-specs` / Release Step 3) |
 
 Vor Spec-Läufen: Clean-Check der Product-DB per MCP (nur `defaultCategory`,
 Default-Todos `[]`). Sonst User um frischen `start:all` / API bitten — nicht

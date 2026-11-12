@@ -20,7 +20,7 @@ export type BagAuto = {
 
 export const BAG_VERSION = 'v1';
 
-export type ProcessOrderLineBagV1 = {
+export type ProcessOrderLineBag = {
     id: string
     timestamp: string
     bagVersion: string
@@ -31,19 +31,15 @@ export type ProcessOrderLineBagV1 = {
     total?: CategoryTotal
 };
 
-export type ProcessOrderLineBag = ProcessOrderLineBagV1;
-
 export type ProcessOrderLineOutcome = 'purchase' | 'refund' | 'cancel' | 'invalid';
 
-export type NotifyAlertBagV1 = {
+export type NotifyAlertBag = {
     id: string
     timestamp: string
     bagVersion: string
     kind: string
     orderId: string
 };
-
-export type NotifyAlertBag = NotifyAlertBagV1;
 
 export type NotifyAlertOutcome = 'success';
 

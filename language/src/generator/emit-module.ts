@@ -12,13 +12,9 @@ import type {
 import { isGatewayStep, isSetField } from '../generated/ast.js';
 import { matchCommandReturn } from '../return-bag.js';
 import {
-    bagTypeName,
-    type BagFieldShape,
-    type BagVersionEntry,
-    versionTypeSuffix
-} from './bag-versions.js';
-import {
+    bagFieldsForCommand,
     bagFieldsForQuery,
+    type BagFieldShape,
     type ModuleModel,
     outcomeUnion,
     pascal,
@@ -31,10 +27,7 @@ import {
 } from './module-model.js';
 import { collectNamedTypeRefs, type NamedTypeRef } from './ts-type.js';
 
-export function emitModuleTypes(
-    model: ModuleModel,
-    commandVersions: Record<string, BagVersionEntry[]>
-): string {
+export function emitModuleTypes(model: ModuleModel): string {
     const foreignImports = uniqueForeignTypeImports(collectModuleNamedTypes(model));
     const lines: string[] = [];
     for (const ref of foreignImports) {
@@ -63,30 +56,14 @@ export function emitModuleTypes(
     lines.push(`export const BAG_VERSION = '${model.version}';`, ``);
 
     for (const command of model.commands) {
-        const entries = commandVersions[command.name] ?? [];
-        for (const entry of entries) {
-            const typeName = bagTypeName(command.name, entry.id);
-            if (entry.kind === 'alias' && entry.aliasOf) {
-                lines.push(
-                    `export type ${typeName} = ${bagTypeName(command.name, entry.aliasOf)};`,
-                    ``
-                );
-            } else if (entry.fields) {
-                lines.push(...emitBagInterface(typeName, entry.fields));
-            }
-        }
-        const currentName = bagTypeName(command.name, model.version);
-        const unversioned = `${pascal(command.name)}Bag`;
-        if (currentName !== unversioned) {
-            lines.push(`export type ${unversioned} = ${currentName};`, ``);
-        }
+        const bagName = `${pascal(command.name)}Bag`;
+        lines.push(...emitBagInterface(bagName, bagFieldsForCommand(command)));
         lines.push(`export type ${pascal(command.name)}Outcome = ${outcomeUnion(command)};`, ``);
     }
 
     for (const query of model.queries) {
         const bagName = `${pascal(query.name)}Bag`;
-        const fields = bagFieldsForQuery(query);
-        lines.push(...emitBagInterface(bagName, fields));
+        lines.push(...emitBagInterface(bagName, bagFieldsForQuery(query)));
     }
 
     return lines.join('\n');
@@ -1300,97 +1277,3 @@ export function emitModuleDispatch(model: ModuleModel): string {
 
     return lines.join('\n');
 }
-
-export function emitModuleReplay(model: ModuleModel): string {
-    const effectsName = `${model.pascalName}Effects`;
-
-    const lines: string[] = [
-        `import type { JournalRecord } from '../journal/journal.js';`,
-        `import type { ${effectsName} } from './${model.name}Effects.js';`,
-        `import { migrateBag } from '../../${model.name}/migrate.js';`
-    ];
-
-    for (const command of model.commands) {
-        const cmdPascal = pascal(command.name);
-        lines.push(
-            `import { apply${cmdPascal}Effects } from './commands/${command.name}.js';`,
-            `import type { ${cmdPascal}Bag, ${cmdPascal}Outcome } from './${model.name}Types.js';`
-        );
-    }
-
-    const replayParams = ['records: JournalRecord[]', `effects: ${effectsName}`].join(', ');
-
-    lines.push(
-        ``,
-        `export async function replayAfterResolve(${replayParams}): Promise<void> {`,
-        `    const MODULE = '${model.name}';`,
-        `    const failedIds = new Set(`,
-        `        records`,
-        `            .filter((r) => r.error !== undefined && typeof (r.bag as { id?: unknown }).id === 'string')`,
-        `            .map((r) => (r.bag as { id: string }).id)`,
-        `    );`,
-        `    const committedIds = new Set(`,
-        `        records`,
-        `            .filter(`,
-        `                (r) =>`,
-        `                    r.stage === 'beforeReturn' &&`,
-        `                    r.module === MODULE &&`,
-        `                    r.error === undefined &&`,
-        `                    typeof (r.bag as { id?: unknown }).id === 'string'`,
-        `            )`,
-        `            .map((r) => (r.bag as { id: string }).id)`,
-        `            .filter((id) => !failedIds.has(id))`,
-        `    );`,
-        `    const successful = records.filter(`,
-        `        (r) =>`,
-        `            r.stage === 'afterResolve' &&`,
-        `            r.module === MODULE &&`,
-        `            r.command !== undefined &&`,
-        `            r.error === undefined &&`,
-        `            r.outcome !== undefined &&`,
-        `            typeof (r.bag as { id?: unknown }).id === 'string' &&`,
-        `            committedIds.has((r.bag as { id: string }).id)`,
-        `    );`,
-        ``,
-        `    for (const record of successful) {`,
-        `        const migrated = migrateBag(record.command!, record.bagVersion, record.bag);`,
-        `        const outcome = record.outcome!;`,
-        ``
-    );
-
-    for (const command of model.commands) {
-        const cmdPascal = pascal(command.name);
-        lines.push(
-            `        if (migrated.command === '${command.name}') {`,
-            `            await apply${cmdPascal}Effects(`,
-            `                outcome as ${cmdPascal}Outcome,`,
-            `                migrated.bag as ${cmdPascal}Bag,`,
-            `                effects`,
-            `            );`,
-            `            continue;`,
-            `        }`
-        );
-    }
-
-    lines.push(
-        `        throw new Error(\`No replay handler for command '\${migrated.command}'\`);`,
-        `    }`,
-        `}`,
-        ``
-    );
-
-    return lines.join('\n');
-}
-
-export function emitHandwrittenMigrateSkeleton(_model: ModuleModel): string {
-    return `export function migrateBag(
-    command: string,
-    _bagVersion: string,
-    bag: object
-): { command: string; bag: object } {
-    return { command, bag };
-}
-`;
-}
-
-export { versionTypeSuffix };

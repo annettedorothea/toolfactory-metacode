@@ -45,35 +45,4 @@ describe('command transaction', () => {
         assert.equal(clearRecords[2]?.outcome, 'success');
         assert.equal(clearRecords[3]?.error, 'effect failed');
     });
-
-    it('replay skips rolled-back commands', async () => {
-        const sqlite = openTestTodoDb();
-        const deps = baseDeps(sqlite);
-
-        await createCategory('work', deps, { id: 'cat-work' });
-        await createTodo('done item', 'cat-work', undefined, undefined, deps, { id: 'todo-done' });
-        await toggleTodo('todo-done', deps);
-
-        const failingEffects: TodoEffects = {
-            ...sqlite.effects,
-            async clearDone() {
-                throw new Error('effect failed');
-            }
-        };
-        await assert.rejects(
-            () => clearDone('cat-work', baseDeps(sqlite, { effects: failingEffects })),
-            /effect failed/
-        );
-
-        sqlite.db.prepare('DELETE FROM todos').run();
-        sqlite.db.prepare('DELETE FROM categories').run();
-
-        const { replayAfterResolve } = await import('../../generated/todo/replay.js');
-        await replayAfterResolve(readJournal(sqlite.db), sqlite.effects);
-
-        const items = await sqlite.lookups.itemsByCategory('cat-work');
-        assert.equal(items.length, 1);
-        assert.equal(items[0]?.id, 'todo-done');
-        assert.equal(items[0]?.done, true);
-    });
 });

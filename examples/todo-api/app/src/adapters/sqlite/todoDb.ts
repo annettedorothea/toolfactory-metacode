@@ -269,14 +269,6 @@ export function openTodoDb(path: string = ':memory:', options?: OpenTodoDbOption
     };
 }
 
-export function clearProjection(db: Database.Database): void {
-    db.exec(`DELETE FROM todos; DELETE FROM categories;`);
-    db.prepare(`INSERT INTO categories (category_id, name) VALUES (?, ?)`).run(
-        DEFAULT_CATEGORY_ID,
-        DEFAULT_CATEGORY_NAME
-    );
-}
-
 export function readJournal(db: Database.Database): JournalRecord[] {
     const rows = db
         .prepare(

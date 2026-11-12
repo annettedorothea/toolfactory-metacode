@@ -34,9 +34,6 @@ npm test
 
 ```sh
 npm run package
-# → extension/metacode-extension-0.0.1.vsix
-
-cursor --install-extension extension/metacode-extension-0.0.1.vsix --force
+# → extension/metacode-extension-0.0.4.vsix
 ```
 
-Afterwards reload the Cursor window so the language server picks up the new build.

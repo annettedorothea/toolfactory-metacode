@@ -8,7 +8,6 @@ out
 *.vsix
 language/src/generated
 examples/**/generated
-**/metacode-bag-versions.json
 extension/examples
 extension/syntaxes
 package-lock.json
