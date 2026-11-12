@@ -69,7 +69,7 @@ export function registerCreateDemoWorkspaceCommand(context: vscode.ExtensionCont
 
         const openFolder = 'Open folder';
         const choice = await vscode.window.showInformationMessage(
-            `Metacode: Todo demo ready in ${targetDir}. Run npm run setup, then open todo-api/todo.mcode.`,
+            `Metacode: Todo demo ready in ${targetDir}. Run npm run setup, then open todo-api/todo.mcode. See cheatsheet.md for the language overview.`,
             openFolder
         );
         if (choice === openFolder) {

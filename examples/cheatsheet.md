@@ -2,7 +2,7 @@
 
 `.mcode` describes **orchestration** (types + flow). Hand-written code fills **decisions** (`*Functions`) and **wiring** (adapters).
 
-Reference demos: [`examples/todo-api/todo.mcode`](../examples/todo-api/todo.mcode) (API), [`examples/todo-vue/todo-client.mcode`](../examples/todo-vue/todo-client.mcode) (Vue FE).
+Reference demos: [`todo-api/todo.mcode`](todo-api/todo.mcode) (API), [`todo-vue/todo-client.mcode`](todo-vue/todo-client.mcode) (Vue FE).
 
 ---
 

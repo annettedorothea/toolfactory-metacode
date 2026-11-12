@@ -2,14 +2,13 @@
 
 DSL (`.mcode`) → generated TypeScript app flows, plus a Todo demo and a VS Code / Cursor extension.
 
-Cheatsheet (layers, pin/set/gateway, command vs query, API vs Vue): [`docs/cheatsheet.md`](docs/cheatsheet.md).
+Cheatsheet (layers, pin/set/gateway, command vs query, API vs Vue): [`examples/cheatsheet.md`](examples/cheatsheet.md) — also via **Metacode: Open Cheatsheet** in the extension.
 
 | Path         | Role                                                   |
 | ------------ | ------------------------------------------------------ |
 | `language/`  | Langium grammar, validator, CLI (`metacode generate`)  |
 | `extension/` | Language support + generate-on-validate                |
-| `examples/`  | Demo mini-monorepo: `todo-api`, `todo-vue`, `todo-mcp` |
-| `docs/`      | Compact language / architecture notes                  |
+| `examples/`  | Demo mini-monorepo + cheatsheet (ships in the VSIX)    |
 
 ```sh
 npm install

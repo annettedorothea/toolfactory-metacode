@@ -1,0 +1,87 @@
+{
+  "modules": {
+    "orders": {
+      "processOrderLine": [
+        {
+          "id": "v1",
+          "kind": "interface",
+          "fields": [
+            {
+              "name": "id",
+              "ts": "string",
+              "optional": false
+            },
+            {
+              "name": "timestamp",
+              "ts": "string",
+              "optional": false
+            },
+            {
+              "name": "bagVersion",
+              "ts": "string",
+              "optional": false
+            },
+            {
+              "name": "orderId",
+              "ts": "string",
+              "optional": false
+            },
+            {
+              "name": "kind",
+              "ts": "string",
+              "optional": false
+            },
+            {
+              "name": "categoryId",
+              "ts": "string",
+              "optional": false
+            },
+            {
+              "name": "amount",
+              "ts": "number",
+              "optional": false
+            },
+            {
+              "name": "total",
+              "ts": "CategoryTotal",
+              "optional": true
+            }
+          ]
+        }
+      ],
+      "notifyAlert": [
+        {
+          "id": "v1",
+          "kind": "interface",
+          "fields": [
+            {
+              "name": "id",
+              "ts": "string",
+              "optional": false
+            },
+            {
+              "name": "timestamp",
+              "ts": "string",
+              "optional": false
+            },
+            {
+              "name": "bagVersion",
+              "ts": "string",
+              "optional": false
+            },
+            {
+              "name": "kind",
+              "ts": "string",
+              "optional": false
+            },
+            {
+              "name": "orderId",
+              "ts": "string",
+              "optional": false
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

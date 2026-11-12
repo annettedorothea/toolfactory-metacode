@@ -2,6 +2,8 @@
 
 Mini-monorepo shipped with the Metacode VSIX (`createDemoWorkspace`).
 
+Language / architecture cheat sheet: [`cheatsheet.md`](cheatsheet.md) (also **Metacode: Open Cheatsheet**).
+
 | Package            | Role                                                        |
 | ------------------ | ----------------------------------------------------------- |
 | `todo-api`         | Hono + SQLite HTTP API (`.mcode`)                           |
@@ -11,6 +13,7 @@ Mini-monorepo shipped with the Metacode VSIX (`createDemoWorkspace`).
 | `todo-sim-mcp`     | API Sim MCP (`sim_*` → `:3000/dev/execute` + gateway stubs) |
 | `todo-vue-dev-mcp` | Vue Dev MCP (`dev_*` → `:5173/dev/execute`, Live-Tab)       |
 | `todo-vue-sim-mcp` | Vue Sim MCP (`sim_*` → `:5173/dev/execute` + gateway stubs) |
+| `orders-stream`    | JSONL orders → mcode outcomes/projection → CSV              |
 
 ```sh
 npm run setup   # install + build (+ Playwright Chromium)

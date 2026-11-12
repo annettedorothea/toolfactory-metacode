@@ -2,9 +2,7 @@ import { APP_VERSION, type Journal, type JournalStage } from '../../journal/jour
 import { requireBagFields } from '../../utils/requireBagFields.js';
 import type { Runtime, SimulationFlag, DevExecuteFlag } from '../../utils/runtime.js';
 import type { Spawn } from '../../utils/spawn.js';
-import type { Transaction } from '../../utils/transaction.js';
 import { clearDoneFunctions } from '../../../todo/clearDoneFunctions.js';
-import type { TodoModules } from '../todoApi.js';
 import type { TodoLookups } from '../todoLookups.js';
 import type { TodoEffects } from '../todoEffects.js';
 import type { TodoGateways } from '../todoGateways.js';
@@ -20,8 +18,6 @@ export type ClearDoneDeps = Runtime & SimulationFlag & DevExecuteFlag & {
     gateways: TodoGateways
     journal: Journal
     spawn: Spawn
-    transaction: Transaction
-    modules: TodoModules
 };
 
 export type ClearDoneCallOptions = {
@@ -44,13 +40,6 @@ export async function clearDone(
 }
 
 export async function executeClearDone(
-    bag: ClearDoneBag,
-    deps: ClearDoneDeps
-): Promise<void> {
-    return deps.transaction.run('todo.clearDone', () => runClearDone(bag, deps));
-}
-
-async function runClearDone(
     bag: ClearDoneBag,
     deps: ClearDoneDeps
 ): Promise<void> {

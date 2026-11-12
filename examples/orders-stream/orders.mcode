@@ -1,0 +1,55 @@
+module orders
+version v1
+
+type OrderLine {
+  orderId: String
+  kind: String
+  categoryId: String
+  amount: Float
+}
+
+type CategoryTotal {
+  categoryId: String
+  purchaseCount: Integer
+  refundCount: Integer
+  cancelCount: Integer
+  revenue: Float
+}
+
+lookups {
+  categoryTotal(categoryId: String): CategoryTotal
+  allTotals(): CategoryTotal[]
+}
+
+effects {
+  applyPurchase(orderId: String, categoryId: String, amount: Float): CategoryTotal
+  applyRefund(orderId: String, categoryId: String, amount: Float): CategoryTotal
+  applyCancel(orderId: String, categoryId: String): CategoryTotal
+  recordAlert(kind: String, orderId: String)
+}
+
+command processOrderLine(orderId: String, kind: String, categoryId: String, amount: Float) {
+  on purchase {
+    applyPurchase total: CategoryTotal
+  }
+  on refund {
+    applyRefund total: CategoryTotal
+    spawn (notifyAlert)
+  }
+  on cancel {
+    applyCancel total: CategoryTotal
+    spawn (notifyAlert)
+  }
+  on invalid {
+  }
+}
+
+command notifyAlert(kind: String, orderId: String) {
+  on success {
+    recordAlert
+  }
+}
+
+query getProjection(): { totals: CategoryTotal[] } {
+  set totals: CategoryTotal[]
+}

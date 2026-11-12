@@ -27,6 +27,11 @@ const targets = [
         file: 'examples/todo-vue/package.json',
         pinDepsOnly: true,
         pinDeps: ['@toolfactory.dev/metacode']
+    },
+    {
+        file: 'examples/orders-stream/package.json',
+        pinDepsOnly: true,
+        pinDeps: ['@toolfactory.dev/metacode']
     }
 ];
 

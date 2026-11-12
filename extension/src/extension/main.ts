@@ -4,12 +4,14 @@ import * as path from 'node:path';
 import { LanguageClient, TransportKind } from 'vscode-languageclient/node';
 import { registerCreateDemoWorkspaceCommand } from './demo-workspace.js';
 import { registerGenerateCommand } from './generate-command.js';
+import { registerOpenCheatsheetCommand } from './open-cheatsheet.js';
 
 let client: LanguageClient | undefined;
 
 export async function activate(context: vscode.ExtensionContext): Promise<void> {
     registerCreateDemoWorkspaceCommand(context);
     registerGenerateCommand(context, () => client);
+    registerOpenCheatsheetCommand(context);
     client = await startLanguageClient(context);
 }
 

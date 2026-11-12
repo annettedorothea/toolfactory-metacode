@@ -42,6 +42,10 @@
             {
                 "command": "metacode.generate",
                 "title": "Metacode: Generate"
+            },
+            {
+                "command": "metacode.openCheatsheet",
+                "title": "Metacode: Open Cheatsheet"
             }
         ]
     },
