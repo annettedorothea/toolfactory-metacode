@@ -1,7 +1,7 @@
 {
     "name": "metacode-examples",
     "description": "Todo API + Web + MCP demo mini-monorepo for the Metacode extension.",
-    "version": "0.0.4",
+    "version": "0.0.5",
     "license": "MIT",
     "private": true,
     "type": "module",
@@ -48,7 +48,7 @@
         "audit:fix": "npm audit fix"
     },
     "dependencies": {
-        "@toolfactory.dev/mcp-runtime": "0.0.2"
+        "@toolfactory.dev/mcp-runtime": "0.0.3"
     },
     "devDependencies": {
         "@eslint/js": "^9.39.1",
@@ -60,5 +60,10 @@
     },
     "overrides": {
         "minimatch": "^11.0.8"
+    },
+    "allowScripts": {
+        "better-sqlite3@12.11.1": true,
+        "esbuild@0.28.2": true,
+        "fsevents@2.3.3": true
     }
 }

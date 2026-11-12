@@ -19,8 +19,10 @@ Run steps in order. Do not skip a failed gate. Stop and fix (or ask) before the
 next step.
 
 If the user only wants the checks, stop after step 3 and do not bump, publish,
-package, commit, or tag. A local VSIX still needs publish first (step 5) so
-`examples/` can install the new `@toolfactory.dev/metacode`, then steps 6–7.
+package, commit, or tag. Still run step 0 first (runtime pin) so smoke/specs
+use the intended `@toolfactory.dev/mcp-runtime`. A local VSIX still needs
+publish first (step 5) so `examples/` can install the new
+`@toolfactory.dev/metacode`, then steps 6–7.
 
 Demo package: mini-monorepo at `examples/` (`todo-api/app`, `todo-web/*`, MCP
 packages; self-contained; no language `bin` required to `build`/`start`). Demos
@@ -68,6 +70,7 @@ For each user-run step:
 
 | Gate                                        | Command                        | Manual |
 | ------------------------------------------- | ------------------------------ | ------ |
+| mcp-runtime pin vs npm latest               | `npm view` + install if newer  | ask    |
 | Root QA (local generate + all gates)        | `npm run qa`                   | —      |
 | Preview: DSL validator/generator (`.mcode`) | —                              | yes    |
 | Examples MCP smoke (stdio, 7 servers)       | inside `qa` → `smoke:mcp`      | —      |
@@ -92,6 +95,7 @@ Copy and update as you go. Show it with each step’s command block.
 
 ```
 Release Progress:
+- [ ] 0 mcp-runtime pin (update if newer on npm)
 - [ ] 1 Root automated (qa)
 - [ ] 2 Preview: DSL validator/generator (.mcode)
 - [ ] 3 Examples specs (run-specs: API + Web Vue/Vanilla Dev/Sim)
@@ -102,6 +106,33 @@ Release Progress:
 - [ ] 8 Commit, tag, push, GitHub Release
 - [ ] 9 Marketplace (only if the user asked)
 ```
+
+---
+
+## Step 0 — mcp-runtime pin
+
+Before QA/smoke: pin `@toolfactory.dev/mcp-runtime` in `examples/` to the
+latest published version if the pin is behind. Only place to bump is
+`examples/package.json` (lockfile follows). MCP `mcp.json` paths stay as-is
+(they resolve under `node_modules`).
+
+Cwd: repo root. Compare pin vs registry; install only when newer:
+
+```sh
+PINNED=$(node -p "require('./examples/package.json').dependencies['@toolfactory.dev/mcp-runtime']")
+LATEST=$(npm view @toolfactory.dev/mcp-runtime version)
+echo "pinned=$PINNED latest=$LATEST"
+if [ "$PINNED" != "$LATEST" ]; then
+  npm install "@toolfactory.dev/mcp-runtime@$LATEST" --save-exact --prefix examples
+fi
+```
+
+Expect `pinned=… latest=…` equal, or an install that updates
+`examples/package.json` + `examples/package-lock.json`. If `npm view` fails
+(auth/network), fix that before continuing — do not skip with a stale pin when
+a newer runtime is known.
+
+Stop. **weiter** or the error.
 
 ---
 
@@ -284,7 +315,7 @@ Stop. **weiter** or the error.
 
 ## Step 8 — Review, commit message, tag, push, GitHub Release
 
-Stop if steps 1–7 are not confirmed. Never force-push, never skip hooks, never
+Stop if steps 0–7 are not confirmed. Never force-push, never skip hooks, never
 update git config. You never run commit / tag / push / `gh` yourself.
 
 ### 8a — Your review + commit message (IDE commit)
