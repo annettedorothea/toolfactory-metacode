@@ -278,7 +278,13 @@ Stop. **weiter** or the error.
 Cwd: repo root. Pulls the just-published package into the demos, refreshes
 `examples/package-lock.json`, applies audit overrides.
 
+Publish can lag a minute or two on the registry. Hand a version check first
+(replace `X.Y.Z` with the release version). Retry until it prints that version,
+then install:
+
 ```sh
+npm view @toolfactory.dev/metacode version
+# expect X.Y.Z — if older, wait and re-run; then:
 npm install --prefix examples
 npm run audit
 ```

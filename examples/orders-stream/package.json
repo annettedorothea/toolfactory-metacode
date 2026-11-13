@@ -12,7 +12,7 @@
         "start": "npm run build && node out/adapters/cli/start.js data/sample.orders.jsonl out/projection.csv"
     },
     "devDependencies": {
-        "@toolfactory.dev/metacode": "0.0.5",
+        "@toolfactory.dev/metacode": "0.0.6",
         "@types/node": "~24.10.0",
         "typescript": "~5.9.3"
     }

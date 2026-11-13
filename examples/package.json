@@ -1,7 +1,7 @@
 {
     "name": "metacode-examples",
     "description": "Todo API + Web + MCP demo mini-monorepo for the Metacode extension.",
-    "version": "0.0.5",
+    "version": "0.0.6",
     "license": "MIT",
     "private": true,
     "type": "module",
