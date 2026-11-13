@@ -1,0 +1,31 @@
+---
+description: Vue/Vanilla UI is a thin presentational layer; logic lives in commands + state
+alwaysApply: true
+---
+
+# Thin UI (Vue / Vanilla)
+
+`App.vue`, vanilla `ui/render.ts`, and similar view code are a **thin presentational layer**.
+
+Allowed in UI:
+
+- Bind/render state (lists, flags, labels already on the model)
+- Show/hide, enable/disable from state
+- Loops / mapping over collections for markup
+- Forward DOM events into **commands** (or thin adapters that only call commands)
+
+Not allowed in UI:
+
+- Domain / business rules (due vs overdue, filters that decide membership, validation beyond “empty string trim for input wiring”)
+- Deriving new domain facts with local helpers (e.g. `dueStatus(dueDate)`, “is today”, eligibility)
+- Direct API/gateway calls, journal, or bag mutation
+
+```typescript
+// BAD — logic in the view
+:class="`due-${dueStatus(todo.dueDate, todo.done)}`"
+
+// GOOD — command/query set state; UI only displays
+:class="`due-${todo.dueStatus}`"
+```
+
+Put decisions in `.mcode` commands/queries (and their function hooks); surface results via effects → store/state; UI only presents that state.

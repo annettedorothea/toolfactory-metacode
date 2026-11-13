@@ -8,6 +8,7 @@ type TodoItem {
   createdDateTime: DateTime
   dueDate: DateTime?
   assignee: String?
+  dueStatus: String
 }
 
 type UserNamesResult {

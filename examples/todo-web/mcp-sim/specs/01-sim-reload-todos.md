@@ -8,8 +8,8 @@ kommt **nicht** vom echten BE, sondern aus dem Gateway-Stub `todosResult`.
 | Vue     | `todomcp-vue-sim`     | `npm run vue:sim`     | http://127.0.0.1:5175 |
 | Vanilla | `todomcp-vanilla-sim` | `npm run vanilla:sim` | http://127.0.0.1:5185 |
 
-Gemeinsam: Product-API (:3000). Stack-Default: `npm run start:all`. Badge **dev** +
-**simulation**. Tab offen halten. Vor dem Lauf: Product-DB clean (siehe `run-specs`).
+Gemeinsam: Simulation (Gateway-Stubs, kein API-Server nötig). Stack-Default:
+`npm run start:all`. Badge **dev** + **simulation**. Tab offen halten.
 
 ## Ablauf (pro Client)
 
@@ -28,27 +28,31 @@ Gemeinsam: Product-API (:3000). Stack-Default: `npm run start:all`. Badge **dev*
                     "id": "sim-1",
                     "description": "stub alpha",
                     "done": false,
-                    "createdDateTime": "2026-11-10T08:00:00.000Z"
+                    "createdDateTime": "2026-11-10T08:00:00.000Z",
+                    "dueStatus": "none"
                 },
                 {
                     "id": "sim-2",
                     "description": "stub beta",
                     "done": true,
-                    "createdDateTime": "2026-11-09T08:00:00.000Z"
+                    "createdDateTime": "2026-11-09T08:00:00.000Z",
+                    "dueStatus": "none"
                 },
                 {
                     "id": "sim-3",
                     "description": "stub gamma",
                     "done": false,
                     "createdDateTime": "2026-11-08T08:00:00.000Z",
-                    "assignee": "Ada"
+                    "assignee": "Ada",
+                    "dueStatus": "none"
                 },
                 {
                     "id": "sim-4",
                     "description": "stub delta",
                     "done": false,
                     "createdDateTime": "2026-11-07T08:00:00.000Z",
-                    "dueDate": "2026-11-20"
+                    "dueDate": "2026-11-20",
+                    "dueStatus": "upcoming"
                 }
             ]
         }

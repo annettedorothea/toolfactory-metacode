@@ -26,6 +26,7 @@ const services = [
         ready: 'http://127.0.0.1:3000/api',
         url: 'http://127.0.0.1:3000/api',
         mcp: 'todomcp',
+        server: '',
         spawn: () =>
             spawnApiWatch('api', {
                 PORT: '3000',
@@ -37,6 +38,7 @@ const services = [
         ready: 'http://127.0.0.1:3001/api',
         url: 'http://127.0.0.1:3001/api',
         mcp: 'todomcp-dev',
+        server: '',
         spawn: () =>
             spawnApiWatch('api:dev', {
                 PORT: '3001',
@@ -49,6 +51,7 @@ const services = [
         ready: 'http://127.0.0.1:3002/api',
         url: 'http://127.0.0.1:3002/api',
         mcp: 'todomcp-sim',
+        server: '',
         spawn: () =>
             spawnApiWatch('api:sim', {
                 PORT: '3002',
@@ -62,6 +65,7 @@ const services = [
         ready: 'http://127.0.0.1:5173',
         url: 'http://127.0.0.1:5173',
         mcp: '—',
+        server: 'api :3000',
         spawn: () => spawnNpm(['run', 'start'], { cwd: vueRoot, label: 'vue' })
     },
     {
@@ -69,6 +73,7 @@ const services = [
         ready: 'http://127.0.0.1:5174',
         url: 'http://127.0.0.1:5174',
         mcp: 'todomcp-vue-dev',
+        server: 'api:dev :3001',
         spawn: () => spawnNpm(['run', 'dev'], { cwd: vueRoot, label: 'vue:dev' })
     },
     {
@@ -76,6 +81,7 @@ const services = [
         ready: 'http://127.0.0.1:5175',
         url: 'http://127.0.0.1:5175',
         mcp: 'todomcp-vue-sim',
+        server: '',
         spawn: () => spawnNpm(['run', 'dev:sim'], { cwd: vueRoot, label: 'vue:sim' })
     },
     {
@@ -83,6 +89,7 @@ const services = [
         ready: 'http://127.0.0.1:5183',
         url: 'http://127.0.0.1:5183',
         mcp: '—',
+        server: 'api :3000',
         spawn: () => spawnNpm(['run', 'start'], { cwd: vanillaRoot, label: 'vanilla' })
     },
     {
@@ -90,6 +97,7 @@ const services = [
         ready: 'http://127.0.0.1:5184',
         url: 'http://127.0.0.1:5184',
         mcp: 'todomcp-vanilla-dev',
+        server: 'api:dev :3001',
         spawn: () => spawnNpm(['run', 'dev'], { cwd: vanillaRoot, label: 'vanilla:dev' })
     },
     {
@@ -97,6 +105,7 @@ const services = [
         ready: 'http://127.0.0.1:5185',
         url: 'http://127.0.0.1:5185',
         mcp: 'todomcp-vanilla-sim',
+        server: '',
         spawn: () => spawnNpm(['run', 'dev:sim'], { cwd: vanillaRoot, label: 'vanilla:sim' })
     }
 ];
@@ -236,16 +245,23 @@ async function main() {
 
     const labelWidth = Math.max(...services.map((s) => s.label.length));
     const urlWidth = Math.max(...services.map((s) => s.url.length));
+    const serverWidth = Math.max(6, ...services.map((s) => s.server.length));
+    const mcpWidth = Math.max(3, ...services.map((s) => s.mcp.length));
     console.log('\nAll up — edit sources without restart; Ctrl+C to stop.\n');
-    console.log(`${'script'.padEnd(labelWidth)}  ${'url'.padEnd(urlWidth)}  mcp / note`);
-    console.log(`${'-'.repeat(labelWidth)}  ${'-'.repeat(urlWidth)}  ${'-'.repeat(22)}`);
+    console.log(
+        `${'script'.padEnd(labelWidth)}  ${'url'.padEnd(urlWidth)}  ${'server'.padEnd(serverWidth)}  mcp`
+    );
+    console.log(
+        `${'-'.repeat(labelWidth)}  ${'-'.repeat(urlWidth)}  ${'-'.repeat(serverWidth)}  ${'-'.repeat(mcpWidth)}`
+    );
     for (const service of services) {
         console.log(
-            `${service.label.padEnd(labelWidth)}  ${service.url.padEnd(urlWidth)}  ${service.mcp}`
+            `${service.label.padEnd(labelWidth)}  ${service.url.padEnd(urlWidth)}  ${service.server.padEnd(serverWidth)}  ${service.mcp}`
         );
     }
     console.log(
-        '\nWeb Dev/Sim MCP: open the matching URL in a browser tab (WS bridge).\nFE /api → Product API :3000.\nAPI TS changes recompile once; all three API processes reload via node --watch.'
+        '\nWeb Dev/Sim MCP: open the matching URL in a browser tab (WS bridge).\n' +
+            'API TS changes recompile once; all three API processes reload via node --watch.'
     );
 
     await new Promise(() => {});

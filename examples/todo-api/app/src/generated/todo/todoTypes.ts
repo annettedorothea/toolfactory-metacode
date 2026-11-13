@@ -21,6 +21,7 @@ export type TodoItem = {
     createdDateTime: string
     dueDate?: string
     assignee?: string
+    dueStatus: string
 };
 
 export type CategoryByNameResult = {

@@ -39,17 +39,18 @@ MCP-Server laut Spec aktiv (`todomcp`, Web-MCPs, …).
 
 ### Clean-Check **vor** den Specs
 
-**Bevor** Block A (und erneut sinnvoll vor Block B, falls die Product-API
-zwischenzeitlich verschmutzt wurde) per MCP prüfen — nicht spekulieren:
+**Bevor** Block A: Product-DB per `todomcp` prüfen. **Bevor** Web-Dev in Block B:
+API-Dev-DB per `todomcp-dev` prüfen (FE-Dev hängt an `:3001`). Sim-FE trifft oft
+nur Stubs — Product-Clean für Sim optional/unkritisch.
 
-1. `getAllCategories` → nur `defaultCategory` (keine Spec-Kategorien wie
-   `work` / `mix` / `office`).
-2. `getAllTodos` auf der Default-`categoryId` → `todoList: []`.
+Pro Check (nicht spekulieren):
 
-Ist die DB nicht clean → **stoppen**, User bitten Product-API frisch zu
-starten (z. B. `start:all` neu bzw. nur `api` neu nach `kill:all`). Keine
-Specs auf verschmutzter Memory-DB fortsetzen, keine „Aufräum-Deletes“ als
-Ersatz für frisch.
+1. `getAllCategories` / `dev_todo_getAllCategories` → nur `defaultCategory`.
+2. `getAllTodos` / `dev_todo_getAllTodos` auf Default-`categoryId` → `todoList: []`
+   (Dev: mindestens Journal-`id` mitschicken).
+
+Nicht clean → **stoppen**, User bitten frisch zu starten (`start:all` bzw. nur
+`api` / `api:dev` neu nach `kill:all`). Keine Aufräum-Deletes als Ersatz.
 
 ## Block A — API Product
 
@@ -70,9 +71,9 @@ Specs:
 - `todo-web/mcp-dev/specs/` → `todomcp-vue-dev` **und** `todomcp-vanilla-dev`
 - `todo-web/mcp-sim/specs/` → `todomcp-vue-sim` **und** `todomcp-vanilla-sim`
 
-Voraussetzung: `start:all` (oder die genannten FE-URLs erreichbar). Product-API
-sollte fürs UI clean bzw. unkritisch sein; wenn Specs Annahmen über leere
-Listen machen, Clean-Check wie oben.
+Voraussetzung: `start:all` (oder die genannten FE-URLs erreichbar). Web-Dev
+hängt an `api:dev` — Clean-Check über `todomcp-dev` (oben). Web-Sim: Stubs; UI
+kann Product-API nutzen, oft unkritisch.
 
 Pro Spec-Datei **beide** Clients nacheinander. Ablauf **pro Client**:
 

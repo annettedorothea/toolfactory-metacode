@@ -31,37 +31,12 @@ const { commons, categories: categoryApi, todos: todoApi } = deps.modules;
 const simulation = import.meta.env.VITE_METACODE_SIMULATION === '1';
 const devExecute = import.meta.env.VITE_TODO_FE_DEV_EXECUTE === '1';
 
-type DueStatus = 'none' | 'overdue' | 'today' | 'upcoming';
-
-function todayKey(): string {
-    const now = new Date();
-    const y = now.getFullYear();
-    const m = String(now.getMonth() + 1).padStart(2, '0');
-    const d = String(now.getDate()).padStart(2, '0');
-    return `${y}-${m}-${d}`;
-}
-
 function dueDayKey(dueDate: string): string {
     return dueDate.length >= 10 ? dueDate.slice(0, 10) : dueDate;
 }
 
 function createdLabel(createdDateTime: string): string {
     return createdDateTime.length >= 10 ? createdDateTime.slice(0, 10) : createdDateTime;
-}
-
-function dueStatus(dueDate: string | undefined, done: boolean): DueStatus {
-    if (!dueDate || done) {
-        return 'none';
-    }
-    const due = dueDayKey(dueDate);
-    const today = todayKey();
-    if (due < today) {
-        return 'overdue';
-    }
-    if (due === today) {
-        return 'today';
-    }
-    return 'upcoming';
 }
 
 async function bootstrap() {
@@ -354,7 +329,7 @@ onUnmounted(() => {
                                     completed: todo.done,
                                     editing: editingId === todo.id
                                 },
-                                `due-${dueStatus(todo.dueDate, todo.done)}`
+                                `due-${todo.dueStatus}`
                             ]"
                         >
                             <div class="view" :id="todo.id">
@@ -379,7 +354,7 @@ onUnmounted(() => {
                                     <span
                                         v-if="todo.dueDate"
                                         class="due-chip"
-                                        :class="`due-${dueStatus(todo.dueDate, todo.done)}`"
+                                        :class="`due-${todo.dueStatus}`"
                                         >{{ dueDayKey(todo.dueDate) }}</span
                                     >
                                 </label>

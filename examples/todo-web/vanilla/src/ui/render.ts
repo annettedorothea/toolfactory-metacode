@@ -10,33 +10,8 @@ import {
 } from '../adapters/todoStore.js';
 import { escapeAttr, escapeHtml } from './escape.js';
 
-type DueStatus = 'none' | 'overdue' | 'today' | 'upcoming';
-
-function todayKey(): string {
-    const now = new Date();
-    const y = now.getFullYear();
-    const m = String(now.getMonth() + 1).padStart(2, '0');
-    const d = String(now.getDate()).padStart(2, '0');
-    return `${y}-${m}-${d}`;
-}
-
 function dueDayKey(dueDate: string): string {
     return dueDate.length >= 10 ? dueDate.slice(0, 10) : dueDate;
-}
-
-function dueStatus(dueDate: string | undefined, done: boolean): DueStatus {
-    if (!dueDate || done) {
-        return 'none';
-    }
-    const due = dueDayKey(dueDate);
-    const today = todayKey();
-    if (due < today) {
-        return 'overdue';
-    }
-    if (due === today) {
-        return 'today';
-    }
-    return 'upcoming';
 }
 
 function renderCategory(category: Category, state: TodoState): string {
@@ -77,8 +52,11 @@ function renderCategory(category: Category, state: TodoState): string {
 
 function renderTodo(todo: TodoItem, state: TodoState): string {
     const editing = state.editingId === todo.id;
-    const status = dueStatus(todo.dueDate, todo.done);
-    const classes = [todo.done ? 'completed' : '', editing ? 'editing' : '', `due-${status}`]
+    const classes = [
+        todo.done ? 'completed' : '',
+        editing ? 'editing' : '',
+        `due-${todo.dueStatus}`
+    ]
         .filter(Boolean)
         .join(' ');
     const createdMeta = `<span class="created-meta">${escapeHtml(
@@ -90,7 +68,7 @@ function renderTodo(todo: TodoItem, state: TodoState): string {
             : '';
     const dueChip =
         todo.dueDate != null && todo.dueDate.length > 0
-            ? `<span class="due-chip due-${status}">${escapeHtml(dueDayKey(todo.dueDate))}</span>`
+            ? `<span class="due-chip due-${escapeAttr(todo.dueStatus)}">${escapeHtml(dueDayKey(todo.dueDate))}</span>`
             : '';
     const editRow = editing
         ? `

@@ -22,17 +22,17 @@ Language / architecture cheat sheet: [`cheatsheet.md`](cheatsheet.md) (also **Me
 Getrennte Ports, damit Product/Dev/Sim und Vue/Vanilla parallel laufen können.
 Override mit `PORT=…` wenn nötig.
 
-| Script                | URL                       | MCP server            |
-| --------------------- | ------------------------- | --------------------- |
-| `npm run api`         | http://127.0.0.1:3000/api | `todomcp`             |
-| `npm run api:dev`     | http://127.0.0.1:3001/api | `todomcp-dev`         |
-| `npm run api:sim`     | http://127.0.0.1:3002/api | `todomcp-sim`         |
-| `npm run vue`         | http://127.0.0.1:5173     | —                     |
-| `npm run vue:dev`     | http://127.0.0.1:5174     | `todomcp-vue-dev`     |
-| `npm run vue:sim`     | http://127.0.0.1:5175     | `todomcp-vue-sim`     |
-| `npm run vanilla`     | http://127.0.0.1:5183     | —                     |
-| `npm run vanilla:dev` | http://127.0.0.1:5184     | `todomcp-vanilla-dev` |
-| `npm run vanilla:sim` | http://127.0.0.1:5185     | `todomcp-vanilla-sim` |
+| Script                | URL                       | Server            | MCP server            |
+| --------------------- | ------------------------- | ----------------- | --------------------- |
+| `npm run api`         | http://127.0.0.1:3000/api |                   | `todomcp`             |
+| `npm run api:dev`     | http://127.0.0.1:3001/api |                   | `todomcp-dev`         |
+| `npm run api:sim`     | http://127.0.0.1:3002/api |                   | `todomcp-sim`         |
+| `npm run vue`         | http://127.0.0.1:5173     | `api` `:3000`     | —                     |
+| `npm run vue:dev`     | http://127.0.0.1:5174     | `api:dev` `:3001` | `todomcp-vue-dev`     |
+| `npm run vue:sim`     | http://127.0.0.1:5175     |                   | `todomcp-vue-sim`     |
+| `npm run vanilla`     | http://127.0.0.1:5183     | `api` `:3000`     | —                     |
+| `npm run vanilla:dev` | http://127.0.0.1:5184     | `api:dev` `:3001` | `todomcp-vanilla-dev` |
+| `npm run vanilla:sim` | http://127.0.0.1:5185     |                   | `todomcp-vanilla-sim` |
 
 API health: `GET http://127.0.0.1:3000/api` (3001/3002 analog) →
 `ok`, `simulation`, `devExecute`, `db`/`dbPath`, plus `modes.*.meaning` und MCP-Namen
@@ -50,20 +50,21 @@ Validierung — Tipp oder Listenwahl. API-Sim zeigt den Stub an `sim_todo_getUse
 
 ### API vs FE
 
-- **Product-API** (`api`, `:3000`): öffentliches `/api` — das, was die UIs und
-  `todomcp` brauchen.
-- **API Dev/Sim** (`api:dev` / `api:sim`): eigenes `/dev/execute` für die
-  **API**-MCPs. Das Frontend spricht das nicht an.
-- **FE** proxy’t `/api` immer auf die Product-API
-  (`TODO_API_URL` default `http://localhost:3000`). Dev/Sim am FE betrifft nur
-  Vite (`TODO_FE_DEV_EXECUTE` / `METACODE_SIMULATION`) und die Web-MCPs, nicht
-  welche HTTP-API.
+- **Product-API** (`api`, `:3000`): öffentliches `/api` für Normal-FE, Sim-FE und
+  `todomcp`.
+- **API Dev** (`api:dev`, `:3001`): `/dev/execute` für `todomcp-dev` **und**
+  dieselbe Memory-DB für FE-Dev (`vue:dev` / `vanilla:dev`).
+- **API Sim** (`api:sim`, `:3002`): `/dev/execute` für `todomcp-sim`.
+- Das Frontend spricht API-`/dev/execute` nicht an; FE-Dev proxy’t nur `/api`
+  auf `:3001`. Override: `TODO_API_URL=…`.
 
 ### FE: normal vs Dev vs Sim
 
-- **Normal** (`vue` / `vanilla`): UI + API-Proxy, kein Web-MCP.
-- **Dev** (`vue:dev` / `vanilla:dev`): + WS-Bridge → Web-Dev-MCP; Tab offen halten.
-- **Sim** (`vue:sim` / `vanilla:sim`): + Simulation → Web-Sim-MCP (`sim_<module>_*`, Stubs).
+- **Normal** (`vue` / `vanilla`): UI → Product `:3000`, kein Web-MCP.
+- **Dev** (`vue:dev` / `vanilla:dev`): WS-Bridge → Web-Dev-MCP; `/api` →
+  `api:dev` `:3001` (geteilt mit `todomcp-dev`). Tab offen halten.
+- **Sim** (`vue:sim` / `vanilla:sim`): Simulation → Web-Sim-MCP; Gateways nur
+  per Stub (kein API-Server nötig).
 
 FE-Module: `commons` / `categories` / `todos` (cross-module `call`). API: `todo` +
 `logging` (cross-module `spawn`). Dev/Sim tool names: `{dev|sim}_{module}_{op}`
@@ -81,12 +82,12 @@ npm run smoke:mcp       # one MCP call per server (product/dev/sim + web)
 npm run api             # Product API :memory: :3000
 npm run api:dev         # API Dev-Execute :3001
 npm run api:sim         # API Sim :3002
-npm run vue             # Vue normal :5173
-npm run vue:dev         # Vue + FE Dev-Execute :5174
-npm run vue:sim         # Vue Sim :5175
-npm run vanilla         # Vanilla normal :5183
-npm run vanilla:dev     # Vanilla + FE Dev-Execute :5184
-npm run vanilla:sim     # Vanilla Sim :5185
+npm run vue             # Vue normal :5173 → Product :3000
+npm run vue:dev         # Vue + FE Dev-Execute :5174 → api:dev :3001
+npm run vue:sim         # Vue Sim :5175 (stubs, no API)
+npm run vanilla         # Vanilla normal :5183 → Product :3000
+npm run vanilla:dev     # Vanilla + FE Dev-Execute :5184 → api:dev :3001
+npm run vanilla:sim     # Vanilla Sim :5185 (stubs, no API)
 ```
 
 `start:all` eignet sich für einen manuellen Sweep vor dem Release (URLs + MCP-Zuordnung

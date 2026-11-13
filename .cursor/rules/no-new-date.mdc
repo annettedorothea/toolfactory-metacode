@@ -1,0 +1,29 @@
+---
+description: Never use new Date(); use bag.timestamp, CallOptions, or deps.now()
+alwaysApply: true
+---
+
+# No `new Date()` — use system time from the bag / pins
+
+**Why:** Wall-clock `Date` ignores pinned `timestamp` / Dev-MCP time travel. Due/overdue,
+“today”, and any “now”-relative logic then disagree with replay and with
+`getAllTodos` (etc.) that use `bag.timestamp` — time travel breaks silently.
+
+In FE and BE (including adapters, UI, tests that assert domain time):
+
+- **Do not** call `new Date()`, `Date.now()`, or locale “today” helpers that read the wall clock.
+- **Do** use the call’s system time:
+  - In flows: `bag.timestamp` (set from `options?.timestamp ?? deps.now()`).
+  - When invoking: pass pinned `timestamp` via CallOptions / Dev-MCP body.
+  - Runtime clock: only `deps.now()` (or equivalent), which Dev/Sim can override — never raw `Date` in domain or presentation logic.
+
+```typescript
+// BAD — wall clock in FE or BE
+const today = new Date().toISOString().slice(0, 10);
+
+// GOOD — relative to the call
+const today = bag.timestamp.slice(0, 10);
+// or compute in a command/query from bag.timestamp, expose result on state
+```
+
+Due/overdue, “today”, created labels that depend on “now”, sorting by age, etc. belong on the **server/query or command** using `bag.timestamp`, not in the browser clock.

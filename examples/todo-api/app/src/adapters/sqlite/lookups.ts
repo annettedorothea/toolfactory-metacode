@@ -39,6 +39,7 @@ function toTodoItem(row: {
         description: row.description,
         done: row.done === 1,
         createdDateTime: row.created_at,
+        dueStatus: 'none',
         ...(row.due_date !== null ? { dueDate: row.due_date } : {}),
         ...(row.assignee !== null ? { assignee: row.assignee } : {})
     };

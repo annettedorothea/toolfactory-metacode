@@ -111,7 +111,8 @@ describe('todo http api', () => {
                     id: 'todo-dev',
                     description: 'time travel',
                     done: false,
-                    createdDateTime: fixedCreated
+                    createdDateTime: fixedCreated,
+                    dueStatus: 'none'
                 }
             ]
         });
@@ -183,8 +184,20 @@ describe('todo http api', () => {
             todoList: Array<Record<string, unknown> & { createdDateTime?: string }>;
         };
         assert.deepEqual(listedWithoutCreated(listed.todoList), [
-            { id: 'todo-b', description: 'buy bread', done: false, dueDate: '2026-01-01' },
-            { id: 'todo-a', description: 'buy milk', done: false, dueDate: '2026-01-02' }
+            {
+                id: 'todo-b',
+                description: 'buy bread',
+                done: false,
+                dueDate: '2026-01-01',
+                dueStatus: 'overdue'
+            },
+            {
+                id: 'todo-a',
+                description: 'buy milk',
+                done: false,
+                dueDate: '2026-01-02',
+                dueStatus: 'overdue'
+            }
         ]);
 
         const inbox = await call(app, '/api/todos/create?uuid=def-1', {
@@ -199,7 +212,7 @@ describe('todo http api', () => {
                     (await call(app, `/api/todos/all?categoryId=${DEFAULT_CATEGORY_ID}`)).text
                 ).todoList
             ),
-            [{ id: 'def-1', description: 'inbox', done: false }]
+            [{ id: 'def-1', description: 'inbox', done: false, dueStatus: 'none' }]
         );
 
         assert.equal(
@@ -240,8 +253,20 @@ describe('todo http api', () => {
                 JSON.parse((await call(app, '/api/todos/all?categoryId=cat-mix')).text).todoList
             ),
             [
-                { id: 'm1', description: 'open', done: true, dueDate: '2026-02-01' },
-                { id: 'm2', description: 'done', done: true, dueDate: '2026-02-02' }
+                {
+                    id: 'm1',
+                    description: 'open',
+                    done: true,
+                    dueDate: '2026-02-01',
+                    dueStatus: 'none'
+                },
+                {
+                    id: 'm2',
+                    description: 'done',
+                    done: true,
+                    dueDate: '2026-02-02',
+                    dueStatus: 'none'
+                }
             ]
         );
         await call(app, '/api/todos/toggle-all?categoryId=cat-mix', { method: 'PUT' });
@@ -269,7 +294,8 @@ describe('todo http api', () => {
                     id: 'todo-a',
                     description: 'buy oat milk',
                     done: false,
-                    dueDate: '2026-01-02'
+                    dueDate: '2026-01-02',
+                    dueStatus: 'overdue'
                 }
             ]
         );
@@ -289,7 +315,8 @@ describe('todo http api', () => {
                 {
                     id: 'todo-a',
                     description: 'buy oat milk',
-                    done: false
+                    done: false,
+                    dueStatus: 'none'
                 }
             ]
         );
@@ -313,7 +340,8 @@ describe('todo http api', () => {
                     id: 'todo-a',
                     description: 'buy oat milk',
                     done: false,
-                    dueDate: '2026-01-02'
+                    dueDate: '2026-01-02',
+                    dueStatus: 'overdue'
                 }
             ]
         );
@@ -395,6 +423,44 @@ describe('todo http api', () => {
         assert.deepEqual(JSON.parse((await call(app, '/api/todos/all?categoryId=cat-mix')).text), {
             todoList: null
         });
+    });
+
+    it('dev execute getAllTodos computes dueStatus from call timestamp', async () => {
+        const { app } = createTodoApp(openTestTodoDb(), { enableDevExecute: true });
+
+        await call(app, '/dev/execute/todo/createCategory', {
+            method: 'POST',
+            ...jsonBody({ id: 'cat-due', name: 'due' })
+        });
+        await call(app, '/dev/execute/todo/createTodo', {
+            method: 'POST',
+            ...jsonBody({
+                id: 'todo-due',
+                description: 'due mid',
+                categoryId: 'cat-due',
+                dueDate: '2026-11-15'
+            })
+        });
+
+        const overdue = await call(app, '/dev/execute/todo/getAllTodos', {
+            method: 'POST',
+            ...jsonBody({
+                categoryId: 'cat-due',
+                timestamp: '2026-11-20T12:00:00.000Z'
+            })
+        });
+        assert.equal(overdue.status, 200);
+        assert.equal(JSON.parse(overdue.text).todoList[0].dueStatus, 'overdue');
+
+        const upcoming = await call(app, '/dev/execute/todo/getAllTodos', {
+            method: 'POST',
+            ...jsonBody({
+                categoryId: 'cat-due',
+                timestamp: '2026-11-01T12:00:00.000Z'
+            })
+        });
+        assert.equal(upcoming.status, 200);
+        assert.equal(JSON.parse(upcoming.text).todoList[0].dueStatus, 'upcoming');
     });
 
     it('lists hardcoded user names and stores free-text assignee', async () => {

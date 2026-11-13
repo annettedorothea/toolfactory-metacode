@@ -7,9 +7,9 @@ Halbautomatisch — **Vue und Vanilla** jeweils einmal.
 | Vue     | `todomcp-vue-dev`     | `npm run vue:dev`     | http://127.0.0.1:5174 |
 | Vanilla | `todomcp-vanilla-dev` | `npm run vanilla:dev` | http://127.0.0.1:5184 |
 
-Gemeinsam: Product-API (:3000). Stack-Default: `npm run start:all`. Tab offen
-halten (WS-Bridge). Vor dem Lauf: Product-DB clean (siehe `run-specs`), sonst
-frische API.
+Gemeinsam: API Dev (`api:dev`, `:3001`) — gleiche DB wie `todomcp-dev`.
+Stack-Default: `npm run start:all`. Tab offen halten (WS-Bridge). Vor dem Lauf:
+API-Dev-DB clean (siehe `run-specs` / `todomcp-dev`), sonst frisches `api:dev`.
 
 ## Ablauf (pro Client)
 

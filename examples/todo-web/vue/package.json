@@ -7,7 +7,7 @@
     "scripts": {
         "generate": "metacode generate .",
         "start": "PORT=${PORT:-5173} vite",
-        "dev": "TODO_FE_DEV_EXECUTE=1 PORT=${PORT:-5174} vite",
+        "dev": "TODO_FE_DEV_EXECUTE=1 TODO_API_URL=${TODO_API_URL:-http://127.0.0.1:3001} PORT=${PORT:-5174} vite",
         "dev:sim": "TODO_FE_DEV_EXECUTE=1 METACODE_SIMULATION=1 PORT=${PORT:-5175} vite",
         "build": "vite build",
         "preview": "vite preview",

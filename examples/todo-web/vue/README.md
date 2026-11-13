@@ -8,9 +8,9 @@ Prefer starting from the `examples/` workspace root:
 npm run setup
 npm run start:all          # all APIs + Vue/Vanilla modes
 # or only Vue:
-npm run vue                # http://127.0.0.1:5173
-npm run vue:dev            # :5174 + Web Dev MCP
-npm run vue:sim            # :5175 + Web Sim MCP
+npm run vue                # http://127.0.0.1:5173 → Product :3000
+npm run vue:dev            # :5174 + Web Dev MCP → api:dev :3001
+npm run vue:sim            # :5175 + Web Sim MCP (gateway stubs, no API)
 ```
 
-Needs Product API (`npm run api` / `:3000`). Ports and MCP mapping: [`examples/README.md`](../../README.md).
+`vue:dev` needs `npm run api:dev`. Ports and MCP mapping: [`examples/README.md`](../../README.md).
