@@ -17,6 +17,10 @@ AI accelerates both. It can help you understand a domain faster — or bury you 
 
 **Time.** A system today is not the same system tomorrow. Time makes flows hard to reproduce, hard to test, and hard to debug. Metacode makes time travelable: non-deterministic values (`id`, `timestamp`, …) are pinned, runs leave a journal, and Dev/Sim can replay or override those pins.
 
+**Traceability.** When something breaks, most stacks leave you guessing: skim logs, stare at code, hope for a hunch. Metacode writes a full journal of what ran — and you can replay it — so finding the bug is inspection, not archaeology.
+
+**External systems.** Integrations are often unfinished at project start, test data is thin, and some backends are costly or unsafe to hit on every run. Simulation mode stubs gateways so external calls return configured values without touching the real system.
+
 **GET with side effects.** The developer’s nightmare: a “read” that mutates. Commands change state; queries only assemble a result. The language does not let a query declare effects.
 
 **Big ball of mud.** Pretty folders do not untangle a spider web — they just paint some threads a nicer color. Things that have nothing to do with each other must be separated, or coupled only loosely. Metacode forces a shape (modules, lookups / effects / gateways, `call` vs `spawn`) that humans and agents cannot casually escape.
