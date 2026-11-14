@@ -1,8 +1,7 @@
-# toolfactory-metacode
-
-DSL (`.mcode`) → generated TypeScript app flows, plus a Todo demo and a VS Code / Cursor extension.
-
-Cheatsheet (layers, pin/set/gateway, command vs query, API vs Vue): [`examples/cheatsheet.md`](examples/cheatsheet.md) — also via **Metacode: Open Cheatsheet** in the extension.
+> *"Complexity kills.
+> It sucks the life out of developers, it makes products difficult to plan, build and test, it introduces security challenges, and it causes end-user and administrator frustration."*
+>
+> — Ray Ozzie
 
 ## Complexity still kills — with AI, even faster
 
@@ -34,6 +33,13 @@ Essential complexity does not go away — you have to _see_ it with the people w
 Dev MCPs make that conversation runnable: simulate flows, inspect journals, try “what if” without hardening the product path. Specs stay in natural language and are executed via MCP while behavior is still being explored; once it is locked down, the same intent can harden into regression tests. Until then they remain NL — readable by domain owners, runnable by agents.
 
 ---
+
+# toolfactory-metacode
+
+DSL (`.mcode`) → generated TypeScript app flows, plus a Todo demo and a VS Code / Cursor extension.
+
+Cheatsheet (layers, pin/set/gateway, command vs query, API vs Vue): [`examples/cheatsheet.md`](examples/cheatsheet.md) — also via **Metacode: Open Cheatsheet** in the extension.
+
 
 | Path         | Role                                                  |
 | ------------ | ----------------------------------------------------- |
