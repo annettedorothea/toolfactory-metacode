@@ -1,9 +1,11 @@
-> *"Complexity kills.
-> It sucks the life out of developers, it makes products difficult to plan, build and test, it introduces security challenges, and it causes end-user and administrator frustration."*
+> *"Complexity kills. It sucks the life out of developers, it makes products difficult to plan, build and test, it introduces security challenges, and it causes end-user and administrator frustration."*
 >
-> — Ray Ozzie
+> — Ray Ozzie, October 28, 2005
 
 ## Complexity still kills — with AI, even faster
+
+Ray Ozzie wrote this more than 20 years ago.
+And it is still just as relevant today.
 
 Software has two kinds of complexity:
 
