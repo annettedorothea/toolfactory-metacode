@@ -46,4 +46,26 @@ describe('command transaction', () => {
         assert.equal(clearRecords[2]?.outcome, 'success');
         assert.equal(clearRecords[3]?.error, 'effect failed');
     });
+
+    for (const failingFirst of [false, true]) {
+        it(`a concurrent failing command does not roll back a healthy one (failing ${failingFirst ? 'first' : 'second'})`, async () => {
+            const sqlite = openTestTodoDb();
+            const deps = baseDeps(sqlite);
+            await createCategory('work', deps, { id: 'cat-work', credential: DEMO_API_KEY });
+            const ok = () =>
+                createTodo('ok', 'cat-work', undefined, undefined, deps, { id: 'todo-ok' });
+            const bad = () =>
+                createTodo('bad', 'missing', undefined, undefined, deps, { id: 'todo-bad' });
+
+            const [first, second] = await Promise.allSettled(
+                failingFirst ? [bad(), ok()] : [ok(), bad()]
+            );
+            const [okResult, badResult] = failingFirst ? [second, first] : [first, second];
+
+            assert.equal(okResult?.status, 'fulfilled');
+            assert.equal(badResult?.status, 'rejected');
+            const ids = (await sqlite.lookups.itemsByCategory('cat-work')).map((t) => t.id);
+            assert.deepEqual(ids, ['todo-ok']);
+        });
+    }
 });
