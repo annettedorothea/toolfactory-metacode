@@ -345,9 +345,15 @@ async function main() {
         );
     }
     console.log('\nSQLite admin (same file as todos — open table `journal` for call bags):');
-    console.log(`  - product :${adminPorts.product}  http://127.0.0.1:${adminPorts.product}  ${dbFiles.product}`);
-    console.log(`  - dev     :${adminPorts.dev}  http://127.0.0.1:${adminPorts.dev}  ${dbFiles.dev}`);
-    console.log(`  - sim     :${adminPorts.sim}  http://127.0.0.1:${adminPorts.sim}  ${dbFiles.sim}`);
+    console.log(
+        `  - product :${adminPorts.product}  http://127.0.0.1:${adminPorts.product}  ${dbFiles.product}`
+    );
+    console.log(
+        `  - dev     :${adminPorts.dev}  http://127.0.0.1:${adminPorts.dev}  ${dbFiles.dev}`
+    );
+    console.log(
+        `  - sim     :${adminPorts.sim}  http://127.0.0.1:${adminPorts.sim}  ${dbFiles.sim}`
+    );
     console.log(
         '\nWeb Dev/Sim MCP: open the matching URL in a browser tab (WS bridge).\n' +
             'API TS changes recompile once; all three API processes reload via node --watch.'

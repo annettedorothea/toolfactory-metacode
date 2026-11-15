@@ -1,4 +1,4 @@
-> *"Complexity kills. It sucks the life out of developers, it makes products difficult to plan, build and test, it introduces security challenges, and it causes end-user and administrator frustration."*
+> _"Complexity kills. It sucks the life out of developers, it makes products difficult to plan, build and test, it introduces security challenges, and it causes end-user and administrator frustration."_
 >
 > — Ray Ozzie, October 28, 2005
 
@@ -41,7 +41,6 @@ Dev MCPs make that conversation runnable: simulate flows, inspect journals, try 
 DSL (`.mcode`) → generated TypeScript app flows, plus a Todo demo and a VS Code / Cursor extension.
 
 Cheatsheet (layers, pin/set/gateway, command vs query, API vs Vue): [`examples/cheatsheet.md`](examples/cheatsheet.md) — also via **Metacode: Open Cheatsheet** in the extension.
-
 
 | Path         | Role                                                  |
 | ------------ | ----------------------------------------------------- |

@@ -34,7 +34,8 @@ function callOptions(c: Context): { id?: string; credential?: string } {
         options.credential = apiKey;
     } else {
         const authorization = c.req.header('authorization');
-        const bearer = typeof authorization === 'string' ? /^Bearer\s+(.+)$/i.exec(authorization) : null;
+        const bearer =
+            typeof authorization === 'string' ? /^Bearer\s+(.+)$/i.exec(authorization) : null;
         if (bearer?.[1]) {
             options.credential = bearer[1].trim();
         }

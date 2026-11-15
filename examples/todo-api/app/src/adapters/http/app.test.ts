@@ -563,10 +563,7 @@ describe('todo http api', () => {
             (row) => row.command === 'createCategory' && row.stage === 'beforeReturn'
         );
         assert.ok(journaled);
-        assert.equal(
-            (journaled.bag as { credential?: string }).credential,
-            REDACTED_CREDENTIAL
-        );
+        assert.equal((journaled.bag as { credential?: string }).credential, REDACTED_CREDENTIAL);
     });
 
     it('keeps credential plain in journal under devExecute', async () => {

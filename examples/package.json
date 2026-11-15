@@ -1,7 +1,7 @@
 {
     "name": "metacode-examples",
     "description": "Todo API + Web + MCP demo mini-monorepo for the Metacode extension.",
-    "version": "0.0.6",
+    "version": "0.0.7",
     "license": "MIT",
     "private": true,
     "type": "module",
@@ -60,7 +60,9 @@
         "typescript-eslint": "^8.46.4"
     },
     "overrides": {
-        "minimatch": "^11.0.8"
+        "minimatch": "^11.0.8",
+        "tar": "^7.5.23",
+        "@tootallnate/once": "^3.0.1"
     },
     "allowScripts": {
         "better-sqlite3@12.11.1": true,

@@ -47,14 +47,14 @@ query   … { … }
 
 Every run has a **bag** (params + derived fields). Built-ins on every op: `id`, `timestamp`, optional `credential` (overridable via call options / Dev MCP).
 
-| Keyword                                | Meaning                                                                                                                                                                          |
-| -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Keyword                                | Meaning                                                                                                                                                                                         |
+| -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `pin name: Uuid \| Type`               | Nail down a non-deterministic value (ids, times, …) so runs stay reproducible — e.g. time-independent tests. `id`/`timestamp`/`credential` are always reserved; extra `pin`s are rare in demos. |
-| `set name: Type`                       | Derive a bag field in `*Functions` (`setName(bag, lookups)`), often from lookup or gateway result.                                                                               |
-| `gateway Fn bagName: Type`             | Call a declared gateway; result lands in `bag.bagName`.                                                                                                                          |
-| `on outcome { … }`                     | Named path after `resolveOutcome` (e.g. `success`, `empty`, `conflict`).                                                                                                         |
-| `call (otherCmd)` / `call (mod.cmd)`   | Awaited via `deps.modules.<mod>.<cmd>({…})`; **same transaction**.                                                                                                               |
-| `spawn (otherCmd)` / `spawn (mod.cmd)` | Fire-and-forget via modules API; **own transaction** after commit.                                                                                                               |
+| `set name: Type`                       | Derive a bag field in `*Functions` (`setName(bag, lookups)`), often from lookup or gateway result.                                                                                              |
+| `gateway Fn bagName: Type`             | Call a declared gateway; result lands in `bag.bagName`.                                                                                                                                         |
+| `on outcome { … }`                     | Named path after `resolveOutcome` (e.g. `success`, `empty`, `conflict`).                                                                                                                        |
+| `call (otherCmd)` / `call (mod.cmd)`   | Awaited via `deps.modules.<mod>.<cmd>({…})`; **same transaction**.                                                                                                                              |
+| `spawn (otherCmd)` / `spawn (mod.cmd)` | Fire-and-forget via modules API; **own transaction** after commit.                                                                                                                              |
 
 Effect binding in an outcome: `effectName` or `effectName bag: Type` (effects are **module-local** only).
 
