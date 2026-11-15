@@ -69,17 +69,20 @@ export async function executeGetAllCategories(
         });
         return { categories: bag.categories! };
     } catch (error) {
-        await deps.journal.write({
-            stage,
-            module: MODULE,
-            query: QUERY,
-            bagVersion: bag.bagVersion,
-            appVersion: APP_VERSION,
-            simulation: deps.simulation,
-            devExecute: deps.devExecute,
-            bag: bagForJournal(bag, deps),
-            error,
-        });
+        try {
+            await deps.journal.write({
+                stage,
+                module: MODULE,
+                query: QUERY,
+                bagVersion: bag.bagVersion,
+                appVersion: APP_VERSION,
+                simulation: deps.simulation,
+                devExecute: deps.devExecute,
+                bag: bagForJournal(bag, deps),
+                error,
+            });
+        } catch {
+        }
         throw error;
     }
 }

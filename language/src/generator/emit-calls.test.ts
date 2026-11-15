@@ -119,4 +119,31 @@ command start(description: String) {
         assert.ok(catchIdx > spawnIdx);
         assert.doesNotMatch(start, /import \{ notify \}/);
     });
+
+    it('guards the error journal write in queries so it cannot mask the error', async () => {
+        const projectRoot = await mkdtemp(path.join(os.tmpdir(), 'metacode-query-catch-'));
+        await writeFile(
+            path.join(projectRoot, 'package.json'),
+            JSON.stringify({ name: 'query-catch-fixture', version: '0.0.1' })
+        );
+        await writeFile(
+            path.join(projectRoot, 'demo.mcode'),
+            `module demo
+version v1
+query names(): { names: String[] } {
+  set names: String[]
+}
+`
+        );
+        const loaded = await loadMetacodePaths([projectRoot]);
+        await generateProject({ projectRoot, modules: loaded.modules });
+        const query = await readFile(
+            path.join(projectRoot, 'src/generated/demo/queries/names.ts'),
+            'utf8'
+        );
+        assert.match(
+            query,
+            /\} catch \(error\) \{\n {8}try \{\n {12}await deps\.journal\.write\(\{[\s\S]*?error,\n {12}\}\);\n {8}\} catch \{\n {8}\}\n {8}throw error;/
+        );
+    });
 });

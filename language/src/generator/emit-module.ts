@@ -973,19 +973,26 @@ export function emitQueryOrchestration(model: ModuleModel, query: Query): string
     );
     lines.push(`        return { ${retFields} };`);
     lines.push(`    } catch (error) {`);
+    // A failing journal write must not replace the original error (same as commands).
+    lines.push(`        try {`);
     lines.push(
-        ...emitJournalWrite([
-            'stage',
-            'module: MODULE',
-            'query: QUERY',
-            'bagVersion: bag.bagVersion',
-            'appVersion: APP_VERSION',
-            'simulation: deps.simulation',
-            'devExecute: deps.devExecute',
-            'bag',
-            'error'
-        ])
+        ...emitJournalWrite(
+            [
+                'stage',
+                'module: MODULE',
+                'query: QUERY',
+                'bagVersion: bag.bagVersion',
+                'appVersion: APP_VERSION',
+                'simulation: deps.simulation',
+                'devExecute: deps.devExecute',
+                'bag',
+                'error'
+            ],
+            '            '
+        )
     );
+    lines.push(`        } catch {`);
+    lines.push(`        }`);
     lines.push(`        throw error;`, `    }`, `}`, ``);
 
     return lines.join('\n');
