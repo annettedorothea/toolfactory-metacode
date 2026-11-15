@@ -93,9 +93,12 @@ npm run vanilla:sim     # Vanilla Sim :5185 (stubs, no API)
 `start:all` eignet sich für einen manuellen Sweep vor dem Release (URLs + MCP-Zuordnung
 werden ausgegeben). Läuft im Watch-Mode: ein gemeinsames `tsc --watch` für die API,
 `node --watch` pro API-Prozess, Vite-HMR für alle FEs — ohne Prozess-Neustart bei
-Code-Änderungen. Einzel-Scripts `api` / `api:dev` / `api:sim` nutzen ebenfalls
+Code-Änderungen. Product/Dev/Sim nutzen frische File-DBs unter `todo-api/app/data/`
+(bei Start gelöscht) und starten **sqlite3-admin** für jede DB
+(`:3891` / `:3892` / `:3893`) — darin auch Tabelle `journal` (Call-Bags / Stages).
+Einzel-Scripts `api` / `api:dev` / `api:sim` bleiben `:memory:` (ohne Admin) und nutzen
 `dev-server.mjs` (tsc + node watch). Web-Dev/Sim: Tab auf der jeweiligen FE-URL öffnen.
-`SKIP_BUILD=1` überspringt den initialen API-`tsc`. `kill:all` räumt die Demo-Ports ab.
+`SKIP_BUILD=1` überspringt den initialen API-`tsc`. `kill:all` räumt Demo- + Admin-Ports ab.
 
 Leaf packages still have `generate` (`metacode generate .`) for the published
 CLI. Monorepo release / generator changes: from repo root use `npm run generate`
@@ -114,4 +117,4 @@ While changing the Metacode language in the monorepo, use root `npm run preview:
 Root `npm run qa` covers language + extension + examples (after local regenerate),
 including Playwright e2e for **Vue and Vanilla** and `smoke:mcp` for all seven
 example MCP servers. Full product specs under `todo-api/mcp/specs/` stay an agent
-skill (`run-specs`) against `todomcp` + memory API — not against Vue/Vanilla.
+skill (`run-specs`) against `todomcp` + a clean API DB (`start:all` resets file DBs) — not against Vue/Vanilla.

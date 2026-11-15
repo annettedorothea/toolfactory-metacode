@@ -1,5 +1,6 @@
 import { spawn, spawnSync } from 'node:child_process';
-import { existsSync } from 'node:fs';
+import { existsSync, mkdirSync, unlinkSync } from 'node:fs';
+import net from 'node:net';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -8,6 +9,20 @@ const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const apiRoot = path.join(root, 'todo-api/app');
 const vueRoot = path.join(root, 'todo-web/vue');
 const vanillaRoot = path.join(root, 'todo-web/vanilla');
+const dataRoot = path.join(apiRoot, 'data');
+const adminRunner = path.join(root, 'scripts/run-sqlite3-admin.mjs');
+
+const dbFiles = {
+    product: path.join(dataRoot, 'todo-product.sqlite'),
+    dev: path.join(dataRoot, 'todo-dev.sqlite'),
+    sim: path.join(dataRoot, 'todo-sim.sqlite')
+};
+
+const adminPorts = {
+    product: 3891,
+    dev: 3892,
+    sim: 3893
+};
 
 const children = [];
 let shuttingDown = false;
@@ -30,7 +45,7 @@ const services = [
         spawn: () =>
             spawnApiWatch('api', {
                 PORT: '3000',
-                TODO_DB: ':memory:'
+                TODO_DB: dbFiles.product
             })
     },
     {
@@ -42,7 +57,7 @@ const services = [
         spawn: () =>
             spawnApiWatch('api:dev', {
                 PORT: '3001',
-                TODO_DB: ':memory:',
+                TODO_DB: dbFiles.dev,
                 TODO_DEV_EXECUTE: '1'
             })
     },
@@ -55,7 +70,7 @@ const services = [
         spawn: () =>
             spawnApiWatch('api:sim', {
                 PORT: '3002',
-                TODO_DB: ':memory:',
+                TODO_DB: dbFiles.sim,
                 TODO_DEV_EXECUTE: '1',
                 METACODE_SIMULATION: '1'
             })
@@ -228,8 +243,75 @@ function buildApi() {
     }
 }
 
+function resetDemoDatabases() {
+    mkdirSync(dataRoot, { recursive: true });
+    for (const file of Object.values(dbFiles)) {
+        for (const candidate of [file, `${file}-wal`, `${file}-shm`, `${file}-journal`]) {
+            if (existsSync(candidate)) {
+                unlinkSync(candidate);
+            }
+        }
+    }
+}
+
+async function waitForTcp(port, { timeoutMs = 30_000, label } = {}) {
+    const start = Date.now();
+    let lastErr;
+    while (Date.now() - start < timeoutMs) {
+        try {
+            await new Promise((resolve, reject) => {
+                const socket = net.connect({ host: '127.0.0.1', port }, () => {
+                    socket.end();
+                    resolve();
+                });
+                socket.on('error', reject);
+            });
+            return;
+        } catch (err) {
+            lastErr = err;
+        }
+        await delay(200);
+    }
+    throw new Error(
+        `timeout waiting for ${label ?? `tcp :${port}`}: ${lastErr?.message ?? lastErr}`
+    );
+}
+
+function spawnSqliteAdmin(label, dbPath, port) {
+    return spawnNode([adminRunner, dbPath], {
+        cwd: root,
+        env: { PORT: String(port) },
+        label
+    });
+}
+
+async function startSqliteAdmins() {
+    const admins = [
+        { label: 'sqlite3-admin:product', db: dbFiles.product, port: adminPorts.product },
+        { label: 'sqlite3-admin:dev', db: dbFiles.dev, port: adminPorts.dev },
+        { label: 'sqlite3-admin:sim', db: dbFiles.sim, port: adminPorts.sim }
+    ];
+    for (const admin of admins) {
+        if (!existsSync(admin.db)) {
+            console.warn(`[${admin.label}] missing ${admin.db} — skipped`);
+            continue;
+        }
+        spawnSqliteAdmin(admin.label, admin.db, admin.port);
+        process.stdout.write(`  wait ${admin.label} … `);
+        await waitForTcp(admin.port, { label: admin.label });
+        console.log('ok');
+    }
+}
+
 async function main() {
+    console.log('Stopping previous demo processes…');
+    spawnSync(process.execPath, [path.join(root, 'scripts/kill-all.mjs')], {
+        cwd: root,
+        stdio: 'inherit'
+    });
+
     buildApi();
+    resetDemoDatabases();
 
     console.log('Starting demos (API: tsc --watch + node --watch; FE: Vite HMR)…');
     spawnApiTscWatch();
@@ -242,6 +324,9 @@ async function main() {
         await waitForUrl(service.ready);
         console.log('ok');
     }
+
+    console.log('Starting SQLite admin (categories/todos/journal in each DB)…');
+    await startSqliteAdmins();
 
     const labelWidth = Math.max(...services.map((s) => s.label.length));
     const urlWidth = Math.max(...services.map((s) => s.url.length));
@@ -259,6 +344,10 @@ async function main() {
             `${service.label.padEnd(labelWidth)}  ${service.url.padEnd(urlWidth)}  ${service.server.padEnd(serverWidth)}  ${service.mcp}`
         );
     }
+    console.log('\nSQLite admin (same file as todos — open table `journal` for call bags):');
+    console.log(`  - product :${adminPorts.product}  http://127.0.0.1:${adminPorts.product}  ${dbFiles.product}`);
+    console.log(`  - dev     :${adminPorts.dev}  http://127.0.0.1:${adminPorts.dev}  ${dbFiles.dev}`);
+    console.log(`  - sim     :${adminPorts.sim}  http://127.0.0.1:${adminPorts.sim}  ${dbFiles.sim}`);
     console.log(
         '\nWeb Dev/Sim MCP: open the matching URL in a browser tab (WS bridge).\n' +
             'API TS changes recompile once; all three API processes reload via node --watch.'
