@@ -43,7 +43,12 @@ query listItems(): { itemId: String } {
         assert.match(createItem, /export type CreateItemCallOptions/);
         assert.match(createItem, /credential\?: string/);
         assert.match(createItem, /credential: options\?\.credential/);
-        assert.match(createItem, /bag: bagForJournal\(bag, deps\)/);
+        assert.match(createItem, /const journal = journalWriter\(deps, /);
+        const journalSrc = await readFile(
+            path.join(projectRoot, 'src/generated/journal/journal.ts'),
+            'utf8'
+        );
+        assert.match(journalSrc, /bag: bagForJournal\(bag, deps\)/);
         assert.match(createItem, /pins\?: \{/);
         assert.match(createItem, /itemId\?: string/);
         assert.match(createItem, /export async function executeCreateItem\(/);

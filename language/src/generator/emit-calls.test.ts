@@ -143,7 +143,7 @@ query names(): { names: String[] } {
         );
         assert.match(
             query,
-            /\} catch \(error\) \{\n {8}try \{\n {12}await deps\.journal\.write\(\{[\s\S]*?error,\n {12}\}\);\n {8}\} catch \{\n {8}\}\n {8}throw error;/
+            /\} catch \(error\) \{\n {8}try \{\n {12}await journal\(stage, \{ error \}\);\n {8}\} catch \{\n {8}\}\n {8}throw error;/
         );
     });
 });

@@ -1,5 +1,4 @@
-import { APP_VERSION, type Journal, type JournalStage } from '../../journal/journal.js';
-import { bagForJournal } from '../../utils/bagForJournal.js';
+import { journalWriter, type Journal, type JournalStage } from '../../journal/journal.js';
 import type { Runtime, SimulationFlag, DevExecuteFlag } from '../../utils/runtime.js';
 import { getAllCategoriesFunctions } from '../../../todo/getAllCategoriesFunctions.js';
 import type { TodoGateways } from '../todoGateways.js';
@@ -39,48 +38,21 @@ export async function executeGetAllCategories(
     bag: GetAllCategoriesBag,
     deps: GetAllCategoriesDeps
 ): Promise<{ categories: Category[] }> {
+    const journal = journalWriter(deps, { module: MODULE, query: QUERY }, bag);
     let stage: JournalStage = 'beforePins';
     try {
-        await deps.journal.write({
-            stage,
-            module: MODULE,
-            query: QUERY,
-            bagVersion: bag.bagVersion,
-            appVersion: APP_VERSION,
-            simulation: deps.simulation,
-            devExecute: deps.devExecute,
-            bag: bagForJournal(bag, deps),
-        });
+        await journal(stage);
 
         stage = 'beforeResolve';
 
         await getAllCategoriesFunctions.setCategories(bag, deps.lookups);
 
         stage = 'beforeReturn';
-        await deps.journal.write({
-            stage,
-            module: MODULE,
-            query: QUERY,
-            bagVersion: bag.bagVersion,
-            appVersion: APP_VERSION,
-            simulation: deps.simulation,
-            devExecute: deps.devExecute,
-            bag: bagForJournal(bag, deps),
-        });
+        await journal(stage);
         return { categories: bag.categories! };
     } catch (error) {
         try {
-            await deps.journal.write({
-                stage,
-                module: MODULE,
-                query: QUERY,
-                bagVersion: bag.bagVersion,
-                appVersion: APP_VERSION,
-                simulation: deps.simulation,
-                devExecute: deps.devExecute,
-                bag: bagForJournal(bag, deps),
-                error,
-            });
+            await journal(stage, { error });
         } catch {
         }
         throw error;
