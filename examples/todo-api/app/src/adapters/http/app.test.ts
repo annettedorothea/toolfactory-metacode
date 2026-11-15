@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { createTodoApp } from './app.js';
-import { DEFAULT_CATEGORY_ID, openTestTodoDb } from '../sqlite/todoDb.js';
+import { DEFAULT_CATEGORY_ID, openTestTodoDb, readJournal } from '../sqlite/todoDb.js';
+import { DEMO_API_KEY } from '../../todo/demoApiKey.js';
+import { REDACTED_CREDENTIAL } from '../../generated/utils/bagForJournal.js';
 
 async function call(
     app: ReturnType<typeof createTodoApp>['app'],
@@ -17,6 +19,12 @@ function jsonBody(value: unknown): RequestInit {
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify(value)
     };
+}
+
+function withApiKey(init?: RequestInit): RequestInit {
+    const headers = new Headers(init?.headers);
+    headers.set('x-api-key', DEMO_API_KEY);
+    return { ...init, headers };
 }
 
 function listedWithoutCreated(
@@ -79,7 +87,7 @@ describe('todo http api', () => {
 
         const category = await call(app, '/dev/execute/todo/createCategory', {
             method: 'POST',
-            ...jsonBody({ id: 'cat-work', name: 'work' })
+            ...jsonBody({ id: 'cat-work', name: 'work', credential: DEMO_API_KEY })
         });
         assert.equal(category.status, 200);
 
@@ -133,10 +141,14 @@ describe('todo http api', () => {
     it('follows the recorded specs', async () => {
         const { app } = createTodoApp(openTestTodoDb());
 
-        const created = await call(app, '/api/category/create?uuid=cat-work', {
-            method: 'POST',
-            ...jsonBody({ name: 'work' })
-        });
+        const created = await call(
+            app,
+            '/api/category/create?uuid=cat-work',
+            withApiKey({
+                method: 'POST',
+                ...jsonBody({ name: 'work' })
+            })
+        );
         assert.equal(created.status, 200);
         assert.deepEqual(JSON.parse(created.text), {
             category: { categoryId: 'cat-work', name: 'work' }
@@ -230,10 +242,14 @@ describe('todo http api', () => {
             200
         );
 
-        const mix = await call(app, '/api/category/create?uuid=cat-mix', {
-            method: 'POST',
-            ...jsonBody({ name: 'mix' })
-        });
+        const mix = await call(
+            app,
+            '/api/category/create?uuid=cat-mix',
+            withApiKey({
+                method: 'POST',
+                ...jsonBody({ name: 'mix' })
+            })
+        );
         assert.equal(mix.status, 200);
         await call(app, '/api/todos/create?uuid=m1', {
             method: 'POST',
@@ -395,17 +411,25 @@ describe('todo http api', () => {
             200
         );
 
-        const duplicate = await call(app, '/api/category/create', {
-            method: 'POST',
-            ...jsonBody({ name: 'work' })
-        });
+        const duplicate = await call(
+            app,
+            '/api/category/create',
+            withApiKey({
+                method: 'POST',
+                ...jsonBody({ name: 'work' })
+            })
+        );
         assert.equal(duplicate.status, 409);
         assert.match(duplicate.text, /category name work already exists/);
 
-        const renamed = await call(app, '/api/category/update', {
-            method: 'PUT',
-            ...jsonBody({ categoryId: 'cat-work', name: 'office' })
-        });
+        const renamed = await call(
+            app,
+            '/api/category/update',
+            withApiKey({
+                method: 'PUT',
+                ...jsonBody({ categoryId: 'cat-work', name: 'office' })
+            })
+        );
         assert.equal(renamed.status, 200);
         assert.deepEqual(JSON.parse(renamed.text), {
             category: { categoryId: 'cat-work', name: 'office' }
@@ -416,8 +440,13 @@ describe('todo http api', () => {
             ...jsonBody({ description: 'gone with cat', categoryId: 'cat-mix' })
         });
         assert.equal(
-            (await call(app, '/api/category/delete?categoryId=cat-mix', { method: 'DELETE' }))
-                .status,
+            (
+                await call(
+                    app,
+                    '/api/category/delete?categoryId=cat-mix',
+                    withApiKey({ method: 'DELETE' })
+                )
+            ).status,
             200
         );
         assert.deepEqual(JSON.parse((await call(app, '/api/todos/all?categoryId=cat-mix')).text), {
@@ -430,7 +459,7 @@ describe('todo http api', () => {
 
         await call(app, '/dev/execute/todo/createCategory', {
             method: 'POST',
-            ...jsonBody({ id: 'cat-due', name: 'due' })
+            ...jsonBody({ id: 'cat-due', name: 'due', credential: DEMO_API_KEY })
         });
         await call(app, '/dev/execute/todo/createTodo', {
             method: 'POST',
@@ -470,10 +499,14 @@ describe('todo http api', () => {
         assert.equal(names.status, 200);
         assert.deepEqual(JSON.parse(names.text).names, ['Ada', 'Grace', 'Linus', 'Margaret']);
 
-        await call(app, '/api/category/create?uuid=cat-assign', {
-            method: 'POST',
-            ...jsonBody({ name: 'assign' })
-        });
+        await call(
+            app,
+            '/api/category/create?uuid=cat-assign',
+            withApiKey({
+                method: 'POST',
+                ...jsonBody({ name: 'assign' })
+            })
+        );
         const created = await call(app, '/api/todos/create?uuid=todo-assign', {
             method: 'POST',
             ...jsonBody({
@@ -489,5 +522,68 @@ describe('todo http api', () => {
             (await call(app, '/api/todos/all?categoryId=cat-assign')).text
         ) as { todoList: Array<{ id: string; assignee?: string }> };
         assert.equal(listed.todoList[0]?.assignee, 'NotOnTheList');
+    });
+
+    it('requires api key for category mutations and redacts credential in live journal', async () => {
+        const { app, sqlite } = createTodoApp(openTestTodoDb());
+
+        const missing = await call(app, '/api/category/create', {
+            method: 'POST',
+            ...jsonBody({ name: 'locked' })
+        });
+        assert.equal(missing.status, 401);
+
+        const wrong = await call(app, '/api/category/create', {
+            method: 'POST',
+            headers: {
+                'content-type': 'application/json',
+                'x-api-key': 'wrong-key'
+            },
+            body: JSON.stringify({ name: 'locked' })
+        });
+        assert.equal(wrong.status, 401);
+
+        const ok = await call(
+            app,
+            '/api/category/create?uuid=cat-locked',
+            withApiKey({
+                method: 'POST',
+                ...jsonBody({ name: 'locked' })
+            })
+        );
+        assert.equal(ok.status, 200);
+
+        const todoOk = await call(app, '/api/todos/create?uuid=todo-free', {
+            method: 'POST',
+            ...jsonBody({ description: 'no key needed', categoryId: 'cat-locked' })
+        });
+        assert.equal(todoOk.status, 200);
+
+        const journaled = readJournal(sqlite.db).find(
+            (row) => row.command === 'createCategory' && row.stage === 'beforeReturn'
+        );
+        assert.ok(journaled);
+        assert.equal(
+            (journaled.bag as { credential?: string }).credential,
+            REDACTED_CREDENTIAL
+        );
+    });
+
+    it('keeps credential plain in journal under devExecute', async () => {
+        const { app, sqlite } = createTodoApp(openTestTodoDb(), { enableDevExecute: true });
+        const res = await call(app, '/dev/execute/todo/createCategory', {
+            method: 'POST',
+            ...jsonBody({
+                id: 'cat-dev-cred',
+                name: 'devcred',
+                credential: DEMO_API_KEY
+            })
+        });
+        assert.equal(res.status, 200);
+        const journaled = readJournal(sqlite.db).find(
+            (row) => row.command === 'createCategory' && row.stage === 'beforeReturn'
+        );
+        assert.ok(journaled);
+        assert.equal((journaled.bag as { credential?: string }).credential, DEMO_API_KEY);
     });
 });

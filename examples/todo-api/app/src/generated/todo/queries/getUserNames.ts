@@ -1,4 +1,5 @@
 import { APP_VERSION, type Journal, type JournalStage } from '../../journal/journal.js';
+import { bagForJournal } from '../../utils/bagForJournal.js';
 import type { Runtime, SimulationFlag, DevExecuteFlag } from '../../utils/runtime.js';
 import type { TodoGateways } from '../todoGateways.js';
 import type { TodoLookups } from '../todoLookups.js';
@@ -17,6 +18,7 @@ export type GetUserNamesDeps = Runtime & SimulationFlag & DevExecuteFlag & {
 export type GetUserNamesCallOptions = {
     id?: string
     timestamp?: string
+    credential?: string
 };
 
 export async function getUserNames(
@@ -27,6 +29,7 @@ export async function getUserNames(
         id: options?.id ?? deps.uuid(),
         timestamp: options?.timestamp ?? deps.now(),
         bagVersion: BAG_VERSION,
+        credential: options?.credential,
     };
     return executeGetUserNames(bag, deps);
 }
@@ -45,7 +48,7 @@ export async function executeGetUserNames(
             appVersion: APP_VERSION,
             simulation: deps.simulation,
             devExecute: deps.devExecute,
-            bag,
+            bag: bagForJournal(bag, deps),
         });
 
         stage = 'beforeResolve';
@@ -70,7 +73,7 @@ export async function executeGetUserNames(
             appVersion: APP_VERSION,
             simulation: deps.simulation,
             devExecute: deps.devExecute,
-            bag,
+            bag: bagForJournal(bag, deps),
         });
         return { names: bag.names! };
     } catch (error) {
@@ -82,7 +85,7 @@ export async function executeGetUserNames(
             appVersion: APP_VERSION,
             simulation: deps.simulation,
             devExecute: deps.devExecute,
-            bag,
+            bag: bagForJournal(bag, deps),
             error,
         });
         throw error;

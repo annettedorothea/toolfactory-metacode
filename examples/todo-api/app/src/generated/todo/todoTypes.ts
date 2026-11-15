@@ -32,6 +32,7 @@ export type CategoryByNameResult = {
 export type BagAuto = {
     id: string
     timestamp: string
+    credential?: string
 };
 
 export const BAG_VERSION = 'v1';
@@ -40,6 +41,7 @@ export type CreateCategoryBag = {
     id: string
     timestamp: string
     bagVersion: string
+    credential?: string
     name: string
     category?: Category
 };
@@ -50,6 +52,7 @@ export type UpdateCategoryBag = {
     id: string
     timestamp: string
     bagVersion: string
+    credential?: string
     categoryId: string
     name: string
     category?: Category
@@ -61,6 +64,7 @@ export type DeleteCategoryBag = {
     id: string
     timestamp: string
     bagVersion: string
+    credential?: string
     categoryId: string
 };
 
@@ -70,6 +74,7 @@ export type NotifyTodoCreatedBag = {
     id: string
     timestamp: string
     bagVersion: string
+    credential?: string
     description: string
 };
 
@@ -79,6 +84,7 @@ export type CreateTodoBag = {
     id: string
     timestamp: string
     bagVersion: string
+    credential?: string
     description: string
     categoryId: string
     dueDate?: string
@@ -94,6 +100,7 @@ export type ToggleTodoBag = {
     id: string
     timestamp: string
     bagVersion: string
+    credential?: string
     todoId: string
     done?: boolean
     updatedDateTime?: string
@@ -106,6 +113,7 @@ export type ToggleAllBag = {
     id: string
     timestamp: string
     bagVersion: string
+    credential?: string
     categoryId: string
     done?: boolean
     ids?: string[]
@@ -118,6 +126,7 @@ export type UpdateTodoBag = {
     id: string
     timestamp: string
     bagVersion: string
+    credential?: string
     todoId: string
     description: string
     dueDate?: string
@@ -130,6 +139,7 @@ export type DeleteTodoBag = {
     id: string
     timestamp: string
     bagVersion: string
+    credential?: string
     todoId: string
 };
 
@@ -139,6 +149,7 @@ export type ClearDoneBag = {
     id: string
     timestamp: string
     bagVersion: string
+    credential?: string
     categoryId: string
 };
 
@@ -148,6 +159,7 @@ export type GetAllTodosBag = {
     id: string
     timestamp: string
     bagVersion: string
+    credential?: string
     categoryId: string
     todoList?: TodoItem[]
 };
@@ -156,6 +168,7 @@ export type GetAllCategoriesBag = {
     id: string
     timestamp: string
     bagVersion: string
+    credential?: string
     categories?: Category[]
 };
 
@@ -163,5 +176,6 @@ export type GetUserNamesBag = {
     id: string
     timestamp: string
     bagVersion: string
+    credential?: string
     names?: string[]
 };

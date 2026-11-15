@@ -16,6 +16,7 @@ export type CategoryTotal = {
 export type BagAuto = {
     id: string
     timestamp: string
+    credential?: string
 };
 
 export const BAG_VERSION = 'v1';
@@ -24,6 +25,7 @@ export type ProcessOrderLineBag = {
     id: string
     timestamp: string
     bagVersion: string
+    credential?: string
     orderId: string
     kind: string
     categoryId: string
@@ -37,6 +39,7 @@ export type NotifyAlertBag = {
     id: string
     timestamp: string
     bagVersion: string
+    credential?: string
     kind: string
     orderId: string
 };
@@ -47,5 +50,6 @@ export type GetProjectionBag = {
     id: string
     timestamp: string
     bagVersion: string
+    credential?: string
     totals?: CategoryTotal[]
 };

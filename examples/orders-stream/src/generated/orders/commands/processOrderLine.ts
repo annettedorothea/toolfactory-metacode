@@ -1,5 +1,6 @@
 import { APP_VERSION, type Journal, type JournalStage } from '../../journal/journal.js';
 import { requireBagFields } from '../../utils/requireBagFields.js';
+import { bagForJournal } from '../../utils/bagForJournal.js';
 import type { Runtime, SimulationFlag, DevExecuteFlag } from '../../utils/runtime.js';
 import type { Spawn } from '../../utils/spawn.js';
 import type { Transaction } from '../../utils/transaction.js';
@@ -27,6 +28,7 @@ export type ProcessOrderLineDeps = Runtime & SimulationFlag & DevExecuteFlag & {
 export type ProcessOrderLineCallOptions = {
     id?: string
     timestamp?: string
+    credential?: string
 };
 
 export async function processOrderLine(
@@ -41,6 +43,7 @@ export async function processOrderLine(
         id: options?.id ?? deps.uuid(),
         timestamp: options?.timestamp ?? deps.now(),
         bagVersion: BAG_VERSION,
+        credential: options?.credential,
         orderId,
         kind,
         categoryId,
@@ -71,7 +74,7 @@ async function runProcessOrderLine(
             appVersion: APP_VERSION,
             simulation: deps.simulation,
             devExecute: deps.devExecute,
-            bag,
+            bag: bagForJournal(bag, deps),
         });
 
         stage = 'beforeResolve';
@@ -83,7 +86,7 @@ async function runProcessOrderLine(
             appVersion: APP_VERSION,
             simulation: deps.simulation,
             devExecute: deps.devExecute,
-            bag,
+            bag: bagForJournal(bag, deps),
         });
 
 
@@ -97,7 +100,7 @@ async function runProcessOrderLine(
             appVersion: APP_VERSION,
             simulation: deps.simulation,
             devExecute: deps.devExecute,
-            bag,
+            bag: bagForJournal(bag, deps),
             outcome,
         });
         await applyProcessOrderLineEffects(outcome, bag, deps.effects);
@@ -110,7 +113,7 @@ async function runProcessOrderLine(
             appVersion: APP_VERSION,
             simulation: deps.simulation,
             devExecute: deps.devExecute,
-            bag,
+            bag: bagForJournal(bag, deps),
             outcome,
         });
         if (outcome === 'refund') {
@@ -129,7 +132,7 @@ async function runProcessOrderLine(
                 appVersion: APP_VERSION,
                 simulation: deps.simulation,
                 devExecute: deps.devExecute,
-                bag,
+                bag: bagForJournal(bag, deps),
                 error,
             });
         } catch {

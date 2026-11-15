@@ -1,5 +1,6 @@
 import { APP_VERSION, type Journal, type JournalStage } from '../../journal/journal.js';
 import { requireBagFields } from '../../utils/requireBagFields.js';
+import { bagForJournal } from '../../utils/bagForJournal.js';
 import type { Runtime, SimulationFlag, DevExecuteFlag } from '../../utils/runtime.js';
 import type { Spawn } from '../../utils/spawn.js';
 import type { Transaction } from '../../utils/transaction.js';
@@ -27,6 +28,7 @@ export type LoadUserNamesDeps = Runtime & SimulationFlag & DevExecuteFlag & {
 export type LoadUserNamesCallOptions = {
     id?: string
     timestamp?: string
+    credential?: string
 };
 
 export async function loadUserNames(
@@ -37,6 +39,7 @@ export async function loadUserNames(
         id: options?.id ?? deps.uuid(),
         timestamp: options?.timestamp ?? deps.now(),
         bagVersion: BAG_VERSION,
+        credential: options?.credential,
     };
     return executeLoadUserNames(bag, deps);
 }
@@ -63,7 +66,7 @@ async function runLoadUserNames(
             appVersion: APP_VERSION,
             simulation: deps.simulation,
             devExecute: deps.devExecute,
-            bag,
+            bag: bagForJournal(bag, deps),
         });
 
         stage = 'beforeResolve';
@@ -75,7 +78,7 @@ async function runLoadUserNames(
             appVersion: APP_VERSION,
             simulation: deps.simulation,
             devExecute: deps.devExecute,
-            bag,
+            bag: bagForJournal(bag, deps),
         });
 
         if (deps.simulation) {
@@ -100,7 +103,7 @@ async function runLoadUserNames(
             appVersion: APP_VERSION,
             simulation: deps.simulation,
             devExecute: deps.devExecute,
-            bag,
+            bag: bagForJournal(bag, deps),
             outcome,
         });
         await applyLoadUserNamesEffects(outcome, bag, deps.effects);
@@ -113,7 +116,7 @@ async function runLoadUserNames(
             appVersion: APP_VERSION,
             simulation: deps.simulation,
             devExecute: deps.devExecute,
-            bag,
+            bag: bagForJournal(bag, deps),
             outcome,
         });
     } catch (error) {
@@ -126,7 +129,7 @@ async function runLoadUserNames(
                 appVersion: APP_VERSION,
                 simulation: deps.simulation,
                 devExecute: deps.devExecute,
-                bag,
+                bag: bagForJournal(bag, deps),
                 error,
             });
         } catch {

@@ -143,13 +143,18 @@ function buildTool(
         description: 'Optional call timestamp. Omit it and the server assigns one.'
     };
     bindingParams.timestamp = { in: 'body' };
+    properties.credential = {
+        type: 'string',
+        description: 'Optional opaque credential for this call (adapter/transport).'
+    };
+    bindingParams.credential = { in: 'body' };
 
     const prefix = mode === 'dev' ? 'dev' : 'sim';
     const label = mode === 'dev' ? 'Dev' : 'Sim';
     const description =
         mode === 'dev'
-            ? `Dev execute ${moduleName}/${op}. Pass params, pins, and optional id/timestamp in the body.`
-            : `Simulated execute ${moduleName}/${op}. Pass params, pins, required gateway stubs, and optional id/timestamp. Server must run with METACODE_SIMULATION=1.`;
+            ? `Dev execute ${moduleName}/${op}. Pass params, pins, and optional id/timestamp/credential in the body.`
+            : `Simulated execute ${moduleName}/${op}. Pass params, pins, required gateway stubs, and optional id/timestamp/credential. Server must run with METACODE_SIMULATION=1.`;
 
     return {
         toolName: `${prefix}_${moduleName}_${op}`,

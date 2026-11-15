@@ -41,6 +41,9 @@ query listItems(): { itemId: String } {
             'utf8'
         );
         assert.match(createItem, /export type CreateItemCallOptions/);
+        assert.match(createItem, /credential\?: string/);
+        assert.match(createItem, /credential: options\?\.credential/);
+        assert.match(createItem, /bag: bagForJournal\(bag, deps\)/);
         assert.match(createItem, /pins\?: \{/);
         assert.match(createItem, /itemId\?: string/);
         assert.match(createItem, /export async function executeCreateItem\(/);
@@ -48,6 +51,13 @@ query listItems(): { itemId: String } {
         assert.match(createItem, /if \(bag\.itemId === undefined\)/);
         assert.match(createItem, /return executeCreateItem\(bag, deps\);/);
         assert.match(createItem, /await applyCreateItemEffects\(/);
+
+        const bagForJournalSrc = await readFile(
+            path.join(projectRoot, 'src/generated/utils/bagForJournal.ts'),
+            'utf8'
+        );
+        assert.match(bagForJournalSrc, /export const REDACTED_CREDENTIAL = 'XXXXXX'/);
+        assert.match(bagForJournalSrc, /export function bagForJournal/);
 
         const listItems = await readFile(
             path.join(projectRoot, 'src/generated/demo/queries/listItems.ts'),

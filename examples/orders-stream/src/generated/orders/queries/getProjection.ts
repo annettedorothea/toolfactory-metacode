@@ -1,4 +1,5 @@
 import { APP_VERSION, type Journal, type JournalStage } from '../../journal/journal.js';
+import { bagForJournal } from '../../utils/bagForJournal.js';
 import type { Runtime, SimulationFlag, DevExecuteFlag } from '../../utils/runtime.js';
 import { getProjectionFunctions } from '../../../orders/getProjectionFunctions.js';
 import type { OrdersGateways } from '../ordersGateways.js';
@@ -18,6 +19,7 @@ export type GetProjectionDeps = Runtime & SimulationFlag & DevExecuteFlag & {
 export type GetProjectionCallOptions = {
     id?: string
     timestamp?: string
+    credential?: string
 };
 
 export async function getProjection(
@@ -28,6 +30,7 @@ export async function getProjection(
         id: options?.id ?? deps.uuid(),
         timestamp: options?.timestamp ?? deps.now(),
         bagVersion: BAG_VERSION,
+        credential: options?.credential,
     };
     return executeGetProjection(bag, deps);
 }
@@ -46,7 +49,7 @@ export async function executeGetProjection(
             appVersion: APP_VERSION,
             simulation: deps.simulation,
             devExecute: deps.devExecute,
-            bag,
+            bag: bagForJournal(bag, deps),
         });
 
         stage = 'beforeResolve';
@@ -62,7 +65,7 @@ export async function executeGetProjection(
             appVersion: APP_VERSION,
             simulation: deps.simulation,
             devExecute: deps.devExecute,
-            bag,
+            bag: bagForJournal(bag, deps),
         });
         return { totals: bag.totals! };
     } catch (error) {
@@ -74,7 +77,7 @@ export async function executeGetProjection(
             appVersion: APP_VERSION,
             simulation: deps.simulation,
             devExecute: deps.devExecute,
-            bag,
+            bag: bagForJournal(bag, deps),
             error,
         });
         throw error;

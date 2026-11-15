@@ -1,4 +1,5 @@
 import { APP_VERSION, type Journal, type JournalStage } from '../../journal/journal.js';
+import { bagForJournal } from '../../utils/bagForJournal.js';
 import type { Runtime, SimulationFlag, DevExecuteFlag } from '../../utils/runtime.js';
 import { getAllCategoriesFunctions } from '../../../todo/getAllCategoriesFunctions.js';
 import type { TodoGateways } from '../todoGateways.js';
@@ -18,6 +19,7 @@ export type GetAllCategoriesDeps = Runtime & SimulationFlag & DevExecuteFlag & {
 export type GetAllCategoriesCallOptions = {
     id?: string
     timestamp?: string
+    credential?: string
 };
 
 export async function getAllCategories(
@@ -28,6 +30,7 @@ export async function getAllCategories(
         id: options?.id ?? deps.uuid(),
         timestamp: options?.timestamp ?? deps.now(),
         bagVersion: BAG_VERSION,
+        credential: options?.credential,
     };
     return executeGetAllCategories(bag, deps);
 }
@@ -46,7 +49,7 @@ export async function executeGetAllCategories(
             appVersion: APP_VERSION,
             simulation: deps.simulation,
             devExecute: deps.devExecute,
-            bag,
+            bag: bagForJournal(bag, deps),
         });
 
         stage = 'beforeResolve';
@@ -62,7 +65,7 @@ export async function executeGetAllCategories(
             appVersion: APP_VERSION,
             simulation: deps.simulation,
             devExecute: deps.devExecute,
-            bag,
+            bag: bagForJournal(bag, deps),
         });
         return { categories: bag.categories! };
     } catch (error) {
@@ -74,7 +77,7 @@ export async function executeGetAllCategories(
             appVersion: APP_VERSION,
             simulation: deps.simulation,
             devExecute: deps.devExecute,
-            bag,
+            bag: bagForJournal(bag, deps),
             error,
         });
         throw error;

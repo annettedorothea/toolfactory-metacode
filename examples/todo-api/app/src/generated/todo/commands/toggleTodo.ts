@@ -1,5 +1,6 @@
 import { APP_VERSION, type Journal, type JournalStage } from '../../journal/journal.js';
 import { requireBagFields } from '../../utils/requireBagFields.js';
+import { bagForJournal } from '../../utils/bagForJournal.js';
 import type { Runtime, SimulationFlag, DevExecuteFlag } from '../../utils/runtime.js';
 import type { Spawn } from '../../utils/spawn.js';
 import type { Transaction } from '../../utils/transaction.js';
@@ -27,6 +28,7 @@ export type ToggleTodoDeps = Runtime & SimulationFlag & DevExecuteFlag & {
 export type ToggleTodoCallOptions = {
     id?: string
     timestamp?: string
+    credential?: string
 };
 
 export async function toggleTodo(
@@ -38,6 +40,7 @@ export async function toggleTodo(
         id: options?.id ?? deps.uuid(),
         timestamp: options?.timestamp ?? deps.now(),
         bagVersion: BAG_VERSION,
+        credential: options?.credential,
         todoId,
     };
     return executeToggleTodo(bag, deps);
@@ -65,7 +68,7 @@ async function runToggleTodo(
             appVersion: APP_VERSION,
             simulation: deps.simulation,
             devExecute: deps.devExecute,
-            bag,
+            bag: bagForJournal(bag, deps),
         });
 
         stage = 'beforeResolve';
@@ -77,7 +80,7 @@ async function runToggleTodo(
             appVersion: APP_VERSION,
             simulation: deps.simulation,
             devExecute: deps.devExecute,
-            bag,
+            bag: bagForJournal(bag, deps),
         });
 
         await toggleTodoFunctions.setDone(bag, deps.lookups);
@@ -93,7 +96,7 @@ async function runToggleTodo(
             appVersion: APP_VERSION,
             simulation: deps.simulation,
             devExecute: deps.devExecute,
-            bag,
+            bag: bagForJournal(bag, deps),
             outcome,
         });
         await applyToggleTodoEffects(outcome, bag, deps.effects);
@@ -106,7 +109,7 @@ async function runToggleTodo(
             appVersion: APP_VERSION,
             simulation: deps.simulation,
             devExecute: deps.devExecute,
-            bag,
+            bag: bagForJournal(bag, deps),
             outcome,
         });
     } catch (error) {
@@ -119,7 +122,7 @@ async function runToggleTodo(
                 appVersion: APP_VERSION,
                 simulation: deps.simulation,
                 devExecute: deps.devExecute,
-                bag,
+                bag: bagForJournal(bag, deps),
                 error,
             });
         } catch {

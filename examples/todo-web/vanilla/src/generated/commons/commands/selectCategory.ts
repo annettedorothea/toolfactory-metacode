@@ -1,5 +1,6 @@
 import { APP_VERSION, type Journal, type JournalStage } from '../../journal/journal.js';
 import { requireBagFields } from '../../utils/requireBagFields.js';
+import { bagForJournal } from '../../utils/bagForJournal.js';
 import type { Runtime, SimulationFlag, DevExecuteFlag } from '../../utils/runtime.js';
 import type { Spawn } from '../../utils/spawn.js';
 import type { Transaction } from '../../utils/transaction.js';
@@ -27,6 +28,7 @@ export type SelectCategoryDeps = Runtime & SimulationFlag & DevExecuteFlag & {
 export type SelectCategoryCallOptions = {
     id?: string
     timestamp?: string
+    credential?: string
 };
 
 export async function selectCategory(
@@ -40,6 +42,7 @@ export async function selectCategory(
         id: options?.id ?? deps.uuid(),
         timestamp: options?.timestamp ?? deps.now(),
         bagVersion: BAG_VERSION,
+        credential: options?.credential,
         categoryId,
         categoryName,
         filter,
@@ -69,7 +72,7 @@ async function runSelectCategory(
             appVersion: APP_VERSION,
             simulation: deps.simulation,
             devExecute: deps.devExecute,
-            bag,
+            bag: bagForJournal(bag, deps),
         });
 
         stage = 'beforeResolve';
@@ -81,7 +84,7 @@ async function runSelectCategory(
             appVersion: APP_VERSION,
             simulation: deps.simulation,
             devExecute: deps.devExecute,
-            bag,
+            bag: bagForJournal(bag, deps),
         });
 
 
@@ -95,7 +98,7 @@ async function runSelectCategory(
             appVersion: APP_VERSION,
             simulation: deps.simulation,
             devExecute: deps.devExecute,
-            bag,
+            bag: bagForJournal(bag, deps),
             outcome,
         });
         await applySelectCategoryEffects(outcome, bag, deps.effects);
@@ -108,7 +111,7 @@ async function runSelectCategory(
             appVersion: APP_VERSION,
             simulation: deps.simulation,
             devExecute: deps.devExecute,
-            bag,
+            bag: bagForJournal(bag, deps),
             outcome,
         });
         if (outcome === 'success') {
@@ -124,7 +127,7 @@ async function runSelectCategory(
                 appVersion: APP_VERSION,
                 simulation: deps.simulation,
                 devExecute: deps.devExecute,
-                bag,
+                bag: bagForJournal(bag, deps),
                 error,
             });
         } catch {

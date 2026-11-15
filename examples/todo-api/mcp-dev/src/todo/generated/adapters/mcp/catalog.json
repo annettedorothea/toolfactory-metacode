@@ -2,7 +2,7 @@
     {
         "toolName": "dev_todo_createCategory",
         "title": "Dev: todo.createCategory",
-        "description": "Dev execute todo/createCategory. Pass params, pins, and optional id/timestamp in the body.",
+        "description": "Dev execute todo/createCategory. Pass params, pins, and optional id/timestamp/credential in the body.",
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -16,6 +16,10 @@
                 "timestamp": {
                     "type": "string",
                     "description": "Optional call timestamp. Omit it and the server assigns one."
+                },
+                "credential": {
+                    "type": "string",
+                    "description": "Optional opaque credential for this call (adapter/transport)."
                 }
             },
             "required": [
@@ -36,6 +40,9 @@
                 },
                 "timestamp": {
                     "in": "body"
+                },
+                "credential": {
+                    "in": "body"
                 }
             }
         }
@@ -43,7 +50,7 @@
     {
         "toolName": "dev_todo_updateCategory",
         "title": "Dev: todo.updateCategory",
-        "description": "Dev execute todo/updateCategory. Pass params, pins, and optional id/timestamp in the body.",
+        "description": "Dev execute todo/updateCategory. Pass params, pins, and optional id/timestamp/credential in the body.",
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -60,6 +67,10 @@
                 "timestamp": {
                     "type": "string",
                     "description": "Optional call timestamp. Omit it and the server assigns one."
+                },
+                "credential": {
+                    "type": "string",
+                    "description": "Optional opaque credential for this call (adapter/transport)."
                 }
             },
             "required": [
@@ -84,6 +95,9 @@
                 },
                 "timestamp": {
                     "in": "body"
+                },
+                "credential": {
+                    "in": "body"
                 }
             }
         }
@@ -91,7 +105,7 @@
     {
         "toolName": "dev_todo_deleteCategory",
         "title": "Dev: todo.deleteCategory",
-        "description": "Dev execute todo/deleteCategory. Pass params, pins, and optional id/timestamp in the body.",
+        "description": "Dev execute todo/deleteCategory. Pass params, pins, and optional id/timestamp/credential in the body.",
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -105,6 +119,10 @@
                 "timestamp": {
                     "type": "string",
                     "description": "Optional call timestamp. Omit it and the server assigns one."
+                },
+                "credential": {
+                    "type": "string",
+                    "description": "Optional opaque credential for this call (adapter/transport)."
                 }
             },
             "required": [
@@ -125,6 +143,9 @@
                 },
                 "timestamp": {
                     "in": "body"
+                },
+                "credential": {
+                    "in": "body"
                 }
             }
         }
@@ -132,7 +153,7 @@
     {
         "toolName": "dev_todo_notifyTodoCreated",
         "title": "Dev: todo.notifyTodoCreated",
-        "description": "Dev execute todo/notifyTodoCreated. Pass params, pins, and optional id/timestamp in the body.",
+        "description": "Dev execute todo/notifyTodoCreated. Pass params, pins, and optional id/timestamp/credential in the body.",
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -146,6 +167,10 @@
                 "timestamp": {
                     "type": "string",
                     "description": "Optional call timestamp. Omit it and the server assigns one."
+                },
+                "credential": {
+                    "type": "string",
+                    "description": "Optional opaque credential for this call (adapter/transport)."
                 }
             },
             "required": [
@@ -166,6 +191,9 @@
                 },
                 "timestamp": {
                     "in": "body"
+                },
+                "credential": {
+                    "in": "body"
                 }
             }
         }
@@ -173,7 +201,7 @@
     {
         "toolName": "dev_todo_createTodo",
         "title": "Dev: todo.createTodo",
-        "description": "Dev execute todo/createTodo. Pass params, pins, and optional id/timestamp in the body.",
+        "description": "Dev execute todo/createTodo. Pass params, pins, and optional id/timestamp/credential in the body.",
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -196,6 +224,10 @@
                 "timestamp": {
                     "type": "string",
                     "description": "Optional call timestamp. Omit it and the server assigns one."
+                },
+                "credential": {
+                    "type": "string",
+                    "description": "Optional opaque credential for this call (adapter/transport)."
                 }
             },
             "required": [
@@ -226,6 +258,9 @@
                 },
                 "timestamp": {
                     "in": "body"
+                },
+                "credential": {
+                    "in": "body"
                 }
             }
         }
@@ -233,7 +268,7 @@
     {
         "toolName": "dev_todo_toggleTodo",
         "title": "Dev: todo.toggleTodo",
-        "description": "Dev execute todo/toggleTodo. Pass params, pins, and optional id/timestamp in the body.",
+        "description": "Dev execute todo/toggleTodo. Pass params, pins, and optional id/timestamp/credential in the body.",
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -247,6 +282,10 @@
                 "timestamp": {
                     "type": "string",
                     "description": "Optional call timestamp. Omit it and the server assigns one."
+                },
+                "credential": {
+                    "type": "string",
+                    "description": "Optional opaque credential for this call (adapter/transport)."
                 }
             },
             "required": [
@@ -267,6 +306,9 @@
                 },
                 "timestamp": {
                     "in": "body"
+                },
+                "credential": {
+                    "in": "body"
                 }
             }
         }
@@ -274,7 +316,7 @@
     {
         "toolName": "dev_todo_toggleAll",
         "title": "Dev: todo.toggleAll",
-        "description": "Dev execute todo/toggleAll. Pass params, pins, and optional id/timestamp in the body.",
+        "description": "Dev execute todo/toggleAll. Pass params, pins, and optional id/timestamp/credential in the body.",
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -288,6 +330,10 @@
                 "timestamp": {
                     "type": "string",
                     "description": "Optional call timestamp. Omit it and the server assigns one."
+                },
+                "credential": {
+                    "type": "string",
+                    "description": "Optional opaque credential for this call (adapter/transport)."
                 }
             },
             "required": [
@@ -308,6 +354,9 @@
                 },
                 "timestamp": {
                     "in": "body"
+                },
+                "credential": {
+                    "in": "body"
                 }
             }
         }
@@ -315,7 +364,7 @@
     {
         "toolName": "dev_todo_updateTodo",
         "title": "Dev: todo.updateTodo",
-        "description": "Dev execute todo/updateTodo. Pass params, pins, and optional id/timestamp in the body.",
+        "description": "Dev execute todo/updateTodo. Pass params, pins, and optional id/timestamp/credential in the body.",
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -335,6 +384,10 @@
                 "timestamp": {
                     "type": "string",
                     "description": "Optional call timestamp. Omit it and the server assigns one."
+                },
+                "credential": {
+                    "type": "string",
+                    "description": "Optional opaque credential for this call (adapter/transport)."
                 }
             },
             "required": [
@@ -362,6 +415,9 @@
                 },
                 "timestamp": {
                     "in": "body"
+                },
+                "credential": {
+                    "in": "body"
                 }
             }
         }
@@ -369,7 +425,7 @@
     {
         "toolName": "dev_todo_deleteTodo",
         "title": "Dev: todo.deleteTodo",
-        "description": "Dev execute todo/deleteTodo. Pass params, pins, and optional id/timestamp in the body.",
+        "description": "Dev execute todo/deleteTodo. Pass params, pins, and optional id/timestamp/credential in the body.",
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -383,6 +439,10 @@
                 "timestamp": {
                     "type": "string",
                     "description": "Optional call timestamp. Omit it and the server assigns one."
+                },
+                "credential": {
+                    "type": "string",
+                    "description": "Optional opaque credential for this call (adapter/transport)."
                 }
             },
             "required": [
@@ -403,6 +463,9 @@
                 },
                 "timestamp": {
                     "in": "body"
+                },
+                "credential": {
+                    "in": "body"
                 }
             }
         }
@@ -410,7 +473,7 @@
     {
         "toolName": "dev_todo_clearDone",
         "title": "Dev: todo.clearDone",
-        "description": "Dev execute todo/clearDone. Pass params, pins, and optional id/timestamp in the body.",
+        "description": "Dev execute todo/clearDone. Pass params, pins, and optional id/timestamp/credential in the body.",
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -424,6 +487,10 @@
                 "timestamp": {
                     "type": "string",
                     "description": "Optional call timestamp. Omit it and the server assigns one."
+                },
+                "credential": {
+                    "type": "string",
+                    "description": "Optional opaque credential for this call (adapter/transport)."
                 }
             },
             "required": [
@@ -444,6 +511,9 @@
                 },
                 "timestamp": {
                     "in": "body"
+                },
+                "credential": {
+                    "in": "body"
                 }
             }
         }
@@ -451,7 +521,7 @@
     {
         "toolName": "dev_todo_getAllTodos",
         "title": "Dev: todo.getAllTodos",
-        "description": "Dev execute todo/getAllTodos. Pass params, pins, and optional id/timestamp in the body.",
+        "description": "Dev execute todo/getAllTodos. Pass params, pins, and optional id/timestamp/credential in the body.",
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -465,6 +535,10 @@
                 "timestamp": {
                     "type": "string",
                     "description": "Optional call timestamp. Omit it and the server assigns one."
+                },
+                "credential": {
+                    "type": "string",
+                    "description": "Optional opaque credential for this call (adapter/transport)."
                 }
             },
             "required": [
@@ -485,6 +559,9 @@
                 },
                 "timestamp": {
                     "in": "body"
+                },
+                "credential": {
+                    "in": "body"
                 }
             }
         }
@@ -492,7 +569,7 @@
     {
         "toolName": "dev_todo_getAllCategories",
         "title": "Dev: todo.getAllCategories",
-        "description": "Dev execute todo/getAllCategories. Pass params, pins, and optional id/timestamp in the body.",
+        "description": "Dev execute todo/getAllCategories. Pass params, pins, and optional id/timestamp/credential in the body.",
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -503,6 +580,10 @@
                 "timestamp": {
                     "type": "string",
                     "description": "Optional call timestamp. Omit it and the server assigns one."
+                },
+                "credential": {
+                    "type": "string",
+                    "description": "Optional opaque credential for this call (adapter/transport)."
                 }
             },
             "required": [],
@@ -518,6 +599,9 @@
                 },
                 "timestamp": {
                     "in": "body"
+                },
+                "credential": {
+                    "in": "body"
                 }
             }
         }
@@ -525,7 +609,7 @@
     {
         "toolName": "dev_todo_getUserNames",
         "title": "Dev: todo.getUserNames",
-        "description": "Dev execute todo/getUserNames. Pass params, pins, and optional id/timestamp in the body.",
+        "description": "Dev execute todo/getUserNames. Pass params, pins, and optional id/timestamp/credential in the body.",
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -536,6 +620,10 @@
                 "timestamp": {
                     "type": "string",
                     "description": "Optional call timestamp. Omit it and the server assigns one."
+                },
+                "credential": {
+                    "type": "string",
+                    "description": "Optional opaque credential for this call (adapter/transport)."
                 }
             },
             "required": [],
@@ -550,6 +638,9 @@
                     "in": "body"
                 },
                 "timestamp": {
+                    "in": "body"
+                },
+                "credential": {
                     "in": "body"
                 }
             }

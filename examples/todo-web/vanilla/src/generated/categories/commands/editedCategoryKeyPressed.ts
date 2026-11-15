@@ -1,4 +1,5 @@
 import { APP_VERSION, type Journal, type JournalStage } from '../../journal/journal.js';
+import { bagForJournal } from '../../utils/bagForJournal.js';
 import type { Runtime, SimulationFlag, DevExecuteFlag } from '../../utils/runtime.js';
 import type { Spawn } from '../../utils/spawn.js';
 import type { Transaction } from '../../utils/transaction.js';
@@ -26,6 +27,7 @@ export type EditedCategoryKeyPressedDeps = Runtime & SimulationFlag & DevExecute
 export type EditedCategoryKeyPressedCallOptions = {
     id?: string
     timestamp?: string
+    credential?: string
 };
 
 export async function editedCategoryKeyPressed(
@@ -41,6 +43,7 @@ export async function editedCategoryKeyPressed(
         id: options?.id ?? deps.uuid(),
         timestamp: options?.timestamp ?? deps.now(),
         bagVersion: BAG_VERSION,
+        credential: options?.credential,
         keyCode,
         targetCategoryId,
         name,
@@ -72,7 +75,7 @@ async function runEditedCategoryKeyPressed(
             appVersion: APP_VERSION,
             simulation: deps.simulation,
             devExecute: deps.devExecute,
-            bag,
+            bag: bagForJournal(bag, deps),
         });
 
         stage = 'beforeResolve';
@@ -84,7 +87,7 @@ async function runEditedCategoryKeyPressed(
             appVersion: APP_VERSION,
             simulation: deps.simulation,
             devExecute: deps.devExecute,
-            bag,
+            bag: bagForJournal(bag, deps),
         });
 
 
@@ -98,7 +101,7 @@ async function runEditedCategoryKeyPressed(
             appVersion: APP_VERSION,
             simulation: deps.simulation,
             devExecute: deps.devExecute,
-            bag,
+            bag: bagForJournal(bag, deps),
             outcome,
         });
         await applyEditedCategoryKeyPressedEffects(outcome, bag, deps.effects);
@@ -111,7 +114,7 @@ async function runEditedCategoryKeyPressed(
             appVersion: APP_VERSION,
             simulation: deps.simulation,
             devExecute: deps.devExecute,
-            bag,
+            bag: bagForJournal(bag, deps),
             outcome,
         });
         if (outcome === 'enter') {
@@ -127,7 +130,7 @@ async function runEditedCategoryKeyPressed(
                 appVersion: APP_VERSION,
                 simulation: deps.simulation,
                 devExecute: deps.devExecute,
-                bag,
+                bag: bagForJournal(bag, deps),
                 error,
             });
         } catch {

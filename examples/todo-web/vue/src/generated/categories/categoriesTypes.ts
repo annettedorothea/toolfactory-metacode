@@ -16,6 +16,7 @@ export type UpdateCategoryResult = {
 export type BagAuto = {
     id: string
     timestamp: string
+    credential?: string
 };
 
 export const BAG_VERSION = 'v1';
@@ -24,6 +25,7 @@ export type LoadForRouteBag = {
     id: string
     timestamp: string
     bagVersion: string
+    credential?: string
     categoryName: string
     filter: string
     categoriesResult?: CategoriesResult
@@ -37,6 +39,7 @@ export type NewCategoryChangedBag = {
     id: string
     timestamp: string
     bagVersion: string
+    credential?: string
     value: string
 };
 
@@ -46,6 +49,7 @@ export type NewCategoryKeyPressedBag = {
     id: string
     timestamp: string
     bagVersion: string
+    credential?: string
     keyCode: number
     name: string
     filter: string
@@ -57,6 +61,7 @@ export type CreateCategoryBag = {
     id: string
     timestamp: string
     bagVersion: string
+    credential?: string
     name: string
     filter: string
 };
@@ -67,6 +72,7 @@ export type SubmitCreateCategoryBag = {
     id: string
     timestamp: string
     bagVersion: string
+    credential?: string
     name: string
     filter: string
     created?: Category
@@ -82,6 +88,7 @@ export type EditCategoryBag = {
     id: string
     timestamp: string
     bagVersion: string
+    credential?: string
     categoryId: string
     name: string
 };
@@ -92,6 +99,7 @@ export type EditedCategoryChangedBag = {
     id: string
     timestamp: string
     bagVersion: string
+    credential?: string
     name: string
 };
 
@@ -101,6 +109,7 @@ export type EditedCategoryKeyPressedBag = {
     id: string
     timestamp: string
     bagVersion: string
+    credential?: string
     keyCode: number
     targetCategoryId: string
     name: string
@@ -114,6 +123,7 @@ export type RenameCategoryBag = {
     id: string
     timestamp: string
     bagVersion: string
+    credential?: string
     targetCategoryId: string
     name: string
     activeCategoryId: string
@@ -126,6 +136,7 @@ export type SubmitRenameCategoryBag = {
     id: string
     timestamp: string
     bagVersion: string
+    credential?: string
     targetCategoryId: string
     name: string
     activeCategoryId: string
@@ -143,6 +154,7 @@ export type RemoveCategoryBag = {
     id: string
     timestamp: string
     bagVersion: string
+    credential?: string
     targetCategoryId: string
     activeCategoryId: string
     filter: string

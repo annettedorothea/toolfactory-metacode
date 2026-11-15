@@ -33,11 +33,13 @@ paths:
             summary: Create a category
             description: |
                 Create a category. name is required and must be unique.
+                Requires demo API key (X-Api-Key: demo-api-key, or Authorization: Bearer demo-api-key).
                 Optional query uuid becomes the categoryId. Omit it and the server assigns one.
                 A fresh server already has the category named defaultCategory.
                 Returns { category: { categoryId, name } }.
             parameters:
                 - $ref: '#/components/parameters/Uuid'
+                - $ref: '#/components/parameters/ApiKey'
             requestBody:
                 required: true
                 content:
@@ -63,6 +65,8 @@ paths:
                                         $ref: '#/components/schemas/Category'
                 '400':
                     description: Invalid input
+                '401':
+                    description: Missing or wrong API key
                 '409':
                     description: Category name already exists
     /category/update:
@@ -71,10 +75,12 @@ paths:
             summary: Rename a category
             description: |
                 Rename a category. categoryId and name are required in the body.
+                Requires demo API key (X-Api-Key: demo-api-key, or Authorization: Bearer demo-api-key).
                 The new name must be unique. categoryId stays stable.
                 Returns { category: { categoryId, name } }.
             parameters:
                 - $ref: '#/components/parameters/Uuid'
+                - $ref: '#/components/parameters/ApiKey'
             requestBody:
                 required: true
                 content:
@@ -103,6 +109,8 @@ paths:
                                         $ref: '#/components/schemas/Category'
                 '400':
                     description: Unknown category or invalid input
+                '401':
+                    description: Missing or wrong API key
                 '409':
                     description: Category name already exists
     /category/delete:
@@ -111,6 +119,7 @@ paths:
             summary: Delete a category
             description: |
                 Delete a category and every todo in it.
+                Requires demo API key (X-Api-Key: demo-api-key, or Authorization: Bearer demo-api-key).
                 Pass categoryId as a query parameter.
             parameters:
                 - name: categoryId
@@ -120,11 +129,14 @@ paths:
                   schema:
                       type: string
                 - $ref: '#/components/parameters/Uuid'
+                - $ref: '#/components/parameters/ApiKey'
             responses:
                 '200':
                     description: Category deleted. Empty body.
                 '400':
                     description: Unknown category
+                '401':
+                    description: Missing or wrong API key
     /todos/create:
         post:
             operationId: createTodo
@@ -338,6 +350,16 @@ components:
                 type: string
             description: Optional id of this call. For createCategory/createTodo this becomes the entity id. Omit it and the server assigns one.
             example: call-1
+        ApiKey:
+            name: X-Api-Key
+            in: header
+            required: false
+            schema:
+                type: string
+            description: |
+                Demo API key for category create/update/delete. Expected value demo-api-key.
+                Product MCP may send the same value as Authorization Bearer instead.
+            example: demo-api-key
     schemas:
         Category:
             type: object

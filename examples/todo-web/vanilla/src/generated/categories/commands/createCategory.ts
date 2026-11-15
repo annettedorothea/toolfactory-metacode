@@ -1,4 +1,5 @@
 import { APP_VERSION, type Journal, type JournalStage } from '../../journal/journal.js';
+import { bagForJournal } from '../../utils/bagForJournal.js';
 import type { Runtime, SimulationFlag, DevExecuteFlag } from '../../utils/runtime.js';
 import type { Spawn } from '../../utils/spawn.js';
 import type { Transaction } from '../../utils/transaction.js';
@@ -26,6 +27,7 @@ export type CreateCategoryDeps = Runtime & SimulationFlag & DevExecuteFlag & {
 export type CreateCategoryCallOptions = {
     id?: string
     timestamp?: string
+    credential?: string
 };
 
 export async function createCategory(
@@ -38,6 +40,7 @@ export async function createCategory(
         id: options?.id ?? deps.uuid(),
         timestamp: options?.timestamp ?? deps.now(),
         bagVersion: BAG_VERSION,
+        credential: options?.credential,
         name,
         filter,
     };
@@ -66,7 +69,7 @@ async function runCreateCategory(
             appVersion: APP_VERSION,
             simulation: deps.simulation,
             devExecute: deps.devExecute,
-            bag,
+            bag: bagForJournal(bag, deps),
         });
 
         stage = 'beforeResolve';
@@ -78,7 +81,7 @@ async function runCreateCategory(
             appVersion: APP_VERSION,
             simulation: deps.simulation,
             devExecute: deps.devExecute,
-            bag,
+            bag: bagForJournal(bag, deps),
         });
 
 
@@ -92,7 +95,7 @@ async function runCreateCategory(
             appVersion: APP_VERSION,
             simulation: deps.simulation,
             devExecute: deps.devExecute,
-            bag,
+            bag: bagForJournal(bag, deps),
             outcome,
         });
         await applyCreateCategoryEffects(outcome, bag, deps.effects);
@@ -105,7 +108,7 @@ async function runCreateCategory(
             appVersion: APP_VERSION,
             simulation: deps.simulation,
             devExecute: deps.devExecute,
-            bag,
+            bag: bagForJournal(bag, deps),
             outcome,
         });
         if (outcome === 'success') {
@@ -121,7 +124,7 @@ async function runCreateCategory(
                 appVersion: APP_VERSION,
                 simulation: deps.simulation,
                 devExecute: deps.devExecute,
-                bag,
+                bag: bagForJournal(bag, deps),
                 error,
             });
         } catch {

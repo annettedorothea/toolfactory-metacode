@@ -51,6 +51,7 @@ export function emitModuleTypes(model: ModuleModel): string {
     lines.push(`export type BagAuto = {`);
     lines.push(`    id: string`);
     lines.push(`    timestamp: string`);
+    lines.push(`    credential?: string`);
     lines.push(`};`, ``);
 
     lines.push(`export const BAG_VERSION = '${model.version}';`, ``);
@@ -296,6 +297,7 @@ export function emitCommandOrchestration(model: ModuleModel, command: Command): 
         lines.push(`import { requireBagFields } from '../../utils/requireBagFields.js';`);
     }
     lines.push(
+        `import { bagForJournal } from '../../utils/bagForJournal.js';`,
         `import type { Runtime, SimulationFlag, DevExecuteFlag } from '../../utils/runtime.js';`,
         `import type { Spawn } from '../../utils/spawn.js';`,
         `import type { Transaction } from '../../utils/transaction.js';`,
@@ -349,6 +351,7 @@ export function emitCommandOrchestration(model: ModuleModel, command: Command): 
     lines.push(`        id: options?.id ?? deps.uuid(),`);
     lines.push(`        timestamp: options?.timestamp ?? deps.now(),`);
     lines.push(`        bagVersion: BAG_VERSION,`);
+    lines.push(`        credential: options?.credential,`);
     for (const p of command.params) {
         lines.push(`        ${p.name},`);
     }
@@ -500,7 +503,8 @@ function emitCallOptionsType(
     const lines: string[] = [
         `export type ${optionsName} = {`,
         `    id?: string`,
-        `    timestamp?: string`
+        `    timestamp?: string`,
+        `    credential?: string`
     ];
     if (pins.length > 0) {
         lines.push(`    pins?: {`);
@@ -590,7 +594,10 @@ function emitApplyEffects(
 function emitJournalWrite(fields: string[], indent = '        '): string[] {
     return [
         `${indent}await deps.journal.write({`,
-        ...fields.map((f) => `${indent}    ${f},`),
+        ...fields.map((f) => {
+            const field = f === 'bag' ? 'bag: bagForJournal(bag, deps)' : f;
+            return `${indent}    ${field},`;
+        }),
         `${indent}});`
     ];
 }
@@ -872,6 +879,7 @@ export function emitQueryOrchestration(model: ModuleModel, query: Query): string
 
     const lines: string[] = [
         `import { APP_VERSION, type Journal, type JournalStage } from '../../journal/journal.js';`,
+        `import { bagForJournal } from '../../utils/bagForJournal.js';`,
         `import type { Runtime, SimulationFlag, DevExecuteFlag } from '../../utils/runtime.js';`
     ];
     if (needsFunctions) {
@@ -914,6 +922,7 @@ export function emitQueryOrchestration(model: ModuleModel, query: Query): string
     lines.push(`        id: options?.id ?? deps.uuid(),`);
     lines.push(`        timestamp: options?.timestamp ?? deps.now(),`);
     lines.push(`        bagVersion: BAG_VERSION,`);
+    lines.push(`        credential: options?.credential,`);
     for (const p of query.params) {
         lines.push(`        ${p.name},`);
     }

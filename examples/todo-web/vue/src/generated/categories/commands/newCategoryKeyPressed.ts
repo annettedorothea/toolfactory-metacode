@@ -1,4 +1,5 @@
 import { APP_VERSION, type Journal, type JournalStage } from '../../journal/journal.js';
+import { bagForJournal } from '../../utils/bagForJournal.js';
 import type { Runtime, SimulationFlag, DevExecuteFlag } from '../../utils/runtime.js';
 import type { Spawn } from '../../utils/spawn.js';
 import type { Transaction } from '../../utils/transaction.js';
@@ -26,6 +27,7 @@ export type NewCategoryKeyPressedDeps = Runtime & SimulationFlag & DevExecuteFla
 export type NewCategoryKeyPressedCallOptions = {
     id?: string
     timestamp?: string
+    credential?: string
 };
 
 export async function newCategoryKeyPressed(
@@ -39,6 +41,7 @@ export async function newCategoryKeyPressed(
         id: options?.id ?? deps.uuid(),
         timestamp: options?.timestamp ?? deps.now(),
         bagVersion: BAG_VERSION,
+        credential: options?.credential,
         keyCode,
         name,
         filter,
@@ -68,7 +71,7 @@ async function runNewCategoryKeyPressed(
             appVersion: APP_VERSION,
             simulation: deps.simulation,
             devExecute: deps.devExecute,
-            bag,
+            bag: bagForJournal(bag, deps),
         });
 
         stage = 'beforeResolve';
@@ -80,7 +83,7 @@ async function runNewCategoryKeyPressed(
             appVersion: APP_VERSION,
             simulation: deps.simulation,
             devExecute: deps.devExecute,
-            bag,
+            bag: bagForJournal(bag, deps),
         });
 
 
@@ -94,7 +97,7 @@ async function runNewCategoryKeyPressed(
             appVersion: APP_VERSION,
             simulation: deps.simulation,
             devExecute: deps.devExecute,
-            bag,
+            bag: bagForJournal(bag, deps),
             outcome,
         });
         await applyNewCategoryKeyPressedEffects(outcome, bag, deps.effects);
@@ -107,7 +110,7 @@ async function runNewCategoryKeyPressed(
             appVersion: APP_VERSION,
             simulation: deps.simulation,
             devExecute: deps.devExecute,
-            bag,
+            bag: bagForJournal(bag, deps),
             outcome,
         });
         if (outcome === 'enter') {
@@ -123,7 +126,7 @@ async function runNewCategoryKeyPressed(
                 appVersion: APP_VERSION,
                 simulation: deps.simulation,
                 devExecute: deps.devExecute,
-                bag,
+                bag: bagForJournal(bag, deps),
                 error,
             });
         } catch {

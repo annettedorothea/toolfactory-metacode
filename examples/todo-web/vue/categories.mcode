@@ -38,7 +38,7 @@ gateways {
   fetchCategories(): CategoriesResult
   apiCreateCategory(name: String): Category
   apiUpdateCategory(categoryId: String, name: String): UpdateCategoryResult
-  apiDeleteCategory(categoryId: String): Boolean
+  apiDeleteCategory(targetCategoryId: String): Boolean
 }
 
 command loadForRoute(categoryName: String, filter: String) {

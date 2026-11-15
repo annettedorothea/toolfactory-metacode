@@ -1,4 +1,5 @@
 import { APP_VERSION, type Journal, type JournalStage } from '../../journal/journal.js';
+import { bagForJournal } from '../../utils/bagForJournal.js';
 import type { Runtime, SimulationFlag, DevExecuteFlag } from '../../utils/runtime.js';
 import { getAllTodosFunctions } from '../../../todo/getAllTodosFunctions.js';
 import type { TodoGateways } from '../todoGateways.js';
@@ -18,6 +19,7 @@ export type GetAllTodosDeps = Runtime & SimulationFlag & DevExecuteFlag & {
 export type GetAllTodosCallOptions = {
     id?: string
     timestamp?: string
+    credential?: string
 };
 
 export async function getAllTodos(
@@ -29,6 +31,7 @@ export async function getAllTodos(
         id: options?.id ?? deps.uuid(),
         timestamp: options?.timestamp ?? deps.now(),
         bagVersion: BAG_VERSION,
+        credential: options?.credential,
         categoryId,
     };
     return executeGetAllTodos(bag, deps);
@@ -48,7 +51,7 @@ export async function executeGetAllTodos(
             appVersion: APP_VERSION,
             simulation: deps.simulation,
             devExecute: deps.devExecute,
-            bag,
+            bag: bagForJournal(bag, deps),
         });
 
         stage = 'beforeResolve';
@@ -64,7 +67,7 @@ export async function executeGetAllTodos(
             appVersion: APP_VERSION,
             simulation: deps.simulation,
             devExecute: deps.devExecute,
-            bag,
+            bag: bagForJournal(bag, deps),
         });
         return { todoList: bag.todoList! };
     } catch (error) {
@@ -76,7 +79,7 @@ export async function executeGetAllTodos(
             appVersion: APP_VERSION,
             simulation: deps.simulation,
             devExecute: deps.devExecute,
-            bag,
+            bag: bagForJournal(bag, deps),
             error,
         });
         throw error;

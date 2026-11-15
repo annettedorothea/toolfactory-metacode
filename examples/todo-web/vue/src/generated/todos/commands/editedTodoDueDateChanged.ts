@@ -1,5 +1,6 @@
 import { APP_VERSION, type Journal, type JournalStage } from '../../journal/journal.js';
 import { requireBagFields } from '../../utils/requireBagFields.js';
+import { bagForJournal } from '../../utils/bagForJournal.js';
 import type { Runtime, SimulationFlag, DevExecuteFlag } from '../../utils/runtime.js';
 import type { Spawn } from '../../utils/spawn.js';
 import type { Transaction } from '../../utils/transaction.js';
@@ -27,6 +28,7 @@ export type EditedTodoDueDateChangedDeps = Runtime & SimulationFlag & DevExecute
 export type EditedTodoDueDateChangedCallOptions = {
     id?: string
     timestamp?: string
+    credential?: string
 };
 
 export async function editedTodoDueDateChanged(
@@ -38,6 +40,7 @@ export async function editedTodoDueDateChanged(
         id: options?.id ?? deps.uuid(),
         timestamp: options?.timestamp ?? deps.now(),
         bagVersion: BAG_VERSION,
+        credential: options?.credential,
         dueDate,
     };
     return executeEditedTodoDueDateChanged(bag, deps);
@@ -65,7 +68,7 @@ async function runEditedTodoDueDateChanged(
             appVersion: APP_VERSION,
             simulation: deps.simulation,
             devExecute: deps.devExecute,
-            bag,
+            bag: bagForJournal(bag, deps),
         });
 
         stage = 'beforeResolve';
@@ -77,7 +80,7 @@ async function runEditedTodoDueDateChanged(
             appVersion: APP_VERSION,
             simulation: deps.simulation,
             devExecute: deps.devExecute,
-            bag,
+            bag: bagForJournal(bag, deps),
         });
 
 
@@ -91,7 +94,7 @@ async function runEditedTodoDueDateChanged(
             appVersion: APP_VERSION,
             simulation: deps.simulation,
             devExecute: deps.devExecute,
-            bag,
+            bag: bagForJournal(bag, deps),
             outcome,
         });
         await applyEditedTodoDueDateChangedEffects(outcome, bag, deps.effects);
@@ -104,7 +107,7 @@ async function runEditedTodoDueDateChanged(
             appVersion: APP_VERSION,
             simulation: deps.simulation,
             devExecute: deps.devExecute,
-            bag,
+            bag: bagForJournal(bag, deps),
             outcome,
         });
     } catch (error) {
@@ -117,7 +120,7 @@ async function runEditedTodoDueDateChanged(
                 appVersion: APP_VERSION,
                 simulation: deps.simulation,
                 devExecute: deps.devExecute,
-                bag,
+                bag: bagForJournal(bag, deps),
                 error,
             });
         } catch {

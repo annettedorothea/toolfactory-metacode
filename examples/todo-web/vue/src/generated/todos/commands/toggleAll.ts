@@ -1,4 +1,5 @@
 import { APP_VERSION, type Journal, type JournalStage } from '../../journal/journal.js';
+import { bagForJournal } from '../../utils/bagForJournal.js';
 import type { Runtime, SimulationFlag, DevExecuteFlag } from '../../utils/runtime.js';
 import type { Spawn } from '../../utils/spawn.js';
 import type { Transaction } from '../../utils/transaction.js';
@@ -26,6 +27,7 @@ export type ToggleAllDeps = Runtime & SimulationFlag & DevExecuteFlag & {
 export type ToggleAllCallOptions = {
     id?: string
     timestamp?: string
+    credential?: string
 };
 
 export async function toggleAll(
@@ -39,6 +41,7 @@ export async function toggleAll(
         id: options?.id ?? deps.uuid(),
         timestamp: options?.timestamp ?? deps.now(),
         bagVersion: BAG_VERSION,
+        credential: options?.credential,
         categoryId,
         categoryName,
         filter,
@@ -68,7 +71,7 @@ async function runToggleAll(
             appVersion: APP_VERSION,
             simulation: deps.simulation,
             devExecute: deps.devExecute,
-            bag,
+            bag: bagForJournal(bag, deps),
         });
 
         stage = 'beforeResolve';
@@ -80,7 +83,7 @@ async function runToggleAll(
             appVersion: APP_VERSION,
             simulation: deps.simulation,
             devExecute: deps.devExecute,
-            bag,
+            bag: bagForJournal(bag, deps),
         });
 
         if (deps.simulation) {
@@ -104,7 +107,7 @@ async function runToggleAll(
             appVersion: APP_VERSION,
             simulation: deps.simulation,
             devExecute: deps.devExecute,
-            bag,
+            bag: bagForJournal(bag, deps),
             outcome,
         });
         await applyToggleAllEffects(outcome, bag, deps.effects);
@@ -117,7 +120,7 @@ async function runToggleAll(
             appVersion: APP_VERSION,
             simulation: deps.simulation,
             devExecute: deps.devExecute,
-            bag,
+            bag: bagForJournal(bag, deps),
             outcome,
         });
         if (outcome === 'success') {
@@ -133,7 +136,7 @@ async function runToggleAll(
                 appVersion: APP_VERSION,
                 simulation: deps.simulation,
                 devExecute: deps.devExecute,
-                bag,
+                bag: bagForJournal(bag, deps),
                 error,
             });
         } catch {

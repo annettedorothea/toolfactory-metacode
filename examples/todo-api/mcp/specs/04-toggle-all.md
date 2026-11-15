@@ -6,7 +6,7 @@ Voraussetzung: der Server ist erreichbar.
 
 Schritte:
 
-1. Lege die Kategorie "mix" an, indem createCategory mit dem Körper `{ "name": "mix" }` und uuid "cat-mix" aufgerufen wird.
+1. Lege die Kategorie "mix" an, indem createCategory mit dem Körper `{ "name": "mix" }` und uuid "cat-mix" aufgerufen wird (Auth: Product-MCP liefert demo-api-key über resolveCredential).
 2. Lege ein Todo mit createTodo an. Der Query-Parameter uuid ist "m1". Der Körper ist `{ "description": "open", "categoryId": "cat-mix", "dueDate": "2026-02-01" }`.
 3. Lege ein zweites Todo an. uuid "m2", Körper `{ "description": "done", "categoryId": "cat-mix", "dueDate": "2026-02-02" }`.
 4. Schalte Todo "m2" um.

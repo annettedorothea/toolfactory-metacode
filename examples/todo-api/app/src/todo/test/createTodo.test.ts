@@ -9,6 +9,7 @@ import { createTodo, executeCreateTodo } from '../../generated/todo/commands/cre
 import { dispatch } from '../../generated/todo/dispatch.js';
 import type { TodoEffects } from '../../generated/todo/todoEffects.js';
 import { BAG_VERSION, type CreateTodoBag } from '../../generated/todo/todoTypes.js';
+import { DEMO_API_KEY } from '../demoApiKey.js';
 import { baseDeps } from './deps.js';
 
 describe('createTodo', () => {
@@ -18,7 +19,10 @@ describe('createTodo', () => {
         drainTodoNotifications();
         drainLogs();
 
-        const { category } = await createCategory('work', deps, { id: 'cat-work' });
+        const { category } = await createCategory('work', deps, {
+            id: 'cat-work',
+            credential: DEMO_API_KEY
+        });
         const result = await createTodo(
             'buy milk',
             category.categoryId,
@@ -87,7 +91,7 @@ describe('createTodo', () => {
         const deps = baseDeps(sqlite);
         const fixedTs = '2020-01-01T00:00:00.000Z';
 
-        await createCategory('work', deps, { id: 'cat-work' });
+        await createCategory('work', deps, { id: 'cat-work', credential: DEMO_API_KEY });
         const viaOptions = await createTodo(
             'from-options',
             'cat-work',
@@ -139,7 +143,7 @@ describe('createTodo', () => {
         };
         const deps = baseDeps(sqlite, { effects: failingEffects });
 
-        await createCategory('work', deps, { id: 'cat-work' });
+        await createCategory('work', deps, { id: 'cat-work', credential: DEMO_API_KEY });
         const result = await createTodo('keep me', 'cat-work', undefined, undefined, deps, {
             id: 'todo-keep'
         });

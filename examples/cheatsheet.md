@@ -45,11 +45,11 @@ query   … { … }
 
 ## Flow primitives
 
-Every run has a **bag** (params + derived fields). Built-in on every op: `id`, `timestamp` (overridable via call options / Dev MCP).
+Every run has a **bag** (params + derived fields). Built-ins on every op: `id`, `timestamp`, optional `credential` (overridable via call options / Dev MCP).
 
 | Keyword                                | Meaning                                                                                                                                                                          |
 | -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `pin name: Uuid \| Type`               | Nail down a non-deterministic value (ids, times, …) so runs stay reproducible — e.g. time-independent tests. `id`/`timestamp` are always pinned; extra `pin`s are rare in demos. |
+| `pin name: Uuid \| Type`               | Nail down a non-deterministic value (ids, times, …) so runs stay reproducible — e.g. time-independent tests. `id`/`timestamp`/`credential` are always reserved; extra `pin`s are rare in demos. |
 | `set name: Type`                       | Derive a bag field in `*Functions` (`setName(bag, lookups)`), often from lookup or gateway result.                                                                               |
 | `gateway Fn bagName: Type`             | Call a declared gateway; result lands in `bag.bagName`.                                                                                                                          |
 | `on outcome { … }`                     | Named path after `resolveOutcome` (e.g. `success`, `empty`, `conflict`).                                                                                                         |
@@ -93,11 +93,11 @@ HTTP / UI / MCP
 
 Each **command** runs in `deps.transaction.run('<module>.<op>', …)` (includes nested `call`). BE adapter maps that to a real DB transaction (key unused for now); client may use the key for loading indicators. Queries are not wrapped.
 
-**Journal** — append-only log of bag snapshots per stage (plus outcome/error) for Dev/Sim inspection and debugging. You don’t declare it in `.mcode`; the generator wires it.
+**Journal** — append-only log of bag snapshots per stage (plus outcome/error) for Dev/Sim inspection and debugging. You don’t declare it in `.mcode`; the generator wires it. On live product traffic (`!devExecute && !simulation`), a present `credential` is written as `XXXXXX`; Dev/Sim keep the real value.
 
-**Adapters** — hand-written objects that implement the generated `*Lookups` / `*Effects` / `*Gateways` interfaces plus `transaction` / `spawn` (`src/adapters/…`). Keep I/O and persistence here, not in `*Functions`. FE `transaction.run(key, …)` may map selected keys to loading indicators; unmapped keys (e.g. keystrokes) are ignored.
+**Adapters** — hand-written objects that implement the generated `*Lookups` / `*Effects` / `*Gateways` interfaces plus `transaction` / `spawn` (`src/adapters/…`). Keep I/O and persistence here, not in `*Functions`. FE `transaction.run(key, …)` may map selected keys to loading indicators; unmapped keys (e.g. keystrokes) are ignored. Transport only for auth: copy opaque header/cookie/token into `CallOptions.credential` and map `DomainError` kinds to protocol statuses (e.g. `unauthenticated` → 401). Do **not** decide allow/deny in the adapter.
 
-**`*Functions`** — per command/query: fill `set*` fields and choose the outcome string. May use lookups; must not talk to HTTP/DB directly.
+**`*Functions`** — per command/query: fill `set*` fields and choose the outcome string. May use lookups; must not talk to HTTP/DB directly. **Auth, permissions, roles, and “may this caller do X?”** belong here (via `bag.credential` and lookups), not in HTTP/UI/MCP adapters. Todo-api demo: category create/update/delete require `demo-api-key`; other ops stay open.
 
 ---
 

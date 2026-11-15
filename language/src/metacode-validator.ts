@@ -57,7 +57,7 @@ type BagEntry = {
     node: AstNode;
 };
 
-const RESERVED_BAG_NAMES = new Set(['id', 'timestamp', 'bagVersion']);
+const RESERVED_BAG_NAMES = new Set(['id', 'timestamp', 'bagVersion', 'credential']);
 const RESERVED_PARAM_NAMES = new Set(['deps', 'bag', 'stage', 'outcome']);
 const RESERVED_MODULE_NAMES = new Set(['generated', 'utils', 'journal']);
 const RESERVED_TYPE_NAMES = new Set([
@@ -499,7 +499,8 @@ export class MetacodeValidator {
         const entries: BagEntry[] = [
             { name: 'id', signature: 'String', optional: false, node: owner },
             { name: 'timestamp', signature: 'DateTime', optional: false, node: owner },
-            { name: 'bagVersion', signature: 'String', optional: false, node: owner }
+            { name: 'bagVersion', signature: 'String', optional: false, node: owner },
+            { name: 'credential', signature: 'String', optional: true, node: owner }
         ];
         for (const param of params) {
             entries.push({

@@ -2,7 +2,7 @@
     {
         "toolName": "sim_commons_init",
         "title": "Sim: commons.init",
-        "description": "Simulated execute commons/init. Pass params, pins, required gateway stubs, and optional id/timestamp. Server must run with METACODE_SIMULATION=1.",
+        "description": "Simulated execute commons/init. Pass params, pins, required gateway stubs, and optional id/timestamp/credential. Server must run with METACODE_SIMULATION=1.",
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -19,6 +19,10 @@
                 "timestamp": {
                     "type": "string",
                     "description": "Optional call timestamp. Omit it and the server assigns one."
+                },
+                "credential": {
+                    "type": "string",
+                    "description": "Optional opaque credential for this call (adapter/transport)."
                 }
             },
             "required": [
@@ -43,6 +47,9 @@
                 },
                 "timestamp": {
                     "in": "body"
+                },
+                "credential": {
+                    "in": "body"
                 }
             }
         }
@@ -50,7 +57,7 @@
     {
         "toolName": "sim_commons_loadApp",
         "title": "Sim: commons.loadApp",
-        "description": "Simulated execute commons/loadApp. Pass params, pins, required gateway stubs, and optional id/timestamp. Server must run with METACODE_SIMULATION=1.",
+        "description": "Simulated execute commons/loadApp. Pass params, pins, required gateway stubs, and optional id/timestamp/credential. Server must run with METACODE_SIMULATION=1.",
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -67,6 +74,10 @@
                 "timestamp": {
                     "type": "string",
                     "description": "Optional call timestamp. Omit it and the server assigns one."
+                },
+                "credential": {
+                    "type": "string",
+                    "description": "Optional opaque credential for this call (adapter/transport)."
                 }
             },
             "required": [
@@ -91,6 +102,9 @@
                 },
                 "timestamp": {
                     "in": "body"
+                },
+                "credential": {
+                    "in": "body"
                 }
             }
         }
@@ -98,7 +112,7 @@
     {
         "toolName": "sim_commons_changeFilter",
         "title": "Sim: commons.changeFilter",
-        "description": "Simulated execute commons/changeFilter. Pass params, pins, required gateway stubs, and optional id/timestamp. Server must run with METACODE_SIMULATION=1.",
+        "description": "Simulated execute commons/changeFilter. Pass params, pins, required gateway stubs, and optional id/timestamp/credential. Server must run with METACODE_SIMULATION=1.",
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -118,6 +132,10 @@
                 "timestamp": {
                     "type": "string",
                     "description": "Optional call timestamp. Omit it and the server assigns one."
+                },
+                "credential": {
+                    "type": "string",
+                    "description": "Optional opaque credential for this call (adapter/transport)."
                 }
             },
             "required": [
@@ -146,6 +164,9 @@
                 },
                 "timestamp": {
                     "in": "body"
+                },
+                "credential": {
+                    "in": "body"
                 }
             }
         }
@@ -153,7 +174,7 @@
     {
         "toolName": "sim_commons_selectCategory",
         "title": "Sim: commons.selectCategory",
-        "description": "Simulated execute commons/selectCategory. Pass params, pins, required gateway stubs, and optional id/timestamp. Server must run with METACODE_SIMULATION=1.",
+        "description": "Simulated execute commons/selectCategory. Pass params, pins, required gateway stubs, and optional id/timestamp/credential. Server must run with METACODE_SIMULATION=1.",
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -173,6 +194,10 @@
                 "timestamp": {
                     "type": "string",
                     "description": "Optional call timestamp. Omit it and the server assigns one."
+                },
+                "credential": {
+                    "type": "string",
+                    "description": "Optional opaque credential for this call (adapter/transport)."
                 }
             },
             "required": [
@@ -201,6 +226,9 @@
                 },
                 "timestamp": {
                     "in": "body"
+                },
+                "credential": {
+                    "in": "body"
                 }
             }
         }
@@ -208,7 +236,7 @@
     {
         "toolName": "sim_categories_loadForRoute",
         "title": "Sim: categories.loadForRoute",
-        "description": "Simulated execute categories/loadForRoute. Pass params, pins, required gateway stubs, and optional id/timestamp. Server must run with METACODE_SIMULATION=1.",
+        "description": "Simulated execute categories/loadForRoute. Pass params, pins, required gateway stubs, and optional id/timestamp/credential. Server must run with METACODE_SIMULATION=1.",
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -229,6 +257,10 @@
                 "timestamp": {
                     "type": "string",
                     "description": "Optional call timestamp. Omit it and the server assigns one."
+                },
+                "credential": {
+                    "type": "string",
+                    "description": "Optional opaque credential for this call (adapter/transport)."
                 }
             },
             "required": [
@@ -257,6 +289,9 @@
                 },
                 "timestamp": {
                     "in": "body"
+                },
+                "credential": {
+                    "in": "body"
                 }
             }
         }
@@ -264,7 +299,7 @@
     {
         "toolName": "sim_categories_newCategoryChanged",
         "title": "Sim: categories.newCategoryChanged",
-        "description": "Simulated execute categories/newCategoryChanged. Pass params, pins, required gateway stubs, and optional id/timestamp. Server must run with METACODE_SIMULATION=1.",
+        "description": "Simulated execute categories/newCategoryChanged. Pass params, pins, required gateway stubs, and optional id/timestamp/credential. Server must run with METACODE_SIMULATION=1.",
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -278,6 +313,10 @@
                 "timestamp": {
                     "type": "string",
                     "description": "Optional call timestamp. Omit it and the server assigns one."
+                },
+                "credential": {
+                    "type": "string",
+                    "description": "Optional opaque credential for this call (adapter/transport)."
                 }
             },
             "required": [
@@ -298,6 +337,9 @@
                 },
                 "timestamp": {
                     "in": "body"
+                },
+                "credential": {
+                    "in": "body"
                 }
             }
         }
@@ -305,7 +347,7 @@
     {
         "toolName": "sim_categories_newCategoryKeyPressed",
         "title": "Sim: categories.newCategoryKeyPressed",
-        "description": "Simulated execute categories/newCategoryKeyPressed. Pass params, pins, required gateway stubs, and optional id/timestamp. Server must run with METACODE_SIMULATION=1.",
+        "description": "Simulated execute categories/newCategoryKeyPressed. Pass params, pins, required gateway stubs, and optional id/timestamp/credential. Server must run with METACODE_SIMULATION=1.",
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -325,6 +367,10 @@
                 "timestamp": {
                     "type": "string",
                     "description": "Optional call timestamp. Omit it and the server assigns one."
+                },
+                "credential": {
+                    "type": "string",
+                    "description": "Optional opaque credential for this call (adapter/transport)."
                 }
             },
             "required": [
@@ -353,6 +399,9 @@
                 },
                 "timestamp": {
                     "in": "body"
+                },
+                "credential": {
+                    "in": "body"
                 }
             }
         }
@@ -360,7 +409,7 @@
     {
         "toolName": "sim_categories_createCategory",
         "title": "Sim: categories.createCategory",
-        "description": "Simulated execute categories/createCategory. Pass params, pins, required gateway stubs, and optional id/timestamp. Server must run with METACODE_SIMULATION=1.",
+        "description": "Simulated execute categories/createCategory. Pass params, pins, required gateway stubs, and optional id/timestamp/credential. Server must run with METACODE_SIMULATION=1.",
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -377,6 +426,10 @@
                 "timestamp": {
                     "type": "string",
                     "description": "Optional call timestamp. Omit it and the server assigns one."
+                },
+                "credential": {
+                    "type": "string",
+                    "description": "Optional opaque credential for this call (adapter/transport)."
                 }
             },
             "required": [
@@ -401,6 +454,9 @@
                 },
                 "timestamp": {
                     "in": "body"
+                },
+                "credential": {
+                    "in": "body"
                 }
             }
         }
@@ -408,7 +464,7 @@
     {
         "toolName": "sim_categories_submitCreateCategory",
         "title": "Sim: categories.submitCreateCategory",
-        "description": "Simulated execute categories/submitCreateCategory. Pass params, pins, required gateway stubs, and optional id/timestamp. Server must run with METACODE_SIMULATION=1.",
+        "description": "Simulated execute categories/submitCreateCategory. Pass params, pins, required gateway stubs, and optional id/timestamp/credential. Server must run with METACODE_SIMULATION=1.",
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -433,6 +489,10 @@
                 "timestamp": {
                     "type": "string",
                     "description": "Optional call timestamp. Omit it and the server assigns one."
+                },
+                "credential": {
+                    "type": "string",
+                    "description": "Optional opaque credential for this call (adapter/transport)."
                 }
             },
             "required": [
@@ -465,6 +525,9 @@
                 },
                 "timestamp": {
                     "in": "body"
+                },
+                "credential": {
+                    "in": "body"
                 }
             }
         }
@@ -472,7 +535,7 @@
     {
         "toolName": "sim_categories_editCategory",
         "title": "Sim: categories.editCategory",
-        "description": "Simulated execute categories/editCategory. Pass params, pins, required gateway stubs, and optional id/timestamp. Server must run with METACODE_SIMULATION=1.",
+        "description": "Simulated execute categories/editCategory. Pass params, pins, required gateway stubs, and optional id/timestamp/credential. Server must run with METACODE_SIMULATION=1.",
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -489,6 +552,10 @@
                 "timestamp": {
                     "type": "string",
                     "description": "Optional call timestamp. Omit it and the server assigns one."
+                },
+                "credential": {
+                    "type": "string",
+                    "description": "Optional opaque credential for this call (adapter/transport)."
                 }
             },
             "required": [
@@ -513,6 +580,9 @@
                 },
                 "timestamp": {
                     "in": "body"
+                },
+                "credential": {
+                    "in": "body"
                 }
             }
         }
@@ -520,7 +590,7 @@
     {
         "toolName": "sim_categories_editedCategoryChanged",
         "title": "Sim: categories.editedCategoryChanged",
-        "description": "Simulated execute categories/editedCategoryChanged. Pass params, pins, required gateway stubs, and optional id/timestamp. Server must run with METACODE_SIMULATION=1.",
+        "description": "Simulated execute categories/editedCategoryChanged. Pass params, pins, required gateway stubs, and optional id/timestamp/credential. Server must run with METACODE_SIMULATION=1.",
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -534,6 +604,10 @@
                 "timestamp": {
                     "type": "string",
                     "description": "Optional call timestamp. Omit it and the server assigns one."
+                },
+                "credential": {
+                    "type": "string",
+                    "description": "Optional opaque credential for this call (adapter/transport)."
                 }
             },
             "required": [
@@ -554,6 +628,9 @@
                 },
                 "timestamp": {
                     "in": "body"
+                },
+                "credential": {
+                    "in": "body"
                 }
             }
         }
@@ -561,7 +638,7 @@
     {
         "toolName": "sim_categories_editedCategoryKeyPressed",
         "title": "Sim: categories.editedCategoryKeyPressed",
-        "description": "Simulated execute categories/editedCategoryKeyPressed. Pass params, pins, required gateway stubs, and optional id/timestamp. Server must run with METACODE_SIMULATION=1.",
+        "description": "Simulated execute categories/editedCategoryKeyPressed. Pass params, pins, required gateway stubs, and optional id/timestamp/credential. Server must run with METACODE_SIMULATION=1.",
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -587,6 +664,10 @@
                 "timestamp": {
                     "type": "string",
                     "description": "Optional call timestamp. Omit it and the server assigns one."
+                },
+                "credential": {
+                    "type": "string",
+                    "description": "Optional opaque credential for this call (adapter/transport)."
                 }
             },
             "required": [
@@ -623,6 +704,9 @@
                 },
                 "timestamp": {
                     "in": "body"
+                },
+                "credential": {
+                    "in": "body"
                 }
             }
         }
@@ -630,7 +714,7 @@
     {
         "toolName": "sim_categories_renameCategory",
         "title": "Sim: categories.renameCategory",
-        "description": "Simulated execute categories/renameCategory. Pass params, pins, required gateway stubs, and optional id/timestamp. Server must run with METACODE_SIMULATION=1.",
+        "description": "Simulated execute categories/renameCategory. Pass params, pins, required gateway stubs, and optional id/timestamp/credential. Server must run with METACODE_SIMULATION=1.",
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -653,6 +737,10 @@
                 "timestamp": {
                     "type": "string",
                     "description": "Optional call timestamp. Omit it and the server assigns one."
+                },
+                "credential": {
+                    "type": "string",
+                    "description": "Optional opaque credential for this call (adapter/transport)."
                 }
             },
             "required": [
@@ -685,6 +773,9 @@
                 },
                 "timestamp": {
                     "in": "body"
+                },
+                "credential": {
+                    "in": "body"
                 }
             }
         }
@@ -692,7 +783,7 @@
     {
         "toolName": "sim_categories_submitRenameCategory",
         "title": "Sim: categories.submitRenameCategory",
-        "description": "Simulated execute categories/submitRenameCategory. Pass params, pins, required gateway stubs, and optional id/timestamp. Server must run with METACODE_SIMULATION=1.",
+        "description": "Simulated execute categories/submitRenameCategory. Pass params, pins, required gateway stubs, and optional id/timestamp/credential. Server must run with METACODE_SIMULATION=1.",
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -723,6 +814,10 @@
                 "timestamp": {
                     "type": "string",
                     "description": "Optional call timestamp. Omit it and the server assigns one."
+                },
+                "credential": {
+                    "type": "string",
+                    "description": "Optional opaque credential for this call (adapter/transport)."
                 }
             },
             "required": [
@@ -763,6 +858,9 @@
                 },
                 "timestamp": {
                     "in": "body"
+                },
+                "credential": {
+                    "in": "body"
                 }
             }
         }
@@ -770,7 +868,7 @@
     {
         "toolName": "sim_categories_removeCategory",
         "title": "Sim: categories.removeCategory",
-        "description": "Simulated execute categories/removeCategory. Pass params, pins, required gateway stubs, and optional id/timestamp. Server must run with METACODE_SIMULATION=1.",
+        "description": "Simulated execute categories/removeCategory. Pass params, pins, required gateway stubs, and optional id/timestamp/credential. Server must run with METACODE_SIMULATION=1.",
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -798,6 +896,10 @@
                 "timestamp": {
                     "type": "string",
                     "description": "Optional call timestamp. Omit it and the server assigns one."
+                },
+                "credential": {
+                    "type": "string",
+                    "description": "Optional opaque credential for this call (adapter/transport)."
                 }
             },
             "required": [
@@ -834,6 +936,9 @@
                 },
                 "timestamp": {
                     "in": "body"
+                },
+                "credential": {
+                    "in": "body"
                 }
             }
         }
@@ -841,7 +946,7 @@
     {
         "toolName": "sim_todos_reloadTodos",
         "title": "Sim: todos.reloadTodos",
-        "description": "Simulated execute todos/reloadTodos. Pass params, pins, required gateway stubs, and optional id/timestamp. Server must run with METACODE_SIMULATION=1.",
+        "description": "Simulated execute todos/reloadTodos. Pass params, pins, required gateway stubs, and optional id/timestamp/credential. Server must run with METACODE_SIMULATION=1.",
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -865,6 +970,10 @@
                 "timestamp": {
                     "type": "string",
                     "description": "Optional call timestamp. Omit it and the server assigns one."
+                },
+                "credential": {
+                    "type": "string",
+                    "description": "Optional opaque credential for this call (adapter/transport)."
                 }
             },
             "required": [
@@ -897,6 +1006,9 @@
                 },
                 "timestamp": {
                     "in": "body"
+                },
+                "credential": {
+                    "in": "body"
                 }
             }
         }
@@ -904,7 +1016,7 @@
     {
         "toolName": "sim_todos_loadUserNames",
         "title": "Sim: todos.loadUserNames",
-        "description": "Simulated execute todos/loadUserNames. Pass params, pins, required gateway stubs, and optional id/timestamp. Server must run with METACODE_SIMULATION=1.",
+        "description": "Simulated execute todos/loadUserNames. Pass params, pins, required gateway stubs, and optional id/timestamp/credential. Server must run with METACODE_SIMULATION=1.",
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -919,6 +1031,10 @@
                 "timestamp": {
                     "type": "string",
                     "description": "Optional call timestamp. Omit it and the server assigns one."
+                },
+                "credential": {
+                    "type": "string",
+                    "description": "Optional opaque credential for this call (adapter/transport)."
                 }
             },
             "required": [
@@ -939,6 +1055,9 @@
                 },
                 "timestamp": {
                     "in": "body"
+                },
+                "credential": {
+                    "in": "body"
                 }
             }
         }
@@ -946,7 +1065,7 @@
     {
         "toolName": "sim_todos_newTodoChanged",
         "title": "Sim: todos.newTodoChanged",
-        "description": "Simulated execute todos/newTodoChanged. Pass params, pins, required gateway stubs, and optional id/timestamp. Server must run with METACODE_SIMULATION=1.",
+        "description": "Simulated execute todos/newTodoChanged. Pass params, pins, required gateway stubs, and optional id/timestamp/credential. Server must run with METACODE_SIMULATION=1.",
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -960,6 +1079,10 @@
                 "timestamp": {
                     "type": "string",
                     "description": "Optional call timestamp. Omit it and the server assigns one."
+                },
+                "credential": {
+                    "type": "string",
+                    "description": "Optional opaque credential for this call (adapter/transport)."
                 }
             },
             "required": [
@@ -980,6 +1103,9 @@
                 },
                 "timestamp": {
                     "in": "body"
+                },
+                "credential": {
+                    "in": "body"
                 }
             }
         }
@@ -987,7 +1113,7 @@
     {
         "toolName": "sim_todos_newTodoDueDateChanged",
         "title": "Sim: todos.newTodoDueDateChanged",
-        "description": "Simulated execute todos/newTodoDueDateChanged. Pass params, pins, required gateway stubs, and optional id/timestamp. Server must run with METACODE_SIMULATION=1.",
+        "description": "Simulated execute todos/newTodoDueDateChanged. Pass params, pins, required gateway stubs, and optional id/timestamp/credential. Server must run with METACODE_SIMULATION=1.",
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -1001,6 +1127,10 @@
                 "timestamp": {
                     "type": "string",
                     "description": "Optional call timestamp. Omit it and the server assigns one."
+                },
+                "credential": {
+                    "type": "string",
+                    "description": "Optional opaque credential for this call (adapter/transport)."
                 }
             },
             "required": [
@@ -1021,6 +1151,9 @@
                 },
                 "timestamp": {
                     "in": "body"
+                },
+                "credential": {
+                    "in": "body"
                 }
             }
         }
@@ -1028,7 +1161,7 @@
     {
         "toolName": "sim_todos_newTodoAssigneeChanged",
         "title": "Sim: todos.newTodoAssigneeChanged",
-        "description": "Simulated execute todos/newTodoAssigneeChanged. Pass params, pins, required gateway stubs, and optional id/timestamp. Server must run with METACODE_SIMULATION=1.",
+        "description": "Simulated execute todos/newTodoAssigneeChanged. Pass params, pins, required gateway stubs, and optional id/timestamp/credential. Server must run with METACODE_SIMULATION=1.",
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -1042,6 +1175,10 @@
                 "timestamp": {
                     "type": "string",
                     "description": "Optional call timestamp. Omit it and the server assigns one."
+                },
+                "credential": {
+                    "type": "string",
+                    "description": "Optional opaque credential for this call (adapter/transport)."
                 }
             },
             "required": [
@@ -1062,6 +1199,9 @@
                 },
                 "timestamp": {
                     "in": "body"
+                },
+                "credential": {
+                    "in": "body"
                 }
             }
         }
@@ -1069,7 +1209,7 @@
     {
         "toolName": "sim_todos_newTodoKeyPressed",
         "title": "Sim: todos.newTodoKeyPressed",
-        "description": "Simulated execute todos/newTodoKeyPressed. Pass params, pins, required gateway stubs, and optional id/timestamp. Server must run with METACODE_SIMULATION=1.",
+        "description": "Simulated execute todos/newTodoKeyPressed. Pass params, pins, required gateway stubs, and optional id/timestamp/credential. Server must run with METACODE_SIMULATION=1.",
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -1101,6 +1241,10 @@
                 "timestamp": {
                     "type": "string",
                     "description": "Optional call timestamp. Omit it and the server assigns one."
+                },
+                "credential": {
+                    "type": "string",
+                    "description": "Optional opaque credential for this call (adapter/transport)."
                 }
             },
             "required": [
@@ -1145,6 +1289,9 @@
                 },
                 "timestamp": {
                     "in": "body"
+                },
+                "credential": {
+                    "in": "body"
                 }
             }
         }
@@ -1152,7 +1299,7 @@
     {
         "toolName": "sim_todos_createTodo",
         "title": "Sim: todos.createTodo",
-        "description": "Simulated execute todos/createTodo. Pass params, pins, required gateway stubs, and optional id/timestamp. Server must run with METACODE_SIMULATION=1.",
+        "description": "Simulated execute todos/createTodo. Pass params, pins, required gateway stubs, and optional id/timestamp/credential. Server must run with METACODE_SIMULATION=1.",
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -1181,6 +1328,10 @@
                 "timestamp": {
                     "type": "string",
                     "description": "Optional call timestamp. Omit it and the server assigns one."
+                },
+                "credential": {
+                    "type": "string",
+                    "description": "Optional opaque credential for this call (adapter/transport)."
                 }
             },
             "required": [
@@ -1221,6 +1372,9 @@
                 },
                 "timestamp": {
                     "in": "body"
+                },
+                "credential": {
+                    "in": "body"
                 }
             }
         }
@@ -1228,7 +1382,7 @@
     {
         "toolName": "sim_todos_submitCreateTodo",
         "title": "Sim: todos.submitCreateTodo",
-        "description": "Simulated execute todos/submitCreateTodo. Pass params, pins, required gateway stubs, and optional id/timestamp. Server must run with METACODE_SIMULATION=1.",
+        "description": "Simulated execute todos/submitCreateTodo. Pass params, pins, required gateway stubs, and optional id/timestamp/credential. Server must run with METACODE_SIMULATION=1.",
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -1261,6 +1415,10 @@
                 "timestamp": {
                     "type": "string",
                     "description": "Optional call timestamp. Omit it and the server assigns one."
+                },
+                "credential": {
+                    "type": "string",
+                    "description": "Optional opaque credential for this call (adapter/transport)."
                 }
             },
             "required": [
@@ -1305,6 +1463,9 @@
                 },
                 "timestamp": {
                     "in": "body"
+                },
+                "credential": {
+                    "in": "body"
                 }
             }
         }
@@ -1312,7 +1473,7 @@
     {
         "toolName": "sim_todos_toggleTodo",
         "title": "Sim: todos.toggleTodo",
-        "description": "Simulated execute todos/toggleTodo. Pass params, pins, required gateway stubs, and optional id/timestamp. Server must run with METACODE_SIMULATION=1.",
+        "description": "Simulated execute todos/toggleTodo. Pass params, pins, required gateway stubs, and optional id/timestamp/credential. Server must run with METACODE_SIMULATION=1.",
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -1339,6 +1500,10 @@
                 "timestamp": {
                     "type": "string",
                     "description": "Optional call timestamp. Omit it and the server assigns one."
+                },
+                "credential": {
+                    "type": "string",
+                    "description": "Optional opaque credential for this call (adapter/transport)."
                 }
             },
             "required": [
@@ -1375,6 +1540,9 @@
                 },
                 "timestamp": {
                     "in": "body"
+                },
+                "credential": {
+                    "in": "body"
                 }
             }
         }
@@ -1382,7 +1550,7 @@
     {
         "toolName": "sim_todos_toggleAll",
         "title": "Sim: todos.toggleAll",
-        "description": "Simulated execute todos/toggleAll. Pass params, pins, required gateway stubs, and optional id/timestamp. Server must run with METACODE_SIMULATION=1.",
+        "description": "Simulated execute todos/toggleAll. Pass params, pins, required gateway stubs, and optional id/timestamp/credential. Server must run with METACODE_SIMULATION=1.",
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -1406,6 +1574,10 @@
                 "timestamp": {
                     "type": "string",
                     "description": "Optional call timestamp. Omit it and the server assigns one."
+                },
+                "credential": {
+                    "type": "string",
+                    "description": "Optional opaque credential for this call (adapter/transport)."
                 }
             },
             "required": [
@@ -1438,6 +1610,9 @@
                 },
                 "timestamp": {
                     "in": "body"
+                },
+                "credential": {
+                    "in": "body"
                 }
             }
         }
@@ -1445,7 +1620,7 @@
     {
         "toolName": "sim_todos_editTodo",
         "title": "Sim: todos.editTodo",
-        "description": "Simulated execute todos/editTodo. Pass params, pins, required gateway stubs, and optional id/timestamp. Server must run with METACODE_SIMULATION=1.",
+        "description": "Simulated execute todos/editTodo. Pass params, pins, required gateway stubs, and optional id/timestamp/credential. Server must run with METACODE_SIMULATION=1.",
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -1465,6 +1640,10 @@
                 "timestamp": {
                     "type": "string",
                     "description": "Optional call timestamp. Omit it and the server assigns one."
+                },
+                "credential": {
+                    "type": "string",
+                    "description": "Optional opaque credential for this call (adapter/transport)."
                 }
             },
             "required": [
@@ -1493,6 +1672,9 @@
                 },
                 "timestamp": {
                     "in": "body"
+                },
+                "credential": {
+                    "in": "body"
                 }
             }
         }
@@ -1500,7 +1682,7 @@
     {
         "toolName": "sim_todos_editedTodoChanged",
         "title": "Sim: todos.editedTodoChanged",
-        "description": "Simulated execute todos/editedTodoChanged. Pass params, pins, required gateway stubs, and optional id/timestamp. Server must run with METACODE_SIMULATION=1.",
+        "description": "Simulated execute todos/editedTodoChanged. Pass params, pins, required gateway stubs, and optional id/timestamp/credential. Server must run with METACODE_SIMULATION=1.",
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -1514,6 +1696,10 @@
                 "timestamp": {
                     "type": "string",
                     "description": "Optional call timestamp. Omit it and the server assigns one."
+                },
+                "credential": {
+                    "type": "string",
+                    "description": "Optional opaque credential for this call (adapter/transport)."
                 }
             },
             "required": [
@@ -1534,6 +1720,9 @@
                 },
                 "timestamp": {
                     "in": "body"
+                },
+                "credential": {
+                    "in": "body"
                 }
             }
         }
@@ -1541,7 +1730,7 @@
     {
         "toolName": "sim_todos_editedTodoDueDateChanged",
         "title": "Sim: todos.editedTodoDueDateChanged",
-        "description": "Simulated execute todos/editedTodoDueDateChanged. Pass params, pins, required gateway stubs, and optional id/timestamp. Server must run with METACODE_SIMULATION=1.",
+        "description": "Simulated execute todos/editedTodoDueDateChanged. Pass params, pins, required gateway stubs, and optional id/timestamp/credential. Server must run with METACODE_SIMULATION=1.",
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -1555,6 +1744,10 @@
                 "timestamp": {
                     "type": "string",
                     "description": "Optional call timestamp. Omit it and the server assigns one."
+                },
+                "credential": {
+                    "type": "string",
+                    "description": "Optional opaque credential for this call (adapter/transport)."
                 }
             },
             "required": [
@@ -1575,6 +1768,9 @@
                 },
                 "timestamp": {
                     "in": "body"
+                },
+                "credential": {
+                    "in": "body"
                 }
             }
         }
@@ -1582,7 +1778,7 @@
     {
         "toolName": "sim_todos_editedTodoKeyPressed",
         "title": "Sim: todos.editedTodoKeyPressed",
-        "description": "Simulated execute todos/editedTodoKeyPressed. Pass params, pins, required gateway stubs, and optional id/timestamp. Server must run with METACODE_SIMULATION=1.",
+        "description": "Simulated execute todos/editedTodoKeyPressed. Pass params, pins, required gateway stubs, and optional id/timestamp/credential. Server must run with METACODE_SIMULATION=1.",
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -1614,6 +1810,10 @@
                 "timestamp": {
                     "type": "string",
                     "description": "Optional call timestamp. Omit it and the server assigns one."
+                },
+                "credential": {
+                    "type": "string",
+                    "description": "Optional opaque credential for this call (adapter/transport)."
                 }
             },
             "required": [
@@ -1658,6 +1858,9 @@
                 },
                 "timestamp": {
                     "in": "body"
+                },
+                "credential": {
+                    "in": "body"
                 }
             }
         }
@@ -1665,7 +1868,7 @@
     {
         "toolName": "sim_todos_updateTodo",
         "title": "Sim: todos.updateTodo",
-        "description": "Simulated execute todos/updateTodo. Pass params, pins, required gateway stubs, and optional id/timestamp. Server must run with METACODE_SIMULATION=1.",
+        "description": "Simulated execute todos/updateTodo. Pass params, pins, required gateway stubs, and optional id/timestamp/credential. Server must run with METACODE_SIMULATION=1.",
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -1694,6 +1897,10 @@
                 "timestamp": {
                     "type": "string",
                     "description": "Optional call timestamp. Omit it and the server assigns one."
+                },
+                "credential": {
+                    "type": "string",
+                    "description": "Optional opaque credential for this call (adapter/transport)."
                 }
             },
             "required": [
@@ -1734,6 +1941,9 @@
                 },
                 "timestamp": {
                     "in": "body"
+                },
+                "credential": {
+                    "in": "body"
                 }
             }
         }
@@ -1741,7 +1951,7 @@
     {
         "toolName": "sim_todos_submitUpdateTodo",
         "title": "Sim: todos.submitUpdateTodo",
-        "description": "Simulated execute todos/submitUpdateTodo. Pass params, pins, required gateway stubs, and optional id/timestamp. Server must run with METACODE_SIMULATION=1.",
+        "description": "Simulated execute todos/submitUpdateTodo. Pass params, pins, required gateway stubs, and optional id/timestamp/credential. Server must run with METACODE_SIMULATION=1.",
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -1774,6 +1984,10 @@
                 "timestamp": {
                     "type": "string",
                     "description": "Optional call timestamp. Omit it and the server assigns one."
+                },
+                "credential": {
+                    "type": "string",
+                    "description": "Optional opaque credential for this call (adapter/transport)."
                 }
             },
             "required": [
@@ -1818,6 +2032,9 @@
                 },
                 "timestamp": {
                     "in": "body"
+                },
+                "credential": {
+                    "in": "body"
                 }
             }
         }
@@ -1825,7 +2042,7 @@
     {
         "toolName": "sim_todos_deleteTodo",
         "title": "Sim: todos.deleteTodo",
-        "description": "Simulated execute todos/deleteTodo. Pass params, pins, required gateway stubs, and optional id/timestamp. Server must run with METACODE_SIMULATION=1.",
+        "description": "Simulated execute todos/deleteTodo. Pass params, pins, required gateway stubs, and optional id/timestamp/credential. Server must run with METACODE_SIMULATION=1.",
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -1852,6 +2069,10 @@
                 "timestamp": {
                     "type": "string",
                     "description": "Optional call timestamp. Omit it and the server assigns one."
+                },
+                "credential": {
+                    "type": "string",
+                    "description": "Optional opaque credential for this call (adapter/transport)."
                 }
             },
             "required": [
@@ -1888,6 +2109,9 @@
                 },
                 "timestamp": {
                     "in": "body"
+                },
+                "credential": {
+                    "in": "body"
                 }
             }
         }
@@ -1895,7 +2119,7 @@
     {
         "toolName": "sim_todos_clearDone",
         "title": "Sim: todos.clearDone",
-        "description": "Simulated execute todos/clearDone. Pass params, pins, required gateway stubs, and optional id/timestamp. Server must run with METACODE_SIMULATION=1.",
+        "description": "Simulated execute todos/clearDone. Pass params, pins, required gateway stubs, and optional id/timestamp/credential. Server must run with METACODE_SIMULATION=1.",
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -1919,6 +2143,10 @@
                 "timestamp": {
                     "type": "string",
                     "description": "Optional call timestamp. Omit it and the server assigns one."
+                },
+                "credential": {
+                    "type": "string",
+                    "description": "Optional opaque credential for this call (adapter/transport)."
                 }
             },
             "required": [
@@ -1950,6 +2178,9 @@
                     "in": "body"
                 },
                 "timestamp": {
+                    "in": "body"
+                },
+                "credential": {
                     "in": "body"
                 }
             }

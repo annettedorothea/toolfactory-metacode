@@ -23,7 +23,10 @@ export function createCategoriesGateways(baseUrl = ''): CategoriesGateways {
         async apiCreateCategory(name) {
             const res = await fetch(api('/api/category/create'), {
                 method: 'POST',
-                headers: { 'content-type': 'application/json' },
+                headers: {
+                    'content-type': 'application/json',
+                    'x-api-key': 'demo-api-key'
+                },
                 body: JSON.stringify({ name })
             });
             if (!res.ok) {
@@ -36,7 +39,10 @@ export function createCategoriesGateways(baseUrl = ''): CategoriesGateways {
         async apiUpdateCategory(categoryId, name) {
             const res = await fetch(api('/api/category/update'), {
                 method: 'PUT',
-                headers: { 'content-type': 'application/json' },
+                headers: {
+                    'content-type': 'application/json',
+                    'x-api-key': 'demo-api-key'
+                },
                 body: JSON.stringify({ categoryId, name })
             });
             if (res.status === 409) {
@@ -49,10 +55,13 @@ export function createCategoriesGateways(baseUrl = ''): CategoriesGateways {
             return { ok: true, conflict: false, category: body.category };
         },
 
-        async apiDeleteCategory(categoryId) {
+        async apiDeleteCategory(targetCategoryId) {
             const res = await fetch(
-                api(`/api/category/delete?categoryId=${encodeURIComponent(categoryId)}`),
-                { method: 'DELETE' }
+                api(`/api/category/delete?categoryId=${encodeURIComponent(targetCategoryId)}`),
+                {
+                    method: 'DELETE',
+                    headers: { 'x-api-key': 'demo-api-key' }
+                }
             );
             if (!res.ok) {
                 throw new Error(`apiDeleteCategory failed: ${res.status}`);

@@ -6,6 +6,7 @@ import { createCategory } from '../../generated/todo/commands/createCategory.js'
 import { createTodo } from '../../generated/todo/commands/createTodo.js';
 import { toggleTodo } from '../../generated/todo/commands/toggleTodo.js';
 import type { TodoEffects } from '../../generated/todo/todoEffects.js';
+import { DEMO_API_KEY } from '../demoApiKey.js';
 import { baseDeps } from './deps.js';
 
 describe('command transaction', () => {
@@ -13,7 +14,7 @@ describe('command transaction', () => {
         const sqlite = openTestTodoDb();
         const deps = baseDeps(sqlite);
 
-        await createCategory('work', deps, { id: 'cat-work' });
+        await createCategory('work', deps, { id: 'cat-work', credential: DEMO_API_KEY });
         await createTodo('done item', 'cat-work', undefined, undefined, deps, { id: 'todo-done' });
         await toggleTodo('todo-done', deps);
 

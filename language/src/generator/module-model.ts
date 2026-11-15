@@ -116,7 +116,8 @@ export function bagFieldsForCommand(command: Command): BagFieldShape[] {
     const fields: BagFieldShape[] = [
         { name: 'id', ts: 'string', optional: false },
         { name: 'timestamp', ts: 'string', optional: false },
-        { name: 'bagVersion', ts: 'string', optional: false }
+        { name: 'bagVersion', ts: 'string', optional: false },
+        { name: 'credential', ts: 'string', optional: true }
     ];
     for (const p of command.params) {
         fields.push({
@@ -144,7 +145,8 @@ export function bagFieldsForQuery(query: Query): BagFieldShape[] {
     const fields: BagFieldShape[] = [
         { name: 'id', ts: 'string', optional: false },
         { name: 'timestamp', ts: 'string', optional: false },
-        { name: 'bagVersion', ts: 'string', optional: false }
+        { name: 'bagVersion', ts: 'string', optional: false },
+        { name: 'credential', ts: 'string', optional: true }
     ];
     for (const p of query.params) {
         fields.push({

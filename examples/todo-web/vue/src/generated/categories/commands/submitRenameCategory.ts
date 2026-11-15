@@ -1,5 +1,6 @@
 import { APP_VERSION, type Journal, type JournalStage } from '../../journal/journal.js';
 import { requireBagFields } from '../../utils/requireBagFields.js';
+import { bagForJournal } from '../../utils/bagForJournal.js';
 import type { Runtime, SimulationFlag, DevExecuteFlag } from '../../utils/runtime.js';
 import type { Spawn } from '../../utils/spawn.js';
 import type { Transaction } from '../../utils/transaction.js';
@@ -27,6 +28,7 @@ export type SubmitRenameCategoryDeps = Runtime & SimulationFlag & DevExecuteFlag
 export type SubmitRenameCategoryCallOptions = {
     id?: string
     timestamp?: string
+    credential?: string
 };
 
 export async function submitRenameCategory(
@@ -41,6 +43,7 @@ export async function submitRenameCategory(
         id: options?.id ?? deps.uuid(),
         timestamp: options?.timestamp ?? deps.now(),
         bagVersion: BAG_VERSION,
+        credential: options?.credential,
         targetCategoryId,
         name,
         activeCategoryId,
@@ -71,7 +74,7 @@ async function runSubmitRenameCategory(
             appVersion: APP_VERSION,
             simulation: deps.simulation,
             devExecute: deps.devExecute,
-            bag,
+            bag: bagForJournal(bag, deps),
         });
 
         stage = 'beforeResolve';
@@ -83,7 +86,7 @@ async function runSubmitRenameCategory(
             appVersion: APP_VERSION,
             simulation: deps.simulation,
             devExecute: deps.devExecute,
-            bag,
+            bag: bagForJournal(bag, deps),
         });
 
         await submitRenameCategoryFunctions.setCategoryId(bag, deps.lookups);
@@ -120,7 +123,7 @@ async function runSubmitRenameCategory(
             appVersion: APP_VERSION,
             simulation: deps.simulation,
             devExecute: deps.devExecute,
-            bag,
+            bag: bagForJournal(bag, deps),
             outcome,
         });
         await applySubmitRenameCategoryEffects(outcome, bag, deps.effects);
@@ -133,7 +136,7 @@ async function runSubmitRenameCategory(
             appVersion: APP_VERSION,
             simulation: deps.simulation,
             devExecute: deps.devExecute,
-            bag,
+            bag: bagForJournal(bag, deps),
             outcome,
         });
         if (outcome === 'success') {
@@ -149,7 +152,7 @@ async function runSubmitRenameCategory(
                 appVersion: APP_VERSION,
                 simulation: deps.simulation,
                 devExecute: deps.devExecute,
-                bag,
+                bag: bagForJournal(bag, deps),
                 error,
             });
         } catch {

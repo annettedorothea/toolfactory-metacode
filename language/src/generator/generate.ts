@@ -24,6 +24,7 @@ import {
     emitQueryOrchestration
 } from './emit-module.js';
 import {
+    emitBagForJournal,
     emitDomainError,
     emitJournal,
     emitRequireBagFields,
@@ -52,6 +53,11 @@ export async function generateProject(options: {
     await rm(generatedRoot, { recursive: true, force: true });
 
     await writeGenerated(path.join(generatedRoot, 'utils', 'runtime.ts'), emitRuntime(), written);
+    await writeGenerated(
+        path.join(generatedRoot, 'utils', 'bagForJournal.ts'),
+        emitBagForJournal(),
+        written
+    );
     await writeGenerated(
         path.join(generatedRoot, 'utils', 'requireBagFields.ts'),
         emitRequireBagFields(),

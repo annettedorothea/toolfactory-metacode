@@ -8,7 +8,7 @@ Memory-DB). **DB clean:** nur `defaultCategory`, keine Todos in der Default-Kate
 
 Schritte:
 
-1. Lege die Kategorie "work" an, indem createCategory mit dem Körper `{ "name": "work" }` und dem Query-Parameter uuid "cat-work" aufgerufen wird.
+1. Lege die Kategorie "work" an, indem createCategory mit dem Körper `{ "name": "work" }` und dem Query-Parameter uuid "cat-work" aufgerufen wird (Auth: Product-MCP liefert demo-api-key über resolveCredential).
 2. Lies die Todos der Kategorie mit getAllTodos und dem Query-Parameter categoryId "cat-work".
 
 Erwartung:

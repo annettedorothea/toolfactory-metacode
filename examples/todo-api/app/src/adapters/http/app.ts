@@ -23,9 +23,23 @@ function emptyOk(): Response {
     return new Response(null, { status: 200 });
 }
 
-function callIdOptions(c: Context): { id?: string } {
+function callOptions(c: Context): { id?: string; credential?: string } {
+    const options: { id?: string; credential?: string } = {};
     const uuid = c.req.query('uuid');
-    return typeof uuid === 'string' && uuid.length > 0 ? { id: uuid } : {};
+    if (typeof uuid === 'string' && uuid.length > 0) {
+        options.id = uuid;
+    }
+    const apiKey = c.req.header('x-api-key')?.trim();
+    if (typeof apiKey === 'string' && apiKey.length > 0) {
+        options.credential = apiKey;
+    } else {
+        const authorization = c.req.header('authorization');
+        const bearer = typeof authorization === 'string' ? /^Bearer\s+(.+)$/i.exec(authorization) : null;
+        if (bearer?.[1]) {
+            options.credential = bearer[1].trim();
+        }
+    }
+    return options;
 }
 
 async function readJsonBody<T extends object>(
@@ -55,7 +69,7 @@ export function createTodoApp(
         await next();
         c.header('Access-Control-Allow-Origin', '*');
         c.header('Access-Control-Allow-Methods', 'GET,POST,PUT,DELETE,OPTIONS');
-        c.header('Access-Control-Allow-Headers', 'content-type');
+        c.header('Access-Control-Allow-Headers', 'content-type, x-api-key, authorization');
     });
     app.options('*', (c) => c.body(null, 204));
 
@@ -92,7 +106,8 @@ export function createTodoApp(
 
     app.onError((err, c) => {
         if (err instanceof DomainError) {
-            const status = err.kind === 'conflict' ? 409 : 400;
+            const status =
+                err.kind === 'conflict' ? 409 : err.kind === 'unauthenticated' ? 401 : 400;
             return c.text(err.message, status);
         }
         console.error(err);
@@ -171,7 +186,7 @@ export function createTodoApp(
         if (typeof name !== 'string' || name.length === 0) {
             return c.text('payload must not be null', 400);
         }
-        const result = await todo.createCategory({ name }, callIdOptions(c));
+        const result = await todo.createCategory({ name }, callOptions(c));
         return c.json(result);
     });
 
@@ -184,7 +199,7 @@ export function createTodoApp(
         if (typeof categoryId !== 'string' || typeof name !== 'string' || name.length === 0) {
             return c.text('payload must not be null', 400);
         }
-        const result = await todo.updateCategory({ categoryId, name }, callIdOptions(c));
+        const result = await todo.updateCategory({ categoryId, name }, callOptions(c));
         return c.json(result);
     });
 
@@ -193,7 +208,7 @@ export function createTodoApp(
         if (typeof categoryId !== 'string' || categoryId.length === 0) {
             return c.text('payload must not be null', 400);
         }
-        await todo.deleteCategory({ categoryId }, callIdOptions(c));
+        await todo.deleteCategory({ categoryId }, callOptions(c));
         return emptyOk();
     });
 
@@ -215,7 +230,7 @@ export function createTodoApp(
         const who = typeof assignee === 'string' && assignee.length > 0 ? assignee : undefined;
         const result = await todo.createTodo(
             { description, categoryId, dueDate: due, assignee: who },
-            callIdOptions(c)
+            callOptions(c)
         );
         return c.json(result);
     });
