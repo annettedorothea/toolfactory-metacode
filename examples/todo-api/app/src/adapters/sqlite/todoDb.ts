@@ -143,10 +143,7 @@ export function openTodoDb(path: string = ':memory:', options?: OpenTodoDbOption
     };
 
     const pendingJournal: PendingJournal[] = [];
-    // Marks the current call chain as inside a domain transaction, so a nested `call`
-    // joins it while a concurrent command waits for its own.
     const txContext = new AsyncLocalStorage<true>();
-    // shortcut: serializes all domain transactions per adapter, move to per-connection isolation if throughput matters.
     let txLock: Promise<void> = Promise.resolve();
     let inDomainTx = false;
     const spawnQueue: Array<() => void | Promise<void>> = [];
@@ -195,7 +192,6 @@ export function openTodoDb(path: string = ':memory:', options?: OpenTodoDbOption
                 outcome: record.outcome ?? null,
                 error
             };
-            // Any open domain transaction locks the shared DB for the journal connection.
             if (inDomainTx) {
                 pendingJournal.push(entry);
             } else {

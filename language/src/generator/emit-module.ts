@@ -973,7 +973,6 @@ export function emitQueryOrchestration(model: ModuleModel, query: Query): string
     );
     lines.push(`        return { ${retFields} };`);
     lines.push(`    } catch (error) {`);
-    // A failing journal write must not replace the original error (same as commands).
     lines.push(`        try {`);
     lines.push(
         ...emitJournalWrite(
