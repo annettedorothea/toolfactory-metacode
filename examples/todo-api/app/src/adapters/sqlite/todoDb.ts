@@ -1,3 +1,4 @@
+import { AsyncLocalStorage } from 'node:async_hooks';
 import { randomUUID } from 'node:crypto';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -142,8 +143,9 @@ export function openTodoDb(path: string = ':memory:', options?: OpenTodoDbOption
     };
 
     const pendingJournal: PendingJournal[] = [];
+    const txContext = new AsyncLocalStorage<true>();
+    let txLock: Promise<void> = Promise.resolve();
     let inDomainTx = false;
-    let runDepth = 0;
     const spawnQueue: Array<() => void | Promise<void>> = [];
 
     function persistJournal(entry: PendingJournal): void {
@@ -216,37 +218,38 @@ export function openTodoDb(path: string = ':memory:', options?: OpenTodoDbOption
 
     const transaction: Transaction = {
         async run<T>(_key: string, fn: () => Promise<T>): Promise<T> {
-            const outermost = runDepth === 0;
-            if (outermost) {
+            if (txContext.getStore()) {
+                return fn();
+            }
+            const previous = txLock;
+            let release!: () => void;
+            txLock = new Promise<void>((resolve) => (release = resolve));
+            await previous;
+            try {
                 db.exec('BEGIN');
                 inDomainTx = true;
-            }
-            runDepth += 1;
-            try {
-                const result = await fn();
-                runDepth -= 1;
-                if (outermost) {
+                try {
+                    const result = await txContext.run(true, fn);
                     db.exec('COMMIT');
                     inDomainTx = false;
                     flushJournal();
                     flushSpawnQueue();
-                }
-                return result;
-            } catch (error) {
-                runDepth -= 1;
-                if (outermost) {
+                    return result;
+                } catch (error) {
                     spawnQueue.length = 0;
                     db.exec('ROLLBACK');
                     inDomainTx = false;
                     flushJournal();
+                    throw error;
                 }
-                throw error;
+            } finally {
+                release();
             }
         }
     };
 
     const spawn: Spawn = (work) => {
-        if (runDepth > 0) {
+        if (txContext.getStore()) {
             spawnQueue.push(work);
             return;
         }

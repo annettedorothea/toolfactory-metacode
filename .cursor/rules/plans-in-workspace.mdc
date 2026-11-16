@@ -1,0 +1,21 @@
+---
+description: Cursor-Pläne liegen im Workspace unter .cursor/plans
+alwaysApply: true
+---
+
+# Pläne im Workspace
+
+- **Einzige gültige Plan-Datei:** `.cursor/plans/<name>.plan.md` im Workspace.
+- Nicht unter `~/.cursor/plans/`, nicht nur im Chat, keine zweite Kopie außerhalb.
+- **Nicht** unter `docs/plans/` (oder sonst öffentlich im Repo) committen — Pläne bleiben lokal unter `.cursor/plans/` (gitignored).
+- Frontmatter: `name`, `overview`, `todos`, `isProject: true`.
+- Nach `CreatePlan` (schreibt oft nach `~/.cursor/plans/`): Inhalt **sofort** nach `.cursor/plans/` im Workspace übernehmen und die Kopie außerhalb löschen bzw. nicht weiter pflegen.
+- Plan-Iterationen (Feedback, Scope-Änderungen): **diese Workspace-Datei** editieren — nicht erneut `CreatePlan`, außer der User will bewusst einen neuen Plan.
+- Bestehende Pläne im Workspace aktualisieren statt parallel neue Dateien mit gleichem Thema anzulegen.
+
+## Modell-Hinweise (Tokens)
+
+- **Auto liest keine Plan-Modelle** — Modellwahl gilt für den Chat/Subagent, den du startest; Plan-Text schaltet nichts um.
+- **Nicht** bei jedem Schritt ein Modell erzwingen (Boilerplate + Context).
+- Nur setzen, wenn es Kosten/Qualität steuert: eine Zeile `model:` am Schritt oder am Plan-Kopf (z. B. stark für Design/Replay, Sonnet für Wiring).
+- Eng gekoppelte Schritte (wie 2a+2b) lieber **ein Chat / ein Modell**, statt Kontext zweimal zu laden.

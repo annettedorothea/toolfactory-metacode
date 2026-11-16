@@ -1,0 +1,12 @@
+---
+description: Extremely sparse comments; ask before adding non-essential ones
+alwaysApply: true
+---
+
+# Sparse comments
+
+- Do **not** add comments that restate the code, explain the obvious, or document decisions already clear from types/names/plan.
+- Prefer zero comments. A comment is only warranted when the *why* is non-obvious and cannot be expressed in code.
+- **When in doubt, ask before adding a comment** — do not invent explanatory or "for future readers" commentary.
+- Do not emit such comments from generators either (no JSDoc noise on generated ports/APIs unless the user asked).
+- Do not leave behind comments that only mark removed code or TODOs unless the user requested them.
