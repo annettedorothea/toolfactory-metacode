@@ -1,5 +1,4 @@
-import { APP_VERSION, type Journal, type JournalStage } from '../../journal/journal.js';
-import { bagForJournal } from '../../utils/bagForJournal.js';
+import { journalWriter, type Journal, type JournalStage } from '../../journal/journal.js';
 import type { Runtime, SimulationFlag, DevExecuteFlag } from '../../utils/runtime.js';
 import type { Spawn } from '../../utils/spawn.js';
 import type { Transaction } from '../../utils/transaction.js';
@@ -66,31 +65,14 @@ async function runSubmitCreateTodo(
     bag: SubmitCreateTodoBag,
     deps: SubmitCreateTodoDeps
 ): Promise<void> {
+    const journal = journalWriter(deps, { module: MODULE, command: COMMAND }, bag);
     let stage: JournalStage = 'beforePins';
     let outcome: SubmitCreateTodoOutcome;
     try {
-        await deps.journal.write({
-            stage,
-            module: MODULE,
-            command: COMMAND,
-            bagVersion: bag.bagVersion,
-            appVersion: APP_VERSION,
-            simulation: deps.simulation,
-            devExecute: deps.devExecute,
-            bag: bagForJournal(bag, deps),
-        });
+        await journal(stage);
 
         stage = 'beforeResolve';
-        await deps.journal.write({
-            stage,
-            module: MODULE,
-            command: COMMAND,
-            bagVersion: bag.bagVersion,
-            appVersion: APP_VERSION,
-            simulation: deps.simulation,
-            devExecute: deps.devExecute,
-            bag: bagForJournal(bag, deps),
-        });
+        await journal(stage);
 
         if (deps.simulation) {
             if (bag.created === undefined) {
@@ -105,46 +87,16 @@ async function runSubmitCreateTodo(
 
         stage = 'afterResolve';
         outcome = await submitCreateTodoFunctions.resolveOutcome(bag, deps.lookups);
-        await deps.journal.write({
-            stage,
-            module: MODULE,
-            command: COMMAND,
-            bagVersion: bag.bagVersion,
-            appVersion: APP_VERSION,
-            simulation: deps.simulation,
-            devExecute: deps.devExecute,
-            bag: bagForJournal(bag, deps),
-            outcome,
-        });
+        await journal(stage, { outcome });
         await applySubmitCreateTodoEffects(outcome, bag, deps.effects);
         stage = 'beforeReturn';
-        await deps.journal.write({
-            stage,
-            module: MODULE,
-            command: COMMAND,
-            bagVersion: bag.bagVersion,
-            appVersion: APP_VERSION,
-            simulation: deps.simulation,
-            devExecute: deps.devExecute,
-            bag: bagForJournal(bag, deps),
-            outcome,
-        });
+        await journal(stage, { outcome });
         if (outcome === 'success') {
             await deps.modules.todos.reloadTodos({ categoryId: bag.categoryId!, categoryName: bag.categoryName!, filter: bag.filter! });
         }
     } catch (error) {
         try {
-            await deps.journal.write({
-                stage,
-                module: MODULE,
-                command: COMMAND,
-                bagVersion: bag.bagVersion,
-                appVersion: APP_VERSION,
-                simulation: deps.simulation,
-                devExecute: deps.devExecute,
-                bag: bagForJournal(bag, deps),
-                error,
-            });
+            await journal(stage, { error });
         } catch {
         }
         throw error;

@@ -291,13 +291,12 @@ export function emitCommandOrchestration(model: ModuleModel, command: Command): 
     const applyArgs = ['outcome', 'bag', 'deps.effects'].join(', ');
 
     const lines: string[] = [
-        `import { APP_VERSION, type Journal, type JournalStage } from '../../journal/journal.js';`
+        `import { journalWriter, type Journal, type JournalStage } from '../../journal/journal.js';`
     ];
     if (needsRequireBagFields) {
         lines.push(`import { requireBagFields } from '../../utils/requireBagFields.js';`);
     }
     lines.push(
-        `import { bagForJournal } from '../../utils/bagForJournal.js';`,
         `import type { Runtime, SimulationFlag, DevExecuteFlag } from '../../utils/runtime.js';`,
         `import type { Spawn } from '../../utils/spawn.js';`,
         `import type { Transaction } from '../../utils/transaction.js';`,
@@ -372,21 +371,13 @@ export function emitCommandOrchestration(model: ModuleModel, command: Command): 
     lines.push(`    bag: ${bagName},`);
     lines.push(`    deps: ${depsName}`);
     lines.push(`)${returnTs} {`);
+    lines.push(
+        `    const journal = journalWriter(deps, { module: MODULE, command: COMMAND }, bag);`
+    );
     lines.push(`    let stage: JournalStage = 'beforePins';`);
     lines.push(`    let outcome: ${outcomeName};`);
     lines.push(`    try {`);
-    lines.push(
-        ...emitJournalWrite([
-            'stage',
-            'module: MODULE',
-            'command: COMMAND',
-            'bagVersion: bag.bagVersion',
-            'appVersion: APP_VERSION',
-            'simulation: deps.simulation',
-            'devExecute: deps.devExecute',
-            'bag'
-        ])
-    );
+    lines.push(emitJournalCall());
     lines.push(``, `        stage = 'beforeResolve';`);
     for (const pin of command.pins) {
         const method = pinMethodName(pin.name);
@@ -396,18 +387,7 @@ export function emitCommandOrchestration(model: ModuleModel, command: Command): 
         );
         lines.push(`        }`);
     }
-    lines.push(
-        ...emitJournalWrite([
-            'stage',
-            'module: MODULE',
-            'command: COMMAND',
-            'bagVersion: bag.bagVersion',
-            'appVersion: APP_VERSION',
-            'simulation: deps.simulation',
-            'devExecute: deps.devExecute',
-            'bag'
-        ])
-    );
+    lines.push(emitJournalCall());
     lines.push(``);
     lines.push(...emitOperationSteps(command, functionsName, '        '));
     lines.push(
@@ -415,34 +395,10 @@ export function emitCommandOrchestration(model: ModuleModel, command: Command): 
         `        stage = 'afterResolve';`,
         `        outcome = await ${functionsName}.resolveOutcome(bag, deps.lookups);`
     );
-    lines.push(
-        ...emitJournalWrite([
-            'stage',
-            'module: MODULE',
-            'command: COMMAND',
-            'bagVersion: bag.bagVersion',
-            'appVersion: APP_VERSION',
-            'simulation: deps.simulation',
-            'devExecute: deps.devExecute',
-            'bag',
-            'outcome'
-        ])
-    );
+    lines.push(emitJournalCall('outcome'));
     lines.push(`        await ${applyName}(${applyArgs});`);
     lines.push(`        stage = 'beforeReturn';`);
-    lines.push(
-        ...emitJournalWrite([
-            'stage',
-            'module: MODULE',
-            'command: COMMAND',
-            'bagVersion: bag.bagVersion',
-            'appVersion: APP_VERSION',
-            'simulation: deps.simulation',
-            'devExecute: deps.devExecute',
-            'bag',
-            'outcome'
-        ])
-    );
+    lines.push(emitJournalCall('outcome'));
     for (const outcomeNode of command.outcomes) {
         const followUps = [
             ...emitOutcomeCalls(outcomeNode, '            '),
@@ -458,22 +414,7 @@ export function emitCommandOrchestration(model: ModuleModel, command: Command): 
 
     lines.push(`    } catch (error) {`);
     lines.push(`        try {`);
-    lines.push(
-        ...emitJournalWrite(
-            [
-                'stage',
-                'module: MODULE',
-                'command: COMMAND',
-                'bagVersion: bag.bagVersion',
-                'appVersion: APP_VERSION',
-                'simulation: deps.simulation',
-                'devExecute: deps.devExecute',
-                'bag',
-                'error'
-            ],
-            '            '
-        )
-    );
+    lines.push(emitJournalCall('error', '            '));
     lines.push(`        } catch {`);
     lines.push(`        }`);
     lines.push(`        throw error;`, `    }`);
@@ -591,15 +532,8 @@ function emitApplyEffects(
     return lines;
 }
 
-function emitJournalWrite(fields: string[], indent = '        '): string[] {
-    return [
-        `${indent}await deps.journal.write({`,
-        ...fields.map((f) => {
-            const field = f === 'bag' ? 'bag: bagForJournal(bag, deps)' : f;
-            return `${indent}    ${field},`;
-        }),
-        `${indent}});`
-    ];
+function emitJournalCall(extra?: 'outcome' | 'error', indent = '        '): string {
+    return `${indent}await journal(stage${extra ? `, { ${extra} }` : ''});`;
 }
 
 function emitOperationSteps(op: Command | Query, functionsName: string, indent: string): string[] {
@@ -878,8 +812,7 @@ export function emitQueryOrchestration(model: ModuleModel, query: Query): string
     const retFields = query.returnType.fields.map((f) => `${f.name}: bag.${f.name}!`).join(', ');
 
     const lines: string[] = [
-        `import { APP_VERSION, type Journal, type JournalStage } from '../../journal/journal.js';`,
-        `import { bagForJournal } from '../../utils/bagForJournal.js';`,
+        `import { journalWriter, type Journal, type JournalStage } from '../../journal/journal.js';`,
         `import type { Runtime, SimulationFlag, DevExecuteFlag } from '../../utils/runtime.js';`
     ];
     if (needsFunctions) {
@@ -934,20 +867,10 @@ export function emitQueryOrchestration(model: ModuleModel, query: Query): string
     lines.push(`    bag: ${bagName},`);
     lines.push(`    deps: ${depsName}`);
     lines.push(`): ${returnTs} {`);
+    lines.push(`    const journal = journalWriter(deps, { module: MODULE, query: QUERY }, bag);`);
     lines.push(`    let stage: JournalStage = 'beforePins';`);
     lines.push(`    try {`);
-    lines.push(
-        ...emitJournalWrite([
-            'stage',
-            'module: MODULE',
-            'query: QUERY',
-            'bagVersion: bag.bagVersion',
-            'appVersion: APP_VERSION',
-            'simulation: deps.simulation',
-            'devExecute: deps.devExecute',
-            'bag'
-        ])
-    );
+    lines.push(emitJournalCall());
     lines.push(``, `        stage = 'beforeResolve';`);
     for (const pin of query.pins) {
         lines.push(`        if (bag.${pin.name} === undefined) {`);
@@ -959,37 +882,11 @@ export function emitQueryOrchestration(model: ModuleModel, query: Query): string
     lines.push(``);
     lines.push(...emitOperationSteps(query, functionsName, '        '));
     lines.push(``, `        stage = 'beforeReturn';`);
-    lines.push(
-        ...emitJournalWrite([
-            'stage',
-            'module: MODULE',
-            'query: QUERY',
-            'bagVersion: bag.bagVersion',
-            'appVersion: APP_VERSION',
-            'simulation: deps.simulation',
-            'devExecute: deps.devExecute',
-            'bag'
-        ])
-    );
+    lines.push(emitJournalCall());
     lines.push(`        return { ${retFields} };`);
     lines.push(`    } catch (error) {`);
     lines.push(`        try {`);
-    lines.push(
-        ...emitJournalWrite(
-            [
-                'stage',
-                'module: MODULE',
-                'query: QUERY',
-                'bagVersion: bag.bagVersion',
-                'appVersion: APP_VERSION',
-                'simulation: deps.simulation',
-                'devExecute: deps.devExecute',
-                'bag',
-                'error'
-            ],
-            '            '
-        )
-    );
+    lines.push(emitJournalCall('error', '            '));
     lines.push(`        } catch {`);
     lines.push(`        }`);
     lines.push(`        throw error;`, `    }`, `}`, ``);

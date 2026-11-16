@@ -1,5 +1,4 @@
-import { APP_VERSION, type Journal, type JournalStage } from '../../journal/journal.js';
-import { bagForJournal } from '../../utils/bagForJournal.js';
+import { journalWriter, type Journal, type JournalStage } from '../../journal/journal.js';
 import type { Runtime, SimulationFlag, DevExecuteFlag } from '../../utils/runtime.js';
 import type { TodoGateways } from '../todoGateways.js';
 import type { TodoLookups } from '../todoLookups.js';
@@ -38,18 +37,10 @@ export async function executeGetUserNames(
     bag: GetUserNamesBag,
     deps: GetUserNamesDeps
 ): Promise<{ names: string[] }> {
+    const journal = journalWriter(deps, { module: MODULE, query: QUERY }, bag);
     let stage: JournalStage = 'beforePins';
     try {
-        await deps.journal.write({
-            stage,
-            module: MODULE,
-            query: QUERY,
-            bagVersion: bag.bagVersion,
-            appVersion: APP_VERSION,
-            simulation: deps.simulation,
-            devExecute: deps.devExecute,
-            bag: bagForJournal(bag, deps),
-        });
+        await journal(stage);
 
         stage = 'beforeResolve';
 
@@ -65,30 +56,11 @@ export async function executeGetUserNames(
         }
 
         stage = 'beforeReturn';
-        await deps.journal.write({
-            stage,
-            module: MODULE,
-            query: QUERY,
-            bagVersion: bag.bagVersion,
-            appVersion: APP_VERSION,
-            simulation: deps.simulation,
-            devExecute: deps.devExecute,
-            bag: bagForJournal(bag, deps),
-        });
+        await journal(stage);
         return { names: bag.names! };
     } catch (error) {
         try {
-            await deps.journal.write({
-                stage,
-                module: MODULE,
-                query: QUERY,
-                bagVersion: bag.bagVersion,
-                appVersion: APP_VERSION,
-                simulation: deps.simulation,
-                devExecute: deps.devExecute,
-                bag: bagForJournal(bag, deps),
-                error,
-            });
+            await journal(stage, { error });
         } catch {
         }
         throw error;

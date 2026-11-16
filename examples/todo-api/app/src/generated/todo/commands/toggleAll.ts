@@ -1,6 +1,5 @@
-import { APP_VERSION, type Journal, type JournalStage } from '../../journal/journal.js';
+import { journalWriter, type Journal, type JournalStage } from '../../journal/journal.js';
 import { requireBagFields } from '../../utils/requireBagFields.js';
-import { bagForJournal } from '../../utils/bagForJournal.js';
 import type { Runtime, SimulationFlag, DevExecuteFlag } from '../../utils/runtime.js';
 import type { Spawn } from '../../utils/spawn.js';
 import type { Transaction } from '../../utils/transaction.js';
@@ -57,31 +56,14 @@ async function runToggleAll(
     bag: ToggleAllBag,
     deps: ToggleAllDeps
 ): Promise<void> {
+    const journal = journalWriter(deps, { module: MODULE, command: COMMAND }, bag);
     let stage: JournalStage = 'beforePins';
     let outcome: ToggleAllOutcome;
     try {
-        await deps.journal.write({
-            stage,
-            module: MODULE,
-            command: COMMAND,
-            bagVersion: bag.bagVersion,
-            appVersion: APP_VERSION,
-            simulation: deps.simulation,
-            devExecute: deps.devExecute,
-            bag: bagForJournal(bag, deps),
-        });
+        await journal(stage);
 
         stage = 'beforeResolve';
-        await deps.journal.write({
-            stage,
-            module: MODULE,
-            command: COMMAND,
-            bagVersion: bag.bagVersion,
-            appVersion: APP_VERSION,
-            simulation: deps.simulation,
-            devExecute: deps.devExecute,
-            bag: bagForJournal(bag, deps),
-        });
+        await journal(stage);
 
         await toggleAllFunctions.setDone(bag, deps.lookups);
         await toggleAllFunctions.setIds(bag, deps.lookups);
@@ -89,43 +71,13 @@ async function runToggleAll(
 
         stage = 'afterResolve';
         outcome = await toggleAllFunctions.resolveOutcome(bag, deps.lookups);
-        await deps.journal.write({
-            stage,
-            module: MODULE,
-            command: COMMAND,
-            bagVersion: bag.bagVersion,
-            appVersion: APP_VERSION,
-            simulation: deps.simulation,
-            devExecute: deps.devExecute,
-            bag: bagForJournal(bag, deps),
-            outcome,
-        });
+        await journal(stage, { outcome });
         await applyToggleAllEffects(outcome, bag, deps.effects);
         stage = 'beforeReturn';
-        await deps.journal.write({
-            stage,
-            module: MODULE,
-            command: COMMAND,
-            bagVersion: bag.bagVersion,
-            appVersion: APP_VERSION,
-            simulation: deps.simulation,
-            devExecute: deps.devExecute,
-            bag: bagForJournal(bag, deps),
-            outcome,
-        });
+        await journal(stage, { outcome });
     } catch (error) {
         try {
-            await deps.journal.write({
-                stage,
-                module: MODULE,
-                command: COMMAND,
-                bagVersion: bag.bagVersion,
-                appVersion: APP_VERSION,
-                simulation: deps.simulation,
-                devExecute: deps.devExecute,
-                bag: bagForJournal(bag, deps),
-                error,
-            });
+            await journal(stage, { error });
         } catch {
         }
         throw error;

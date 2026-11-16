@@ -1,5 +1,4 @@
-import { APP_VERSION, type Journal, type JournalStage } from '../../journal/journal.js';
-import { bagForJournal } from '../../utils/bagForJournal.js';
+import { journalWriter, type Journal, type JournalStage } from '../../journal/journal.js';
 import type { Runtime, SimulationFlag, DevExecuteFlag } from '../../utils/runtime.js';
 import { getProjectionFunctions } from '../../../orders/getProjectionFunctions.js';
 import type { OrdersGateways } from '../ordersGateways.js';
@@ -39,48 +38,21 @@ export async function executeGetProjection(
     bag: GetProjectionBag,
     deps: GetProjectionDeps
 ): Promise<{ totals: CategoryTotal[] }> {
+    const journal = journalWriter(deps, { module: MODULE, query: QUERY }, bag);
     let stage: JournalStage = 'beforePins';
     try {
-        await deps.journal.write({
-            stage,
-            module: MODULE,
-            query: QUERY,
-            bagVersion: bag.bagVersion,
-            appVersion: APP_VERSION,
-            simulation: deps.simulation,
-            devExecute: deps.devExecute,
-            bag: bagForJournal(bag, deps),
-        });
+        await journal(stage);
 
         stage = 'beforeResolve';
 
         await getProjectionFunctions.setTotals(bag, deps.lookups);
 
         stage = 'beforeReturn';
-        await deps.journal.write({
-            stage,
-            module: MODULE,
-            query: QUERY,
-            bagVersion: bag.bagVersion,
-            appVersion: APP_VERSION,
-            simulation: deps.simulation,
-            devExecute: deps.devExecute,
-            bag: bagForJournal(bag, deps),
-        });
+        await journal(stage);
         return { totals: bag.totals! };
     } catch (error) {
         try {
-            await deps.journal.write({
-                stage,
-                module: MODULE,
-                query: QUERY,
-                bagVersion: bag.bagVersion,
-                appVersion: APP_VERSION,
-                simulation: deps.simulation,
-                devExecute: deps.devExecute,
-                bag: bagForJournal(bag, deps),
-                error,
-            });
+            await journal(stage, { error });
         } catch {
         }
         throw error;
