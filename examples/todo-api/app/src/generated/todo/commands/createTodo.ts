@@ -1,4 +1,4 @@
-import { journalWriter, type Journal, type JournalStage } from '../../journal/journal.js';
+import { journalWriter, type Journal } from '../../journal/journal.js';
 import { requireBagFields } from '../../utils/requireBagFields.js';
 import type { Runtime, SimulationFlag, DevExecuteFlag } from '../../utils/runtime.js';
 import type { Spawn } from '../../utils/spawn.js';
@@ -63,30 +63,27 @@ async function runCreateTodo(
     deps: CreateTodoDeps
 ): Promise<{ todo: Todo }> {
     const journal = journalWriter(deps, { module: MODULE, command: COMMAND }, bag);
-    let stage: JournalStage = 'beforePins';
     let outcome: CreateTodoOutcome;
     try {
-        await journal(stage);
+        await journal('start');
+        await journal('pinned');
 
-        stage = 'beforeResolve';
-        await journal(stage);
+        bag.categoryExists = await deps.lookups.hasCategory(bag.categoryId!);
+        await createTodoFunctions.ensureCategoryPresent(bag);
+        bag.done = false;
+        bag.createdDateTime = bag.timestamp;
 
-        await createTodoFunctions.setDone(bag, deps.lookups);
-        await createTodoFunctions.setCreatedDateTime(bag, deps.lookups);
-
-        stage = 'afterResolve';
-        outcome = await createTodoFunctions.resolveOutcome(bag, deps.lookups);
-        await journal(stage, { outcome });
+        outcome = 'success';
+        await journal('resolved', { outcome });
         await applyCreateTodoEffects(outcome, bag, deps.effects);
-        stage = 'beforeReturn';
-        await journal(stage, { outcome });
+        await journal('done', { outcome });
         if (outcome === 'success') {
             deps.spawn(() => deps.modules.todo.notifyTodoCreated({ description: bag.description! }));
             deps.spawn(() => deps.modules.logging.log({ description: bag.description! }));
         }
     } catch (error) {
         try {
-            await journal(stage, { error });
+            await journal('failed', { error });
         } catch {
         }
         throw error;

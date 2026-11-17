@@ -34,10 +34,10 @@ describe('command transaction', () => {
         assert.equal(items[0]?.done, true);
 
         assert.deepEqual(journalStages(sqlite.db, 'clearDone'), [
-            'beforePins',
-            'beforeResolve',
-            'afterResolve',
-            'afterResolve'
+            'start',
+            'pinned',
+            'resolved',
+            'failed'
         ]);
         const clearRecords = readJournal(sqlite.db).filter(
             (record) => record.command === 'clearDone'

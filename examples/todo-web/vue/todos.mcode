@@ -20,20 +20,6 @@ type TodoListResult {
   todoList: TodoItem[]
 }
 
-lookups {
-  draft(): String
-  draftDueDate(): String
-  draftAssignee(): String
-  currentCategoryId(): String
-  currentCategoryName(): String
-  currentFilter(): String
-  todos(): TodoItem[]
-  userNames(): String[]
-  editingId(): String
-  editedDescription(): String
-  editedDueDate(): String
-}
-
 effects {
   setRoute(categoryId: String, categoryName: String, filter: String)
   setTodos(todoList: TodoItem[])
@@ -60,8 +46,8 @@ gateways {
 }
 
 command reloadTodos(categoryId: String, categoryName: String, filter: String) {
-  gateway fetchTodos todosResult: TodoListResult
-  set todoList: TodoItem[]
+  todosResult: TodoListResult = gateways.fetchTodos
+  todoList: TodoItem[] = todosResult.todoList
   on ok {
     setRoute
     setTodos
@@ -69,8 +55,8 @@ command reloadTodos(categoryId: String, categoryName: String, filter: String) {
 }
 
 command loadUserNames() {
-  gateway fetchUserNames userNamesResult: UserNamesResult
-  set names: String[]
+  userNamesResult: UserNamesResult = gateways.fetchUserNames
+  names: String[] = userNamesResult.names
   on ok {
     setUserNames
   }
@@ -96,7 +82,7 @@ command newTodoAssigneeChanged(value: String) {
 
 command newTodoKeyPressed(keyCode: Integer, description: String, dueDate: String, assignee: String, categoryId: String, categoryName: String, filter: String) {
   on enter {
-    call (createTodo)
+    call [createTodo]
   }
   on esc {
     clearDraft
@@ -110,28 +96,28 @@ command createTodo(description: String, dueDate: String, assignee: String, categ
   }
   on success {
     clearDraft
-    call (submitCreateTodo)
+    call [submitCreateTodo]
   }
 }
 
 command submitCreateTodo(description: String, dueDate: String, assignee: String, categoryId: String, categoryName: String, filter: String) {
-  gateway apiCreateTodo created: Boolean
+  created: Boolean = gateways.apiCreateTodo
   on success {
-    call (reloadTodos)
+    call [reloadTodos]
   }
 }
 
 command toggleTodo(todoId: String, categoryId: String, categoryName: String, filter: String) {
-  gateway apiToggleTodo toggled: Boolean
+  toggled: Boolean = gateways.apiToggleTodo
   on success {
-    call (reloadTodos)
+    call [reloadTodos]
   }
 }
 
 command toggleAll(categoryId: String, categoryName: String, filter: String) {
-  gateway apiToggleAll toggled: Boolean
+  toggled: Boolean = gateways.apiToggleAll
   on success {
-    call (reloadTodos)
+    call [reloadTodos]
   }
 }
 
@@ -155,7 +141,7 @@ command editedTodoDueDateChanged(dueDate: String) {
 
 command editedTodoKeyPressed(keyCode: Integer, todoId: String, description: String, dueDate: String, categoryId: String, categoryName: String, filter: String) {
   on enter {
-    call (updateTodo)
+    call [updateTodo]
   }
   on esc {
     endEdit
@@ -170,27 +156,27 @@ command updateTodo(todoId: String, description: String, dueDate: String, categor
   }
   on success {
     endEdit
-    call (submitUpdateTodo)
+    call [submitUpdateTodo]
   }
 }
 
 command submitUpdateTodo(todoId: String, description: String, dueDate: String, categoryId: String, categoryName: String, filter: String) {
-  gateway apiUpdateTodo updated: Boolean
+  updated: Boolean = gateways.apiUpdateTodo
   on success {
-    call (reloadTodos)
+    call [reloadTodos]
   }
 }
 
 command deleteTodo(todoId: String, categoryId: String, categoryName: String, filter: String) {
-  gateway apiDeleteTodo deleted: Boolean
+  deleted: Boolean = gateways.apiDeleteTodo
   on success {
-    call (reloadTodos)
+    call [reloadTodos]
   }
 }
 
 command clearDone(categoryId: String, categoryName: String, filter: String) {
-  gateway apiClearDone cleared: Boolean
+  cleared: Boolean = gateways.apiClearDone
   on success {
-    call (reloadTodos)
+    call [reloadTodos]
   }
 }

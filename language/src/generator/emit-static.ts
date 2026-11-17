@@ -100,7 +100,7 @@ export function emitJournal(appVersion: string): string {
 
 export const APP_VERSION = '${appVersion}';
 
-export type JournalStage = 'beforePins' | 'beforeResolve' | 'afterResolve' | 'beforeReturn';
+export type JournalStage = 'start' | 'pinned' | 'resolved' | 'done' | 'failed';
 
 export type JournalRecord<TBag extends object = object> = {
     stage: JournalStage

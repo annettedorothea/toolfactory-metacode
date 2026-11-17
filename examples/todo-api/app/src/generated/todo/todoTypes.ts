@@ -43,6 +43,7 @@ export type CreateCategoryBag = {
     bagVersion: string
     credential?: string
     name: string
+    nameTaken?: boolean
     category?: Category
 };
 
@@ -55,6 +56,8 @@ export type UpdateCategoryBag = {
     credential?: string
     categoryId: string
     name: string
+    categoryExists?: boolean
+    existingByName?: CategoryByNameResult
     category?: Category
 };
 
@@ -66,6 +69,7 @@ export type DeleteCategoryBag = {
     bagVersion: string
     credential?: string
     categoryId: string
+    categoryExists?: boolean
 };
 
 export type DeleteCategoryOutcome = 'success';
@@ -89,6 +93,7 @@ export type CreateTodoBag = {
     categoryId: string
     dueDate?: string
     assignee?: string
+    categoryExists?: boolean
     done?: boolean
     createdDateTime?: string
     todo?: Todo
@@ -102,6 +107,8 @@ export type ToggleTodoBag = {
     bagVersion: string
     credential?: string
     todoId: string
+    todoExists?: boolean
+    currentlyDone?: boolean
     done?: boolean
     updatedDateTime?: string
     todo?: Todo
@@ -115,12 +122,12 @@ export type ToggleAllBag = {
     bagVersion: string
     credential?: string
     categoryId: string
-    done?: boolean
-    ids?: string[]
+    categoryExists?: boolean
+    todos?: Todo[]
     updatedDateTime?: string
 };
 
-export type ToggleAllOutcome = 'success';
+export type ToggleAllOutcome = 'completeOpen' | 'reopenAll';
 
 export type UpdateTodoBag = {
     id: string
@@ -130,6 +137,7 @@ export type UpdateTodoBag = {
     todoId: string
     description: string
     dueDate?: string
+    todoExists?: boolean
     updatedDateTime?: string
 };
 
@@ -151,6 +159,7 @@ export type ClearDoneBag = {
     bagVersion: string
     credential?: string
     categoryId: string
+    categoryExists?: boolean
 };
 
 export type ClearDoneOutcome = 'success';
@@ -161,6 +170,7 @@ export type GetAllTodosBag = {
     bagVersion: string
     credential?: string
     categoryId: string
+    items?: TodoItem[]
     todoList?: TodoItem[]
 };
 

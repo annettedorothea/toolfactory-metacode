@@ -1,4 +1,4 @@
-import { journalWriter, type Journal, type JournalStage } from '../../journal/journal.js';
+import { journalWriter, type Journal } from '../../journal/journal.js';
 import type { Runtime, SimulationFlag, DevExecuteFlag } from '../../utils/runtime.js';
 import type { TodoGateways } from '../todoGateways.js';
 import type { TodoLookups } from '../todoLookups.js';
@@ -38,11 +38,8 @@ export async function executeGetUserNames(
     deps: GetUserNamesDeps
 ): Promise<{ names: string[] }> {
     const journal = journalWriter(deps, { module: MODULE, query: QUERY }, bag);
-    let stage: JournalStage = 'beforePins';
     try {
-        await journal(stage);
-
-        stage = 'beforeResolve';
+        await journal('start');
 
         if (deps.simulation) {
             if (bag.names === undefined) {
@@ -55,12 +52,11 @@ export async function executeGetUserNames(
             bag.names = await deps.gateways.listUserNames();
         }
 
-        stage = 'beforeReturn';
-        await journal(stage);
+        await journal('done');
         return { names: bag.names! };
     } catch (error) {
         try {
-            await journal(stage, { error });
+            await journal('failed', { error });
         } catch {
         }
         throw error;

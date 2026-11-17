@@ -1,4 +1,4 @@
-import { journalWriter, type Journal, type JournalStage } from '../../journal/journal.js';
+import { journalWriter, type Journal } from '../../journal/journal.js';
 import { requireBagFields } from '../../utils/requireBagFields.js';
 import type { Runtime, SimulationFlag, DevExecuteFlag } from '../../utils/runtime.js';
 import type { Spawn } from '../../utils/spawn.js';
@@ -63,15 +63,12 @@ async function runSubmitRenameCategory(
     deps: SubmitRenameCategoryDeps
 ): Promise<void> {
     const journal = journalWriter(deps, { module: MODULE, command: COMMAND }, bag);
-    let stage: JournalStage = 'beforePins';
     let outcome: SubmitRenameCategoryOutcome;
     try {
-        await journal(stage);
+        await journal('start');
+        await journal('pinned');
 
-        stage = 'beforeResolve';
-        await journal(stage);
-
-        await submitRenameCategoryFunctions.setCategoryId(bag, deps.lookups);
+        bag.categoryId = bag.targetCategoryId;
         if (deps.simulation) {
             if (bag.updateResult === undefined) {
                 throw new Error('simulation: missing gateway stub updateResult');
@@ -92,21 +89,19 @@ async function runSubmitRenameCategory(
             }
             bag.categoriesResult = await deps.gateways.fetchCategories();
         }
-        await submitRenameCategoryFunctions.setCategories(bag, deps.lookups);
-        await submitRenameCategoryFunctions.setCategoryName(bag, deps.lookups);
+        bag.categories = bag.categoriesResult!.categories;
+        await submitRenameCategoryFunctions.computeCategoryName(bag);
 
-        stage = 'afterResolve';
-        outcome = await submitRenameCategoryFunctions.resolveOutcome(bag, deps.lookups);
-        await journal(stage, { outcome });
+        outcome = await submitRenameCategoryFunctions.resolveOutcome(bag);
+        await journal('resolved', { outcome });
         await applySubmitRenameCategoryEffects(outcome, bag, deps.effects);
-        stage = 'beforeReturn';
-        await journal(stage, { outcome });
+        await journal('done', { outcome });
         if (outcome === 'success') {
             await deps.modules.todos.reloadTodos({ categoryId: bag.categoryId!, categoryName: bag.categoryName!, filter: bag.filter! });
         }
     } catch (error) {
         try {
-            await journal(stage, { error });
+            await journal('failed', { error });
         } catch {
         }
         throw error;

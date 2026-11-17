@@ -1,9 +1,8 @@
-import { journalWriter, type Journal, type JournalStage } from '../../journal/journal.js';
+import { journalWriter, type Journal } from '../../journal/journal.js';
 import { requireBagFields } from '../../utils/requireBagFields.js';
 import type { Runtime, SimulationFlag, DevExecuteFlag } from '../../utils/runtime.js';
 import type { Spawn } from '../../utils/spawn.js';
 import type { Transaction } from '../../utils/transaction.js';
-import { submitCreateCategoryFunctions } from '../../../categories/submitCreateCategoryFunctions.js';
 import type { CategoriesModules } from '../categoriesApi.js';
 import type { CategoriesLookups } from '../categoriesLookups.js';
 import type { CategoriesEffects } from '../categoriesEffects.js';
@@ -59,13 +58,10 @@ async function runSubmitCreateCategory(
     deps: SubmitCreateCategoryDeps
 ): Promise<void> {
     const journal = journalWriter(deps, { module: MODULE, command: COMMAND }, bag);
-    let stage: JournalStage = 'beforePins';
     let outcome: SubmitCreateCategoryOutcome;
     try {
-        await journal(stage);
-
-        stage = 'beforeResolve';
-        await journal(stage);
+        await journal('start');
+        await journal('pinned');
 
         if (deps.simulation) {
             if (bag.created === undefined) {
@@ -77,8 +73,8 @@ async function runSubmitCreateCategory(
             }
             bag.created = await deps.gateways.apiCreateCategory(bag.name!);
         }
-        await submitCreateCategoryFunctions.setCategoryId(bag, deps.lookups);
-        await submitCreateCategoryFunctions.setCategoryName(bag, deps.lookups);
+        bag.categoryId = bag.created!.categoryId;
+        bag.categoryName = bag.created!.name;
         if (deps.simulation) {
             if (bag.categoriesResult === undefined) {
                 throw new Error('simulation: missing gateway stub categoriesResult');
@@ -89,20 +85,18 @@ async function runSubmitCreateCategory(
             }
             bag.categoriesResult = await deps.gateways.fetchCategories();
         }
-        await submitCreateCategoryFunctions.setCategories(bag, deps.lookups);
+        bag.categories = bag.categoriesResult!.categories;
 
-        stage = 'afterResolve';
-        outcome = await submitCreateCategoryFunctions.resolveOutcome(bag, deps.lookups);
-        await journal(stage, { outcome });
+        outcome = 'success';
+        await journal('resolved', { outcome });
         await applySubmitCreateCategoryEffects(outcome, bag, deps.effects);
-        stage = 'beforeReturn';
-        await journal(stage, { outcome });
+        await journal('done', { outcome });
         if (outcome === 'success') {
             await deps.modules.todos.reloadTodos({ categoryId: bag.categoryId!, categoryName: bag.categoryName!, filter: bag.filter! });
         }
     } catch (error) {
         try {
-            await journal(stage, { error });
+            await journal('failed', { error });
         } catch {
         }
         throw error;

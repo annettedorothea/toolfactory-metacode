@@ -1,8 +1,7 @@
-import { journalWriter, type Journal, type JournalStage } from '../../journal/journal.js';
+import { journalWriter, type Journal } from '../../journal/journal.js';
 import type { Runtime, SimulationFlag, DevExecuteFlag } from '../../utils/runtime.js';
 import type { Spawn } from '../../utils/spawn.js';
 import type { Transaction } from '../../utils/transaction.js';
-import { toggleTodoFunctions } from '../../../todos/toggleTodoFunctions.js';
 import type { TodosModules } from '../todosApi.js';
 import type { TodosLookups } from '../todosLookups.js';
 import type { TodosEffects } from '../todosEffects.js';
@@ -62,13 +61,10 @@ async function runToggleTodo(
     deps: ToggleTodoDeps
 ): Promise<void> {
     const journal = journalWriter(deps, { module: MODULE, command: COMMAND }, bag);
-    let stage: JournalStage = 'beforePins';
     let outcome: ToggleTodoOutcome;
     try {
-        await journal(stage);
-
-        stage = 'beforeResolve';
-        await journal(stage);
+        await journal('start');
+        await journal('pinned');
 
         if (deps.simulation) {
             if (bag.toggled === undefined) {
@@ -81,18 +77,16 @@ async function runToggleTodo(
             bag.toggled = await deps.gateways.apiToggleTodo(bag.todoId!);
         }
 
-        stage = 'afterResolve';
-        outcome = await toggleTodoFunctions.resolveOutcome(bag, deps.lookups);
-        await journal(stage, { outcome });
+        outcome = 'success';
+        await journal('resolved', { outcome });
         await applyToggleTodoEffects(outcome, bag, deps.effects);
-        stage = 'beforeReturn';
-        await journal(stage, { outcome });
+        await journal('done', { outcome });
         if (outcome === 'success') {
             await deps.modules.todos.reloadTodos({ categoryId: bag.categoryId!, categoryName: bag.categoryName!, filter: bag.filter! });
         }
     } catch (error) {
         try {
-            await journal(stage, { error });
+            await journal('failed', { error });
         } catch {
         }
         throw error;

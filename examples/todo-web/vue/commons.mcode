@@ -10,13 +10,13 @@ effects {
 
 command init(categoryName: String, filter: String) {
   on success {
-    call (loadApp)
+    call [loadApp]
   }
 }
 
 command loadApp(categoryName: String, filter: String) {
   on success {
-    call (categories.loadForRoute)
+    call [categories.loadForRoute]
   }
 }
 
@@ -29,6 +29,6 @@ command changeFilter(categoryId: String, categoryName: String, filter: String) {
 command selectCategory(categoryId: String, categoryName: String, filter: String) {
   on success {
     setRoute
-    call (todos.reloadTodos)
+    call [todos.reloadTodos]
   }
 }

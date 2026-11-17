@@ -2,7 +2,7 @@ import { bagForJournal } from '../utils/bagForJournal.js';
 
 export const APP_VERSION = '0.0.1';
 
-export type JournalStage = 'beforePins' | 'beforeResolve' | 'afterResolve' | 'beforeReturn';
+export type JournalStage = 'start' | 'pinned' | 'resolved' | 'done' | 'failed';
 
 export type JournalRecord<TBag extends object = object> = {
     stage: JournalStage

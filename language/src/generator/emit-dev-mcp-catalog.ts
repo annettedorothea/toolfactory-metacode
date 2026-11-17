@@ -1,5 +1,5 @@
 import type { Command, Pin, Query, TypeExpr } from '../generated/ast.js';
-import { isGatewayStep, isNamedType, isPrimitive, isTypeBody } from '../generated/ast.js';
+import { isAssignStep, isNamedType, isPrimitive, isTypeBody } from '../generated/ast.js';
 import type { ModuleModel } from './module-model.js';
 
 export type McpCatalogMode = 'dev' | 'simulation';
@@ -121,7 +121,7 @@ function buildTool(
 
     if (mode === 'simulation') {
         for (const step of operation.steps) {
-            if (!isGatewayStep(step)) {
+            if (!isAssignStep(step) || !step.gateway) {
                 continue;
             }
             properties[step.bagName] = {

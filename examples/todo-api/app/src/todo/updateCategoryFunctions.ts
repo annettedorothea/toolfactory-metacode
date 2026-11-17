@@ -3,17 +3,16 @@ import type { UpdateCategoryFunctions } from '../generated/todo/updateCategoryFu
 import { DEMO_API_KEY } from './demoApiKey.js';
 
 export const updateCategoryFunctions: UpdateCategoryFunctions = {
-    async resolveOutcome(bag, lookups) {
+    async ensureCanUpdate(bag) {
         if (bag.credential !== DEMO_API_KEY) {
             unauthenticated(bag, 'category mutations require X-Api-Key demo-api-key');
         }
-        if (!(await lookups.hasCategory(bag.categoryId))) {
+        if (!bag.categoryExists) {
             invalid(bag, `category ${bag.categoryId} does not exist.`);
         }
-        const existing = await lookups.categoryByName(bag.name);
+        const existing = bag.existingByName!;
         if (existing.found && existing.category?.categoryId !== bag.categoryId) {
             conflict(bag, `category name ${bag.name} already exists.`);
         }
-        return 'success';
     }
 };

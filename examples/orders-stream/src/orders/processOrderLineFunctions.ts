@@ -1,7 +1,7 @@
 import type { ProcessOrderLineFunctions } from '../generated/orders/processOrderLineFunctions.js';
 
 export const processOrderLineFunctions: ProcessOrderLineFunctions = {
-    async resolveOutcome(bag, _lookups) {
+    async resolveOutcome(bag) {
         if (bag.kind === 'purchase') {
             return 'purchase';
         }

@@ -1,4 +1,4 @@
-import { journalWriter, type Journal, type JournalStage } from '../../journal/journal.js';
+import { journalWriter, type Journal } from '../../journal/journal.js';
 import { requireBagFields } from '../../utils/requireBagFields.js';
 import type { Runtime, SimulationFlag, DevExecuteFlag } from '../../utils/runtime.js';
 import type { Spawn } from '../../utils/spawn.js';
@@ -57,32 +57,31 @@ async function runToggleAll(
     deps: ToggleAllDeps
 ): Promise<void> {
     const journal = journalWriter(deps, { module: MODULE, command: COMMAND }, bag);
-    let stage: JournalStage = 'beforePins';
     let outcome: ToggleAllOutcome;
     try {
-        await journal(stage);
+        await journal('start');
+        await journal('pinned');
 
-        stage = 'beforeResolve';
-        await journal(stage);
+        bag.categoryExists = await deps.lookups.hasCategory(bag.categoryId!);
+        await toggleAllFunctions.ensureCategoryPresent(bag);
+        bag.todos = await deps.lookups.todosByCategory(bag.categoryId!);
+        bag.updatedDateTime = bag.timestamp;
 
-        await toggleAllFunctions.setDone(bag, deps.lookups);
-        await toggleAllFunctions.setIds(bag, deps.lookups);
-        await toggleAllFunctions.setUpdatedDateTime(bag, deps.lookups);
-
-        stage = 'afterResolve';
-        outcome = await toggleAllFunctions.resolveOutcome(bag, deps.lookups);
-        await journal(stage, { outcome });
+        outcome = await toggleAllFunctions.resolveOutcome(bag);
+        await journal('resolved', { outcome });
         await applyToggleAllEffects(outcome, bag, deps.effects);
-        stage = 'beforeReturn';
-        await journal(stage, { outcome });
+        await journal('done', { outcome });
     } catch (error) {
         try {
-            await journal(stage, { error });
+            await journal('failed', { error });
         } catch {
         }
         throw error;
     }
-    if (outcome === 'success') {
+    if (outcome === 'completeOpen') {
+            return;
+    }
+    if (outcome === 'reopenAll') {
             return;
     }
     const _exhaustive: never = outcome;
@@ -90,11 +89,18 @@ async function runToggleAll(
 }
 
 export async function applyToggleAllEffects(outcome: ToggleAllOutcome, bag: ToggleAllBag, effects: TodoEffects): Promise<void> {
-    if (outcome === 'success') {
-        requireBagFields(bag, ['ids', 'done', 'updatedDateTime'] as const);
-        await effects.toggleAll({
-            ids: bag.ids,
-            done: bag.done,
+    if (outcome === 'completeOpen') {
+        requireBagFields(bag, ['categoryId', 'updatedDateTime'] as const);
+        await effects.completeOpenInCategory({
+            categoryId: bag.categoryId,
+            updatedDateTime: bag.updatedDateTime,
+        });
+        return;
+    }
+    if (outcome === 'reopenAll') {
+        requireBagFields(bag, ['categoryId', 'updatedDateTime'] as const);
+        await effects.reopenAllInCategory({
+            categoryId: bag.categoryId,
             updatedDateTime: bag.updatedDateTime,
         });
         return;

@@ -1,9 +1,8 @@
-import { journalWriter, type Journal, type JournalStage } from '../../journal/journal.js';
+import { journalWriter, type Journal } from '../../journal/journal.js';
 import { requireBagFields } from '../../utils/requireBagFields.js';
 import type { Runtime, SimulationFlag, DevExecuteFlag } from '../../utils/runtime.js';
 import type { Spawn } from '../../utils/spawn.js';
 import type { Transaction } from '../../utils/transaction.js';
-import { loadUserNamesFunctions } from '../../../todos/loadUserNamesFunctions.js';
 import type { TodosModules } from '../todosApi.js';
 import type { TodosLookups } from '../todosLookups.js';
 import type { TodosEffects } from '../todosEffects.js';
@@ -55,13 +54,10 @@ async function runLoadUserNames(
     deps: LoadUserNamesDeps
 ): Promise<void> {
     const journal = journalWriter(deps, { module: MODULE, command: COMMAND }, bag);
-    let stage: JournalStage = 'beforePins';
     let outcome: LoadUserNamesOutcome;
     try {
-        await journal(stage);
-
-        stage = 'beforeResolve';
-        await journal(stage);
+        await journal('start');
+        await journal('pinned');
 
         if (deps.simulation) {
             if (bag.userNamesResult === undefined) {
@@ -73,17 +69,15 @@ async function runLoadUserNames(
             }
             bag.userNamesResult = await deps.gateways.fetchUserNames();
         }
-        await loadUserNamesFunctions.setNames(bag, deps.lookups);
+        bag.names = bag.userNamesResult!.names;
 
-        stage = 'afterResolve';
-        outcome = await loadUserNamesFunctions.resolveOutcome(bag, deps.lookups);
-        await journal(stage, { outcome });
+        outcome = 'ok';
+        await journal('resolved', { outcome });
         await applyLoadUserNamesEffects(outcome, bag, deps.effects);
-        stage = 'beforeReturn';
-        await journal(stage, { outcome });
+        await journal('done', { outcome });
     } catch (error) {
         try {
-            await journal(stage, { error });
+            await journal('failed', { error });
         } catch {
         }
         throw error;

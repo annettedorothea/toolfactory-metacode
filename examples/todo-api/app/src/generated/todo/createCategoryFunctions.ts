@@ -1,6 +1,5 @@
-import type { TodoLookups } from './todoLookups.js';
-import type { CreateCategoryBag, CreateCategoryOutcome } from './todoTypes.js';
+import type { CreateCategoryBag } from './todoTypes.js';
 
 export interface CreateCategoryFunctions {
-    resolveOutcome(bag: CreateCategoryBag, lookups: TodoLookups): Promise<CreateCategoryOutcome>
+    ensureCanCreate(bag: CreateCategoryBag): Promise<void>
 }

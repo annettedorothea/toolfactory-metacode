@@ -24,7 +24,7 @@ command followUp(categoryId: String) {
 }
 command start(categoryId: String): { categoryId: String } {
   on success {
-    call (followUp)
+    call [followUp]
   }
 }
 `
@@ -99,7 +99,7 @@ command notify(description: String) {
 }
 command start(description: String) {
   on success {
-    spawn (notify)
+    spawn [notify]
   }
 }
 `
@@ -131,7 +131,7 @@ command start(description: String) {
             `module demo
 version v1
 query names(): { names: String[] } {
-  set names: String[]
+  names: String[] = compute
 }
 `
         );
@@ -143,7 +143,7 @@ query names(): { names: String[] } {
         );
         assert.match(
             query,
-            /\} catch \(error\) \{\n {8}try \{\n {12}await journal\(stage, \{ error \}\);\n {8}\} catch \{\n {8}\}\n {8}throw error;/
+            /\} catch \(error\) \{\n {8}try \{\n {12}await journal\('failed', \{ error \}\);\n {8}\} catch \{\n {8}\}\n {8}throw error;/
         );
     });
 });

@@ -3,10 +3,7 @@ import type { LoadForRouteFunctions } from '../generated/categories/loadForRoute
 const DEFAULT_NAME = 'defaultCategory';
 
 export const loadForRouteFunctions: LoadForRouteFunctions = {
-    async setCategories(bag, _lookups) {
-        bag.categories = bag.categoriesResult!.categories;
-    },
-    async setCategoryId(bag, _lookups) {
+    async computeCategoryId(bag) {
         const requested = bag.categoryName.trim() || DEFAULT_NAME;
         const categories = bag.categories!;
         const category =
@@ -18,8 +15,5 @@ export const loadForRouteFunctions: LoadForRouteFunctions = {
         }
         bag.categoryId = category.categoryId;
         bag.categoryName = category.name;
-    },
-    async resolveOutcome(_bag, _lookups) {
-        return 'ok';
     }
 };

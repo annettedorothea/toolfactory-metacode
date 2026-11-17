@@ -9,6 +9,9 @@ import * as langium from 'langium';
 export const MetacodeTerminals = {
     WS: /\s+/,
     ID: /[_a-zA-Z][\w_]*/,
+    INT: /[-+]?\d+/,
+    FLOAT: /[-+]?\d+\.\d+/,
+    STRING: /"([^"\\]|\\.)*"/,
     ML_COMMENT: /\/\*[\s\S]*?\*\//,
     SL_COMMENT: /\/\/[^\n\r]*/,
 };
@@ -21,6 +24,7 @@ export type MetacodeKeywordNames =
     | ","
     | "."
     | ":"
+    | "="
     | "?"
     | "Any"
     | "Boolean"
@@ -29,11 +33,15 @@ export type MetacodeKeywordNames =
     | "Integer"
     | "String"
     | "Uuid"
+    | "["
     | "[]"
+    | "]"
     | "call"
     | "command"
+    | "compute"
     | "effects"
-    | "gateway"
+    | "ensure"
+    | "false"
     | "gateways"
     | "import"
     | "lookups"
@@ -41,14 +49,41 @@ export type MetacodeKeywordNames =
     | "on"
     | "pin"
     | "query"
-    | "set"
     | "spawn"
+    | "true"
     | "type"
     | "version"
     | "{"
     | "}";
 
 export type MetacodeTokenNames = MetacodeTerminalNames | MetacodeKeywordNames;
+
+export interface AssignStep extends langium.AstNode {
+    readonly $container: Command | Query;
+    readonly $type: 'AssignStep';
+    bagName: string;
+    bagType: TypeExpr;
+    compute?: 'compute';
+    gateway?: langium.Reference<GatewayFunction>;
+    lit?: Literal;
+    lookup?: langium.Reference<LookupFunction>;
+    path: Array<string>;
+}
+
+export const AssignStep = {
+    $type: 'AssignStep',
+    bagName: 'bagName',
+    bagType: 'bagType',
+    compute: 'compute',
+    gateway: 'gateway',
+    lit: 'lit',
+    lookup: 'lookup',
+    path: 'path'
+} as const;
+
+export function isAssignStep(item: unknown): item is AssignStep {
+    return reflection.isInstance(item, AssignStep.$type);
+}
 
 export interface Call extends langium.AstNode {
     readonly $container: On;
@@ -73,7 +108,7 @@ export interface Command extends langium.AstNode {
     params: Array<Field>;
     pins: Array<Pin>;
     returnType?: TypeExpr;
-    steps: Array<GatewayStep | SetField>;
+    steps: Array<AssignStep | EnsureStep>;
 }
 
 export const Command = {
@@ -141,6 +176,21 @@ export const Effects = {
 
 export function isEffects(item: unknown): item is Effects {
     return reflection.isInstance(item, Effects.$type);
+}
+
+export interface EnsureStep extends langium.AstNode {
+    readonly $container: Command | Query;
+    readonly $type: 'EnsureStep';
+    name: string;
+}
+
+export const EnsureStep = {
+    $type: 'EnsureStep',
+    name: 'name'
+} as const;
+
+export function isEnsureStep(item: unknown): item is EnsureStep {
+    return reflection.isInstance(item, EnsureStep.$type);
 }
 
 export interface Field extends langium.AstNode {
@@ -213,25 +263,6 @@ export function isGateways(item: unknown): item is Gateways {
     return reflection.isInstance(item, Gateways.$type);
 }
 
-export interface GatewayStep extends langium.AstNode {
-    readonly $container: Command | Query;
-    readonly $type: 'GatewayStep';
-    bagName: string;
-    bagType: TypeExpr;
-    gateway: langium.Reference<GatewayFunction>;
-}
-
-export const GatewayStep = {
-    $type: 'GatewayStep',
-    bagName: 'bagName',
-    bagType: 'bagType',
-    gateway: 'gateway'
-} as const;
-
-export function isGatewayStep(item: unknown): item is GatewayStep {
-    return reflection.isInstance(item, GatewayStep.$type);
-}
-
 export interface Import extends langium.AstNode {
     readonly $container: MetacodeFile;
     readonly $type: 'Import';
@@ -245,6 +276,27 @@ export const Import = {
 
 export function isImport(item: unknown): item is Import {
     return reflection.isInstance(item, Import.$type);
+}
+
+export interface Literal extends langium.AstNode {
+    readonly $container: AssignStep;
+    readonly $type: 'Literal';
+    bool?: 'false' | 'true';
+    float?: string;
+    int?: string;
+    str?: string;
+}
+
+export const Literal = {
+    $type: 'Literal',
+    bool: 'bool',
+    float: 'float',
+    int: 'int',
+    str: 'str'
+} as const;
+
+export function isLiteral(item: unknown): item is Literal {
+    return reflection.isInstance(item, Literal.$type);
 }
 
 export interface LookupFunction extends langium.AstNode {
@@ -400,7 +452,7 @@ export interface Query extends langium.AstNode {
     params: Array<Field>;
     pins: Array<Pin>;
     returnType: TypeBody;
-    steps: Array<GatewayStep | SetField>;
+    steps: Array<AssignStep | EnsureStep>;
 }
 
 export const Query = {
@@ -414,23 +466,6 @@ export const Query = {
 
 export function isQuery(item: unknown): item is Query {
     return reflection.isInstance(item, Query.$type);
-}
-
-export interface SetField extends langium.AstNode {
-    readonly $container: Command | Query;
-    readonly $type: 'SetField';
-    name: string;
-    type: TypeExpr;
-}
-
-export const SetField = {
-    $type: 'SetField',
-    name: 'name',
-    type: 'type'
-} as const;
-
-export function isSetField(item: unknown): item is SetField {
-    return reflection.isInstance(item, SetField.$type);
 }
 
 export interface Spawn extends langium.AstNode {
@@ -481,7 +516,7 @@ export function isTypeDecl(item: unknown): item is TypeDecl {
 }
 
 export interface TypeExpr extends langium.AstNode {
-    readonly $container: Command | EffectBinding | EffectFunction | Field | GatewayFunction | GatewayStep | LookupFunction | Pin | SetField;
+    readonly $container: AssignStep | Command | EffectBinding | EffectFunction | Field | GatewayFunction | LookupFunction | Pin;
     readonly $type: 'TypeExpr';
     arrays: Array<'[]'>;
     primary: PrimaryType;
@@ -498,17 +533,19 @@ export function isTypeExpr(item: unknown): item is TypeExpr {
 }
 
 export type MetacodeAstType = {
+    AssignStep: AssignStep
     Call: Call
     Command: Command
     EffectBinding: EffectBinding
     EffectFunction: EffectFunction
     Effects: Effects
+    EnsureStep: EnsureStep
     Field: Field
     FollowTarget: FollowTarget
     GatewayFunction: GatewayFunction
-    GatewayStep: GatewayStep
     Gateways: Gateways
     Import: Import
+    Literal: Literal
     LookupFunction: LookupFunction
     Lookups: Lookups
     Member: Member
@@ -519,7 +556,6 @@ export type MetacodeAstType = {
     PrimaryType: PrimaryType
     Primitive: Primitive
     Query: Query
-    SetField: SetField
     Spawn: Spawn
     TypeBody: TypeBody
     TypeDecl: TypeDecl
@@ -528,6 +564,41 @@ export type MetacodeAstType = {
 
 export class MetacodeAstReflection extends langium.AbstractAstReflection {
     override readonly types = {
+        AssignStep: {
+            name: AssignStep.$type,
+            properties: {
+                bagName: {
+                    name: AssignStep.bagName
+                },
+                bagType: {
+                    name: AssignStep.bagType
+                },
+                compute: {
+                    name: AssignStep.compute,
+                    optional: true
+                },
+                gateway: {
+                    name: AssignStep.gateway,
+                    referenceType: GatewayFunction.$type,
+                    optional: true
+                },
+                lit: {
+                    name: AssignStep.lit,
+                    optional: true
+                },
+                lookup: {
+                    name: AssignStep.lookup,
+                    referenceType: LookupFunction.$type,
+                    optional: true
+                },
+                path: {
+                    name: AssignStep.path,
+                    defaultValue: [],
+                    optional: true
+                }
+            },
+            superTypes: []
+        },
         Call: {
             name: Call.$type,
             properties: {
@@ -617,6 +688,15 @@ export class MetacodeAstReflection extends langium.AbstractAstReflection {
             },
             superTypes: [Member.$type]
         },
+        EnsureStep: {
+            name: EnsureStep.$type,
+            properties: {
+                name: {
+                    name: EnsureStep.name
+                }
+            },
+            superTypes: []
+        },
         Field: {
             name: Field.$type,
             properties: {
@@ -666,22 +746,6 @@ export class MetacodeAstReflection extends langium.AbstractAstReflection {
             },
             superTypes: []
         },
-        GatewayStep: {
-            name: GatewayStep.$type,
-            properties: {
-                bagName: {
-                    name: GatewayStep.bagName
-                },
-                bagType: {
-                    name: GatewayStep.bagType
-                },
-                gateway: {
-                    name: GatewayStep.gateway,
-                    referenceType: GatewayFunction.$type
-                }
-            },
-            superTypes: []
-        },
         Gateways: {
             name: Gateways.$type,
             properties: {
@@ -699,6 +763,28 @@ export class MetacodeAstReflection extends langium.AbstractAstReflection {
                 module: {
                     name: Import.module,
                     referenceType: MetacodeFile.$type
+                }
+            },
+            superTypes: []
+        },
+        Literal: {
+            name: Literal.$type,
+            properties: {
+                bool: {
+                    name: Literal.bool,
+                    optional: true
+                },
+                float: {
+                    name: Literal.float,
+                    optional: true
+                },
+                int: {
+                    name: Literal.int,
+                    optional: true
+                },
+                str: {
+                    name: Literal.str,
+                    optional: true
                 }
             },
             superTypes: []
@@ -855,18 +941,6 @@ export class MetacodeAstReflection extends langium.AbstractAstReflection {
                 }
             },
             superTypes: [Member.$type]
-        },
-        SetField: {
-            name: SetField.$type,
-            properties: {
-                name: {
-                    name: SetField.name
-                },
-                type: {
-                    name: SetField.type
-                }
-            },
-            superTypes: []
         },
         Spawn: {
             name: Spawn.$type,

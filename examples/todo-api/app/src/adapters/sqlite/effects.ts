@@ -100,15 +100,16 @@ export function createTodoEffects(db: Database.Database): TodoEffects {
             return toTodo(row);
         },
 
-        async toggleAll(args) {
-            if (args.ids.length === 0) {
-                return;
-            }
-            const marks = args.ids.map(() => '?').join(', ');
-            db.prepare(`UPDATE todos SET done = ?, updated_at = ? WHERE id IN (${marks})`).run(
-                args.done ? 1 : 0,
+        async completeOpenInCategory(args) {
+            db.prepare(
+                `UPDATE todos SET done = 1, updated_at = ? WHERE category_id = ? AND done = 0`
+            ).run(args.updatedDateTime, args.categoryId);
+        },
+
+        async reopenAllInCategory(args) {
+            db.prepare(`UPDATE todos SET done = 0, updated_at = ? WHERE category_id = ?`).run(
                 args.updatedDateTime,
-                ...args.ids
+                args.categoryId
             );
         },
 

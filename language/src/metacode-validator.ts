@@ -15,10 +15,11 @@ import {
     type On,
     type Pin,
     type Query,
-    type SetField,
-    type GatewayStep,
+    type AssignStep,
+    type EnsureStep,
     type TypeBody,
     type TypeDecl,
+    type TypeExpr,
     type GatewayFunction,
     isEffects,
     isGateways,
@@ -27,8 +28,10 @@ import {
     isQuery,
     isTypeBody,
     isTypeDecl,
-    isSetField,
-    isGatewayStep
+    isAssignStep,
+    isEnsureStep,
+    isNamedType,
+    isPrimitive
 } from './generated/ast.js';
 import { matchCommandReturn } from './return-bag.js';
 import { pinSignature, typeSignature } from './type-signature.js';
@@ -55,6 +58,7 @@ type BagEntry = {
     signature: string;
     optional: boolean;
     node: AstNode;
+    type?: TypeExpr;
 };
 
 const RESERVED_BAG_NAMES = new Set(['id', 'timestamp', 'bagVersion', 'credential']);
@@ -172,10 +176,11 @@ export class MetacodeValidator {
         this.checkReservedFieldNames(command.params, accept, 'parameter');
         this.checkReservedPins(command.pins, accept);
         this.checkReservedSteps(command.steps, accept);
+        this.checkEnsureNames(command.steps, accept);
 
         const base = this.baseBag(command.params, command.pins, command.steps, command);
         this.reportDuplicateBagNames(base, accept);
-        this.checkGatewaySteps(command.steps, base, accept);
+        this.checkAssignSteps(command.steps, base, accept);
         this.checkEffectBagBindings(command, base, accept);
 
         const outcomeNames = new Map<string, On>();
@@ -215,10 +220,11 @@ export class MetacodeValidator {
         this.checkReservedFieldNames(query.params, accept, 'parameter');
         this.checkReservedPins(query.pins, accept);
         this.checkReservedSteps(query.steps, accept);
+        this.checkEnsureNames(query.steps, accept);
 
         const bag = this.baseBag(query.params, query.pins, query.steps, query);
         this.reportDuplicateBagNames(bag, accept);
-        this.checkGatewaySteps(query.steps, bag, accept);
+        this.checkAssignSteps(query.steps, bag, accept);
         this.checkReturnFieldsInBag(query.returnType, bag, accept);
     };
 
@@ -493,7 +499,7 @@ export class MetacodeValidator {
     private baseBag(
         params: Field[],
         pins: Pin[],
-        steps: Array<SetField | GatewayStep>,
+        steps: Array<AssignStep | EnsureStep>,
         owner: AstNode
     ): BagEntry[] {
         const entries: BagEntry[] = [
@@ -507,7 +513,8 @@ export class MetacodeValidator {
                 name: param.name,
                 signature: typeSignature(param.type),
                 optional: Boolean(param.optional),
-                node: param
+                node: param,
+                type: param.type
             });
         }
         for (const pin of pins) {
@@ -515,23 +522,18 @@ export class MetacodeValidator {
                 name: pin.name,
                 signature: pinSignature(pin),
                 optional: false,
-                node: pin
+                node: pin,
+                type: pin.type
             });
         }
         for (const step of steps) {
-            if (isSetField(step)) {
-                entries.push({
-                    name: step.name,
-                    signature: typeSignature(step.type),
-                    optional: true,
-                    node: step
-                });
-            } else if (isGatewayStep(step)) {
+            if (isAssignStep(step)) {
                 entries.push({
                     name: step.bagName,
                     signature: typeSignature(step.bagType),
                     optional: true,
-                    node: step
+                    node: step,
+                    type: step.bagType
                 });
             }
         }
@@ -580,80 +582,233 @@ export class MetacodeValidator {
     }
 
     private checkReservedSteps(
-        steps: Array<SetField | GatewayStep>,
+        steps: Array<AssignStep | EnsureStep>,
         accept: ValidationAcceptor
     ): void {
         for (const step of steps) {
-            if (isSetField(step)) {
-                if (RESERVED_BAG_NAMES.has(step.name) || RESERVED_PARAM_NAMES.has(step.name)) {
-                    accept('error', `'${step.name}' is reserved and cannot be a set field.`, {
-                        node: step,
-                        property: 'name'
-                    });
-                }
-            } else if (isGatewayStep(step)) {
-                if (
-                    RESERVED_BAG_NAMES.has(step.bagName) ||
-                    RESERVED_PARAM_NAMES.has(step.bagName)
-                ) {
-                    accept(
-                        'error',
-                        `'${step.bagName}' is reserved and cannot be a gateway bag field.`,
-                        { node: step, property: 'bagName' }
-                    );
-                }
+            if (!isAssignStep(step)) {
+                continue;
+            }
+            if (RESERVED_BAG_NAMES.has(step.bagName) || RESERVED_PARAM_NAMES.has(step.bagName)) {
+                accept('error', `'${step.bagName}' is reserved and cannot be an assign field.`, {
+                    node: step,
+                    property: 'bagName'
+                });
             }
         }
     }
 
-    private checkGatewaySteps(
-        steps: Array<SetField | GatewayStep>,
+    private checkEnsureNames(
+        steps: Array<AssignStep | EnsureStep>,
+        accept: ValidationAcceptor
+    ): void {
+        const names = new Map<string, EnsureStep>();
+        for (const step of steps) {
+            if (!isEnsureStep(step)) {
+                continue;
+            }
+            const previous = names.get(step.name);
+            if (previous) {
+                accept('error', `Duplicate ensure name '${step.name}'.`, {
+                    node: step,
+                    property: 'name'
+                });
+            } else {
+                names.set(step.name, step);
+            }
+        }
+    }
+
+    private checkAssignSteps(
+        steps: Array<AssignStep | EnsureStep>,
         initialBag: BagEntry[],
         accept: ValidationAcceptor
     ): void {
-        const bagMap = new Map(initialBag.map((entry) => [entry.name, entry]));
+        const bagMap = new Map<string, BagEntry>();
+        for (const entry of initialBag) {
+            if (isAssignStep(entry.node)) {
+                continue;
+            }
+            bagMap.set(entry.name, entry);
+        }
         for (const step of steps) {
-            if (isSetField(step)) {
+            if (!isAssignStep(step)) {
                 continue;
             }
-            if (!isGatewayStep(step)) {
+            if (step.compute === 'compute') {
+                bagMap.set(step.bagName, {
+                    name: step.bagName,
+                    signature: typeSignature(step.bagType),
+                    optional: true,
+                    node: step,
+                    type: step.bagType
+                });
                 continue;
             }
-            const gateway = step.gateway.ref;
-            if (!gateway) {
-                continue;
+            if (step.lit) {
+                const litSig = this.literalSignature(step.lit);
+                const actual = typeSignature(step.bagType);
+                if (!litSig || litSig !== actual) {
+                    accept(
+                        'error',
+                        `Literal ${litSig ?? '?'} does not match bag binding ${actual}.`,
+                        { node: step, property: 'bagType' }
+                    );
+                }
+            } else if (step.path.length > 0) {
+                this.checkAssignPath(step, bagMap, accept);
+            } else {
+                const fn = step.lookup?.ref ?? step.gateway?.ref;
+                const kind = step.lookup ? 'Lookup' : 'Gateway';
+                const property = step.lookup ? 'lookup' : 'gateway';
+                if (fn) {
+                    const expected = typeSignature(fn.returnType);
+                    const actual = typeSignature(step.bagType);
+                    if (expected !== actual) {
+                        accept(
+                            'error',
+                            `${kind} '${fn.name}' returns ${expected}, bag binding declares ${actual}.`,
+                            { node: step, property: 'bagType' }
+                        );
+                    }
+                    for (const param of fn.params) {
+                        const entry = bagMap.get(param.name);
+                        if (!entry) {
+                            if (!param.optional) {
+                                accept(
+                                    'error',
+                                    `${kind} '${fn.name}' needs bag field '${param.name}'.`,
+                                    { node: step, property }
+                                );
+                            }
+                            continue;
+                        }
+                        const expectedParam = typeSignature(param.type);
+                        if (entry.signature !== expectedParam) {
+                            accept(
+                                'error',
+                                `${kind} '${fn.name}' parameter '${param.name}' expects ${expectedParam}, bag has ${entry.signature}.`,
+                                { node: step, property }
+                            );
+                        }
+                    }
+                }
             }
-            const expected = typeSignature(gateway.returnType);
-            const actual = typeSignature(step.bagType);
-            if (expected !== actual) {
+            bagMap.set(step.bagName, {
+                name: step.bagName,
+                signature: typeSignature(step.bagType),
+                optional: true,
+                node: step,
+                type: step.bagType
+            });
+        }
+    }
+
+    private literalSignature(lit: {
+        bool?: string;
+        int?: string;
+        float?: string;
+        str?: string;
+    }): string | undefined {
+        if (lit.bool !== undefined) {
+            return 'Boolean';
+        }
+        if (lit.int !== undefined) {
+            return 'Integer';
+        }
+        if (lit.float !== undefined) {
+            return 'Float';
+        }
+        if (lit.str !== undefined) {
+            return 'String';
+        }
+        return undefined;
+    }
+
+    private checkAssignPath(
+        step: AssignStep,
+        bagMap: Map<string, BagEntry>,
+        accept: ValidationAcceptor
+    ): void {
+        const path = step.path;
+        if (path.length === 1 && path[0] === step.bagName) {
+            accept('error', `Assign '${step.bagName}' cannot reference itself.`, {
+                node: step,
+                property: 'path'
+            });
+            return;
+        }
+        const root = bagMap.get(path[0]!);
+        if (!root) {
+            accept('error', `Bag path starts with unknown field '${path[0]}'.`, {
+                node: step,
+                property: 'path'
+            });
+            return;
+        }
+        if (path.length === 1) {
+            if (root.signature !== typeSignature(step.bagType)) {
                 accept(
                     'error',
-                    `Gateway '${gateway.name}' returns ${expected}, bag binding declares ${actual}.`,
+                    `Bag field '${path[0]}' has ${root.signature}, bag binding declares ${typeSignature(step.bagType)}.`,
                     { node: step, property: 'bagType' }
                 );
             }
-            for (const param of gateway.params) {
-                const entry = bagMap.get(param.name);
-                if (!entry) {
-                    if (!param.optional) {
-                        accept(
-                            'error',
-                            `Gateway '${gateway.name}' needs bag field '${param.name}'.`,
-                            { node: step, property: 'gateway' }
-                        );
-                    }
-                    continue;
-                }
-                const expectedParam = typeSignature(param.type);
-                if (entry.signature !== expectedParam) {
-                    accept(
-                        'error',
-                        `Gateway '${gateway.name}' parameter '${param.name}' expects ${expectedParam}, bag has ${entry.signature}.`,
-                        { node: step, property: 'gateway' }
-                    );
-                }
-            }
+            return;
         }
+        if (!root.type) {
+            accept('error', `Bag field '${path[0]}' has no navigable type.`, {
+                node: step,
+                property: 'path'
+            });
+            return;
+        }
+        let current: TypeExpr | undefined = root.type;
+        for (let i = 1; i < path.length; i++) {
+            const seg = path[i]!;
+            const fields = this.typeFields(current);
+            if (!fields) {
+                accept(
+                    'error',
+                    `Cannot navigate '.${seg}' on non-object type ${typeSignature(current)}.`,
+                    { node: step, property: 'path' }
+                );
+                return;
+            }
+            const field = fields.find((f) => f.name === seg);
+            if (!field) {
+                accept('error', `Unknown field '${seg}' on ${typeSignature(current)}.`, {
+                    node: step,
+                    property: 'path'
+                });
+                return;
+            }
+            current = field.type;
+        }
+        if (current && typeSignature(current) !== typeSignature(step.bagType)) {
+            accept(
+                'error',
+                `Bag path yields ${typeSignature(current)}, bag binding declares ${typeSignature(step.bagType)}.`,
+                { node: step, property: 'bagType' }
+            );
+        }
+    }
+
+    private typeFields(type: TypeExpr): Field[] | undefined {
+        if (type.arrays.length > 0) {
+            return undefined;
+        }
+        const primary = type.primary;
+        if (isTypeBody(primary)) {
+            return primary.fields;
+        }
+        if (isNamedType(primary)) {
+            return primary.decl.ref?.fields;
+        }
+        if (isPrimitive(primary)) {
+            return undefined;
+        }
+        return undefined;
     }
 
     private reportDuplicateBagNames(entries: BagEntry[], accept: ValidationAcceptor): void {

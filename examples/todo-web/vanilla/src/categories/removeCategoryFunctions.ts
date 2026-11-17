@@ -3,10 +3,7 @@ import type { RemoveCategoryFunctions } from '../generated/categories/removeCate
 const DEFAULT_NAME = 'defaultCategory';
 
 export const removeCategoryFunctions: RemoveCategoryFunctions = {
-    async setCategories(bag, _lookups) {
-        bag.categories = bag.categoriesResult!.categories;
-    },
-    async setCategoryId(bag, _lookups) {
+    async computeCategoryId(bag) {
         const categories = bag.categories!;
         if (categories.length === 0) {
             throw new Error('no categories available after delete');
@@ -20,9 +17,5 @@ export const removeCategoryFunctions: RemoveCategoryFunctions = {
             bag.categoryId = active?.categoryId ?? categories[0]!.categoryId;
             bag.categoryName = active?.name ?? categories[0]!.name;
         }
-    },
-    async setCategoryName(_bag, _lookups) {},
-    async resolveOutcome(_bag, _lookups) {
-        return 'success';
     }
 };

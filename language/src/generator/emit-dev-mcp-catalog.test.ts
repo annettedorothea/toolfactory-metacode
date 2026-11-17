@@ -27,7 +27,7 @@ command createItem(title: String): { itemId: String } {
   }
 }
 query listItems(): { itemId: String } {
-  set itemId: String
+  itemId: String = compute
 }
 `
         );
@@ -157,7 +157,7 @@ gateways {
   echo(title: String): Echo
 }
 command createItem(title: String): { itemId: String } {
-  gateway echo echoResult: Echo
+  echoResult: Echo = gateways.echo
   pin itemId: String
   on success {
   }

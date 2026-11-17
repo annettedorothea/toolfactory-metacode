@@ -28,7 +28,7 @@ command createItem(title: String): { itemId: String } {
   }
 }
 query listItems(): { itemId: String } {
-  set itemId: String
+  itemId: String = compute
 }
 `
         );
@@ -99,8 +99,8 @@ gateways {
   echo(input: String): Echo
 }
 command shout(input: String): { out: String } {
-  gateway echo result: Echo
-  set out: String
+  result: Echo = gateways.echo
+  out: String = compute
   on success {
   }
 }
@@ -117,5 +117,52 @@ command shout(input: String): { out: String } {
         assert.match(shout, /simulation: missing gateway stub result/);
         assert.match(shout, /gateway stub present but simulation is off: result/);
         assert.match(shout, /bag\.result = await deps\.gateways\.echo\(bag\.input!\)/);
+    });
+
+    it('emits literal and bare bag-path assigns without compute hooks', async () => {
+        const projectRoot = await mkdtemp(path.join(os.tmpdir(), 'metacode-assign-lit-'));
+        await writeFile(
+            path.join(projectRoot, 'package.json'),
+            JSON.stringify({ name: 'assign-lit-fixture', version: '0.0.1' })
+        );
+        await writeFile(
+            path.join(projectRoot, 'demo.mcode'),
+            `module demo
+version v1
+type Wrap {
+  value: String
+}
+gateways {
+  load(): Wrap
+}
+command start(label: String): { flag: Boolean copied: String nested: String } {
+  wrap: Wrap = gateways.load
+  flag: Boolean = false
+  copied: String = label
+  nested: String = wrap.value
+  on success {
+  }
+}
+`
+        );
+        const loaded = await loadMetacodePaths([projectRoot]);
+        assert.equal(loaded.diagnostics.filter((d) => d.severity === 1).length, 0);
+        await generateProject({ projectRoot, modules: loaded.modules });
+        const start = await readFile(
+            path.join(projectRoot, 'src/generated/demo/commands/start.ts'),
+            'utf8'
+        );
+        assert.match(start, /bag\.flag = false;/);
+        assert.match(start, /bag\.copied = bag\.label;/);
+        assert.match(start, /bag\.nested = bag\.wrap!\.value;/);
+        assert.doesNotMatch(start, /computeFlag|computeCopied|computeNested/);
+        const iface = await readFile(
+            path.join(projectRoot, 'src/generated/demo/startFunctions.ts'),
+            'utf8'
+        );
+        assert.doesNotMatch(iface, /computeFlag|computeCopied|computeNested/);
+        assert.doesNotMatch(iface, /resolveOutcome/);
+        assert.match(start, /outcome = 'success';/);
+        assert.doesNotMatch(start, /resolveOutcome/);
     });
 });

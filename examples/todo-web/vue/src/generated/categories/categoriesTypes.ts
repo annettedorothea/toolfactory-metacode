@@ -161,8 +161,8 @@ export type RemoveCategoryBag = {
     deleted?: boolean
     categoriesResult?: CategoriesResult
     categories?: Category[]
-    categoryId?: string
     categoryName?: string
+    categoryId?: string
 };
 
 export type RemoveCategoryOutcome = 'success';

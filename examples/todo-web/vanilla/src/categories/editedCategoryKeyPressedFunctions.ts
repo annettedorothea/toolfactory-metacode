@@ -1,7 +1,7 @@
 import type { EditedCategoryKeyPressedFunctions } from '../generated/categories/editedCategoryKeyPressedFunctions.js';
 
 export const editedCategoryKeyPressedFunctions: EditedCategoryKeyPressedFunctions = {
-    async resolveOutcome(bag, _lookups) {
+    async resolveOutcome(bag) {
         if (bag.keyCode === 13) {
             return 'enter';
         }

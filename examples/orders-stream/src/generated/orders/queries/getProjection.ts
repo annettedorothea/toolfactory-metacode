@@ -1,6 +1,5 @@
-import { journalWriter, type Journal, type JournalStage } from '../../journal/journal.js';
+import { journalWriter, type Journal } from '../../journal/journal.js';
 import type { Runtime, SimulationFlag, DevExecuteFlag } from '../../utils/runtime.js';
-import { getProjectionFunctions } from '../../../orders/getProjectionFunctions.js';
 import type { OrdersGateways } from '../ordersGateways.js';
 import type { OrdersLookups } from '../ordersLookups.js';
 import type { GetProjectionBag, CategoryTotal } from '../ordersTypes.js';
@@ -39,20 +38,16 @@ export async function executeGetProjection(
     deps: GetProjectionDeps
 ): Promise<{ totals: CategoryTotal[] }> {
     const journal = journalWriter(deps, { module: MODULE, query: QUERY }, bag);
-    let stage: JournalStage = 'beforePins';
     try {
-        await journal(stage);
+        await journal('start');
 
-        stage = 'beforeResolve';
+        bag.totals = await deps.lookups.allTotals();
 
-        await getProjectionFunctions.setTotals(bag, deps.lookups);
-
-        stage = 'beforeReturn';
-        await journal(stage);
+        await journal('done');
         return { totals: bag.totals! };
     } catch (error) {
         try {
-            await journal(stage, { error });
+            await journal('failed', { error });
         } catch {
         }
         throw error;

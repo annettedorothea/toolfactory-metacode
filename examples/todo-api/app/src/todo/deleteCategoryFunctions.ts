@@ -3,13 +3,12 @@ import type { DeleteCategoryFunctions } from '../generated/todo/deleteCategoryFu
 import { DEMO_API_KEY } from './demoApiKey.js';
 
 export const deleteCategoryFunctions: DeleteCategoryFunctions = {
-    async resolveOutcome(bag, lookups) {
+    async ensureCanDelete(bag) {
         if (bag.credential !== DEMO_API_KEY) {
             unauthenticated(bag, 'category mutations require X-Api-Key demo-api-key');
         }
-        if (!(await lookups.hasCategory(bag.categoryId))) {
+        if (!bag.categoryExists) {
             invalid(bag, `category ${bag.categoryId} does not exist.`);
         }
-        return 'success';
     }
 };

@@ -3,6 +3,7 @@ import {
     type CategoriesModules
 } from '../generated/categories/categoriesApi.js';
 import type { CategoriesDispatchDeps } from '../generated/categories/dispatch.js';
+import type { CategoriesLookups } from '../generated/categories/categoriesLookups.js';
 import { createCommonsApi, type CommonsModules } from '../generated/commons/commonsApi.js';
 import type { CommonsDispatchDeps } from '../generated/commons/dispatch.js';
 import type { CommonsGateways } from '../generated/commons/commonsGateways.js';
@@ -10,12 +11,12 @@ import type { CommonsLookups } from '../generated/commons/commonsLookups.js';
 import type { Journal } from '../generated/journal/journal.js';
 import type { TodosDispatchDeps } from '../generated/todos/dispatch.js';
 import { createTodosApi, type TodosModules } from '../generated/todos/todosApi.js';
+import type { TodosLookups } from '../generated/todos/todosLookups.js';
 import type { Spawn } from '../generated/utils/spawn.js';
 import type { Transaction } from '../generated/utils/transaction.js';
 import { appendJournal, bumpLoading } from './todoStore.js';
 import { createCategoriesEffects, createCommonsEffects, createTodosEffects } from './effects.js';
 import { createCategoriesGateways, createTodosGateways } from './gateways.js';
-import { createCategoriesLookups, createTodosLookups } from './lookups.js';
 import { createBrowserRuntime } from './runtime.js';
 
 export type AppDeps = {
@@ -100,7 +101,7 @@ export function createAppDeps(options: AppDepsOptions = {}): AppDeps {
 
     const categoriesDeps: CategoriesDispatchDeps = {
         ...shared,
-        lookups: createCategoriesLookups(),
+        lookups: {} as CategoriesLookups,
         effects: createCategoriesEffects(),
         gateways: createCategoriesGateways(),
         modules: modules as unknown as CategoriesModules
@@ -109,7 +110,7 @@ export function createAppDeps(options: AppDepsOptions = {}): AppDeps {
 
     const todosDeps: TodosDispatchDeps = {
         ...shared,
-        lookups: createTodosLookups(),
+        lookups: {} as TodosLookups,
         effects: createTodosEffects(),
         gateways: createTodosGateways(),
         modules: modules as unknown as TodosModules

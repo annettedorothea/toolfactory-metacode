@@ -34,11 +34,11 @@ command processOrderLine(orderId: String, kind: String, categoryId: String, amou
   }
   on refund {
     applyRefund total: CategoryTotal
-    spawn (notifyAlert)
+    spawn [notifyAlert]
   }
   on cancel {
     applyCancel total: CategoryTotal
-    spawn (notifyAlert)
+    spawn [notifyAlert]
   }
   on invalid {
   }
@@ -51,5 +51,5 @@ command notifyAlert(kind: String, orderId: String) {
 }
 
 query getProjection(): { totals: CategoryTotal[] } {
-  set totals: CategoryTotal[]
+  totals: CategoryTotal[] = lookups.allTotals
 }

@@ -1,8 +1,7 @@
-import { journalWriter, type Journal, type JournalStage } from '../../journal/journal.js';
+import { journalWriter, type Journal } from '../../journal/journal.js';
 import type { Runtime, SimulationFlag, DevExecuteFlag } from '../../utils/runtime.js';
 import type { Spawn } from '../../utils/spawn.js';
 import type { Transaction } from '../../utils/transaction.js';
-import { clearDoneFunctions } from '../../../todos/clearDoneFunctions.js';
 import type { TodosModules } from '../todosApi.js';
 import type { TodosLookups } from '../todosLookups.js';
 import type { TodosEffects } from '../todosEffects.js';
@@ -60,13 +59,10 @@ async function runClearDone(
     deps: ClearDoneDeps
 ): Promise<void> {
     const journal = journalWriter(deps, { module: MODULE, command: COMMAND }, bag);
-    let stage: JournalStage = 'beforePins';
     let outcome: ClearDoneOutcome;
     try {
-        await journal(stage);
-
-        stage = 'beforeResolve';
-        await journal(stage);
+        await journal('start');
+        await journal('pinned');
 
         if (deps.simulation) {
             if (bag.cleared === undefined) {
@@ -79,18 +75,16 @@ async function runClearDone(
             bag.cleared = await deps.gateways.apiClearDone(bag.categoryId!);
         }
 
-        stage = 'afterResolve';
-        outcome = await clearDoneFunctions.resolveOutcome(bag, deps.lookups);
-        await journal(stage, { outcome });
+        outcome = 'success';
+        await journal('resolved', { outcome });
         await applyClearDoneEffects(outcome, bag, deps.effects);
-        stage = 'beforeReturn';
-        await journal(stage, { outcome });
+        await journal('done', { outcome });
         if (outcome === 'success') {
             await deps.modules.todos.reloadTodos({ categoryId: bag.categoryId!, categoryName: bag.categoryName!, filter: bag.filter! });
         }
     } catch (error) {
         try {
-            await journal(stage, { error });
+            await journal('failed', { error });
         } catch {
         }
         throw error;

@@ -1,4 +1,4 @@
-import { journalWriter, type Journal, type JournalStage } from '../../journal/journal.js';
+import { journalWriter, type Journal } from '../../journal/journal.js';
 import { requireBagFields } from '../../utils/requireBagFields.js';
 import type { Runtime, SimulationFlag, DevExecuteFlag } from '../../utils/runtime.js';
 import type { Spawn } from '../../utils/spawn.js';
@@ -59,13 +59,10 @@ async function runLoadForRoute(
     deps: LoadForRouteDeps
 ): Promise<void> {
     const journal = journalWriter(deps, { module: MODULE, command: COMMAND }, bag);
-    let stage: JournalStage = 'beforePins';
     let outcome: LoadForRouteOutcome;
     try {
-        await journal(stage);
-
-        stage = 'beforeResolve';
-        await journal(stage);
+        await journal('start');
+        await journal('pinned');
 
         if (deps.simulation) {
             if (bag.categoriesResult === undefined) {
@@ -77,22 +74,20 @@ async function runLoadForRoute(
             }
             bag.categoriesResult = await deps.gateways.fetchCategories();
         }
-        await loadForRouteFunctions.setCategories(bag, deps.lookups);
-        await loadForRouteFunctions.setCategoryId(bag, deps.lookups);
+        bag.categories = bag.categoriesResult!.categories;
+        await loadForRouteFunctions.computeCategoryId(bag);
 
-        stage = 'afterResolve';
-        outcome = await loadForRouteFunctions.resolveOutcome(bag, deps.lookups);
-        await journal(stage, { outcome });
+        outcome = 'ok';
+        await journal('resolved', { outcome });
         await applyLoadForRouteEffects(outcome, bag, deps.effects);
-        stage = 'beforeReturn';
-        await journal(stage, { outcome });
+        await journal('done', { outcome });
         if (outcome === 'ok') {
             await deps.modules.todos.reloadTodos({ categoryId: bag.categoryId!, categoryName: bag.categoryName!, filter: bag.filter! });
             await deps.modules.todos.loadUserNames({});
         }
     } catch (error) {
         try {
-            await journal(stage, { error });
+            await journal('failed', { error });
         } catch {
         }
         throw error;

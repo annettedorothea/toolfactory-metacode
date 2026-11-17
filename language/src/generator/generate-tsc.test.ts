@@ -73,12 +73,12 @@ command start(value: String, own: Own): { value: String } {
   on success {
     ping result: shared.Thing
     local
-    call (follow)
-    call (shared.notify)
+    call [follow]
+    call [shared.notify]
   }
 }
 query peek(box: { nested: {} }): { value: String } {
-  set value: String
+  value: String = compute
 }
 `
             );
@@ -93,22 +93,14 @@ query peek(box: { nested: {} }): { value: String } {
                 path.join(projectRoot, 'src/app/startFunctions.ts'),
                 `import type { StartFunctions } from '../generated/app/startFunctions.js';
 
-export const startFunctions: StartFunctions = {
-    async resolveOutcome() {
-        return 'success';
-    }
-};
+export const startFunctions: StartFunctions = {};
 `
             );
             await writeFile(
                 path.join(projectRoot, 'src/app/followFunctions.ts'),
                 `import type { FollowFunctions } from '../generated/app/followFunctions.js';
 
-export const followFunctions: FollowFunctions = {
-    async resolveOutcome() {
-        return 'success';
-    }
-};
+export const followFunctions: FollowFunctions = {};
 `
             );
             await writeFile(
@@ -116,7 +108,7 @@ export const followFunctions: FollowFunctions = {
                 `import type { PeekFunctions } from '../generated/app/peekFunctions.js';
 
 export const peekFunctions: PeekFunctions = {
-    async setValue(bag) {
+    async computeValue(bag) {
         bag.value = 'x';
     }
 };
@@ -126,11 +118,7 @@ export const peekFunctions: PeekFunctions = {
                 path.join(projectRoot, 'src/shared/notifyFunctions.ts'),
                 `import type { NotifyFunctions } from '../generated/shared/notifyFunctions.js';
 
-export const notifyFunctions: NotifyFunctions = {
-    async resolveOutcome() {
-        return 'success';
-    }
-};
+export const notifyFunctions: NotifyFunctions = {};
 `
             );
 
@@ -175,7 +163,7 @@ gateways {
   echo(value: Any): Any
 }
 query passThrough(input: Any): { output: Any } {
-  set output: Any
+  output: Any = compute
 }
 `
             );

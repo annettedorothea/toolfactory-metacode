@@ -1,13 +1,7 @@
 import type { SubmitRenameCategoryFunctions } from '../generated/categories/submitRenameCategoryFunctions.js';
 
 export const submitRenameCategoryFunctions: SubmitRenameCategoryFunctions = {
-    async setCategoryId(bag, _lookups) {
-        bag.categoryId = bag.targetCategoryId;
-    },
-    async setCategories(bag, _lookups) {
-        bag.categories = bag.categoriesResult!.categories;
-    },
-    async setCategoryName(bag, _lookups) {
+    async computeCategoryName(bag) {
         const result = bag.updateResult!;
         if (result.conflict || !result.category) {
             return;
@@ -21,7 +15,7 @@ export const submitRenameCategoryFunctions: SubmitRenameCategoryFunctions = {
             bag.categoryName = active?.name ?? result.category.name;
         }
     },
-    async resolveOutcome(bag, _lookups) {
+    async resolveOutcome(bag) {
         if (bag.updateResult?.conflict) {
             return 'conflict';
         }

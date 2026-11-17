@@ -64,9 +64,7 @@ export function commandBagSignatures(command: Command): BagFieldSig[] {
         });
     }
     for (const step of command.steps) {
-        if (step.$type === 'SetField') {
-            fields.push({ name: step.name, signature: typeSignature(step.type) });
-        } else if (step.$type === 'GatewayStep') {
+        if (step.$type === 'AssignStep') {
             fields.push({ name: step.bagName, signature: typeSignature(step.bagType) });
         }
     }

@@ -32,8 +32,7 @@ function withDueStatus(item: TodoItem, timestamp: string): TodoItem {
 }
 
 export const getAllTodosFunctions: GetAllTodosFunctions = {
-    async setTodoList(bag, lookups) {
-        const items = await lookups.itemsByCategory(bag.categoryId);
-        bag.todoList = items.map((item) => withDueStatus(item, bag.timestamp));
+    async computeTodoList(bag) {
+        bag.todoList = (bag.items ?? []).map((item) => withDueStatus(item, bag.timestamp));
     }
 };

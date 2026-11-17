@@ -1,4 +1,4 @@
-import { journalWriter, type Journal, type JournalStage } from '../../journal/journal.js';
+import { journalWriter, type Journal } from '../../journal/journal.js';
 import { requireBagFields } from '../../utils/requireBagFields.js';
 import type { Runtime, SimulationFlag, DevExecuteFlag } from '../../utils/runtime.js';
 import type { Spawn } from '../../utils/spawn.js';
@@ -63,21 +63,16 @@ async function runProcessOrderLine(
     deps: ProcessOrderLineDeps
 ): Promise<void> {
     const journal = journalWriter(deps, { module: MODULE, command: COMMAND }, bag);
-    let stage: JournalStage = 'beforePins';
     let outcome: ProcessOrderLineOutcome;
     try {
-        await journal(stage);
-
-        stage = 'beforeResolve';
-        await journal(stage);
+        await journal('start');
+        await journal('pinned');
 
 
-        stage = 'afterResolve';
-        outcome = await processOrderLineFunctions.resolveOutcome(bag, deps.lookups);
-        await journal(stage, { outcome });
+        outcome = await processOrderLineFunctions.resolveOutcome(bag);
+        await journal('resolved', { outcome });
         await applyProcessOrderLineEffects(outcome, bag, deps.effects);
-        stage = 'beforeReturn';
-        await journal(stage, { outcome });
+        await journal('done', { outcome });
         if (outcome === 'refund') {
             deps.spawn(() => deps.modules.orders.notifyAlert({ kind: bag.kind!, orderId: bag.orderId! }));
         }
@@ -86,7 +81,7 @@ async function runProcessOrderLine(
         }
     } catch (error) {
         try {
-            await journal(stage, { error });
+            await journal('failed', { error });
         } catch {
         }
         throw error;

@@ -111,6 +111,10 @@ export function pinMethodName(pinName: string): string {
     return `pin${pascal(pinName)}`;
 }
 
-export function setMethodName(setName: string): string {
-    return `set${pascal(setName)}`;
+export function computeMethodName(fieldName: string): string {
+    return `compute${pascal(fieldName)}`;
+}
+
+export function ensureMethodName(name: string): string {
+    return `ensure${pascal(name)}`;
 }

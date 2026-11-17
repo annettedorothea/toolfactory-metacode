@@ -1,4 +1,4 @@
-import { journalWriter, type Journal, type JournalStage } from '../../journal/journal.js';
+import { journalWriter, type Journal } from '../../journal/journal.js';
 import { requireBagFields } from '../../utils/requireBagFields.js';
 import type { Runtime, SimulationFlag, DevExecuteFlag } from '../../utils/runtime.js';
 import type { Spawn } from '../../utils/spawn.js';
@@ -61,13 +61,10 @@ async function runRemoveCategory(
     deps: RemoveCategoryDeps
 ): Promise<void> {
     const journal = journalWriter(deps, { module: MODULE, command: COMMAND }, bag);
-    let stage: JournalStage = 'beforePins';
     let outcome: RemoveCategoryOutcome;
     try {
-        await journal(stage);
-
-        stage = 'beforeResolve';
-        await journal(stage);
+        await journal('start');
+        await journal('pinned');
 
         if (deps.simulation) {
             if (bag.deleted === undefined) {
@@ -89,22 +86,20 @@ async function runRemoveCategory(
             }
             bag.categoriesResult = await deps.gateways.fetchCategories();
         }
-        await removeCategoryFunctions.setCategories(bag, deps.lookups);
-        await removeCategoryFunctions.setCategoryId(bag, deps.lookups);
-        await removeCategoryFunctions.setCategoryName(bag, deps.lookups);
+        bag.categories = bag.categoriesResult!.categories;
+        bag.categoryName = "";
+        await removeCategoryFunctions.computeCategoryId(bag);
 
-        stage = 'afterResolve';
-        outcome = await removeCategoryFunctions.resolveOutcome(bag, deps.lookups);
-        await journal(stage, { outcome });
+        outcome = 'success';
+        await journal('resolved', { outcome });
         await applyRemoveCategoryEffects(outcome, bag, deps.effects);
-        stage = 'beforeReturn';
-        await journal(stage, { outcome });
+        await journal('done', { outcome });
         if (outcome === 'success') {
             await deps.modules.todos.reloadTodos({ categoryId: bag.categoryId!, categoryName: bag.categoryName!, filter: bag.filter! });
         }
     } catch (error) {
         try {
-            await journal(stage, { error });
+            await journal('failed', { error });
         } catch {
         }
         throw error;

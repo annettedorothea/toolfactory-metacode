@@ -1,6 +1,5 @@
-import { journalWriter, type Journal, type JournalStage } from '../../journal/journal.js';
+import { journalWriter, type Journal } from '../../journal/journal.js';
 import type { Runtime, SimulationFlag, DevExecuteFlag } from '../../utils/runtime.js';
-import { getAllCategoriesFunctions } from '../../../todo/getAllCategoriesFunctions.js';
 import type { TodoGateways } from '../todoGateways.js';
 import type { TodoLookups } from '../todoLookups.js';
 import type { GetAllCategoriesBag, Category } from '../todoTypes.js';
@@ -39,20 +38,16 @@ export async function executeGetAllCategories(
     deps: GetAllCategoriesDeps
 ): Promise<{ categories: Category[] }> {
     const journal = journalWriter(deps, { module: MODULE, query: QUERY }, bag);
-    let stage: JournalStage = 'beforePins';
     try {
-        await journal(stage);
+        await journal('start');
 
-        stage = 'beforeResolve';
+        bag.categories = await deps.lookups.allCategories();
 
-        await getAllCategoriesFunctions.setCategories(bag, deps.lookups);
-
-        stage = 'beforeReturn';
-        await journal(stage);
+        await journal('done');
         return { categories: bag.categories! };
     } catch (error) {
         try {
-            await journal(stage, { error });
+            await journal('failed', { error });
         } catch {
         }
         throw error;

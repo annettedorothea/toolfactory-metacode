@@ -36,24 +36,37 @@ GatewayFunction:
 Command:
     'command' name=ID '(' (params+=Field (',' params+=Field)*)? ')' (':' returnType=TypeExpr)? '{'
         pins+=Pin*
-        steps+=(SetField | GatewayStep)*
+        steps+=(AssignStep | EnsureStep)*
         outcomes+=On+
     '}';
 
 Query:
     'query' name=ID '(' (params+=Field (',' params+=Field)*)? ')' ':' returnType=TypeBody '{'
         pins+=Pin*
-        steps+=(SetField | GatewayStep)*
+        steps+=(AssignStep | EnsureStep)*
     '}';
 
 Pin:
     'pin' name=ID ':' (kind='Uuid' | type=TypeExpr);
 
-SetField:
-    'set' name=ID ':' type=TypeExpr;
+AssignStep:
+    bagName=ID ':' bagType=TypeExpr '=' (
+        'lookups' '.' lookup=[LookupFunction:ID]
+      | 'gateways' '.' gateway=[GatewayFunction:ID]
+      | compute='compute'
+      | lit=Literal
+      | path+=ID ('.' path+=ID)*
+    );
 
-GatewayStep:
-    'gateway' gateway=[GatewayFunction:ID] bagName=ID ':' bagType=TypeExpr;
+Literal:
+    bool=('true' | 'false')
+  | int=INT
+  | float=FLOAT
+  | str=STRING
+  ;
+
+EnsureStep:
+    'ensure' name=ID;
 
 On:
     'on' name=ID '{'
@@ -63,10 +76,10 @@ On:
     '}';
 
 Call:
-    'call' '(' targets+=FollowTarget (',' targets+=FollowTarget)* ')';
+    'call' '[' targets+=FollowTarget (',' targets+=FollowTarget)* ']';
 
 Spawn:
-    'spawn' '(' targets+=FollowTarget (',' targets+=FollowTarget)* ')';
+    'spawn' '[' targets+=FollowTarget (',' targets+=FollowTarget)* ']';
 
 FollowTarget:
     (module=[MetacodeFile:ID] '.')? command=[Command:ID];
@@ -94,6 +107,9 @@ NamedType:
 
 hidden terminal WS: /\s+/;
 terminal ID: /[_a-zA-Z][\w_]*/;
+terminal INT: /[-+]?\d+/;
+terminal FLOAT: /[-+]?\d+\.\d+/;
+terminal STRING: /"([^"\\]|\\.)*"/;
 
 hidden terminal ML_COMMENT: /\/\*[\s\S]*?\*\//;
 hidden terminal SL_COMMENT: /\/\/[^\n\r]*/;

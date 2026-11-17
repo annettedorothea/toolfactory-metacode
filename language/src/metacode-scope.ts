@@ -25,6 +25,7 @@ import {
     Import,
     isEffects,
     isGateways,
+    isLookups,
     isCommand,
     isQuery,
     isTypeDecl,
@@ -49,7 +50,7 @@ export class MetacodeScopeComputation extends DefaultScopeComputation {
             await interruptAndCheck(cancelToken);
             if (isTypeDecl(member) || isCommand(member) || isQuery(member)) {
                 this.addExportedSymbol(member, exports, document);
-            } else if (isEffects(member) || isGateways(member)) {
+            } else if (isEffects(member) || isGateways(member) || isLookups(member)) {
                 for (const fn of member.functions) {
                     this.addExportedSymbol(fn, exports, document);
                 }
@@ -73,7 +74,7 @@ export class MetacodeScopeComputation extends DefaultScopeComputation {
                     model,
                     this.descriptions.createDescription(member, member.name, document)
                 );
-            } else if (isEffects(member) || isGateways(member)) {
+            } else if (isEffects(member) || isGateways(member) || isLookups(member)) {
                 for (const fn of member.functions) {
                     symbols.add(model, this.descriptions.createDescription(fn, fn.name, document));
                 }

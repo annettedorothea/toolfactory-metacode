@@ -9,7 +9,7 @@ import type {
     Query,
     TypeExpr
 } from '../generated/ast.js';
-import { isGatewayStep, isSetField } from '../generated/ast.js';
+import { isAssignStep, isEnsureStep } from '../generated/ast.js';
 import { matchCommandReturn } from '../return-bag.js';
 import {
     bagFieldsForCommand,
@@ -19,8 +19,13 @@ import {
     outcomeUnion,
     pascal,
     pinMethodName,
-    setFieldsOf,
-    setMethodName,
+    computeAssignsOf,
+    ensureStepsOf,
+    commandNeedsFunctions,
+    needsResolveOutcome,
+    queryNeedsFunctions,
+    computeMethodName,
+    ensureMethodName,
     pinTsType,
     tsTypeBody,
     tsTypeFromExpr
@@ -194,62 +199,65 @@ function effectMethod(effect: EffectFunction, homeModule: string): string {
 
 export function emitCommandFunctionsInterface(model: ModuleModel, command: Command): string {
     const cmdPascal = pascal(command.name);
-    const lookupsName = `${model.pascalName}Lookups`;
     const bagName = `${cmdPascal}Bag`;
     const outcomeName = `${cmdPascal}Outcome`;
     const iface = `${cmdPascal}Functions`;
+    const resolve = needsResolveOutcome(command);
+    const needsImports =
+        command.pins.length > 0 ||
+        computeAssignsOf(command).length > 0 ||
+        ensureStepsOf(command).length > 0 ||
+        resolve;
 
-    const lines: string[] = [
-        `import type { ${lookupsName} } from './${model.name}Lookups.js';`,
-        `import type { ${bagName}, ${outcomeName} } from './${model.name}Types.js';`,
-        ``,
-        `export interface ${iface} {`
-    ];
+    const lines: string[] = [];
+    if (needsImports) {
+        const imported = resolve ? `${bagName}, ${outcomeName}` : bagName;
+        lines.push(`import type { ${imported} } from './${model.name}Types.js';`, ``);
+    }
+    lines.push(`export interface ${iface} {`);
 
     for (const pin of command.pins) {
         lines.push(
-            `    ${pinMethodName(pin.name)}(bag: ${bagName}, lookups: ${lookupsName}): Promise<${pinTsType(pin, model.name)}>`
+            `    ${pinMethodName(pin.name)}(bag: ${bagName}): Promise<${pinTsType(pin, model.name)}>`
         );
     }
-    for (const set of setFieldsOf(command)) {
-        lines.push(
-            `    ${setMethodName(set.name)}(bag: ${bagName}, lookups: ${lookupsName}): Promise<void>`
-        );
+    for (const step of command.steps) {
+        if (isAssignStep(step) && step.compute === 'compute') {
+            lines.push(`    ${computeMethodName(step.bagName)}(bag: ${bagName}): Promise<void>`);
+        } else if (isEnsureStep(step)) {
+            lines.push(`    ${ensureMethodName(step.name)}(bag: ${bagName}): Promise<void>`);
+        }
     }
-    lines.push(
-        `    resolveOutcome(bag: ${bagName}, lookups: ${lookupsName}): Promise<${outcomeName}>`
-    );
+    if (resolve) {
+        lines.push(`    resolveOutcome(bag: ${bagName}): Promise<${outcomeName}>`);
+    }
     lines.push(`}`, ``);
     return lines.join('\n');
 }
 
 export function emitQueryFunctionsInterface(model: ModuleModel, query: Query): string {
     const queryPascal = pascal(query.name);
-    const lookupsName = `${model.pascalName}Lookups`;
     const bagName = `${queryPascal}Bag`;
     const iface = `${queryPascal}Functions`;
-    const sets = setFieldsOf(query);
-    const needsImports = query.pins.length > 0 || sets.length > 0;
+    const needsImports = queryNeedsFunctions(query);
 
     const lines: string[] = [];
     if (needsImports) {
-        lines.push(
-            `import type { ${lookupsName} } from './${model.name}Lookups.js';`,
-            `import type { ${bagName} } from './${model.name}Types.js';`,
-            ``
-        );
+        lines.push(`import type { ${bagName} } from './${model.name}Types.js';`, ``);
     }
     lines.push(`export interface ${iface} {`);
 
     for (const pin of query.pins) {
         lines.push(
-            `    ${pinMethodName(pin.name)}(bag: ${bagName}, lookups: ${lookupsName}): Promise<${pinTsType(pin, model.name)}>`
+            `    ${pinMethodName(pin.name)}(bag: ${bagName}): Promise<${pinTsType(pin, model.name)}>`
         );
     }
-    for (const set of sets) {
-        lines.push(
-            `    ${setMethodName(set.name)}(bag: ${bagName}, lookups: ${lookupsName}): Promise<void>`
-        );
+    for (const step of query.steps) {
+        if (isAssignStep(step) && step.compute === 'compute') {
+            lines.push(`    ${computeMethodName(step.bagName)}(bag: ${bagName}): Promise<void>`);
+        } else if (isEnsureStep(step)) {
+            lines.push(`    ${ensureMethodName(step.name)}(bag: ${bagName}): Promise<void>`);
+        }
     }
     lines.push(`}`, ``);
     return lines.join('\n');
@@ -289,9 +297,12 @@ export function emitCommandOrchestration(model: ModuleModel, command: Command): 
 
     const modulesTypeName = `${model.pascalName}Modules`;
     const applyArgs = ['outcome', 'bag', 'deps.effects'].join(', ');
+    const needsFunctions = commandNeedsFunctions(command);
+    const resolve = needsResolveOutcome(command);
+    const soleOutcome = command.outcomes[0]?.name ?? 'success';
 
     const lines: string[] = [
-        `import { journalWriter, type Journal, type JournalStage } from '../../journal/journal.js';`
+        `import { journalWriter, type Journal } from '../../journal/journal.js';`
     ];
     if (needsRequireBagFields) {
         lines.push(`import { requireBagFields } from '../../utils/requireBagFields.js';`);
@@ -299,9 +310,13 @@ export function emitCommandOrchestration(model: ModuleModel, command: Command): 
     lines.push(
         `import type { Runtime, SimulationFlag, DevExecuteFlag } from '../../utils/runtime.js';`,
         `import type { Spawn } from '../../utils/spawn.js';`,
-        `import type { Transaction } from '../../utils/transaction.js';`,
-        `import { ${functionsName} } from '../../../${model.name}/${functionsName}.js';`
+        `import type { Transaction } from '../../utils/transaction.js';`
     );
+    if (needsFunctions) {
+        lines.push(
+            `import { ${functionsName} } from '../../../${model.name}/${functionsName}.js';`
+        );
+    }
     for (const ref of uniqueForeignTypeImports(namedRefs)) {
         lines.push(
             `import type { ${ref.typeName} as ${pascal(ref.moduleName)}${ref.typeName} } from '../../${ref.moduleName}/${ref.moduleName}Types.js';`
@@ -374,31 +389,27 @@ export function emitCommandOrchestration(model: ModuleModel, command: Command): 
     lines.push(
         `    const journal = journalWriter(deps, { module: MODULE, command: COMMAND }, bag);`
     );
-    lines.push(`    let stage: JournalStage = 'beforePins';`);
     lines.push(`    let outcome: ${outcomeName};`);
     lines.push(`    try {`);
-    lines.push(emitJournalCall());
-    lines.push(``, `        stage = 'beforeResolve';`);
+    lines.push(emitJournalCall('start'));
     for (const pin of command.pins) {
         const method = pinMethodName(pin.name);
         lines.push(`        if (bag.${pin.name} === undefined) {`);
-        lines.push(
-            `            bag.${pin.name} = await ${functionsName}.${method}(bag, deps.lookups);`
-        );
+        lines.push(`            bag.${pin.name} = await ${functionsName}.${method}(bag);`);
         lines.push(`        }`);
     }
-    lines.push(emitJournalCall());
+    lines.push(emitJournalCall('pinned'));
     lines.push(``);
     lines.push(...emitOperationSteps(command, functionsName, '        '));
-    lines.push(
-        ``,
-        `        stage = 'afterResolve';`,
-        `        outcome = await ${functionsName}.resolveOutcome(bag, deps.lookups);`
-    );
-    lines.push(emitJournalCall('outcome'));
+    lines.push(``);
+    if (resolve) {
+        lines.push(`        outcome = await ${functionsName}.resolveOutcome(bag);`);
+    } else {
+        lines.push(`        outcome = '${soleOutcome}';`);
+    }
+    lines.push(emitJournalCall('resolved', 'outcome'));
     lines.push(`        await ${applyName}(${applyArgs});`);
-    lines.push(`        stage = 'beforeReturn';`);
-    lines.push(emitJournalCall('outcome'));
+    lines.push(emitJournalCall('done', 'outcome'));
     for (const outcomeNode of command.outcomes) {
         const followUps = [
             ...emitOutcomeCalls(outcomeNode, '            '),
@@ -414,7 +425,7 @@ export function emitCommandOrchestration(model: ModuleModel, command: Command): 
 
     lines.push(`    } catch (error) {`);
     lines.push(`        try {`);
-    lines.push(emitJournalCall('error', '            '));
+    lines.push(emitJournalCall('failed', 'error', '            '));
     lines.push(`        } catch {`);
     lines.push(`        }`);
     lines.push(`        throw error;`, `    }`);
@@ -532,23 +543,76 @@ function emitApplyEffects(
     return lines;
 }
 
-function emitJournalCall(extra?: 'outcome' | 'error', indent = '        '): string {
-    return `${indent}await journal(stage${extra ? `, { ${extra} }` : ''});`;
+function emitJournalCall(
+    stage: 'start' | 'pinned' | 'resolved' | 'done' | 'failed',
+    extra?: 'outcome' | 'error',
+    indent = '        '
+): string {
+    return `${indent}await journal('${stage}'${extra ? `, { ${extra} }` : ''});`;
+}
+
+function emitPortArgs(params: Array<{ name: string; optional?: boolean | undefined }>): string {
+    return params.map((p) => (p.optional ? `bag.${p.name}` : `bag.${p.name}!`)).join(', ');
+}
+
+function emitLiteralJs(lit: { bool?: string; int?: string; float?: string; str?: string }): string {
+    if (lit.bool !== undefined) {
+        return lit.bool;
+    }
+    if (lit.int !== undefined) {
+        return lit.int;
+    }
+    if (lit.float !== undefined) {
+        return lit.float;
+    }
+    if (lit.str !== undefined) {
+        return JSON.stringify(lit.str);
+    }
+    return 'undefined as never';
+}
+
+function emitBagPathExpr(path: string[]): string {
+    let expr = `bag.${path[0]}`;
+    for (let i = 1; i < path.length; i++) {
+        expr += `!.${path[i]}`;
+    }
+    return expr;
 }
 
 function emitOperationSteps(op: Command | Query, functionsName: string, indent: string): string[] {
     const lines: string[] = [];
     for (const step of op.steps) {
-        if (isSetField(step)) {
+        if (isEnsureStep(step)) {
+            lines.push(`${indent}await ${functionsName}.${ensureMethodName(step.name)}(bag);`);
+            continue;
+        }
+        if (!isAssignStep(step)) {
+            continue;
+        }
+        if (step.compute === 'compute') {
+            lines.push(`${indent}await ${functionsName}.${computeMethodName(step.bagName)}(bag);`);
+            continue;
+        }
+        if (step.lit) {
+            lines.push(`${indent}bag.${step.bagName} = ${emitLiteralJs(step.lit)};`);
+            continue;
+        }
+        if (step.path.length > 0) {
+            lines.push(`${indent}bag.${step.bagName} = ${emitBagPathExpr(step.path)};`);
+            continue;
+        }
+        if (step.lookup) {
+            const lookup = step.lookup.ref;
+            if (!lookup) {
+                continue;
+            }
+            const args = emitPortArgs(lookup.params);
             lines.push(
-                `${indent}await ${functionsName}.${setMethodName(step.name)}(bag, deps.lookups);`
+                `${indent}bag.${step.bagName} = await deps.lookups.${lookup.name}(${args});`
             );
             continue;
         }
-        if (!isGatewayStep(step)) {
-            continue;
-        }
-        const gateway = step.gateway.ref;
+        const gateway = step.gateway?.ref;
         if (!gateway) {
             continue;
         }
@@ -564,9 +628,7 @@ function emitOperationSteps(op: Command | Query, functionsName: string, indent: 
             `${indent}        throw new Error('gateway stub present but simulation is off: ${step.bagName}');`
         );
         lines.push(`${indent}    }`);
-        const args = gateway.params
-            .map((p) => (p.optional ? `bag.${p.name}` : `bag.${p.name}!`))
-            .join(', ');
+        const args = emitPortArgs(gateway.params);
         lines.push(
             `${indent}    bag.${step.bagName} = await deps.gateways.${gateway.name}(${args});`
         );
@@ -672,9 +734,7 @@ function collectCommandNamedTypes(command: Command, homeModule: string): NamedTy
         }
     }
     for (const step of command.steps) {
-        if (isSetField(step)) {
-            refs.push(...collectNamedTypeRefs(step.type, homeModule));
-        } else if (isGatewayStep(step)) {
+        if (isAssignStep(step)) {
             refs.push(...collectNamedTypeRefs(step.bagType, homeModule));
         }
     }
@@ -739,9 +799,7 @@ function collectModuleNamedTypes(model: ModuleModel): NamedTypeRef[] {
             }
         }
         for (const step of query.steps) {
-            if (isSetField(step)) {
-                refs.push(...collectNamedTypeRefs(step.type, model.name));
-            } else if (isGatewayStep(step)) {
+            if (isAssignStep(step)) {
                 refs.push(...collectNamedTypeRefs(step.bagType, model.name));
             }
         }
@@ -792,8 +850,8 @@ export function emitQueryOrchestration(model: ModuleModel, query: Query): string
         }
     }
     for (const step of query.steps) {
-        if (isSetField(step)) {
-            namedRefs.push(...collectNamedTypeRefs(step.type, model.name));
+        if (isAssignStep(step)) {
+            namedRefs.push(...collectNamedTypeRefs(step.bagType, model.name));
         }
     }
     for (const field of query.returnType.fields) {
@@ -807,12 +865,12 @@ export function emitQueryOrchestration(model: ModuleModel, query: Query): string
         }
     }
 
-    const needsFunctions = query.pins.length > 0 || setFieldsOf(query).length > 0;
+    const needsFunctions = queryNeedsFunctions(query);
     const returnTs = `Promise<${tsTypeBody(query.returnType, model.name)}>`;
     const retFields = query.returnType.fields.map((f) => `${f.name}: bag.${f.name}!`).join(', ');
 
     const lines: string[] = [
-        `import { journalWriter, type Journal, type JournalStage } from '../../journal/journal.js';`,
+        `import { journalWriter, type Journal } from '../../journal/journal.js';`,
         `import type { Runtime, SimulationFlag, DevExecuteFlag } from '../../utils/runtime.js';`
     ];
     if (needsFunctions) {
@@ -868,25 +926,23 @@ export function emitQueryOrchestration(model: ModuleModel, query: Query): string
     lines.push(`    deps: ${depsName}`);
     lines.push(`): ${returnTs} {`);
     lines.push(`    const journal = journalWriter(deps, { module: MODULE, query: QUERY }, bag);`);
-    lines.push(`    let stage: JournalStage = 'beforePins';`);
     lines.push(`    try {`);
-    lines.push(emitJournalCall());
-    lines.push(``, `        stage = 'beforeResolve';`);
+    lines.push(emitJournalCall('start'));
     for (const pin of query.pins) {
         lines.push(`        if (bag.${pin.name} === undefined) {`);
         lines.push(
-            `            bag.${pin.name} = await ${functionsName}.${pinMethodName(pin.name)}(bag, deps.lookups);`
+            `            bag.${pin.name} = await ${functionsName}.${pinMethodName(pin.name)}(bag);`
         );
         lines.push(`        }`);
     }
     lines.push(``);
     lines.push(...emitOperationSteps(query, functionsName, '        '));
-    lines.push(``, `        stage = 'beforeReturn';`);
-    lines.push(emitJournalCall());
+    lines.push(``);
+    lines.push(emitJournalCall('done'));
     lines.push(`        return { ${retFields} };`);
     lines.push(`    } catch (error) {`);
     lines.push(`        try {`);
-    lines.push(emitJournalCall('error', '            '));
+    lines.push(emitJournalCall('failed', 'error', '            '));
     lines.push(`        } catch {`);
     lines.push(`        }`);
     lines.push(`        throw error;`, `    }`, `}`, ``);
@@ -899,12 +955,9 @@ export function emitHandwrittenCommandSkeleton(model: ModuleModel, command: Comm
     const iface = `${cmdPascal}Functions`;
     const functionsName = `${command.name}Functions`;
     const firstOutcome = command.outcomes[0]?.name ?? 'success';
+    const resolve = needsResolveOutcome(command);
 
-    const lines: string[] = [
-        `import type { ${iface} } from '../generated/${model.name}/${functionsName}.js';`,
-        ``,
-        `export const ${functionsName}: ${iface} = {`
-    ];
+    const methods: string[] = [];
 
     for (const pin of command.pins) {
         const method = pinMethodName(pin.name);
@@ -917,30 +970,43 @@ export function emitHandwrittenCommandSkeleton(model: ModuleModel, command: Comm
                   : ts === 'number'
                     ? `0`
                     : `undefined as never`;
-        lines.push(`    async ${method}(_bag, _lookups) {`);
-        lines.push(`        return ${stubReturn};`);
-        lines.push(`    },`, ``);
+        methods.push(`    async ${method}(_bag) {\n        return ${stubReturn};\n    }`);
     }
 
-    for (const set of setFieldsOf(command)) {
-        const ts = tsTypeFromExpr(set.type, model.name);
-        const stub =
-            ts === 'string'
-                ? `''`
-                : ts === 'boolean'
-                  ? `false`
-                  : ts === 'number'
-                    ? `0`
-                    : `undefined as never`;
-        lines.push(`    async ${setMethodName(set.name)}(_bag, _lookups) {`);
-        lines.push(`        _bag.${set.name} = ${stub};`);
-        lines.push(`    },`, ``);
+    for (const step of command.steps) {
+        if (isAssignStep(step) && step.compute === 'compute') {
+            const ts = tsTypeFromExpr(step.bagType, model.name);
+            const stub =
+                ts === 'string'
+                    ? `''`
+                    : ts === 'boolean'
+                      ? `false`
+                      : ts === 'number'
+                        ? `0`
+                        : `undefined as never`;
+            methods.push(
+                `    async ${computeMethodName(step.bagName)}(_bag) {\n        _bag.${step.bagName} = ${stub};\n    }`
+            );
+        } else if (isEnsureStep(step)) {
+            methods.push(`    async ${ensureMethodName(step.name)}(_bag) {\n    }`);
+        }
     }
 
-    lines.push(`    async resolveOutcome(_bag, _lookups) {`);
-    lines.push(`        return '${firstOutcome}';`);
-    lines.push(`    }`);
-    lines.push(`};`, ``);
+    if (resolve) {
+        methods.push(`    async resolveOutcome(_bag) {\n        return '${firstOutcome}';\n    }`);
+    }
+
+    const lines: string[] = [
+        `import type { ${iface} } from '../generated/${model.name}/${functionsName}.js';`,
+        ``
+    ];
+    if (methods.length === 0) {
+        lines.push(`export const ${functionsName}: ${iface} = {};`, ``);
+    } else {
+        lines.push(`export const ${functionsName}: ${iface} = {`);
+        lines.push(methods.join(',\n\n'));
+        lines.push(`};`, ``);
+    }
     return lines.join('\n');
 }
 
@@ -966,26 +1032,33 @@ export function emitHandwrittenQuerySkeleton(model: ModuleModel, query: Query): 
                   : ts === 'number'
                     ? `0`
                     : `undefined as never`;
-        lines.push(`    async ${method}(_bag, _lookups) {`);
+        lines.push(`    async ${method}(_bag) {`);
         lines.push(`        return ${stubReturn};`);
         lines.push(`    },`, ``);
     }
 
-    const querySets = setFieldsOf(query);
-    for (let i = 0; i < querySets.length; i++) {
-        const set = querySets[i]!;
-        const ts = tsTypeFromExpr(set.type, model.name);
-        const stub = ts.endsWith('[]')
-            ? `[]`
-            : ts === 'string'
-              ? `''`
-              : ts === 'boolean'
-                ? `false`
-                : `undefined as never`;
-        const comma = i < querySets.length - 1 ? ',' : '';
-        lines.push(`    async ${setMethodName(set.name)}(_bag, _lookups) {`);
-        lines.push(`        _bag.${set.name} = ${stub};`);
-        lines.push(`    }${comma}`, ``);
+    const hookSteps = query.steps.filter(
+        (step) => (isAssignStep(step) && step.compute === 'compute') || isEnsureStep(step)
+    );
+    for (let i = 0; i < hookSteps.length; i++) {
+        const step = hookSteps[i]!;
+        const comma = i < hookSteps.length - 1 ? ',' : '';
+        if (isAssignStep(step)) {
+            const ts = tsTypeFromExpr(step.bagType, model.name);
+            const stub = ts.endsWith('[]')
+                ? `[]`
+                : ts === 'string'
+                  ? `''`
+                  : ts === 'boolean'
+                    ? `false`
+                    : `undefined as never`;
+            lines.push(`    async ${computeMethodName(step.bagName)}(_bag) {`);
+            lines.push(`        _bag.${step.bagName} = ${stub};`);
+            lines.push(`    }${comma}`, ``);
+        } else if (isEnsureStep(step)) {
+            lines.push(`    async ${ensureMethodName(step.name)}(_bag) {`);
+            lines.push(`    }${comma}`, ``);
+        }
     }
     lines.push(`};`, ``);
     return lines.join('\n');

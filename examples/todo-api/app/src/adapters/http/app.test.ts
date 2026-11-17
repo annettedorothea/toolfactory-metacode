@@ -560,7 +560,7 @@ describe('todo http api', () => {
         assert.equal(todoOk.status, 200);
 
         const journaled = readJournal(sqlite.db).find(
-            (row) => row.command === 'createCategory' && row.stage === 'beforeReturn'
+            (row) => row.command === 'createCategory' && row.stage === 'done'
         );
         assert.ok(journaled);
         assert.equal((journaled.bag as { credential?: string }).credential, REDACTED_CREDENTIAL);
@@ -578,7 +578,7 @@ describe('todo http api', () => {
         });
         assert.equal(res.status, 200);
         const journaled = readJournal(sqlite.db).find(
-            (row) => row.command === 'createCategory' && row.stage === 'beforeReturn'
+            (row) => row.command === 'createCategory' && row.stage === 'done'
         );
         assert.ok(journaled);
         assert.equal((journaled.bag as { credential?: string }).credential, DEMO_API_KEY);

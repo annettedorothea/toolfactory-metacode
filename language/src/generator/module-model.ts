@@ -2,27 +2,28 @@ import {
     type MetacodeFile,
     type EffectFunction,
     type GatewayFunction,
-    type GatewayStep,
+    type AssignStep,
+    type EnsureStep,
     type Command,
     type Query,
     type TypeDecl,
     type LookupFunction,
-    type SetField,
     isEffects,
     isGateways,
     isCommand,
     isQuery,
     isTypeDecl,
     isLookups,
-    isSetField,
-    isGatewayStep
+    isAssignStep,
+    isEnsureStep
 } from '../generated/ast.js';
 import { effectBagFields } from '../return-bag.js';
 import {
     pascal,
     pinMethodName,
     pinTsType,
-    setMethodName,
+    computeMethodName,
+    ensureMethodName,
     tsTypeBody,
     tsTypeFromExpr
 } from './ts-type.js';
@@ -87,20 +88,51 @@ export function outcomeUnion(command: Command): string {
     return names.length === 1 ? names[0]! : names.join(' | ');
 }
 
-export function setFieldsOf(op: Command | Query): SetField[] {
-    return op.steps.filter(isSetField);
+export function assignStepsOf(op: Command | Query): AssignStep[] {
+    return op.steps.filter(isAssignStep);
 }
 
-export function gatewayStepsOf(op: Command | Query): GatewayStep[] {
-    return op.steps.filter(isGatewayStep);
+export function ensureStepsOf(op: Command | Query): EnsureStep[] {
+    return op.steps.filter(isEnsureStep);
+}
+
+export function computeAssignsOf(op: Command | Query): AssignStep[] {
+    return assignStepsOf(op).filter((step) => step.compute === 'compute');
+}
+
+export function needsResolveOutcome(command: Command): boolean {
+    return command.outcomes.length >= 2;
+}
+
+export function commandNeedsFunctions(command: Command): boolean {
+    return (
+        command.pins.length > 0 ||
+        computeAssignsOf(command).length > 0 ||
+        ensureStepsOf(command).length > 0 ||
+        needsResolveOutcome(command)
+    );
+}
+
+export function queryNeedsFunctions(query: Query): boolean {
+    return (
+        query.pins.length > 0 ||
+        computeAssignsOf(query).length > 0 ||
+        ensureStepsOf(query).length > 0
+    );
+}
+
+export function gatewayAssignsOf(op: Command | Query): AssignStep[] {
+    return assignStepsOf(op).filter((step) => Boolean(step.gateway));
+}
+
+export function lookupAssignsOf(op: Command | Query): AssignStep[] {
+    return assignStepsOf(op).filter((step) => Boolean(step.lookup));
 }
 
 function bagFieldsFromSteps(op: Command | Query, home: string): BagFieldShape[] {
     const fields: BagFieldShape[] = [];
     for (const step of op.steps) {
-        if (isSetField(step)) {
-            fields.push({ name: step.name, ts: tsTypeFromExpr(step.type, home), optional: true });
-        } else if (isGatewayStep(step)) {
+        if (isAssignStep(step)) {
             fields.push({
                 name: step.bagName,
                 ts: tsTypeFromExpr(step.bagType, home),
@@ -167,4 +199,12 @@ export const bagFieldsForOperation = bagFieldsForCommand;
 /** @deprecated */
 export const bagFieldsForRead = bagFieldsForQuery;
 
-export { pinMethodName, setMethodName, tsTypeBody, tsTypeFromExpr, pinTsType, pascal };
+export {
+    pinMethodName,
+    computeMethodName,
+    ensureMethodName,
+    tsTypeBody,
+    tsTypeFromExpr,
+    pinTsType,
+    pascal
+};

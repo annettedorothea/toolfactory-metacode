@@ -169,11 +169,11 @@ command op(id: String) {
         }
     });
 
-    it('rejects set timestamp', async () => {
+    it('rejects assign timestamp', async () => {
         const { diagnostics, dispose } = await validate(`
 module m
 command op() {
-  set timestamp: DateTime
+  timestamp: DateTime = compute
   on success {
   }
 }
@@ -298,7 +298,7 @@ command loadTodos(categoryId: String) {
 }
 command bootstrap(categoryId: String) {
   on success {
-    call (createCategory, loadTodos)
+    call [createCategory, loadTodos]
   }
 }
 `);
@@ -314,7 +314,7 @@ command bootstrap(categoryId: String) {
 module m
 command loop(categoryId: String) {
   on success {
-    call (loop)
+    call [loop]
   }
 }
 `);
@@ -334,7 +334,7 @@ command createCategory(categoryId: String) {
 }
 command bootstrap() {
   on success {
-    call (createCategory)
+    call [createCategory]
   }
 }
 `);
@@ -352,12 +352,12 @@ command bootstrap() {
 module m
 command a(x: String) {
   on success {
-    call (b)
+    call [b]
   }
 }
 command b(x: String) {
   on success {
-    call (a)
+    call [a]
   }
 }
 `);
@@ -377,7 +377,7 @@ command follow(n: Integer) {
 }
 command start(n: String) {
   on success {
-    call (follow)
+    call [follow]
   }
 }
 `);
@@ -392,7 +392,7 @@ command start(n: String) {
         }
     });
 
-    it('accepts call when required param comes from a set field', async () => {
+    it('accepts call when required param comes from an assign field', async () => {
         const { diagnostics, dispose } = await validate(`
 module m
 command follow(n: Integer) {
@@ -400,9 +400,9 @@ command follow(n: Integer) {
   }
 }
 command start() {
-  set n: Integer
+  n: Integer = compute
   on success {
-    call (follow)
+    call [follow]
   }
 }
 `);
@@ -423,7 +423,7 @@ gateways {
   echo(value: Any): Any
 }
 query passThrough(input: Any): { output: Any } {
-  set output: Any
+  output: Any = compute
 }
 `);
         try {

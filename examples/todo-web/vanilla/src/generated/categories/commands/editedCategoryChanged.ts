@@ -1,9 +1,8 @@
-import { journalWriter, type Journal, type JournalStage } from '../../journal/journal.js';
+import { journalWriter, type Journal } from '../../journal/journal.js';
 import { requireBagFields } from '../../utils/requireBagFields.js';
 import type { Runtime, SimulationFlag, DevExecuteFlag } from '../../utils/runtime.js';
 import type { Spawn } from '../../utils/spawn.js';
 import type { Transaction } from '../../utils/transaction.js';
-import { editedCategoryChangedFunctions } from '../../../categories/editedCategoryChangedFunctions.js';
 import type { CategoriesModules } from '../categoriesApi.js';
 import type { CategoriesLookups } from '../categoriesLookups.js';
 import type { CategoriesEffects } from '../categoriesEffects.js';
@@ -57,24 +56,19 @@ async function runEditedCategoryChanged(
     deps: EditedCategoryChangedDeps
 ): Promise<void> {
     const journal = journalWriter(deps, { module: MODULE, command: COMMAND }, bag);
-    let stage: JournalStage = 'beforePins';
     let outcome: EditedCategoryChangedOutcome;
     try {
-        await journal(stage);
-
-        stage = 'beforeResolve';
-        await journal(stage);
+        await journal('start');
+        await journal('pinned');
 
 
-        stage = 'afterResolve';
-        outcome = await editedCategoryChangedFunctions.resolveOutcome(bag, deps.lookups);
-        await journal(stage, { outcome });
+        outcome = 'success';
+        await journal('resolved', { outcome });
         await applyEditedCategoryChangedEffects(outcome, bag, deps.effects);
-        stage = 'beforeReturn';
-        await journal(stage, { outcome });
+        await journal('done', { outcome });
     } catch (error) {
         try {
-            await journal(stage, { error });
+            await journal('failed', { error });
         } catch {
         }
         throw error;

@@ -45,10 +45,10 @@ describe('createTodo', () => {
         assert.equal(items[0]?.id, 'todo-a');
 
         assert.deepEqual(journalStages(sqlite.db, 'createTodo'), [
-            'beforePins',
-            'beforeResolve',
-            'afterResolve',
-            'beforeReturn'
+            'start',
+            'pinned',
+            'resolved',
+            'done'
         ]);
         const records = readJournal(sqlite.db).filter((record) => record.command === 'createTodo');
         assert.equal(records[2]?.outcome, 'success');
@@ -78,7 +78,7 @@ describe('createTodo', () => {
         );
         assert.equal((await sqlite.lookups.itemsByCategory('missing')).length, 0);
         assert.equal(
-            readJournal(sqlite.db).some((record) => record.stage === 'beforeReturn'),
+            readJournal(sqlite.db).some((record) => record.stage === 'done'),
             false
         );
         await new Promise((resolve) => setImmediate(resolve));
