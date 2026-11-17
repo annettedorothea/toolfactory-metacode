@@ -67,17 +67,17 @@ query   … { … }
 
 Every run has a **bag** (params + derived fields). Built-ins on every op: `id`, `timestamp`, optional `credential` (overridable via call options / Dev MCP).
 
-| Keyword                      | Meaning                                                        |
-| ---------------------------- | -------------------------------------------------------------- |
-| `pin name: Uuid \| Type`     | Nail down a non-deterministic value so runs stay reproducible. |
-| `field: T = lookups.fn`      | Read → bag; args from lookup signature ← bag.                  |
-| `field: T = gateways.fn`     | I/O → bag; sim stubs on the result field.                      |
-| `field: T = false` / `"…"` / `1` | Literal (Boolean / String / Integer / Float) → bag.        |
-| `field: T = other` / `a.b`   | Bare bag path (no `bag.` prefix) → copy / unwrap.              |
-| `field: T = compute`         | `computeField(bag)` hook — for real derivation only.           |
-| `ensure name`                | `ensureName(bag): void` — throw → fail, else continue.         |
-| `on outcome { … }`           | Named path; sole `on` → auto (no hook), ≥2 → `resolveOutcome`. |
-| `call [ … ]` / `spawn [ … ]` | Follow-up **lists** (same tx / fire-and-forget).               |
+| Keyword                          | Meaning                                                        |
+| -------------------------------- | -------------------------------------------------------------- |
+| `pin name: Uuid \| Type`         | Nail down a non-deterministic value so runs stay reproducible. |
+| `field: T = lookups.fn`          | Read → bag; args from lookup signature ← bag.                  |
+| `field: T = gateways.fn`         | I/O → bag; sim stubs on the result field.                      |
+| `field: T = false` / `"…"` / `1` | Literal (Boolean / String / Integer / Float) → bag.            |
+| `field: T = other` / `a.b`       | Bare bag path (no `bag.` prefix) → copy / unwrap.              |
+| `field: T = compute`             | `computeField(bag)` hook — for real derivation only.           |
+| `ensure name`                    | `ensureName(bag): void` — throw → fail, else continue.         |
+| `on outcome { … }`               | Named path; sole `on` → auto (no hook), ≥2 → `resolveOutcome`. |
+| `call [ … ]` / `spawn [ … ]`     | Follow-up **lists** (same tx / fire-and-forget).               |
 
 Effect binding in an outcome: `effectName` or `effectName bag: Type` (effects are **module-local** only).
 

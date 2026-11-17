@@ -3,7 +3,7 @@
     "displayName": "Toolfactory Metacode",
     "description": "Language support for Metacode",
     "publisher": "toolfactory",
-    "version": "0.0.7",
+    "version": "0.0.8",
     "icon": "metacode.png",
     "private": true,
     "type": "module",
@@ -61,7 +61,7 @@
         "audit:fix": "npm audit fix"
     },
     "dependencies": {
-        "@toolfactory.dev/metacode": "0.0.7",
+        "@toolfactory.dev/metacode": "0.0.8",
         "vscode-languageclient": "~10.1.0",
         "vscode-languageserver": "~10.1.0"
     },

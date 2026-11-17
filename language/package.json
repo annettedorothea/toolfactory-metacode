@@ -1,7 +1,7 @@
 {
     "name": "@toolfactory.dev/metacode",
     "description": "Metacode language services and CLI (check / generate)",
-    "version": "0.0.7",
+    "version": "0.0.8",
     "license": "MIT",
     "type": "module",
     "engines": {
