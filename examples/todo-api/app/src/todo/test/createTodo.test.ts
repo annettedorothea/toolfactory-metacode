@@ -152,5 +152,6 @@ describe('createTodo', () => {
 
         await new Promise((resolve) => setImmediate(resolve));
         assert.equal((await sqlite.lookups.itemsByCategory('cat-work')).length, 1);
+        assert.ok(journalStages(sqlite.db, 'notifyTodoCreated').includes('failed'));
     });
 });
