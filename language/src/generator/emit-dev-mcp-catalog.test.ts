@@ -105,7 +105,7 @@ command ping() {
             path.join(projectRoot, 'beta.mcode'),
             `module beta
 version v1
-command pong(value: String) {
+command pong(value: String, count: Integer, ratio: Float) {
 }
 `
         );
@@ -125,7 +125,11 @@ command pong(value: String) {
 
         const catalog = JSON.parse(
             await readFile(path.join(projectRoot, 'out', 'catalog.json'), 'utf8')
-        ) as Array<{ toolName: string; binding: { path: string } }>;
+        ) as Array<{
+            toolName: string;
+            binding: { path: string };
+            inputSchema: { properties: Record<string, { type?: string }> };
+        }>;
         assert.equal(catalog.length, 2);
         const ping = catalog.find((t) => t.toolName === 'dev_alpha_ping');
         const pong = catalog.find((t) => t.toolName === 'dev_beta_pong');
@@ -133,6 +137,8 @@ command pong(value: String) {
         assert.ok(pong);
         assert.equal(ping.binding.path, '/dev/execute/alpha/ping');
         assert.equal(pong.binding.path, '/dev/execute/beta/pong');
+        assert.equal(pong.inputSchema.properties.count?.type, 'integer');
+        assert.equal(pong.inputSchema.properties.ratio?.type, 'number');
 
         const moduleJson = JSON.parse(
             await readFile(path.join(projectRoot, 'out', 'module.json'), 'utf8')

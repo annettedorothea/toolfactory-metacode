@@ -203,6 +203,7 @@ function jsonSchemaPrimary(primary: TypeExpr['primary']): JsonSchemaProp {
             case 'Boolean':
                 return { type: 'boolean' };
             case 'Integer':
+                return { type: 'integer' };
             case 'Float':
                 return { type: 'number' };
             default:
