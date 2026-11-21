@@ -78,8 +78,8 @@ async function runCreateTodo(
         await applyCreateTodoEffects(outcome, bag, deps.effects);
         await journal('done', { outcome });
         if (outcome === 'success') {
-            deps.spawn(() => deps.modules.todo.notifyTodoCreated({ description: bag.description! }));
-            deps.spawn(() => deps.modules.logging.log({ description: bag.description! }));
+            deps.spawn(() => deps.modules.todo.notifyTodoCreated({ description: bag.description! }, { timestamp: bag.timestamp, credential: bag.credential }));
+            deps.spawn(() => deps.modules.logging.log({ description: bag.description! }, { timestamp: bag.timestamp, credential: bag.credential }));
         }
     } catch (error) {
         try {

@@ -69,7 +69,7 @@ async function runCreateCategory(
         await applyCreateCategoryEffects(outcome, bag, deps.effects);
         await journal('done', { outcome });
         if (outcome === 'success') {
-            await deps.modules.categories.submitCreateCategory({ name: bag.name!, filter: bag.filter! });
+            await deps.modules.categories.submitCreateCategory({ name: bag.name!, filter: bag.filter! }, { timestamp: bag.timestamp, credential: bag.credential });
         }
     } catch (error) {
         try {

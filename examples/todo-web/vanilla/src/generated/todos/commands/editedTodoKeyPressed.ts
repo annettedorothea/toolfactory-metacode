@@ -79,7 +79,7 @@ async function runEditedTodoKeyPressed(
         await applyEditedTodoKeyPressedEffects(outcome, bag, deps.effects);
         await journal('done', { outcome });
         if (outcome === 'enter') {
-            await deps.modules.todos.updateTodo({ todoId: bag.todoId!, description: bag.description!, dueDate: bag.dueDate!, categoryId: bag.categoryId!, categoryName: bag.categoryName!, filter: bag.filter! });
+            await deps.modules.todos.updateTodo({ todoId: bag.todoId!, description: bag.description!, dueDate: bag.dueDate!, categoryId: bag.categoryId!, categoryName: bag.categoryName!, filter: bag.filter! }, { timestamp: bag.timestamp, credential: bag.credential });
         }
     } catch (error) {
         try {

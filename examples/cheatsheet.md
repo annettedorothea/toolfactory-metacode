@@ -81,7 +81,7 @@ Every run has a **bag** (params + derived fields). Built-ins on every op: `id`, 
 
 Effect binding in an outcome: `effectName` or `effectName bag: Type` (effects are **module-local** only).
 
-**Module API** — generated `createXxxApi(deps)` closes over deps; UI/HTTP and `call`/`spawn` use `modules.<mod>.createTodo({…})` (no deps argument at the call site).
+**Module API** — generated `createXxxApi(deps)` closes over deps; UI/HTTP and `call`/`spawn` use `modules.<mod>.createTodo({…})` (no deps argument at the call site). Follow-ups inherit `timestamp` and `credential`, with a fresh `id`.
 
 ```text
 command createTodo(…): { todo: Todo } {

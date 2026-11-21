@@ -74,10 +74,10 @@ async function runProcessOrderLine(
         await applyProcessOrderLineEffects(outcome, bag, deps.effects);
         await journal('done', { outcome });
         if (outcome === 'refund') {
-            deps.spawn(() => deps.modules.orders.notifyAlert({ kind: bag.kind!, orderId: bag.orderId! }));
+            deps.spawn(() => deps.modules.orders.notifyAlert({ kind: bag.kind!, orderId: bag.orderId! }, { timestamp: bag.timestamp, credential: bag.credential }));
         }
         if (outcome === 'cancel') {
-            deps.spawn(() => deps.modules.orders.notifyAlert({ kind: bag.kind!, orderId: bag.orderId! }));
+            deps.spawn(() => deps.modules.orders.notifyAlert({ kind: bag.kind!, orderId: bag.orderId! }, { timestamp: bag.timestamp, credential: bag.credential }));
         }
     } catch (error) {
         try {

@@ -133,6 +133,32 @@ describe('createTodo', () => {
         assert.equal(viaExecute.todo.createdDateTime, '2018-01-01T00:00:00.000Z');
     });
 
+    it('spawned commands inherit timestamp and credential', async () => {
+        const sqlite = openTestTodoDb();
+        const deps = baseDeps(sqlite, { devExecute: true });
+        const fixedTs = '2026-11-11T09:30:00.000Z';
+
+        await createCategory('work', deps, { id: 'cat-work', credential: DEMO_API_KEY });
+        await createTodo('buy milk', 'cat-work', undefined, undefined, deps, {
+            id: 'todo-pinned-ctx',
+            timestamp: fixedTs,
+            credential: DEMO_API_KEY
+        });
+        await new Promise((resolve) => setImmediate(resolve));
+
+        const children = readJournal(sqlite.db).filter(
+            (record) =>
+                record.stage === 'start' &&
+                (record.command === 'notifyTodoCreated' || record.module === 'logging')
+        );
+        assert.equal(children.length, 2);
+        for (const record of children) {
+            const bag = record.bag as { timestamp: string; credential?: string };
+            assert.equal(bag.timestamp, fixedTs);
+            assert.equal(bag.credential, DEMO_API_KEY);
+        }
+    });
+
     it('keeps todo when spawned notification fails', async () => {
         const sqlite = openTestTodoDb();
         const failingEffects: TodoEffects = {

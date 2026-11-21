@@ -37,7 +37,7 @@ command start(categoryId: String): { categoryId: String } {
             'utf8'
         );
         const callIdx = start.indexOf(
-            'await deps.modules.demo.followUp({ categoryId: bag.categoryId! });'
+            'await deps.modules.demo.followUp({ categoryId: bag.categoryId! }, { timestamp: bag.timestamp, credential: bag.credential });'
         );
         const catchIdx = start.indexOf('} catch (error) {');
         const returnIdx = start.indexOf('return { categoryId: bag.categoryId! };');
@@ -112,7 +112,7 @@ command start(description: String) {
             'utf8'
         );
         const spawnIdx = start.indexOf(
-            'deps.spawn(() => deps.modules.demo.notify({ description: bag.description! }));'
+            'deps.spawn(() => deps.modules.demo.notify({ description: bag.description! }, { timestamp: bag.timestamp, credential: bag.credential }));'
         );
         const catchIdx = start.indexOf('} catch (error) {');
         assert.ok(spawnIdx >= 0);
