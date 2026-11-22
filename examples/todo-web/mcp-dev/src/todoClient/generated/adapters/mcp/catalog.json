@@ -344,7 +344,7 @@
             "type": "object",
             "properties": {
                 "keyCode": {
-                    "type": "number"
+                    "type": "integer"
                 },
                 "name": {
                     "type": "string"
@@ -619,7 +619,7 @@
             "type": "object",
             "properties": {
                 "keyCode": {
-                    "type": "number"
+                    "type": "integer"
                 },
                 "targetCategoryId": {
                     "type": "string"
@@ -1141,7 +1141,7 @@
             "type": "object",
             "properties": {
                 "keyCode": {
-                    "type": "number"
+                    "type": "integer"
                 },
                 "description": {
                     "type": "string"
@@ -1686,7 +1686,7 @@
             "type": "object",
             "properties": {
                 "keyCode": {
-                    "type": "number"
+                    "type": "integer"
                 },
                 "todoId": {
                     "type": "string"
