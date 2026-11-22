@@ -97,7 +97,7 @@ async function runSubmitRenameCategory(
         await applySubmitRenameCategoryEffects(outcome, bag, deps.effects);
         await journal('done', { outcome });
         if (outcome === 'success') {
-            await deps.modules.todos.reloadTodos({ categoryId: bag.categoryId!, categoryName: bag.categoryName!, filter: bag.filter! });
+            await deps.modules.todos.reloadTodos({ categoryId: bag.categoryId!, categoryName: bag.categoryName!, filter: bag.filter! }, { timestamp: bag.timestamp, credential: bag.credential });
         }
     } catch (error) {
         try {

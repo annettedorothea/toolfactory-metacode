@@ -68,7 +68,7 @@ async function runLoadApp(
         await applyLoadAppEffects(outcome, bag, deps.effects);
         await journal('done', { outcome });
         if (outcome === 'success') {
-            await deps.modules.categories.loadForRoute({ categoryName: bag.categoryName!, filter: bag.filter! });
+            await deps.modules.categories.loadForRoute({ categoryName: bag.categoryName!, filter: bag.filter! }, { timestamp: bag.timestamp, credential: bag.credential });
         }
     } catch (error) {
         try {

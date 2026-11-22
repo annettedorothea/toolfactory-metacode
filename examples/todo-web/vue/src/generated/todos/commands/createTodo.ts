@@ -77,7 +77,7 @@ async function runCreateTodo(
         await applyCreateTodoEffects(outcome, bag, deps.effects);
         await journal('done', { outcome });
         if (outcome === 'success') {
-            await deps.modules.todos.submitCreateTodo({ description: bag.description!, dueDate: bag.dueDate!, assignee: bag.assignee!, categoryId: bag.categoryId!, categoryName: bag.categoryName!, filter: bag.filter! });
+            await deps.modules.todos.submitCreateTodo({ description: bag.description!, dueDate: bag.dueDate!, assignee: bag.assignee!, categoryId: bag.categoryId!, categoryName: bag.categoryName!, filter: bag.filter! }, { timestamp: bag.timestamp, credential: bag.credential });
         }
     } catch (error) {
         try {

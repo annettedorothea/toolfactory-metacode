@@ -71,7 +71,7 @@ async function runNewCategoryKeyPressed(
         await applyNewCategoryKeyPressedEffects(outcome, bag, deps.effects);
         await journal('done', { outcome });
         if (outcome === 'enter') {
-            await deps.modules.categories.createCategory({ name: bag.name!, filter: bag.filter! });
+            await deps.modules.categories.createCategory({ name: bag.name!, filter: bag.filter! }, { timestamp: bag.timestamp, credential: bag.credential });
         }
     } catch (error) {
         try {

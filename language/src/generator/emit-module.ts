@@ -674,14 +674,12 @@ function collectRegistryModules(model: ModuleModel): string[] {
     return [...mods];
 }
 
-function emitFollowParamsObject(target: Command): string {
-    if (target.params.length === 0) {
-        return '{}';
-    }
+function emitFollowArgs(target: Command): string {
     const fields = target.params
         .map((p) => (p.optional ? `${p.name}: bag.${p.name}` : `${p.name}: bag.${p.name}!`))
         .join(', ');
-    return `{ ${fields} }`;
+    const params = fields ? `{ ${fields} }` : '{}';
+    return `${params}, { timestamp: bag.timestamp, credential: bag.credential }`;
 }
 
 function emitOutcomeCalls(outcome: On, indent: string): string[] {
@@ -692,9 +690,7 @@ function emitOutcomeCalls(outcome: On, indent: string): string[] {
             continue;
         }
         const mod = target.$container.name;
-        lines.push(
-            `${indent}await deps.modules.${mod}.${target.name}(${emitFollowParamsObject(target)});`
-        );
+        lines.push(`${indent}await deps.modules.${mod}.${target.name}(${emitFollowArgs(target)});`);
     }
     return lines;
 }
@@ -708,7 +704,7 @@ function emitOutcomeSpawns(outcome: On, indent: string): string[] {
         }
         const mod = target.$container.name;
         lines.push(
-            `${indent}deps.spawn(() => deps.modules.${mod}.${target.name}(${emitFollowParamsObject(target)}));`
+            `${indent}deps.spawn(() => deps.modules.${mod}.${target.name}(${emitFollowArgs(target)}));`
         );
     }
     return lines;
