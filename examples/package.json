@@ -9,6 +9,7 @@
         "todo-api/app",
         "todo-api/mcp",
         "todo-api/mcp-dev",
+        "todo-api/mcp-queries",
         "todo-api/mcp-sim",
         "todo-web/vue",
         "todo-web/vanilla",
@@ -20,8 +21,8 @@
     "scripts": {
         "setup": "npm install && npm run build && npm exec --prefix todo-e2e -- playwright install chromium",
         "clean": "npm run clean --prefix todo-api/app && npm run clean --prefix todo-web/vue && npm run clean --prefix todo-web/vanilla && npm run clean --prefix orders-stream",
-        "build": "npm run build --prefix todo-api/app && npm run build --prefix todo-api/mcp && npm run build --prefix todo-api/mcp-dev && npm run build --prefix todo-api/mcp-sim && npm run build --prefix todo-web/mcp-dev && npm run build --prefix todo-web/mcp-sim && npm run build --prefix todo-web/vue && npm run build --prefix todo-web/vanilla && npm run build --prefix orders-stream",
-        "tc": "npm run build --prefix todo-api/app && npm run build --prefix todo-api/mcp && npm run build --prefix todo-api/mcp-dev && npm run build --prefix todo-api/mcp-sim && npm run build --prefix todo-web/mcp-dev && npm run build --prefix todo-web/mcp-sim && npm run tc --prefix todo-web/vue && npm run tc --prefix todo-web/vanilla && npm run build --prefix orders-stream",
+        "build": "npm run build --prefix todo-api/app && npm run build --prefix todo-api/mcp && npm run build --prefix todo-api/mcp-dev && npm run build --prefix todo-api/mcp-queries && npm run build --prefix todo-api/mcp-sim && npm run build --prefix todo-web/mcp-dev && npm run build --prefix todo-web/mcp-sim && npm run build --prefix todo-web/vue && npm run build --prefix todo-web/vanilla && npm run build --prefix orders-stream",
+        "tc": "npm run build --prefix todo-api/app && npm run build --prefix todo-api/mcp && npm run build --prefix todo-api/mcp-dev && npm run build --prefix todo-api/mcp-queries && npm run build --prefix todo-api/mcp-sim && npm run build --prefix todo-web/mcp-dev && npm run build --prefix todo-web/mcp-sim && npm run tc --prefix todo-web/vue && npm run tc --prefix todo-web/vanilla && npm run build --prefix orders-stream",
         "lint": "eslint .",
         "lint:fix": "eslint . --fix",
         "format": "prettier --write .",

@@ -583,4 +583,32 @@ describe('todo http api', () => {
         assert.ok(journaled);
         assert.equal((journaled.bag as { credential?: string }).credential, DEMO_API_KEY);
     });
+
+    it('serves queries on /execute/todo and rejects commands', async () => {
+        const { app } = createTodoApp(openTestTodoDb());
+        const categories = await call(app, '/execute/todo/getAllCategories', {
+            method: 'POST'
+        });
+        assert.equal(categories.status, 200);
+        assert.ok(
+            (
+                JSON.parse(categories.text) as { categories: Array<{ categoryId: string }> }
+            ).categories.some((c) => c.categoryId === DEFAULT_CATEGORY_ID)
+        );
+        const todos = await call(app, '/execute/todo/getAllTodos', {
+            method: 'POST',
+            ...jsonBody({ categoryId: DEFAULT_CATEGORY_ID })
+        });
+        assert.deepEqual(JSON.parse(todos.text), { todoList: [] });
+        const missing = await call(app, '/execute/todo/getAllTodos', {
+            method: 'POST',
+            ...jsonBody({})
+        });
+        assert.equal(missing.status, 400);
+        const command = await call(app, '/execute/todo/createCategory', {
+            method: 'POST',
+            ...jsonBody({ name: 'x' })
+        });
+        assert.equal(command.status, 404);
+    });
 });

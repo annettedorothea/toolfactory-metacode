@@ -42,20 +42,22 @@ Command:
 
 Query:
     'query' name=ID '(' (params+=Field (',' params+=Field)*)? ')' ':' returnType=TypeBody '{'
+        ('title' ':' title=STRING)?
+        ('description' ':' description=STRING)?
         pins+=Pin*
         steps+=(AssignStep | EnsureStep)*
     '}';
 
 Pin:
-    'pin' name=ID ':' (kind='Uuid' | type=TypeExpr);
+    'pin' name=Name ':' (kind='Uuid' | type=TypeExpr);
 
 AssignStep:
-    bagName=ID ':' bagType=TypeExpr '=' (
+    bagName=Name ':' bagType=TypeExpr '=' (
         'lookups' '.' lookup=[LookupFunction:ID]
       | 'gateways' '.' gateway=[GatewayFunction:ID]
       | compute='compute'
       | lit=Literal
-      | path+=ID ('.' path+=ID)*
+      | path+=Name ('.' path+=Name)*
     );
 
 Literal:
@@ -85,10 +87,10 @@ FollowTarget:
     (module=[MetacodeFile:ID] '.')? command=[Command:ID];
 
 EffectBinding:
-    effect=[EffectFunction:ID] (bagName=ID ':' bagType=TypeExpr)?;
+    effect=[EffectFunction:ID] (bagName=Name ':' bagType=TypeExpr)?;
 
 Field:
-    name=ID ':' type=TypeExpr optional?='?'?;
+    name=Name ':' type=TypeExpr optional?='?'?;
 
 TypeExpr:
     primary=PrimaryType (arrays+='[]')*;
@@ -104,6 +106,9 @@ TypeBody:
 
 NamedType:
     (module=[MetacodeFile:ID] '.')? decl=[TypeDecl:ID];
+
+Name returns string:
+    ID | 'title' | 'description';
 
 hidden terminal WS: /\s+/;
 terminal ID: /[_a-zA-Z][\w_]*/;

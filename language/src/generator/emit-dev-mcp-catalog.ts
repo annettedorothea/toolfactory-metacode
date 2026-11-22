@@ -2,7 +2,7 @@ import type { Command, Pin, Query, TypeExpr } from '../generated/ast.js';
 import { isAssignStep, isNamedType, isPrimitive, isTypeBody } from '../generated/ast.js';
 import type { ModuleModel } from './module-model.js';
 
-export type McpCatalogMode = 'dev' | 'simulation';
+export type McpCatalogMode = 'dev' | 'simulation' | 'product';
 
 export type DevMcpCatalogConfig = {
     pathPrefix: string;
@@ -15,6 +15,7 @@ export type DevCatalogTool = {
     toolName: string;
     title: string;
     description: string;
+    annotations?: { readOnlyHint: true; openWorldHint: false };
     inputSchema: {
         type: 'object';
         properties: Record<string, JsonSchemaProp>;
@@ -37,7 +38,7 @@ type JsonSchemaProp = {
 
 function parseCatalogBlock(
     raw: unknown,
-    key: 'devMcpCatalog' | 'simulationMcpCatalog',
+    key: 'devMcpCatalog' | 'simulationMcpCatalog' | 'productMcpCatalog',
     mode: McpCatalogMode
 ): DevMcpCatalogConfig | undefined {
     if (raw === null || typeof raw !== 'object' || Array.isArray(raw)) {
@@ -74,11 +75,18 @@ export function parseSimulationMcpCatalogConfig(raw: unknown): DevMcpCatalogConf
     return parseCatalogBlock(raw, 'simulationMcpCatalog', 'simulation');
 }
 
+export function parseProductMcpCatalogConfig(raw: unknown): DevMcpCatalogConfig | undefined {
+    return parseCatalogBlock(raw, 'productMcpCatalog', 'product');
+}
+
 export function emitDevMcpCatalog(
     models: ModuleModel[],
     config: DevMcpCatalogConfig
 ): DevCatalogTool[] {
     const prefix = config.pathPrefix.replace(/\/$/, '');
+    if (config.mode === 'product') {
+        return emitProductTools(models, prefix);
+    }
     const tools: DevCatalogTool[] = [];
 
     for (const model of models) {
@@ -90,6 +98,55 @@ export function emitDevMcpCatalog(
         }
     }
     return tools;
+}
+
+function emitProductTools(models: ModuleModel[], pathPrefix: string): DevCatalogTool[] {
+    const tools: DevCatalogTool[] = [];
+    const owners = new Map<string, string>();
+    for (const model of models) {
+        for (const query of model.queries) {
+            const owner = owners.get(query.name);
+            if (owner) {
+                throw new Error(
+                    `metacode.config.json: productMcpCatalog tool "${query.name}" exists in modules "${owner}" and "${model.name}"`
+                );
+            }
+            owners.set(query.name, model.name);
+            tools.push(buildProductTool(query, pathPrefix, model.name));
+        }
+    }
+    return tools;
+}
+
+function buildProductTool(query: Query, pathPrefix: string, moduleName: string): DevCatalogTool {
+    const properties: Record<string, JsonSchemaProp> = {};
+    const required: string[] = [];
+    const bindingParams: Record<string, { in: 'body' }> = {};
+    for (const param of query.params) {
+        properties[param.name] = jsonSchemaFromExpr(param.type);
+        if (!param.optional) {
+            required.push(param.name);
+        }
+        bindingParams[param.name] = { in: 'body' };
+    }
+    return {
+        toolName: query.name,
+        title: query.title ?? `${moduleName}.${query.name}`,
+        description: query.description ?? `Query ${moduleName}/${query.name}.`,
+        annotations: { readOnlyHint: true, openWorldHint: false },
+        inputSchema: {
+            type: 'object',
+            properties,
+            required,
+            additionalProperties: false
+        },
+        binding: {
+            kind: 'http',
+            method: 'POST',
+            path: `${pathPrefix}/${moduleName}/${query.name}`,
+            params: bindingParams
+        }
+    };
 }
 
 function buildTool(

@@ -108,6 +108,8 @@ Hand-written counterpart: only hooks that remain (`ensure*`, real `compute*`, an
 
 **Multi-module demos** — FE: `commons` → `call [ categories.loadForRoute ]` / `call [ todos.reloadTodos ]`; BE: `todo` → `spawn [ logging.log ]`. One MCP catalog lists several modules via `metacode.config.json` `modules: […]`; Dev/Sim tool names are `{dev|sim}_{module}_{op}` (e.g. `dev_todos_newTodoChanged`, `dev_todo_createTodo`). Product MCP tool names stay unprefixed.
 
+**Product MCP from queries** — `productMcpCatalog` (`pathPrefix`, `modules`, `out`) emits queries only, named like the query, with `readOnlyHint: true`; a name used in two modules is an error. Optional `title: "…"` and `description: "…"` at the top of a query body become the tool texts. The app adds `POST <pathPrefix>/<module>/<query>` for queries only (todo-api: `/execute/todo/<query>` → `todomcp-queries`). Gateways of such queries must only read.
+
 ---
 
 ## Runtime architecture (short)

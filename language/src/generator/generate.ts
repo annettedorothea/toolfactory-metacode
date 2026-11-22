@@ -6,6 +6,7 @@ import {
     emitDevMcpCatalog,
     emitDevModuleJson,
     parseDevMcpCatalogConfig,
+    parseProductMcpCatalogConfig,
     parseSimulationMcpCatalogConfig,
     type DevMcpCatalogConfig
 } from './emit-dev-mcp-catalog.js';
@@ -202,6 +203,10 @@ async function maybeEmitMcpCatalogs(options: {
     if (simulation) {
         configs.push(simulation);
     }
+    const product = parseProductMcpCatalogConfig(configRaw);
+    if (product) {
+        configs.push(product);
+    }
 
     for (const config of configs) {
         await writeMcpCatalog({ projectRoot, modules, written, config });
@@ -215,7 +220,7 @@ async function writeMcpCatalog(options: {
     config: DevMcpCatalogConfig;
 }): Promise<void> {
     const { projectRoot, modules, written, config } = options;
-    const configKey = config.mode === 'dev' ? 'devMcpCatalog' : 'simulationMcpCatalog';
+    const configKey = `${config.mode}McpCatalog`;
     const models = [];
     for (const moduleName of config.modules) {
         const modelFile = modules.find((file) => isMetacodeFile(file) && file.name === moduleName);
@@ -234,12 +239,12 @@ async function writeMcpCatalog(options: {
     written.push(catalogOut);
 
     const moduleOut = path.join(path.dirname(catalogOut), 'module.json');
-    const suffix = config.mode === 'dev' ? 'dev' : 'sim';
+    const suffix = { dev: '-dev', simulation: '-sim', product: '' }[config.mode];
     const serverLabel = config.modules.join('-');
     await writeFile(
         moduleOut,
         emitDevModuleJson({
-            serverName: `toolfactory-mcp-${serverLabel}-${suffix}`,
+            serverName: `toolfactory-mcp-${serverLabel}${suffix}`,
             catalogFileName: path.basename(catalogOut)
         }),
         'utf8'

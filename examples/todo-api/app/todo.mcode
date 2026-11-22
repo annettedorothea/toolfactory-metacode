@@ -153,14 +153,20 @@ command clearDone(categoryId: String) {
 }
 
 query getAllTodos(categoryId: String): { todoList: TodoItem[] } {
+  title: "List todos of a category"
+  description: "All todos of one category, with due status relative to the call time."
   items: TodoItem[] = lookups.itemsByCategory
   todoList: TodoItem[] = compute
 }
 
 query getAllCategories(): { categories: Category[] } {
+  title: "List categories"
+  description: "All todo categories."
   categories: Category[] = lookups.allCategories
 }
 
 query getUserNames(): { names: String[] } {
+  title: "List user names"
+  description: "Names of users a todo can be assigned to."
   names: String[] = gateways.listUserNames
 }

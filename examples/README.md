@@ -4,18 +4,19 @@ Mini-monorepo shipped with the Metacode VSIX (`createDemoWorkspace`).
 
 Language / architecture cheat sheet: [`cheatsheet.md`](cheatsheet.md) (also **Metacode: Open Cheatsheet**).
 
-| Package            | Role                                                 |
-| ------------------ | ---------------------------------------------------- |
-| `todo-api/app`     | Hono + SQLite HTTP API (`.mcode`)                    |
-| `todo-api/mcp`     | Product MCP + specs (`specs/` → `todomcp`)           |
-| `todo-api/mcp-dev` | API Dev MCP + example specs (`todomcp-dev`)          |
-| `todo-api/mcp-sim` | API Sim MCP + example specs (`todomcp-sim`)          |
-| `todo-web/vue`     | Vue client (Pinia store)                             |
-| `todo-web/vanilla` | Vanilla client (mini-store + HTML template literals) |
-| `todo-web/mcp-dev` | Web Dev MCP + example specs (Vue/Vanilla `:dev`)     |
-| `todo-web/mcp-sim` | Web Sim MCP + example specs (Vue/Vanilla `:sim`)     |
-| `todo-e2e`         | Shared Playwright DOM contract (Vue + Vanilla)       |
-| `orders-stream`    | JSONL orders → mcode outcomes/projection → CSV       |
+| Package                | Role                                                  |
+| ---------------------- | ----------------------------------------------------- |
+| `todo-api/app`         | Hono + SQLite HTTP API (`.mcode`)                     |
+| `todo-api/mcp`         | Product MCP + specs (`specs/` → `todomcp`)            |
+| `todo-api/mcp-dev`     | API Dev MCP + example specs (`todomcp-dev`)           |
+| `todo-api/mcp-queries` | Generated product MCP for queries (`todomcp-queries`) |
+| `todo-api/mcp-sim`     | API Sim MCP + example specs (`todomcp-sim`)           |
+| `todo-web/vue`         | Vue client (Pinia store)                              |
+| `todo-web/vanilla`     | Vanilla client (mini-store + HTML template literals)  |
+| `todo-web/mcp-dev`     | Web Dev MCP + example specs (Vue/Vanilla `:dev`)      |
+| `todo-web/mcp-sim`     | Web Sim MCP + example specs (Vue/Vanilla `:sim`)      |
+| `todo-e2e`             | Shared Playwright DOM contract (Vue + Vanilla)        |
+| `orders-stream`        | JSONL orders → mcode outcomes/projection → CSV        |
 
 ## URLs / ports
 

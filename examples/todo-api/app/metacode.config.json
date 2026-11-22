@@ -8,5 +8,10 @@
         "pathPrefix": "/dev/execute",
         "modules": ["todo"],
         "out": "../mcp-sim/src/todo/generated/adapters/mcp/catalog.json"
+    },
+    "productMcpCatalog": {
+        "pathPrefix": "/execute",
+        "modules": ["todo"],
+        "out": "../mcp-queries/src/todo/generated/adapters/mcp/catalog.json"
     }
 }

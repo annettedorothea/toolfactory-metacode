@@ -39,6 +39,7 @@ export type MetacodeKeywordNames =
     | "call"
     | "command"
     | "compute"
+    | "description"
     | "effects"
     | "ensure"
     | "false"
@@ -50,6 +51,7 @@ export type MetacodeKeywordNames =
     | "pin"
     | "query"
     | "spawn"
+    | "title"
     | "true"
     | "type"
     | "version"
@@ -61,13 +63,13 @@ export type MetacodeTokenNames = MetacodeTerminalNames | MetacodeKeywordNames;
 export interface AssignStep extends langium.AstNode {
     readonly $container: Command | Query;
     readonly $type: 'AssignStep';
-    bagName: string;
+    bagName: Name;
     bagType: TypeExpr;
     compute?: 'compute';
     gateway?: langium.Reference<GatewayFunction>;
     lit?: Literal;
     lookup?: langium.Reference<LookupFunction>;
-    path: Array<string>;
+    path: Array<Name>;
 }
 
 export const AssignStep = {
@@ -128,7 +130,7 @@ export function isCommand(item: unknown): item is Command {
 export interface EffectBinding extends langium.AstNode {
     readonly $container: On;
     readonly $type: 'EffectBinding';
-    bagName?: string;
+    bagName?: Name;
     bagType?: TypeExpr;
     effect: langium.Reference<EffectFunction>;
 }
@@ -196,7 +198,7 @@ export function isEnsureStep(item: unknown): item is EnsureStep {
 export interface Field extends langium.AstNode {
     readonly $container: Command | EffectFunction | GatewayFunction | LookupFunction | Query | TypeBody | TypeDecl;
     readonly $type: 'Field';
-    name: string;
+    name: Name;
     optional: boolean;
     type: TypeExpr;
 }
@@ -363,6 +365,12 @@ export function isMetacodeFile(item: unknown): item is MetacodeFile {
     return reflection.isInstance(item, MetacodeFile.$type);
 }
 
+export type Name = 'description' | 'title' | string;
+
+export function isName(item: unknown): item is Name {
+    return item === 'title' || item === 'description' || (typeof item === 'string' && (/[_a-zA-Z][\w_]*/.test(item)));
+}
+
 export interface NamedType extends langium.AstNode {
     readonly $container: TypeExpr;
     readonly $type: 'NamedType';
@@ -405,7 +413,7 @@ export interface Pin extends langium.AstNode {
     readonly $container: Command | Query;
     readonly $type: 'Pin';
     kind?: 'Uuid';
-    name: string;
+    name: Name;
     type?: TypeExpr;
 }
 
@@ -448,20 +456,24 @@ export function isPrimitive(item: unknown): item is Primitive {
 export interface Query extends langium.AstNode {
     readonly $container: MetacodeFile;
     readonly $type: 'Query';
+    description?: string;
     name: string;
     params: Array<Field>;
     pins: Array<Pin>;
     returnType: TypeBody;
     steps: Array<AssignStep | EnsureStep>;
+    title?: string;
 }
 
 export const Query = {
     $type: 'Query',
+    description: 'description',
     name: 'name',
     params: 'params',
     pins: 'pins',
     returnType: 'returnType',
-    steps: 'steps'
+    steps: 'steps',
+    title: 'title'
 } as const;
 
 export function isQuery(item: unknown): item is Query {
@@ -918,6 +930,10 @@ export class MetacodeAstReflection extends langium.AbstractAstReflection {
         Query: {
             name: Query.$type,
             properties: {
+                description: {
+                    name: Query.description,
+                    optional: true
+                },
                 name: {
                     name: Query.name
                 },
@@ -937,6 +953,10 @@ export class MetacodeAstReflection extends langium.AbstractAstReflection {
                 steps: {
                     name: Query.steps,
                     defaultValue: [],
+                    optional: true
+                },
+                title: {
+                    name: Query.title,
                     optional: true
                 }
             },

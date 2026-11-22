@@ -173,6 +173,34 @@ export function createTodoApp(
         });
     }
 
+    const productQueries: Record<
+        string,
+        (body: Record<string, unknown>, c: Context) => Promise<unknown> | Response
+    > = {
+        getAllTodos: (body, c) =>
+            typeof body.categoryId === 'string'
+                ? todo.getAllTodos({ categoryId: body.categoryId }, callOptions(c))
+                : c.text('categoryId must be a string', 400),
+        getAllCategories: (_body, c) => todo.getAllCategories({}, callOptions(c)),
+        getUserNames: (_body, c) => todo.getUserNames({}, callOptions(c))
+    };
+
+    app.post('/execute/todo/:op', async (c) => {
+        const query = productQueries[c.req.param('op')];
+        if (!query) {
+            return c.text('unknown query', 404);
+        }
+        const parsed =
+            (await c.req.text()) === ''
+                ? { ok: true as const, body: {} }
+                : await readJsonBody<Record<string, unknown>>(c);
+        if (!parsed.ok) {
+            return parsed.response;
+        }
+        const result = await query(parsed.body, c);
+        return result instanceof Response ? result : c.json(result);
+    });
+
     app.get('/api/categories', async (c) => {
         const result = await todo.getAllCategories({});
         return c.json({ categories: result.categories });

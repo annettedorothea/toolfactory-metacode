@@ -239,3 +239,116 @@ command ping() {
         assert.ok(!result.written.some((p) => p.endsWith(`${path.sep}catalog.json`)));
     });
 });
+
+describe('emit product mcp catalog', () => {
+    async function project(files: Record<string, string>): Promise<string> {
+        const projectRoot = await mkdtemp(path.join(os.tmpdir(), 'metacode-productcat-'));
+        await writeFile(
+            path.join(projectRoot, 'package.json'),
+            JSON.stringify({ name: 'productcat-fixture', version: '0.0.1' })
+        );
+        for (const [name, content] of Object.entries(files)) {
+            await writeFile(path.join(projectRoot, name), content);
+        }
+        return projectRoot;
+    }
+
+    it('emits read-only tools for queries only, with title and description from the query', async () => {
+        const projectRoot = await project({
+            'demo.mcode': `module demo
+version v1
+type Item {
+  description: String
+}
+effects {
+  addItem(title: String)
+}
+command createItem(title: String) {
+  on success {
+    addItem
+  }
+}
+query listItems(term: String, limit: Integer?): { items: Item[] } {
+  title: "List items"
+  description: "Find items whose description contains a term."
+  items: Item[] = compute
+}
+query countItems(): { count: Integer } {
+  count: Integer = compute
+}
+`,
+            'metacode.config.json': JSON.stringify({
+                productMcpCatalog: {
+                    pathPrefix: '/execute',
+                    modules: ['demo'],
+                    out: './out/product/catalog.json'
+                }
+            })
+        });
+        const loaded = await loadMetacodePaths([projectRoot]);
+        assert.deepEqual(
+            loaded.diagnostics.filter((d) => d.severity === 1),
+            []
+        );
+        await generateProject({ projectRoot, modules: loaded.modules });
+
+        const catalog = JSON.parse(
+            await readFile(path.join(projectRoot, 'out', 'product', 'catalog.json'), 'utf8')
+        ) as Array<{
+            toolName: string;
+            title: string;
+            description: string;
+            annotations: Record<string, unknown>;
+            inputSchema: { properties: Record<string, unknown>; required: string[] };
+            binding: { method: string; path: string };
+        }>;
+        assert.deepEqual(
+            catalog.map((t) => t.toolName),
+            ['listItems', 'countItems']
+        );
+        const [list, count] = catalog;
+        assert.equal(list.title, 'List items');
+        assert.equal(list.description, 'Find items whose description contains a term.');
+        assert.deepEqual(list.annotations, { readOnlyHint: true, openWorldHint: false });
+        assert.deepEqual(Object.keys(list.inputSchema.properties), ['term', 'limit']);
+        assert.deepEqual(list.inputSchema.required, ['term']);
+        assert.deepEqual(list.binding, {
+            kind: 'http',
+            method: 'POST',
+            path: '/execute/demo/listItems',
+            params: { term: { in: 'body' }, limit: { in: 'body' } }
+        });
+        assert.equal(count.title, 'demo.countItems');
+        assert.equal(count.description, 'Query demo/countItems.');
+
+        const moduleJson = JSON.parse(
+            await readFile(path.join(projectRoot, 'out', 'product', 'module.json'), 'utf8')
+        ) as { serverName: string };
+        assert.equal(moduleJson.serverName, 'toolfactory-mcp-demo');
+    });
+
+    it('rejects the same query name in two modules', async () => {
+        const query = (name: string) => `module ${name}
+version v1
+query listItems(): { count: Integer } {
+  count: Integer = compute
+}
+`;
+        const projectRoot = await project({
+            'a.mcode': query('a'),
+            'b.mcode': query('b'),
+            'metacode.config.json': JSON.stringify({
+                productMcpCatalog: {
+                    pathPrefix: '/execute',
+                    modules: ['a', 'b'],
+                    out: './out/catalog.json'
+                }
+            })
+        });
+        const loaded = await loadMetacodePaths([projectRoot]);
+        await assert.rejects(
+            generateProject({ projectRoot, modules: loaded.modules }),
+            /listItems" exists in modules "a" and "b"/
+        );
+    });
+});

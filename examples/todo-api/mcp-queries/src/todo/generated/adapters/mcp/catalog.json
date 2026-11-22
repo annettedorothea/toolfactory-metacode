@@ -1,0 +1,75 @@
+[
+    {
+        "toolName": "getAllTodos",
+        "title": "List todos of a category",
+        "description": "All todos of one category, with due status relative to the call time.",
+        "annotations": {
+            "readOnlyHint": true,
+            "openWorldHint": false
+        },
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "categoryId": {
+                    "type": "string"
+                }
+            },
+            "required": [
+                "categoryId"
+            ],
+            "additionalProperties": false
+        },
+        "binding": {
+            "kind": "http",
+            "method": "POST",
+            "path": "/execute/todo/getAllTodos",
+            "params": {
+                "categoryId": {
+                    "in": "body"
+                }
+            }
+        }
+    },
+    {
+        "toolName": "getAllCategories",
+        "title": "List categories",
+        "description": "All todo categories.",
+        "annotations": {
+            "readOnlyHint": true,
+            "openWorldHint": false
+        },
+        "inputSchema": {
+            "type": "object",
+            "properties": {},
+            "required": [],
+            "additionalProperties": false
+        },
+        "binding": {
+            "kind": "http",
+            "method": "POST",
+            "path": "/execute/todo/getAllCategories",
+            "params": {}
+        }
+    },
+    {
+        "toolName": "getUserNames",
+        "title": "List user names",
+        "description": "Names of users a todo can be assigned to.",
+        "annotations": {
+            "readOnlyHint": true,
+            "openWorldHint": false
+        },
+        "inputSchema": {
+            "type": "object",
+            "properties": {},
+            "required": [],
+            "additionalProperties": false
+        },
+        "binding": {
+            "kind": "http",
+            "method": "POST",
+            "path": "/execute/todo/getUserNames",
+            "params": {}
+        }
+    }
+]

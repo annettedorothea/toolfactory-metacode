@@ -8,7 +8,7 @@
         },
         {
             "name": "keyword.control.metacode",
-            "match": "\\b(DateTime|gateways|Boolean|command|compute|effects|Integer|lookups|version|ensure|import|module|String|false|Float|query|spawn|call|true|type|Uuid|Any|pin|on)\\b"
+            "match": "\\b(description|DateTime|gateways|Boolean|command|compute|effects|Integer|lookups|version|ensure|import|module|String|false|Float|query|spawn|title|call|true|type|Uuid|Any|pin|on)\\b"
         },
         {
             "name": "string.quoted.double.metacode",
