@@ -116,7 +116,7 @@ Hand-written counterpart: only hooks that remain (`ensure*`, real `compute*`, an
 HTTP / UI / MCP
       ↓
  generated command (deps.transaction.run) | query
-      ↓  journal stages: beforePins → beforeResolve → afterResolve → beforeReturn
+      ↓  journal stages: start → pinned → resolved → done | failed
  *Functions (compute* / ensure* / resolveOutcome if ≥2 outcomes)
       ↓
  adapters: lookups · gateways · effects · transaction
