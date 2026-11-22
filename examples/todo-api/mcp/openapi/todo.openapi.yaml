@@ -33,13 +33,14 @@ paths:
             summary: Create a category
             description: |
                 Create a category. name is required and must be unique.
-                Requires demo API key (X-Api-Key: demo-api-key, or Authorization: Bearer demo-api-key).
+                Requires demo API key (Authorization: Bearer demo-api-key).
                 Optional query uuid becomes the categoryId. Omit it and the server assigns one.
                 A fresh server already has the category named defaultCategory.
                 Returns { category: { categoryId, name } }.
+            security:
+                - bearerAuth: []
             parameters:
                 - $ref: '#/components/parameters/Uuid'
-                - $ref: '#/components/parameters/ApiKey'
             requestBody:
                 required: true
                 content:
@@ -75,12 +76,13 @@ paths:
             summary: Rename a category
             description: |
                 Rename a category. categoryId and name are required in the body.
-                Requires demo API key (X-Api-Key: demo-api-key, or Authorization: Bearer demo-api-key).
+                Requires demo API key (Authorization: Bearer demo-api-key).
                 The new name must be unique. categoryId stays stable.
                 Returns { category: { categoryId, name } }.
+            security:
+                - bearerAuth: []
             parameters:
                 - $ref: '#/components/parameters/Uuid'
-                - $ref: '#/components/parameters/ApiKey'
             requestBody:
                 required: true
                 content:
@@ -119,8 +121,10 @@ paths:
             summary: Delete a category
             description: |
                 Delete a category and every todo in it.
-                Requires demo API key (X-Api-Key: demo-api-key, or Authorization: Bearer demo-api-key).
+                Requires demo API key (Authorization: Bearer demo-api-key).
                 Pass categoryId as a query parameter.
+            security:
+                - bearerAuth: []
             parameters:
                 - name: categoryId
                   in: query
@@ -129,7 +133,6 @@ paths:
                   schema:
                       type: string
                 - $ref: '#/components/parameters/Uuid'
-                - $ref: '#/components/parameters/ApiKey'
             responses:
                 '200':
                     description: Category deleted. Empty body.
@@ -350,16 +353,11 @@ components:
                 type: string
             description: Optional id of this call. For createCategory/createTodo this becomes the entity id. Omit it and the server assigns one.
             example: call-1
-        ApiKey:
-            name: X-Api-Key
-            in: header
-            required: false
-            schema:
-                type: string
-            description: |
-                Demo API key for category create/update/delete. Expected value demo-api-key.
-                Product MCP may send the same value as Authorization Bearer instead.
-            example: demo-api-key
+    securitySchemes:
+        bearerAuth:
+            type: http
+            scheme: bearer
+            description: Demo API key as Bearer token (expected value demo-api-key).
     schemas:
         Category:
             type: object

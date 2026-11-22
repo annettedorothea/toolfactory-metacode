@@ -48,7 +48,7 @@
         "audit:fix": "npm audit fix"
     },
     "dependencies": {
-        "@toolfactory.dev/mcp-runtime": "0.0.3"
+        "@toolfactory.dev/mcp-runtime": "0.0.4"
     },
     "devDependencies": {
         "@eslint/js": "^9.39.1",
@@ -56,7 +56,6 @@
         "eslint-config-prettier": "^10.1.8",
         "globals": "^16.5.0",
         "prettier": "^3.6.2",
-        "sqlite3-admin": "0.0.5",
         "typescript-eslint": "^8.46.4"
     },
     "overrides": {
@@ -67,7 +66,6 @@
     "allowScripts": {
         "better-sqlite3@12.11.1": true,
         "esbuild@0.28.2": true,
-        "fsevents@2.3.3": true,
-        "sqlite3@5.1.7": true
+        "fsevents@2.3.3": true
     }
 }

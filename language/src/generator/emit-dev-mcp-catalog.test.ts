@@ -52,6 +52,7 @@ query listItems(): { itemId: String } {
             title: string;
             description: string;
             annotations?: Record<string, unknown>;
+            auth: string;
             inputSchema: {
                 properties: Record<string, unknown>;
                 required: string[];
@@ -65,6 +66,7 @@ query listItems(): { itemId: String } {
         assert.equal(create.title, 'Dev: demo.createItem');
         assert.match(create.description, /Dev execute demo\/createItem/);
         assert.equal(create.annotations, undefined);
+        assert.equal(create.auth, 'public');
         assert.deepEqual(create.inputSchema.required, ['title']);
         assert.ok(create.inputSchema.properties.title);
         assert.ok(create.inputSchema.properties.itemId);

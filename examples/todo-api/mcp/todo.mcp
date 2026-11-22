@@ -1,6 +1,6 @@
 openapi "./openapi/todo.openapi.yaml"
 
-getAllCategories {
+public getAllCategories {
     GET "/categories"
     title: "List categories"
     description: '''
@@ -14,7 +14,7 @@ getAllCategories {
     }
 }
 
-createCategory {
+protected createCategory {
     POST "/category/create"
     title: "Create a category"
     description: '''
@@ -29,7 +29,7 @@ createCategory {
     }
 }
 
-updateCategory {
+protected updateCategory {
     PUT "/category/update"
     title: "Rename a category"
     description: '''
@@ -44,7 +44,7 @@ updateCategory {
     }
 }
 
-deleteCategory {
+protected deleteCategory {
     DELETE "/category/delete"
     title: "Delete a category"
     description: '''
@@ -58,7 +58,7 @@ deleteCategory {
     }
 }
 
-createTodo {
+public createTodo {
     POST "/todos/create"
     title: "Create a todo"
     description: '''
@@ -73,7 +73,7 @@ createTodo {
     }
 }
 
-getAllTodos {
+public getAllTodos {
     GET "/todos/all"
     title: "List todos"
     description: '''
@@ -88,7 +88,7 @@ getAllTodos {
     }
 }
 
-toggleTodo {
+public toggleTodo {
     PUT "/todos/toggle"
     title: "Toggle a todo"
     description: '''
@@ -104,7 +104,7 @@ toggleTodo {
     }
 }
 
-toggleAll {
+public toggleAll {
     PUT "/todos/toggle-all"
     title: "Toggle all todos in a category"
     description: '''
@@ -120,7 +120,7 @@ toggleAll {
     }
 }
 
-updateTodo {
+public updateTodo {
     PUT "/todos/update"
     title: "Update a todo"
     description: '''
@@ -135,7 +135,7 @@ updateTodo {
     }
 }
 
-deleteTodo {
+public deleteTodo {
     DELETE "/todos/delete"
     title: "Delete a todo"
     description: '''
@@ -149,7 +149,7 @@ deleteTodo {
     }
 }
 
-clearDone {
+public clearDone {
     DELETE "/todos/clear-done"
     title: "Clear done todos"
     description: '''

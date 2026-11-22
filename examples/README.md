@@ -94,11 +94,10 @@ npm run vanilla:sim     # Vanilla Sim :5185 (stubs, no API)
 werden ausgegeben). Läuft im Watch-Mode: ein gemeinsames `tsc --watch` für die API,
 `node --watch` pro API-Prozess, Vite-HMR für alle FEs — ohne Prozess-Neustart bei
 Code-Änderungen. Product/Dev/Sim nutzen frische File-DBs unter `todo-api/app/data/`
-(bei Start gelöscht) und starten **sqlite3-admin** für jede DB
-(`:3891` / `:3892` / `:3893`) — darin auch Tabelle `journal` (Call-Bags / Stages).
-Einzel-Scripts `api` / `api:dev` / `api:sim` bleiben `:memory:` (ohne Admin) und nutzen
+(bei Start gelöscht; Tabelle `journal` für Call-Bags / Stages).
+Einzel-Scripts `api` / `api:dev` / `api:sim` bleiben `:memory:` und nutzen
 `dev-server.mjs` (tsc + node watch). Web-Dev/Sim: Tab auf der jeweiligen FE-URL öffnen.
-`SKIP_BUILD=1` überspringt den initialen API-`tsc`. `kill:all` räumt Demo- + Admin-Ports ab.
+`SKIP_BUILD=1` überspringt den initialen API-`tsc`. `kill:all` räumt Demo-Ports ab.
 
 Leaf packages still have `generate` (`metacode generate .`) for the published
 CLI. Monorepo release / generator changes: from repo root use `npm run generate`

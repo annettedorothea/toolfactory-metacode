@@ -18,6 +18,7 @@
             },
             "additionalProperties": false
         },
+        "auth": "public",
         "binding": {
             "kind": "http",
             "method": "GET",
@@ -32,7 +33,7 @@
     {
         "toolName": "createCategory",
         "title": "Create a category",
-        "description": "Create a category. name is required and must be unique.\nRequires demo API key (product MCP resolves credential to demo-api-key when unset).\nOptional query uuid becomes the categoryId. Omit it and the server assigns one.\nA fresh server already has the category named defaultCategory.\nReturns { category: { categoryId, name } }.",
+        "description": "Create a category. name is required and must be unique.\nOptional query uuid becomes the categoryId. Omit it and the server assigns one.\nA fresh server already has the category named defaultCategory.\nReturns { category: { categoryId, name } }.",
         "annotations": {
             "destructiveHint": false,
             "openWorldHint": true
@@ -54,6 +55,7 @@
             ],
             "additionalProperties": false
         },
+        "auth": "protected",
         "binding": {
             "kind": "http",
             "method": "POST",
@@ -71,7 +73,7 @@
     {
         "toolName": "updateCategory",
         "title": "Rename a category",
-        "description": "Rename a category. categoryId and name are required in the body.\nRequires demo API key (product MCP resolves credential to demo-api-key when unset).\nThe new name must be unique. categoryId stays stable.\nReturns { category: { categoryId, name } }.",
+        "description": "Rename a category. categoryId and name are required in the body.\nThe new name must be unique. categoryId stays stable.\nReturns { category: { categoryId, name } }.",
         "annotations": {
             "destructiveHint": true,
             "idempotentHint": true,
@@ -99,6 +101,7 @@
             ],
             "additionalProperties": false
         },
+        "auth": "protected",
         "binding": {
             "kind": "http",
             "method": "PUT",
@@ -119,7 +122,7 @@
     {
         "toolName": "deleteCategory",
         "title": "Delete a category",
-        "description": "Delete a category and every todo in it.\nRequires demo API key (product MCP resolves credential to demo-api-key when unset).\nPass categoryId as a query parameter.",
+        "description": "Delete a category and every todo in it.\nPass categoryId as a query parameter.",
         "annotations": {
             "destructiveHint": true,
             "idempotentHint": true,
@@ -142,6 +145,7 @@
             ],
             "additionalProperties": false
         },
+        "auth": "protected",
         "binding": {
             "kind": "http",
             "method": "DELETE",
@@ -190,6 +194,7 @@
             ],
             "additionalProperties": false
         },
+        "auth": "public",
         "binding": {
             "kind": "http",
             "method": "POST",
@@ -236,6 +241,7 @@
             ],
             "additionalProperties": false
         },
+        "auth": "public",
         "binding": {
             "kind": "http",
             "method": "GET",
@@ -276,6 +282,7 @@
             ],
             "additionalProperties": false
         },
+        "auth": "public",
         "binding": {
             "kind": "http",
             "method": "PUT",
@@ -316,6 +323,7 @@
             ],
             "additionalProperties": false
         },
+        "auth": "public",
         "binding": {
             "kind": "http",
             "method": "PUT",
@@ -365,6 +373,7 @@
             ],
             "additionalProperties": false
         },
+        "auth": "public",
         "binding": {
             "kind": "http",
             "method": "PUT",
@@ -411,6 +420,7 @@
             ],
             "additionalProperties": false
         },
+        "auth": "public",
         "binding": {
             "kind": "http",
             "method": "DELETE",
@@ -451,6 +461,7 @@
             ],
             "additionalProperties": false
         },
+        "auth": "public",
         "binding": {
             "kind": "http",
             "method": "DELETE",

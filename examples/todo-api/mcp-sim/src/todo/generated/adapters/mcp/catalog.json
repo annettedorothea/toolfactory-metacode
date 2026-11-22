@@ -27,6 +27,7 @@
             ],
             "additionalProperties": false
         },
+        "auth": "public",
         "binding": {
             "kind": "http",
             "method": "POST",
@@ -79,6 +80,7 @@
             ],
             "additionalProperties": false
         },
+        "auth": "public",
         "binding": {
             "kind": "http",
             "method": "POST",
@@ -130,6 +132,7 @@
             ],
             "additionalProperties": false
         },
+        "auth": "public",
         "binding": {
             "kind": "http",
             "method": "POST",
@@ -178,6 +181,7 @@
             ],
             "additionalProperties": false
         },
+        "auth": "public",
         "binding": {
             "kind": "http",
             "method": "POST",
@@ -236,6 +240,7 @@
             ],
             "additionalProperties": false
         },
+        "auth": "public",
         "binding": {
             "kind": "http",
             "method": "POST",
@@ -293,6 +298,7 @@
             ],
             "additionalProperties": false
         },
+        "auth": "public",
         "binding": {
             "kind": "http",
             "method": "POST",
@@ -341,6 +347,7 @@
             ],
             "additionalProperties": false
         },
+        "auth": "public",
         "binding": {
             "kind": "http",
             "method": "POST",
@@ -396,6 +403,7 @@
             ],
             "additionalProperties": false
         },
+        "auth": "public",
         "binding": {
             "kind": "http",
             "method": "POST",
@@ -450,6 +458,7 @@
             ],
             "additionalProperties": false
         },
+        "auth": "public",
         "binding": {
             "kind": "http",
             "method": "POST",
@@ -498,6 +507,7 @@
             ],
             "additionalProperties": false
         },
+        "auth": "public",
         "binding": {
             "kind": "http",
             "method": "POST",
@@ -546,6 +556,7 @@
             ],
             "additionalProperties": false
         },
+        "auth": "public",
         "binding": {
             "kind": "http",
             "method": "POST",
@@ -589,6 +600,7 @@
             "required": [],
             "additionalProperties": false
         },
+        "auth": "public",
         "binding": {
             "kind": "http",
             "method": "POST",
@@ -638,6 +650,7 @@
             ],
             "additionalProperties": false
         },
+        "auth": "public",
         "binding": {
             "kind": "http",
             "method": "POST",

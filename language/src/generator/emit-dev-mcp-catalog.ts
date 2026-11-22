@@ -21,6 +21,7 @@ export type DevCatalogTool = {
         required: string[];
         additionalProperties: false;
     };
+    auth: 'public' | 'protected';
     binding: {
         kind: 'http';
         method: 'POST';
@@ -166,6 +167,7 @@ function buildTool(
             required,
             additionalProperties: false
         },
+        auth: 'public',
         binding: {
             kind: 'http',
             method: 'POST',
