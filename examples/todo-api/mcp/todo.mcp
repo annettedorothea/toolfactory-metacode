@@ -92,7 +92,7 @@ public toggleTodo {
     PUT "/todos/toggle"
     title: "Toggle a todo"
     description: '''
-        Flip done for one todo. Pass id as a query parameter.
+        Flip done for one todo. Pass todoId as a query parameter.
         A second call flips it back.
         The todo must already exist.
         Returns { todo } with the updated done flag.
@@ -125,7 +125,7 @@ public updateTodo {
     title: "Update a todo"
     description: '''
         Replace description and optional dueDate of one todo.
-        id and description are required in the body.
+        todoId and description are required in the body.
         Call getAllTodos to see the update.
     '''
     annotations: {
@@ -139,7 +139,7 @@ public deleteTodo {
     DELETE "/todos/delete"
     title: "Delete a todo"
     description: '''
-        Delete one todo. Pass id as a query parameter.
+        Delete one todo. Pass todoId as a query parameter.
         The todo no longer appears in getAllTodos.
     '''
     annotations: {

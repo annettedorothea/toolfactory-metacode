@@ -7,6 +7,8 @@ import { createTodoApi, type TodoModules } from '../../generated/todo/todoApi.js
 import { BAG_VERSION } from '../../generated/todo/todoTypes.js';
 import { createLoggingEffects } from '../logging/effects.js';
 import { openTodoDb, type TodoSqlite } from '../sqlite/todoDb.js';
+import { header, readJsonBody, sendEmpty, sendJson, sendText } from './httpKit.js';
+import { buildProductRouteMap, createProductRoutes, productRouteKey } from './productRoutes.js';
 
 export type TodoApp = {
     app: http.RequestListener;
@@ -17,93 +19,6 @@ export type TodoAppOptions = {
     enableDevExecute?: boolean;
     dbPath?: string;
 };
-
-function corsHeaders(): Record<string, string> {
-    return {
-        'Access-Control-Allow-Origin': '*',
-        'Access-Control-Allow-Methods': 'GET,POST,PUT,DELETE,OPTIONS',
-        'Access-Control-Allow-Headers': 'content-type, x-api-key, authorization'
-    };
-}
-
-function sendText(res: http.ServerResponse, status: number, text: string): void {
-    res.writeHead(status, {
-        ...corsHeaders(),
-        'content-type': 'text/plain; charset=utf-8'
-    });
-    res.end(text);
-}
-
-function sendJson(res: http.ServerResponse, status: number, body: unknown): void {
-    res.writeHead(status, {
-        ...corsHeaders(),
-        'content-type': 'application/json; charset=utf-8'
-    });
-    res.end(JSON.stringify(body));
-}
-
-function sendEmpty(res: http.ServerResponse, status = 200): void {
-    res.writeHead(status, corsHeaders());
-    res.end();
-}
-
-function header(req: http.IncomingMessage, name: string): string | undefined {
-    const value = req.headers[name];
-    if (typeof value === 'string') {
-        return value;
-    }
-    if (Array.isArray(value) && typeof value[0] === 'string') {
-        return value[0];
-    }
-    return undefined;
-}
-
-function callOptions(url: URL, req: http.IncomingMessage): { id?: string; credential?: string } {
-    const options: { id?: string; credential?: string } = {};
-    const uuid = url.searchParams.get('uuid');
-    if (typeof uuid === 'string' && uuid.length > 0) {
-        options.id = uuid;
-    }
-    const apiKey = header(req, 'x-api-key')?.trim();
-    if (typeof apiKey === 'string' && apiKey.length > 0) {
-        options.credential = apiKey;
-    } else {
-        const authorization = header(req, 'authorization');
-        const bearer =
-            typeof authorization === 'string' ? /^Bearer\s+(.+)$/i.exec(authorization) : null;
-        if (bearer?.[1]) {
-            options.credential = bearer[1].trim();
-        }
-    }
-    return options;
-}
-
-async function readRawBody(req: http.IncomingMessage): Promise<Buffer> {
-    const chunks: Buffer[] = [];
-    for await (const chunk of req) {
-        chunks.push(typeof chunk === 'string' ? Buffer.from(chunk) : chunk);
-    }
-    return Buffer.concat(chunks);
-}
-
-async function readJsonBody<T extends object>(
-    req: http.IncomingMessage,
-    res: http.ServerResponse
-): Promise<{ ok: true; body: T } | { ok: false }> {
-    let body: unknown;
-    try {
-        const raw = await readRawBody(req);
-        body = raw.length === 0 ? undefined : JSON.parse(raw.toString('utf8'));
-    } catch {
-        sendText(res, 400, 'invalid JSON');
-        return { ok: false };
-    }
-    if (body === null || typeof body !== 'object' || Array.isArray(body)) {
-        sendText(res, 400, 'payload must not be null');
-        return { ok: false };
-    }
-    return { ok: true, body: body as T };
-}
 
 function domainStatus(err: DomainError): number {
     if (err.kind === 'conflict') {
@@ -150,6 +65,7 @@ export function createTodoApp(
     };
     modules.logging = createLoggingApi(loggingDeps);
     const todo = deps.modules.todo;
+    const productRoutes = buildProductRouteMap(createProductRoutes());
 
     const handle: http.RequestListener = (req, res) => {
         void (async () => {
@@ -223,164 +139,9 @@ export function createTodoApp(
                     }
                 }
 
-                if (method === 'GET' && pathname === '/api/categories') {
-                    const result = await todo.getAllCategories({});
-                    sendJson(res, 200, { categories: result.categories });
-                    return;
-                }
-
-                if (method === 'POST' && pathname === '/api/category/create') {
-                    const parsed = await readJsonBody<{ name?: string }>(req, res);
-                    if (!parsed.ok) {
-                        return;
-                    }
-                    const { name } = parsed.body;
-                    if (typeof name !== 'string' || name.length === 0) {
-                        sendText(res, 400, 'payload must not be null');
-                        return;
-                    }
-                    const result = await todo.createCategory({ name }, callOptions(url, req));
-                    sendJson(res, 200, result);
-                    return;
-                }
-
-                if (method === 'PUT' && pathname === '/api/category/update') {
-                    const parsed = await readJsonBody<{ categoryId?: string; name?: string }>(
-                        req,
-                        res
-                    );
-                    if (!parsed.ok) {
-                        return;
-                    }
-                    const { categoryId, name } = parsed.body;
-                    if (
-                        typeof categoryId !== 'string' ||
-                        typeof name !== 'string' ||
-                        name.length === 0
-                    ) {
-                        sendText(res, 400, 'payload must not be null');
-                        return;
-                    }
-                    const result = await todo.updateCategory(
-                        { categoryId, name },
-                        callOptions(url, req)
-                    );
-                    sendJson(res, 200, result);
-                    return;
-                }
-
-                if (method === 'DELETE' && pathname === '/api/category/delete') {
-                    const categoryId = url.searchParams.get('categoryId');
-                    if (typeof categoryId !== 'string' || categoryId.length === 0) {
-                        sendText(res, 400, 'payload must not be null');
-                        return;
-                    }
-                    await todo.deleteCategory({ categoryId }, callOptions(url, req));
-                    sendEmpty(res);
-                    return;
-                }
-
-                if (method === 'POST' && pathname === '/api/todos/create') {
-                    const parsed = await readJsonBody<{
-                        description?: string;
-                        categoryId?: string;
-                        dueDate?: string | null;
-                        assignee?: string | null;
-                    }>(req, res);
-                    if (!parsed.ok) {
-                        return;
-                    }
-                    const { description, categoryId, dueDate, assignee } = parsed.body;
-                    if (typeof description !== 'string' || typeof categoryId !== 'string') {
-                        sendText(res, 400, 'payload must not be null');
-                        return;
-                    }
-                    const due =
-                        typeof dueDate === 'string' && dueDate.length > 0 ? dueDate : undefined;
-                    const who =
-                        typeof assignee === 'string' && assignee.length > 0 ? assignee : undefined;
-                    const result = await todo.createTodo(
-                        { description, categoryId, dueDate: due, assignee: who },
-                        callOptions(url, req)
-                    );
-                    sendJson(res, 200, result);
-                    return;
-                }
-
-                if (method === 'GET' && pathname === '/api/users/names') {
-                    const result = await todo.getUserNames({});
-                    sendJson(res, 200, result);
-                    return;
-                }
-
-                if (method === 'GET' && pathname === '/api/todos/all') {
-                    const categoryId = url.searchParams.get('categoryId') ?? '';
-                    if (!(await sqlite.lookups.hasCategory(categoryId))) {
-                        sendJson(res, 200, { todoList: null });
-                        return;
-                    }
-                    const result = await todo.getAllTodos({ categoryId });
-                    sendJson(res, 200, { todoList: result.todoList });
-                    return;
-                }
-
-                if (method === 'PUT' && pathname === '/api/todos/toggle') {
-                    const id = url.searchParams.get('id');
-                    if (typeof id !== 'string' || id.length === 0) {
-                        sendText(res, 400, 'payload must not be null');
-                        return;
-                    }
-                    const result = await todo.toggleTodo({ todoId: id });
-                    sendJson(res, 200, result);
-                    return;
-                }
-
-                if (method === 'PUT' && pathname === '/api/todos/toggle-all') {
-                    const categoryId = url.searchParams.get('categoryId') ?? '';
-                    await todo.toggleAll({ categoryId });
-                    sendEmpty(res);
-                    return;
-                }
-
-                if (method === 'PUT' && pathname === '/api/todos/update') {
-                    const parsed = await readJsonBody<{
-                        id?: string;
-                        description?: string;
-                        dueDate?: string | null;
-                    }>(req, res);
-                    if (!parsed.ok) {
-                        return;
-                    }
-                    const { id, description, dueDate } = parsed.body;
-                    if (typeof id !== 'string' || typeof description !== 'string') {
-                        sendText(res, 400, 'payload must not be null');
-                        return;
-                    }
-                    const due = !Object.prototype.hasOwnProperty.call(parsed.body, 'dueDate')
-                        ? undefined
-                        : typeof dueDate === 'string' && dueDate.length > 0
-                          ? dueDate
-                          : '';
-                    await todo.updateTodo({ todoId: id, description, dueDate: due });
-                    sendEmpty(res);
-                    return;
-                }
-
-                if (method === 'DELETE' && pathname === '/api/todos/delete') {
-                    const id = url.searchParams.get('id');
-                    if (typeof id !== 'string' || id.length === 0) {
-                        sendText(res, 400, 'payload must not be null');
-                        return;
-                    }
-                    await todo.deleteTodo({ todoId: id });
-                    sendEmpty(res);
-                    return;
-                }
-
-                if (method === 'DELETE' && pathname === '/api/todos/clear-done') {
-                    const categoryId = url.searchParams.get('categoryId') ?? '';
-                    await todo.clearDone({ categoryId });
-                    sendEmpty(res);
+                const route = productRoutes.get(productRouteKey(method, pathname));
+                if (route) {
+                    await route.handler({ todo, sqlite, req, res, url });
                     return;
                 }
 

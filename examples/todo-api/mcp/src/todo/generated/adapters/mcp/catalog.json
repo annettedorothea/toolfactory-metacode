@@ -46,8 +46,7 @@
                     "description": "Optional id of this call. For createCategory/createTodo this becomes the entity id. Omit it and the server assigns one."
                 },
                 "name": {
-                    "type": "string",
-                    "description": "Unique category name (also used in the UI URL)."
+                    "type": "string"
                 }
             },
             "required": [
@@ -87,12 +86,10 @@
                     "description": "Optional id of this call. For createCategory/createTodo this becomes the entity id. Omit it and the server assigns one."
                 },
                 "categoryId": {
-                    "type": "string",
-                    "description": "Existing category id."
+                    "type": "string"
                 },
                 "name": {
-                    "type": "string",
-                    "description": "New unique category name."
+                    "type": "string"
                 }
             },
             "required": [
@@ -176,16 +173,16 @@
                     "description": "Optional id of this call. For createCategory/createTodo this becomes the entity id. Omit it and the server assigns one."
                 },
                 "description": {
-                    "type": "string",
-                    "description": "Todo text."
+                    "type": "string"
                 },
                 "categoryId": {
-                    "type": "string",
-                    "description": "Existing category id (UUID)."
+                    "type": "string"
                 },
                 "dueDate": {
-                    "type": "string",
-                    "description": "Optional due date."
+                    "type": "string"
+                },
+                "assignee": {
+                    "type": "string"
                 }
             },
             "required": [
@@ -210,6 +207,9 @@
                     "in": "body"
                 },
                 "dueDate": {
+                    "in": "body"
+                },
+                "assignee": {
                     "in": "body"
                 }
             }
@@ -259,7 +259,7 @@
     {
         "toolName": "toggleTodo",
         "title": "Toggle a todo",
-        "description": "Flip done for one todo. Pass id as a query parameter.\nA second call flips it back.\nThe todo must already exist.\nReturns { todo } with the updated done flag.",
+        "description": "Flip done for one todo. Pass todoId as a query parameter.\nA second call flips it back.\nThe todo must already exist.\nReturns { todo } with the updated done flag.",
         "annotations": {
             "destructiveHint": true,
             "idempotentHint": false,
@@ -268,7 +268,7 @@
         "inputSchema": {
             "type": "object",
             "properties": {
-                "id": {
+                "todoId": {
                     "type": "string",
                     "description": "Id of the todo to toggle."
                 },
@@ -278,7 +278,7 @@
                 }
             },
             "required": [
-                "id"
+                "todoId"
             ],
             "additionalProperties": false
         },
@@ -288,7 +288,7 @@
             "method": "PUT",
             "path": "/todos/toggle",
             "params": {
-                "id": {
+                "todoId": {
                     "in": "query"
                 },
                 "uuid": {
@@ -341,7 +341,7 @@
     {
         "toolName": "updateTodo",
         "title": "Update a todo",
-        "description": "Replace description and optional dueDate of one todo.\nid and description are required in the body.\nCall getAllTodos to see the update.",
+        "description": "Replace description and optional dueDate of one todo.\ntodoId and description are required in the body.\nCall getAllTodos to see the update.",
         "annotations": {
             "destructiveHint": true,
             "idempotentHint": true,
@@ -354,21 +354,18 @@
                     "type": "string",
                     "description": "Optional id of this call. For createCategory/createTodo this becomes the entity id. Omit it and the server assigns one."
                 },
-                "id": {
-                    "type": "string",
-                    "description": "Todo id to update."
+                "todoId": {
+                    "type": "string"
                 },
                 "description": {
-                    "type": "string",
-                    "description": "New todo text."
+                    "type": "string"
                 },
                 "dueDate": {
-                    "type": "string",
-                    "description": "Optional due date. Omit or empty to clear."
+                    "type": "string"
                 }
             },
             "required": [
-                "id",
+                "todoId",
                 "description"
             ],
             "additionalProperties": false
@@ -382,7 +379,7 @@
                 "uuid": {
                     "in": "query"
                 },
-                "id": {
+                "todoId": {
                     "in": "body"
                 },
                 "description": {
@@ -397,7 +394,7 @@
     {
         "toolName": "deleteTodo",
         "title": "Delete a todo",
-        "description": "Delete one todo. Pass id as a query parameter.\nThe todo no longer appears in getAllTodos.",
+        "description": "Delete one todo. Pass todoId as a query parameter.\nThe todo no longer appears in getAllTodos.",
         "annotations": {
             "destructiveHint": true,
             "idempotentHint": true,
@@ -406,7 +403,7 @@
         "inputSchema": {
             "type": "object",
             "properties": {
-                "id": {
+                "todoId": {
                     "type": "string",
                     "description": "Id of the todo to delete."
                 },
@@ -416,7 +413,7 @@
                 }
             },
             "required": [
-                "id"
+                "todoId"
             ],
             "additionalProperties": false
         },
@@ -426,7 +423,7 @@
             "method": "DELETE",
             "path": "/todos/delete",
             "params": {
-                "id": {
+                "todoId": {
                     "in": "query"
                 },
                 "uuid": {

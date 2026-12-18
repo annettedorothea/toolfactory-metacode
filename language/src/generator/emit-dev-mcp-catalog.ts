@@ -1,5 +1,6 @@
-import type { Command, Pin, Query, TypeExpr } from '../generated/ast.js';
-import { isAssignStep, isNamedType, isPrimitive, isTypeBody } from '../generated/ast.js';
+import type { Command, Pin, Query } from '../generated/ast.js';
+import { isAssignStep } from '../generated/ast.js';
+import { jsonSchemaFromExpr, type JsonSchema } from './json-schema.js';
 import type { ModuleModel } from './module-model.js';
 
 export type DevMcpCatalogConfig = {
@@ -14,7 +15,7 @@ export type DevCatalogTool = {
     description: string;
     inputSchema: {
         type: 'object';
-        properties: Record<string, JsonSchemaProp>;
+        properties: Record<string, JsonSchema>;
         required: string[];
         additionalProperties: false;
     };
@@ -27,11 +28,7 @@ export type DevCatalogTool = {
     };
 };
 
-type JsonSchemaProp = {
-    type?: string;
-    description?: string;
-    items?: JsonSchemaProp;
-};
+const flatNamed = { namedTypes: 'object' as const };
 
 export function parseDevMcpCatalogConfig(raw: unknown): DevMcpCatalogConfig | undefined {
     if (raw === null || typeof raw !== 'object' || Array.isArray(raw)) {
@@ -83,12 +80,12 @@ function buildTool(
     pathPrefix: string,
     moduleName: string
 ): DevCatalogTool {
-    const properties: Record<string, JsonSchemaProp> = {};
+    const properties: Record<string, JsonSchema> = {};
     const required: string[] = [];
     const bindingParams: Record<string, { in: 'body' }> = {};
 
     for (const param of operation.params) {
-        properties[param.name] = jsonSchemaFromExpr(param.type);
+        properties[param.name] = jsonSchemaFromExpr(param.type, flatNamed);
         if (!param.optional) {
             required.push(param.name);
         }
@@ -108,7 +105,7 @@ function buildTool(
             continue;
         }
         properties[step.bagName] = {
-            ...jsonSchemaFromExpr(step.bagType),
+            ...jsonSchemaFromExpr(step.bagType, flatNamed),
             description: `Optional gateway stub for ${step.gateway.$refText}`
         };
         bindingParams[step.bagName] = { in: 'body' };
@@ -150,45 +147,14 @@ function buildTool(
     };
 }
 
-function jsonSchemaFromPin(pin: Pin): JsonSchemaProp {
+function jsonSchemaFromPin(pin: Pin): JsonSchema {
     if (pin.kind === 'Uuid') {
         return { type: 'string' };
     }
     if (pin.type) {
-        return jsonSchemaFromExpr(pin.type);
+        return jsonSchemaFromExpr(pin.type, flatNamed);
     }
     return { type: 'string' };
-}
-
-function jsonSchemaFromExpr(type: TypeExpr): JsonSchemaProp {
-    const primary = jsonSchemaPrimary(type.primary);
-    let schema = primary;
-    for (let i = 0; i < type.arrays.length; i++) {
-        schema = { type: 'array', items: schema };
-    }
-    return schema;
-}
-
-function jsonSchemaPrimary(primary: TypeExpr['primary']): JsonSchemaProp {
-    if (isPrimitive(primary)) {
-        switch (primary.kind) {
-            case 'String':
-            case 'DateTime':
-                return { type: 'string' };
-            case 'Boolean':
-                return { type: 'boolean' };
-            case 'Integer':
-                return { type: 'integer' };
-            case 'Float':
-                return { type: 'number' };
-            default:
-                return {};
-        }
-    }
-    if (isNamedType(primary) || isTypeBody(primary)) {
-        return { type: 'object' };
-    }
-    return {};
 }
 
 export function emitDevModuleJson(options: {

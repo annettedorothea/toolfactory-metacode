@@ -22,6 +22,7 @@ import {
     emitQueryFunctionsInterface,
     emitQueryOrchestration
 } from './emit-module.js';
+import { emitOperationSchemas } from './emit-operation-schemas.js';
 import {
     emitBagForJournal,
     emitDomainError,
@@ -89,6 +90,11 @@ export async function generateProject(options: {
         await writeGenerated(
             path.join(modGen, `${model.name}Types.ts`),
             emitModuleTypes(model),
+            written
+        );
+        await writeGenerated(
+            path.join(modGen, 'operationSchemas.ts'),
+            emitOperationSchemas(model),
             written
         );
         await writeGenerated(

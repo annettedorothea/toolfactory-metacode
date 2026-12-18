@@ -256,7 +256,7 @@ describe('todo http api', () => {
             );
 
             assert.equal(
-                (await call(baseUrl, '/api/todos/toggle?id=todo-a', { method: 'PUT' })).status,
+                (await call(baseUrl, '/api/todos/toggle?todoId=todo-a', { method: 'PUT' })).status,
                 200
             );
             assert.equal(
@@ -266,7 +266,7 @@ describe('todo http api', () => {
                 true
             );
             assert.equal(
-                (await call(baseUrl, '/api/todos/toggle?id=todo-a', { method: 'PUT' })).status,
+                (await call(baseUrl, '/api/todos/toggle?todoId=todo-a', { method: 'PUT' })).status,
                 200
             );
 
@@ -287,7 +287,7 @@ describe('todo http api', () => {
                 method: 'POST',
                 ...jsonBody({ description: 'done', categoryId: 'cat-mix', dueDate: '2026-02-02' })
             });
-            await call(baseUrl, '/api/todos/toggle?id=m2', { method: 'PUT' });
+            await call(baseUrl, '/api/todos/toggle?todoId=m2', { method: 'PUT' });
             assert.equal(
                 (await call(baseUrl, '/api/todos/toggle-all?categoryId=cat-mix', { method: 'PUT' }))
                     .text,
@@ -325,7 +325,7 @@ describe('todo http api', () => {
 
             const updated = await call(baseUrl, '/api/todos/update', {
                 method: 'PUT',
-                ...jsonBody({ id: 'todo-a', description: 'buy oat milk' })
+                ...jsonBody({ todoId: 'todo-a', description: 'buy oat milk' })
             });
             assert.equal(updated.status, 200);
             assert.equal(updated.text, '');
@@ -348,7 +348,7 @@ describe('todo http api', () => {
 
             const clearedDue = await call(baseUrl, '/api/todos/update', {
                 method: 'PUT',
-                ...jsonBody({ id: 'todo-a', description: 'buy oat milk', dueDate: '' })
+                ...jsonBody({ todoId: 'todo-a', description: 'buy oat milk', dueDate: '' })
             });
             assert.equal(clearedDue.status, 200);
             assert.deepEqual(
@@ -368,10 +368,10 @@ describe('todo http api', () => {
             );
             await call(baseUrl, '/api/todos/update', {
                 method: 'PUT',
-                ...jsonBody({ id: 'todo-a', description: 'buy oat milk', dueDate: '2026-01-02' })
+                ...jsonBody({ todoId: 'todo-a', description: 'buy oat milk', dueDate: '2026-01-02' })
             });
 
-            await call(baseUrl, '/api/todos/toggle?id=todo-b', { method: 'PUT' });
+            await call(baseUrl, '/api/todos/toggle?todoId=todo-b', { method: 'PUT' });
             assert.equal(
                 (
                     await call(baseUrl, '/api/todos/clear-done?categoryId=cat-work', {
@@ -397,7 +397,7 @@ describe('todo http api', () => {
             );
 
             assert.equal(
-                (await call(baseUrl, '/api/todos/delete?id=todo-a', { method: 'DELETE' })).text,
+                (await call(baseUrl, '/api/todos/delete?todoId=todo-a', { method: 'DELETE' })).text,
                 ''
             );
             assert.deepEqual(
@@ -414,7 +414,7 @@ describe('todo http api', () => {
             assert.equal(missingTodo.status, 400);
             assert.equal(missingTodo.text, 'category missing does not exist.');
 
-            const missingToggle = await call(baseUrl, '/api/todos/toggle?id=no-such', {
+            const missingToggle = await call(baseUrl, '/api/todos/toggle?todoId=no-such', {
                 method: 'PUT'
             });
             assert.equal(missingToggle.status, 400);
@@ -443,13 +443,13 @@ describe('todo http api', () => {
                 (
                     await call(baseUrl, '/api/todos/update', {
                         method: 'PUT',
-                        ...jsonBody({ id: 'no-such', description: 'gone' })
+                        ...jsonBody({ todoId: 'no-such', description: 'gone' })
                     })
                 ).status,
                 400
             );
             assert.equal(
-                (await call(baseUrl, '/api/todos/delete?id=no-such', { method: 'DELETE' })).status,
+                (await call(baseUrl, '/api/todos/delete?todoId=no-such', { method: 'DELETE' })).status,
                 200
             );
 

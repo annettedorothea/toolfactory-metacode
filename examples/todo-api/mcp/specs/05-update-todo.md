@@ -6,7 +6,7 @@ Voraussetzung: in der Kategorie "cat-work" existiert Todo "todo-a".
 
 Schritte:
 
-1. Aktualisiere Todo "todo-a" mit dem Körper `{ "id": "todo-a", "description": "buy oat milk", "dueDate": "2026-01-02" }`.
+1. Aktualisiere Todo "todo-a" mit dem Körper `{ "todoId": "todo-a", "description": "buy oat milk", "dueDate": "2026-01-02" }`.
 2. Lies die Todos der Kategorie "cat-work".
 
 Erwartung:
