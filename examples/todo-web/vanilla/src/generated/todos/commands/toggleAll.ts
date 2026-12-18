@@ -1,5 +1,5 @@
 import { journalWriter, type Journal } from '../../journal/journal.js';
-import type { Runtime, SimulationFlag, DevExecuteFlag } from '../../utils/runtime.js';
+import type { Runtime, DevExecuteFlag } from '../../utils/runtime.js';
 import type { Spawn } from '../../utils/spawn.js';
 import type { Transaction } from '../../utils/transaction.js';
 import type { TodosModules } from '../todosApi.js';
@@ -12,7 +12,7 @@ import { BAG_VERSION } from '../todosTypes.js';
 const MODULE = 'todos';
 const COMMAND = 'toggleAll';
 
-export type ToggleAllDeps = Runtime & SimulationFlag & DevExecuteFlag & {
+export type ToggleAllDeps = Runtime & DevExecuteFlag & {
     lookups: TodosLookups
     effects: TodosEffects
     gateways: TodosGateways
@@ -64,14 +64,11 @@ async function runToggleAll(
         await journal('start');
         await journal('pinned');
 
-        if (deps.simulation) {
-            if (bag.toggled === undefined) {
-                throw new Error('simulation: missing gateway stub toggled');
+        if (bag.toggled !== undefined) {
+            if (!deps.devExecute) {
+                throw new Error('gateway stub only allowed on /dev/execute: toggled');
             }
         } else {
-            if (bag.toggled !== undefined) {
-                throw new Error('gateway stub present but simulation is off: toggled');
-            }
             bag.toggled = await deps.gateways.apiToggleAll(bag.categoryId!);
         }
 

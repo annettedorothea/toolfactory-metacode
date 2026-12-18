@@ -1,8 +1,8 @@
 # 02 Dev: Due status from call `timestamp`
 
-Ausführung: über MCP `todomcp-dev` (API mit `npm run api:dev`, Port 3001).
+Ausführung: über MCP `todomcp-dev` (gleiche API-Welt wie `todomcp`, Port 3000 — `npm run api`).
 
-Voraussetzung: Dev-Execute API erreichbar (`GET http://127.0.0.1:3001/api` → `devExecute: true`).
+Voraussetzung: Dev-Execute API erreichbar (`GET http://127.0.0.1:3000/api` → `devExecute: true`).
 
 Idee: `getAllTodos` setzt `dueStatus` relativ zum Call-`timestamp` (nicht Browser-Zeit).
 

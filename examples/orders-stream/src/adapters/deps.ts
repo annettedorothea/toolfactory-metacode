@@ -51,7 +51,6 @@ export function createOrdersRuntime(): OrdersRuntime {
         journal,
         spawn,
         transaction,
-        simulation: false,
         devExecute: false,
         modules
     };

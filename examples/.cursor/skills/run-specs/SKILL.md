@@ -1,29 +1,26 @@
 ---
 name: run-specs
 description: >-
-    Runs example MCP specs: product todomcp API specs fully via tools, then
-    todo-web Dev/Sim specs semi-automated (browser tab + MCP + visual check)
-    for Vue and Vanilla. Reports a compact chat audit. Use when the user asks
-    to run/execute/check specs, says "führe die specs aus", or release step 3.
+    Runs example MCP specs: product todomcp API specs, then todomcp-dev API Dev
+    specs (pins / optional stubs), then todo-web half-automated UI specs (Dev
+    seed + browser visual check) for Vue and Vanilla. Reports a compact chat
+    audit. Use when the user asks to run/execute/check specs, says "führe die
+    specs aus", or release step 3.
 ---
 
 # Specs ausführen
 
-Zwei Blöcke in dieser Reihenfolge (Release und „Specs ausführen“):
+Drei Blöcke in dieser Reihenfolge (Release und „Specs ausführen“):
 
 1. **API Product** — vollautomatisch über MCP `todomcp`
-2. **Web Dev + Web Sim** — halbautomatisch, je **Vue und Vanilla**
-
-Zusätzlich nur wenn der User explizit will:
-
-- `todo-api/mcp-dev/specs/` → `todomcp-dev` + `npm run api:dev`
-- `todo-api/mcp-sim/specs/` → `todomcp-sim` + `npm run api:sim`
+2. **API Dev** — vollautomatisch über MCP `todomcp-dev` (Pins, optionale Stubs)
+3. **UI** — halbautomatisch: Dev-Seed + Sichtprüfung, Vue **und** Vanilla
 
 **Nicht** curl/fetch/HTTP-Fallback. **Nicht** Playwright-headless für Specs
 (das bleibt `smoke:mcp` / e2e). Fehlt MCP/API/FE → User bitten zu starten
 (siehe Rule `specs-via-mcp`), nicht selbst umbiegen.
 
-## Voraussetzung (Block A + B)
+## Voraussetzung
 
 User startet den Demo-Stack (Repo-Root oder `examples/`):
 
@@ -31,17 +28,15 @@ User startet den Demo-Stack (Repo-Root oder `examples/`):
 npm run start:all
 ```
 
-Das bringt Product/Dev/Sim-API und Vue/Vanilla (normal/dev/sim). Einzelne
-`npm run api` / `vue:dev` reichen für einen Teil-Lauf, sind aber nicht der
+Das bringt eine API (`:3000`, Product + Dev) und Vue/Vanilla Product-UI.
+Einzelne `npm run api` / `vue` reichen für einen Teil-Lauf, sind aber nicht der
 Default für Release / volles `run-specs`.
 
-MCP-Server laut Spec aktiv (`todomcp`, Web-MCPs, …).
+MCP-Server `todomcp` und `todomcp-dev` aktiv (beide gegen `:3000`).
 
-### Clean-Check **vor** den Specs
+### Clean-Check **vor** den Specs und zwischen mutierenden Blöcken
 
-**Bevor** Block A: Product-DB per `todomcp` prüfen. **Bevor** Web-Dev in Block B:
-API-Dev-DB per `todomcp-dev` prüfen (FE-Dev hängt an `:3001`). Sim-FE trifft oft
-nur Stubs — Product-Clean für Sim optional/unkritisch.
+**Bevor** Block A und erneut **bevor** Block B / C, wenn die eine DB dirty ist:
 
 Pro Check (nicht spekulieren):
 
@@ -49,8 +44,8 @@ Pro Check (nicht spekulieren):
 2. `getAllTodos` / `dev_todo_getAllTodos` auf Default-`categoryId` → `todoList: []`
    (Dev: mindestens Journal-`id` mitschicken).
 
-Nicht clean → **stoppen**, User bitten frisch zu starten (`start:all` bzw. nur
-`api` / `api:dev` neu nach `kill:all`). Keine Aufräum-Deletes als Ersatz.
+Nicht clean → **stoppen**, User bitten frisch zu starten (`start:all` bzw. `api`
+neu nach `kill:all`). Keine Aufräum-Deletes als Ersatz.
 
 ## Block A — API Product
 
@@ -64,41 +59,45 @@ MCP: `todomcp` (`TODOMVC_METACODE_BASE_URL=http://localhost:3000/api`).
    Journal-`id` mitschicken (leerer Body → `invalid JSON`).
 4. Pro Spec: Schritte → Erwartung gegen Tool-Ergebnis → Audit-Zeilen.
 
-## Block B — Web (halbautomatisch)
+## Block B — API Dev
 
-Specs:
+Specs: `todo-api/mcp-dev/specs/*.md` (numerisch).
 
-- `todo-web/mcp-dev/specs/` → `todomcp-vue-dev` **und** `todomcp-vanilla-dev`
-- `todo-web/mcp-sim/specs/` → `todomcp-vue-sim` **und** `todomcp-vanilla-sim`
+MCP: `todomcp-dev` (Base URL `http://localhost:3000` → `/dev/execute/…`).
 
-Voraussetzung: `start:all` (oder die genannten FE-URLs erreichbar). Web-Dev
-hängt an `api:dev` — Clean-Check über `todomcp-dev` (oben). Web-Sim: Stubs; UI
-kann Product-API nutzen, oft unkritisch.
+1. Clean-Check erneut (eine DB — nach Block A oft dirty → Restart bitten).
+2. Tools `dev_todo_*`; optionale Gateway-Stubs sind Catalog-Properties, nicht required.
+3. Pro Spec: Schritte → Erwartung → Audit.
 
-Pro Spec-Datei **beide** Clients nacheinander. Ablauf **pro Client**:
+## Block C — UI (halbautomatisch)
 
-1. Fehlt FE/MCP → Startbefehl / MCP aktivieren, stoppen.
-2. URL nennen (aus der Spec-Tabelle) → User öffnet Tab → auf **ok** warten
-   (Alias: weiter / continue / passt).
-3. MCP-Call laut Spec.
+Specs: `todo-web/specs/*.md`.
+
+Voraussetzung: `start:all` (Vue `:5173`, Vanilla `:5183`, API `:3000`). Clean-Check
+über `todomcp-dev` vor dem Seed.
+
+Pro Spec-Datei **beide** Clients nacheinander. Ablauf:
+
+1. Fehlt API/FE/MCP → Startbefehl / MCP aktivieren, stoppen.
+2. GIVEN laut Spec über `todomcp-dev` (Seed) — **kein** FE-Command-MCP.
+3. URL nennen → User öffnet Tab → auf **ok** warten (Alias: weiter / continue / passt).
 4. Sichtprüfung: erwartetes UI (User bestätigt mit **ok** / Fail melden,
    oder Agent prüft im offenen Tab, wenn möglich).
 5. Audit für diesen Client, dann nächster Client / nächste Spec.
 
 Agent-Prompts kurz halten: nach URL bzw. Sicht jeweils nur um **ok** bitten.
 
-Reihenfolge empfohlen: Vue Dev → Vanilla Dev → Vue Sim → Vanilla Sim
-(innerhalb der Spec-Dateien numerisch).
+Reihenfolge empfohlen: Vue → Vanilla (innerhalb der Spec-Dateien numerisch).
 
 ## Bewertung
 
-- **Pass**: Erwartung erfüllt (API: Tool-Body; Web: MCP ok **und** Sicht ok).
+- **Pass**: Erwartung erfüllt (API: Tool-Body; UI: Seed ok **und** Sicht ok).
 - **Fail**: Erwartung verfehlt (nicht „Server fehlt“).
 - **Hinweis**: MCP-Namespace oder Host nicht erreichbar; DB nicht clean.
 
 ## Audit
 
-Kompakt im Chat. Pro Spec (bzw. pro Web-Client) Call-Zeilen + ✅/❌, dann
+Kompakt im Chat. Pro Spec (bzw. pro UI-Client) Call-Zeilen + ✅/❌, dann
 Gesamturteil. Siehe Rule `specs-via-mcp`.
 
 Am Ende ein Blick-Urteil über den ganzen Lauf:
@@ -106,13 +105,14 @@ Am Ende ein Blick-Urteil über den ganzen Lauf:
 ```markdown
 # Specs-Audit <timestamp>
 
-**Alles grün** — N Specs (+ Web-Clients)
+**Alles grün** — N Specs (+ UI-Clients)
 
-Session: todomcp … · Web-MCPs … · start:all …
+Session: todomcp … · todomcp-dev … · start:all …
 
 |     | Spec / Client                                    |
 | --- | ------------------------------------------------ |
 | ✅  | todo-api/mcp/specs/01-create-category            |
-| ✅  | todo-web/…/01-dev-new-todo-changed (vue-dev)     |
-| ✅  | todo-web/…/01-dev-new-todo-changed (vanilla-dev) |
+| ✅  | todo-api/mcp-dev/specs/03-dev-get-user-names     |
+| ✅  | todo-web/specs/01-seed-and-visible-todo (vue)    |
+| ✅  | todo-web/specs/01-seed-and-visible-todo (vanilla)|
 ```

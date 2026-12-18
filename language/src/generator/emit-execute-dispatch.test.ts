@@ -82,11 +82,11 @@ query listItems(): { itemId: String } {
         assert.match(dispatch, /executeListItems\(bag as ListItemsBag, deps\)/);
     });
 
-    it('rejects gateway stubs when simulation is off and requires them when on', async () => {
-        const projectRoot = await mkdtemp(path.join(os.tmpdir(), 'metacode-gw-sim-'));
+    it('uses gateway stubs only on /dev/execute and calls the gateway otherwise', async () => {
+        const projectRoot = await mkdtemp(path.join(os.tmpdir(), 'metacode-gw-stub-'));
         await writeFile(
             path.join(projectRoot, 'package.json'),
-            JSON.stringify({ name: 'gw-sim-fixture', version: '0.0.1' })
+            JSON.stringify({ name: 'gw-stub-fixture', version: '0.0.1' })
         );
         await writeFile(
             path.join(projectRoot, 'demo.mcode'),
@@ -114,8 +114,9 @@ command shout(input: String): { out: String } {
             path.join(projectRoot, 'src/generated/demo/commands/shout.ts'),
             'utf8'
         );
-        assert.match(shout, /simulation: missing gateway stub result/);
-        assert.match(shout, /gateway stub present but simulation is off: result/);
+        assert.match(shout, /gateway stub only allowed on \/dev\/execute: result/);
+        assert.match(shout, /if \(bag\.result !== undefined\)/);
+        assert.match(shout, /if \(!deps\.devExecute\)/);
         assert.match(shout, /bag\.result = await deps\.gateways\.echo\(bag\.input!\)/);
     });
 

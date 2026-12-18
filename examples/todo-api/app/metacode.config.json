@@ -3,10 +3,5 @@
         "pathPrefix": "/dev/execute",
         "modules": ["todo"],
         "out": "../mcp-dev/src/todo/generated/adapters/mcp/catalog.json"
-    },
-    "simulationMcpCatalog": {
-        "pathPrefix": "/dev/execute",
-        "modules": ["todo"],
-        "out": "../mcp-sim/src/todo/generated/adapters/mcp/catalog.json"
     }
 }

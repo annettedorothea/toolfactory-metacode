@@ -1,5 +1,5 @@
 import type { Journal } from '../journal/journal.js';
-import type { Runtime, SimulationFlag, DevExecuteFlag } from '../utils/runtime.js';
+import type { Runtime, DevExecuteFlag } from '../utils/runtime.js';
 import type { Spawn } from '../utils/spawn.js';
 import type { Transaction } from '../utils/transaction.js';
 import type { CategoriesModules } from './categoriesApi.js';
@@ -29,7 +29,7 @@ import type { SubmitRenameCategoryBag } from './categoriesTypes.js';
 import { executeRemoveCategory } from './commands/removeCategory.js';
 import type { RemoveCategoryBag } from './categoriesTypes.js';
 
-export type CategoriesDispatchDeps = Runtime & SimulationFlag & DevExecuteFlag & {
+export type CategoriesDispatchDeps = Runtime & DevExecuteFlag & {
     lookups: CategoriesLookups
     effects: CategoriesEffects
     gateways: CategoriesGateways

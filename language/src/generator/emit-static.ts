@@ -4,10 +4,6 @@ export function emitRuntime(): string {
     now: () => string
 };
 
-export type SimulationFlag = {
-    simulation: boolean
-};
-
 export type DevExecuteFlag = {
     devExecute: boolean
 };
@@ -19,9 +15,9 @@ export function emitBagForJournal(): string {
 
 export function bagForJournal<T extends { credential?: string }>(
     bag: T,
-    flags: { simulation: boolean; devExecute: boolean }
+    flags: { devExecute: boolean }
 ): T {
-    if (flags.devExecute || flags.simulation) {
+    if (flags.devExecute) {
         return bag;
     }
     if (bag.credential === undefined) {
@@ -109,7 +105,6 @@ export type JournalRecord<TBag extends object = object> = {
     query?: string
     bagVersion: string
     appVersion: string
-    simulation: boolean
     devExecute: boolean
     bag: TBag
     outcome?: string
@@ -121,7 +116,7 @@ export interface Journal {
 }
 
 export function journalWriter<TBag extends { bagVersion: string; credential?: string }>(
-    deps: { journal: Journal; simulation: boolean; devExecute: boolean },
+    deps: { journal: Journal; devExecute: boolean },
     target: { module: string; command?: string; query?: string },
     bag: TBag
 ) {
@@ -131,7 +126,6 @@ export function journalWriter<TBag extends { bagVersion: string; credential?: st
             ...target,
             bagVersion: bag.bagVersion,
             appVersion: APP_VERSION,
-            simulation: deps.simulation,
             devExecute: deps.devExecute,
             bag: bagForJournal(bag, deps),
             ...extra

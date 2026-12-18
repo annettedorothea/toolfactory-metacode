@@ -76,8 +76,8 @@ For each user-run step:
 | mcp-runtime pin vs npm latest               | `npm view` + install if newer  | ask    |
 | Root QA (local generate + all gates)        | `npm run qa`                   | —      |
 | Preview: DSL validator/generator (`.mcode`) | —                              | yes    |
-| Examples MCP smoke (stdio, 7 servers)       | inside `qa` → `smoke:mcp`      | —      |
-| Examples specs via MCP: run-specs           | agent skill (API + Web semi)   | yes    |
+| Examples MCP smoke (stdio, 2 servers)       | inside `qa` → `smoke:mcp`      | —      |
+| Examples specs via MCP: run-specs           | agent skill (API Product+Dev + UI semi) | yes |
 | Version bump + root lockfile                | `npm run bump` + `npm install` | ask    |
 | Root audit (before publish)                 | `npm audit`                    | —      |
 | npm publish `@toolfactory.dev/metacode`     | `npm run publish:metacode`     | ask    |
@@ -89,9 +89,9 @@ For each user-run step:
 Root `qa` builds the local language, regenerates all demo `.mcode` trees with
 `language/bin/metacode.js`, then format/lint/tc/test for language, extension,
 and examples (incl. Playwright e2e for **Vue and Vanilla**, orders-stream, and
-`smoke:mcp` for all seven MCP servers). Specs via `run-specs` (step 3): product
-API `todomcp` fully automated, plus **Web Dev/Sim** semi-automated (browser tab
-+ MCP + Sichtprüfung) for **Vue and Vanilla**.
+`smoke:mcp` for **todomcp** + **todomcp-dev**). Specs via `run-specs` (step 3):
+product API `todomcp`, API Dev `todomcp-dev` (pins / optional stubs), plus UI
+half-automated (Dev seed + Sichtprüfung) for **Vue and Vanilla**.
 
 ## Progress board
 
@@ -102,7 +102,7 @@ Release Progress:
 - [ ] 0 mcp-runtime pin (update if newer on npm)
 - [ ] 1 Root automated (qa)
 - [ ] 2 Preview: DSL validator/generator (.mcode)
-- [ ] 3 Examples specs (run-specs: API + Web Vue/Vanilla Dev/Sim)
+- [ ] 3 Examples specs (run-specs: API Product + API Dev + UI Vue/Vanilla)
 - [ ] 4 Version bump
 - [ ] 5 Root audit (before publish)
 - [ ] 6 npm publish @toolfactory.dev/metacode
@@ -184,46 +184,47 @@ Manual. Do not claim this passed without **weiter**.
 npm run start:all
 ```
 
-   Starts product/dev/sim API plus Vue/Vanilla normal/dev/sim (delegates to
-   `examples/`). Open browser tabs on the `*:dev` / `*:sim` FE URLs before poking
-   Web MCP. Ctrl+C stops all; `npm run kill:all` frees the demo ports if
-   anything is left.
+   Starts one API (`:3000`, Product + Dev) plus Vue/Vanilla Product UI
+   (delegates to `examples/`). Ctrl+C stops all; `npm run kill:all` frees the
+   demo ports if anything is left.
 
 Stop. **weiter** or what failed.
 
 ---
 
-## Step 3 — Examples specs (run-specs: API + Web)
+## Step 3 — Examples specs (run-specs: API Product + Dev + UI)
 
 Still in the Preview / `examples/` workspace. Agent skill:
 
 - `examples/.cursor/skills/run-specs/SKILL.md`
 
-**Voraussetzung für Block A + B:** Demo-Stack vom Repo-Root (User startet, Agent nicht):
+**Voraussetzung:** Demo-Stack vom Repo-Root (User startet, Agent nicht):
 
 ```sh
 npm run start:all
 ```
 
-Vor den Specs: **Clean-Check** per MCP (`getAllCategories` nur
-`defaultCategory`, Default-`getAllTodos` → `[]`). Sonst stoppen und frisch
-starten — siehe `run-specs`.
+Vor den Specs und zwischen mutierenden Blöcken: **Clean-Check** per MCP
+(`getAllCategories` nur `defaultCategory`, Default-`getAllTodos` → `[]`). Sonst
+stoppen und frisch starten — siehe `run-specs`.
 
 **Block A — API Product:** alle `todo-api/mcp/specs/` via `todomcp`.
 
-**Block B — Web halbautomatisch:** Dev + Sim Specs für **Vue und Vanilla**
-(`todo-web/mcp-dev/specs/`, `todo-web/mcp-sim/specs/`). Pro Client: URL öffnen
-→ **ok** (Alias: weiter) → Agent MCP-Call → Sichtprüfung. Kein Playwright-headless
-für diesen Gate (das bleibt `smoke:mcp` in step 1).
+**Block B — API Dev:** alle `todo-api/mcp-dev/specs/` via `todomcp-dev`
+(Pins, optionale Gateway-Stubs).
 
-MCP-Server `todomcp`, `todomcp-vue-dev` / `-vanilla-dev` / `-vue-sim` /
-`-vanilla-sim` müssen in Cursor aktiv sein.
+**Block C — UI halbautomatisch:** `todo-web/specs/` — Dev-Seed via `todomcp-dev`,
+dann Product-URL Vue `:5173` / Vanilla `:5183` öffnen → **ok** → Sichtprüfung.
+Kein FE-MCP, kein Playwright-headless für diesen Gate (das bleibt `smoke:mcp`
+in step 1).
+
+MCP-Server `todomcp` und `todomcp-dev` müssen in Cursor aktiv sein (beide `:3000`).
 
 Stdio MCP smoke already ran in step 1. `test-mcp-tools` is not a release gate.
 Down hosts / missing MCP → Hinweis + Startbitte, kein HTTP-Fallback.
 
-Stop. **ok** / **weiter** when the full audit (API + alle Web-Clients) is acceptable,
-or paste what failed.
+Stop. **ok** / **weiter** when the full audit (API Product + Dev + UI-Clients)
+is acceptable, or paste what failed.
 
 ---
 

@@ -1,5 +1,5 @@
 import { journalWriter, type Journal } from '../../journal/journal.js';
-import type { Runtime, SimulationFlag, DevExecuteFlag } from '../../utils/runtime.js';
+import type { Runtime, DevExecuteFlag } from '../../utils/runtime.js';
 import type { Spawn } from '../../utils/spawn.js';
 import type { Transaction } from '../../utils/transaction.js';
 import type { TodosModules } from '../todosApi.js';
@@ -12,7 +12,7 @@ import { BAG_VERSION } from '../todosTypes.js';
 const MODULE = 'todos';
 const COMMAND = 'clearDone';
 
-export type ClearDoneDeps = Runtime & SimulationFlag & DevExecuteFlag & {
+export type ClearDoneDeps = Runtime & DevExecuteFlag & {
     lookups: TodosLookups
     effects: TodosEffects
     gateways: TodosGateways
@@ -64,14 +64,11 @@ async function runClearDone(
         await journal('start');
         await journal('pinned');
 
-        if (deps.simulation) {
-            if (bag.cleared === undefined) {
-                throw new Error('simulation: missing gateway stub cleared');
+        if (bag.cleared !== undefined) {
+            if (!deps.devExecute) {
+                throw new Error('gateway stub only allowed on /dev/execute: cleared');
             }
         } else {
-            if (bag.cleared !== undefined) {
-                throw new Error('gateway stub present but simulation is off: cleared');
-            }
             bag.cleared = await deps.gateways.apiClearDone(bag.categoryId!);
         }
 

@@ -28,7 +28,6 @@ export type AppDeps = {
 };
 
 export type AppDepsOptions = {
-    simulation?: boolean;
     devExecute?: boolean;
 };
 
@@ -87,7 +86,6 @@ export function createAppDeps(options: AppDepsOptions = {}): AppDeps {
         journal,
         spawn,
         transaction,
-        simulation: options.simulation ?? import.meta.env.VITE_METACODE_SIMULATION === '1',
         devExecute: options.devExecute ?? false
     };
 

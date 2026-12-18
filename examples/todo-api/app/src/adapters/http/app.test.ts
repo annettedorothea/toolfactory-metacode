@@ -38,33 +38,22 @@ function listedWithoutCreated(
 }
 
 describe('todo http api', () => {
-    it('health reports simulation, devExecute, and db kind', async () => {
-        const prev = process.env.METACODE_SIMULATION;
-        delete process.env.METACODE_SIMULATION;
-        try {
-            const { app } = createTodoApp(openTestTodoDb(), {
-                enableDevExecute: true,
-                dbPath: ':memory:'
-            });
-            const res = await call(app, '/api');
-            assert.equal(res.status, 200);
-            const body = JSON.parse(res.text);
-            assert.equal(body.ok, true);
-            assert.equal(body.simulation, false);
-            assert.equal(body.devExecute, true);
-            assert.equal(body.db, 'memory');
-            assert.equal(body.dbPath, ':memory:');
-            assert.equal(body.productMcp, 'todomcp');
-            assert.equal(body.modes.devExecute.active, true);
-            assert.equal(body.modes.devExecute.mcp, 'todomcp-dev');
-            assert.equal(body.modes.simulation.active, false);
-            assert.equal(body.modes.simulation.mcp, 'todomcp-sim');
-            assert.match(body.modes.devExecute.meaning, /todomcp-dev/);
-            assert.match(body.modes.simulation.meaning, /todomcp-sim/);
-        } finally {
-            if (prev === undefined) delete process.env.METACODE_SIMULATION;
-            else process.env.METACODE_SIMULATION = prev;
-        }
+    it('health reports devExecute and db kind', async () => {
+        const { app } = createTodoApp(openTestTodoDb(), {
+            enableDevExecute: true,
+            dbPath: ':memory:'
+        });
+        const res = await call(app, '/api');
+        assert.equal(res.status, 200);
+        const body = JSON.parse(res.text);
+        assert.equal(body.ok, true);
+        assert.equal(body.devExecute, true);
+        assert.equal(body.db, 'memory');
+        assert.equal(body.dbPath, ':memory:');
+        assert.equal(body.productMcp, 'todomcp');
+        assert.equal(body.modes.devExecute.active, true);
+        assert.equal(body.modes.devExecute.mcp, 'todomcp-dev');
+        assert.match(body.modes.devExecute.meaning, /todomcp-dev/);
     });
 
     it('dev execute is off by default', async () => {

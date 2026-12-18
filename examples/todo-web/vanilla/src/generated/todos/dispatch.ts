@@ -1,5 +1,5 @@
 import type { Journal } from '../journal/journal.js';
-import type { Runtime, SimulationFlag, DevExecuteFlag } from '../utils/runtime.js';
+import type { Runtime, DevExecuteFlag } from '../utils/runtime.js';
 import type { Spawn } from '../utils/spawn.js';
 import type { Transaction } from '../utils/transaction.js';
 import type { TodosModules } from './todosApi.js';
@@ -43,7 +43,7 @@ import type { DeleteTodoBag } from './todosTypes.js';
 import { executeClearDone } from './commands/clearDone.js';
 import type { ClearDoneBag } from './todosTypes.js';
 
-export type TodosDispatchDeps = Runtime & SimulationFlag & DevExecuteFlag & {
+export type TodosDispatchDeps = Runtime & DevExecuteFlag & {
     lookups: TodosLookups
     effects: TodosEffects
     gateways: TodosGateways

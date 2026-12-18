@@ -1,10 +1,10 @@
 # Todo API — Dev MCP
 
-Catalog + specs for `todomcp-dev` (API Dev-Execute `:3001`).
+Catalog + specs for `todomcp-dev` (`/dev/execute` auf derselben API wie `todomcp`, `:3000`).
 
 ```sh
 # from examples/
-npm run api:dev
+npm run api
 ```
 
 Specs: `specs/`. Ports / mapping: [`examples/README.md`](../../README.md).

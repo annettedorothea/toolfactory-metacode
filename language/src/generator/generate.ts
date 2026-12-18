@@ -6,7 +6,6 @@ import {
     emitDevMcpCatalog,
     emitDevModuleJson,
     parseDevMcpCatalogConfig,
-    parseSimulationMcpCatalogConfig,
     type DevMcpCatalogConfig
 } from './emit-dev-mcp-catalog.js';
 import {
@@ -193,18 +192,9 @@ async function maybeEmitMcpCatalogs(options: {
         throw error;
     }
 
-    const configs: DevMcpCatalogConfig[] = [];
     const dev = parseDevMcpCatalogConfig(configRaw);
     if (dev) {
-        configs.push(dev);
-    }
-    const simulation = parseSimulationMcpCatalogConfig(configRaw);
-    if (simulation) {
-        configs.push(simulation);
-    }
-
-    for (const config of configs) {
-        await writeMcpCatalog({ projectRoot, modules, written, config });
+        await writeMcpCatalog({ projectRoot, modules, written, config: dev });
     }
 }
 
@@ -215,13 +205,12 @@ async function writeMcpCatalog(options: {
     config: DevMcpCatalogConfig;
 }): Promise<void> {
     const { projectRoot, modules, written, config } = options;
-    const configKey = config.mode === 'dev' ? 'devMcpCatalog' : 'simulationMcpCatalog';
     const models = [];
     for (const moduleName of config.modules) {
         const modelFile = modules.find((file) => isMetacodeFile(file) && file.name === moduleName);
         if (!modelFile || !isMetacodeFile(modelFile)) {
             throw new Error(
-                `metacode.config.json: ${configKey}.modules entry "${moduleName}" not found in project`
+                `metacode.config.json: devMcpCatalog.modules entry "${moduleName}" not found in project`
             );
         }
         models.push(buildModuleModel(modelFile));
@@ -234,12 +223,11 @@ async function writeMcpCatalog(options: {
     written.push(catalogOut);
 
     const moduleOut = path.join(path.dirname(catalogOut), 'module.json');
-    const suffix = config.mode === 'dev' ? 'dev' : 'sim';
     const serverLabel = config.modules.join('-');
     await writeFile(
         moduleOut,
         emitDevModuleJson({
-            serverName: `toolfactory-mcp-${serverLabel}-${suffix}`,
+            serverName: `toolfactory-mcp-${serverLabel}-dev`,
             catalogFileName: path.basename(catalogOut)
         }),
         'utf8'

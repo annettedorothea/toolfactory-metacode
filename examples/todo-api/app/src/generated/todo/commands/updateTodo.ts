@@ -1,6 +1,6 @@
 import { journalWriter, type Journal } from '../../journal/journal.js';
 import { requireBagFields } from '../../utils/requireBagFields.js';
-import type { Runtime, SimulationFlag, DevExecuteFlag } from '../../utils/runtime.js';
+import type { Runtime, DevExecuteFlag } from '../../utils/runtime.js';
 import type { Spawn } from '../../utils/spawn.js';
 import type { Transaction } from '../../utils/transaction.js';
 import { updateTodoFunctions } from '../../../todo/updateTodoFunctions.js';
@@ -14,7 +14,7 @@ import { BAG_VERSION } from '../todoTypes.js';
 const MODULE = 'todo';
 const COMMAND = 'updateTodo';
 
-export type UpdateTodoDeps = Runtime & SimulationFlag & DevExecuteFlag & {
+export type UpdateTodoDeps = Runtime & DevExecuteFlag & {
     lookups: TodoLookups
     effects: TodoEffects
     gateways: TodoGateways

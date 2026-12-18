@@ -128,32 +128,14 @@ export function renderApp(): string {
     const loading = appLoading();
     const todos = visibleTodos();
     const filter = state.filter;
-    const devExecute = import.meta.env.VITE_TODO_FE_DEV_EXECUTE === '1';
-    const simulation = import.meta.env.VITE_METACODE_SIMULATION === '1';
 
     return `
       <div class="shell" aria-busy="${loading ? 'true' : 'false'}">
         <p class="brand">
           todos
           <span class="client-badge">vanilla</span>
-          ${devExecute ? '<span class="mode-badge">dev</span>' : ''}
-          ${simulation ? '<span class="mode-badge">simulation</span>' : ''}
           ${loading ? '<span class="loading-badge">Loading…</span>' : ''}
         </p>
-        ${
-            devExecute || simulation
-                ? `<p class="mode-hint">${[
-                      devExecute
-                          ? '<strong>dev</strong> — Vite <code>/dev/execute</code> bridge for MCP <code>todomcp-vanilla-dev</code>'
-                          : '',
-                      simulation
-                          ? '<strong>simulation</strong> — gateway stubs in tool args; MCP <code>todomcp-vanilla-sim</code>'
-                          : ''
-                  ]
-                      .filter(Boolean)
-                      .join('; ')}</p>`
-                : ''
-        }
         <p class="lede">
           MetaCode client — mini-store holds state, vanilla JS renders and fires commands.
         </p>

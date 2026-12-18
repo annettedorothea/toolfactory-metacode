@@ -1,5 +1,5 @@
 import { journalWriter, type Journal } from '../../journal/journal.js';
-import type { Runtime, SimulationFlag, DevExecuteFlag } from '../../utils/runtime.js';
+import type { Runtime, DevExecuteFlag } from '../../utils/runtime.js';
 import type { Spawn } from '../../utils/spawn.js';
 import type { Transaction } from '../../utils/transaction.js';
 import { editedTodoKeyPressedFunctions } from '../../../todos/editedTodoKeyPressedFunctions.js';
@@ -13,7 +13,7 @@ import { BAG_VERSION } from '../todosTypes.js';
 const MODULE = 'todos';
 const COMMAND = 'editedTodoKeyPressed';
 
-export type EditedTodoKeyPressedDeps = Runtime & SimulationFlag & DevExecuteFlag & {
+export type EditedTodoKeyPressedDeps = Runtime & DevExecuteFlag & {
     lookups: TodosLookups
     effects: TodosEffects
     gateways: TodosGateways

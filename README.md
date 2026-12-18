@@ -16,11 +16,11 @@ AI accelerates both. It can help you understand a domain faster — or bury you 
 
 ### Accidental complexity Metacode pushes back on
 
-**Time.** A system today is not the same system tomorrow. Time makes flows hard to reproduce, hard to test, and hard to debug. Metacode makes time travelable: non-deterministic values (`id`, `timestamp`, …) are pinned, runs leave a journal, and Dev/Sim can replay or override those pins.
+**Time.** A system today is not the same system tomorrow. Time makes flows hard to reproduce, hard to test, and hard to debug. Metacode makes time travelable: non-deterministic values (`id`, `timestamp`, …) are pinned, runs leave a journal, and Dev can replay or override those pins.
 
 **Traceability.** When something breaks, most stacks leave you guessing: skim logs, stare at code, hope for a hunch. Metacode writes a full journal of what ran — and you can replay it — so finding the bug is inspection, not archaeology.
 
-**External systems.** Integrations are often unfinished at project start, test data is thin, and some backends are costly or unsafe to hit on every run. Simulation mode stubs gateways so external calls return configured values without touching the real system.
+**External systems.** Integrations are often unfinished at project start, test data is thin, and some backends are costly or unsafe to hit on every run. On Dev `/dev/execute`, optional gateway stubs return configured values without touching the real system; Product `/api` always calls live gateways.
 
 **GET with side effects.** The developer’s nightmare: a “read” that mutates. Commands change state; queries only assemble a result. The language does not let a query declare effects.
 
@@ -64,7 +64,7 @@ Demo after copy / in `examples/` (published/extension workflow — uses installe
 ```sh
 cd examples
 npm run setup
-npm run api       # and/or: npm run vue / npm run vue:dev / npm run vanilla …
+npm run api       # and/or: npm run vue / npm run vanilla / npm run start:all
 npm test
 ```
 

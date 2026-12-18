@@ -1,5 +1,5 @@
 import type { Journal } from '../journal/journal.js';
-import type { Runtime, SimulationFlag, DevExecuteFlag } from '../utils/runtime.js';
+import type { Runtime, DevExecuteFlag } from '../utils/runtime.js';
 import type { Spawn } from '../utils/spawn.js';
 import type { Transaction } from '../utils/transaction.js';
 import type { CommonsModules } from './commonsApi.js';
@@ -15,7 +15,7 @@ import type { ChangeFilterBag } from './commonsTypes.js';
 import { executeSelectCategory } from './commands/selectCategory.js';
 import type { SelectCategoryBag } from './commonsTypes.js';
 
-export type CommonsDispatchDeps = Runtime & SimulationFlag & DevExecuteFlag & {
+export type CommonsDispatchDeps = Runtime & DevExecuteFlag & {
     lookups: CommonsLookups
     effects: CommonsEffects
     gateways: CommonsGateways

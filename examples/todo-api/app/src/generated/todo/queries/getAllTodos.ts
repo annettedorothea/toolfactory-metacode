@@ -1,5 +1,5 @@
 import { journalWriter, type Journal } from '../../journal/journal.js';
-import type { Runtime, SimulationFlag, DevExecuteFlag } from '../../utils/runtime.js';
+import type { Runtime, DevExecuteFlag } from '../../utils/runtime.js';
 import { getAllTodosFunctions } from '../../../todo/getAllTodosFunctions.js';
 import type { TodoGateways } from '../todoGateways.js';
 import type { TodoLookups } from '../todoLookups.js';
@@ -9,7 +9,7 @@ import { BAG_VERSION } from '../todoTypes.js';
 const MODULE = 'todo';
 const QUERY = 'getAllTodos';
 
-export type GetAllTodosDeps = Runtime & SimulationFlag & DevExecuteFlag & {
+export type GetAllTodosDeps = Runtime & DevExecuteFlag & {
     lookups: TodoLookups
     gateways: TodoGateways
     journal: Journal

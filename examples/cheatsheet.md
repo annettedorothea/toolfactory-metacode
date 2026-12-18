@@ -71,7 +71,7 @@ Every run has a **bag** (params + derived fields). Built-ins on every op: `id`, 
 | -------------------------------- | -------------------------------------------------------------- |
 | `pin name: Uuid \| Type`         | Nail down a non-deterministic value so runs stay reproducible. |
 | `field: T = lookups.fn`          | Read → bag; args from lookup signature ← bag.                  |
-| `field: T = gateways.fn`         | I/O → bag; sim stubs on the result field.                      |
+| `field: T = gateways.fn`         | I/O → bag; optional Dev stub on the result field.              |
 | `field: T = false` / `"…"` / `1` | Literal (Boolean / String / Integer / Float) → bag.            |
 | `field: T = other` / `a.b`       | Bare bag path (no `bag.` prefix) → copy / unwrap.              |
 | `field: T = compute`             | `computeField(bag)` hook — for real derivation only.           |
@@ -106,7 +106,7 @@ command toggleTodo(todoId: String): { todo: Todo } {
 
 Hand-written counterpart: only hooks that remain (`ensure*`, real `compute*`, and `resolveOutcome` when ≥2 outcomes) — all take **only** `bag`.
 
-**Multi-module demos** — FE: `commons` → `call [ categories.loadForRoute ]` / `call [ todos.reloadTodos ]`; BE: `todo` → `spawn [ logging.log ]`. One MCP catalog lists several modules via `metacode.config.json` `modules: […]`; Dev/Sim tool names are `{dev|sim}_{module}_{op}` (e.g. `dev_todos_newTodoChanged`, `dev_todo_createTodo`). Product MCP tool names stay unprefixed.
+**Multi-module demos** — FE: `commons` → `call [ categories.loadForRoute ]` / `call [ todos.reloadTodos ]`; BE: `todo` → `spawn [ logging.log ]`. One MCP catalog lists several modules via `metacode.config.json` `modules: […]`; Dev tool names are `dev_{module}_{op}` (e.g. `dev_todo_createTodo`). Product MCP tool names stay unprefixed.
 
 ---
 
@@ -126,7 +126,7 @@ HTTP / UI / MCP
 
 Each **command** runs in `deps.transaction.run('<module>.<op>', …)` (includes nested `call`). BE adapter maps that to a real DB transaction (key unused for now); client may use the key for loading indicators. Queries are not wrapped.
 
-**Journal** — append-only log of bag snapshots per stage (plus outcome/error) for Dev/Sim inspection and debugging. You don’t declare it in `.mcode`; the generator wires it. On live product traffic (`!devExecute && !simulation`), a present `credential` is written as `XXXXXX`; Dev/Sim keep the real value.
+**Journal** — append-only log of bag snapshots per stage (plus outcome/error) for Dev inspection and debugging. You don’t declare it in `.mcode`; the generator wires it. On live product traffic (`!devExecute`), a present `credential` is written as `XXXXXX`; Dev keeps the real value.
 
 **Adapters** — hand-written objects that implement the generated `*Lookups` / `*Effects` / `*Gateways` interfaces plus `transaction` / `spawn` (`src/adapters/…`). Keep I/O and persistence here, not in `*Functions`. FE `transaction.run(key, …)` may map selected keys to loading indicators; unmapped keys (e.g. keystrokes) are ignored. Transport only for auth: copy opaque header/cookie/token into `CallOptions.credential` and map `DomainError` kinds to protocol statuses (e.g. `unauthenticated` → 401). Do **not** decide allow/deny in the adapter.
 

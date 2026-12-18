@@ -1,10 +1,7 @@
 import { createAppDeps, routeFromPath } from './adapters/deps.js';
-import { startDevExecuteClient } from './adapters/devExecuteClient.js';
 import { bindRoot } from './ui/bind.js';
 import { mount } from './ui/mount.js';
 import './styles.css';
-
-startDevExecuteClient();
 
 const root = document.querySelector<HTMLElement>('#app');
 if (!root) {

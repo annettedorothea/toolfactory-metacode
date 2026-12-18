@@ -9,11 +9,10 @@
         "generate": "metacode generate .",
         "build": "test -d out || tsc -b tsconfig.src.json --force; tsc -b tsconfig.src.json",
         "test": "npm run build && node --test out/**/*.test.js",
-        "start": "npm run build && PORT=${PORT:-3000} node scripts/dev-server.mjs",
-        "start:memory": "npm run build && TODO_DB=:memory: PORT=${PORT:-3000} node scripts/dev-server.mjs",
-        "dev": "npm run build && TODO_DB=:memory: TODO_DEV_EXECUTE=1 PORT=${PORT:-3001} node scripts/dev-server.mjs",
-        "dev:sim": "npm run build && TODO_DB=:memory: TODO_DEV_EXECUTE=1 METACODE_SIMULATION=1 PORT=${PORT:-3002} node scripts/dev-server.mjs",
-        "dev:file": "npm run build && TODO_DEV_EXECUTE=1 PORT=${PORT:-3001} node scripts/dev-server.mjs"
+        "start": "npm run build && TODO_DEV_EXECUTE=1 PORT=${PORT:-3000} node scripts/dev-server.mjs",
+        "start:memory": "npm run build && TODO_DB=:memory: TODO_DEV_EXECUTE=1 PORT=${PORT:-3000} node scripts/dev-server.mjs",
+        "dev": "npm run start:memory",
+        "dev:file": "npm run start"
     },
     "dependencies": {
         "@hono/node-server": "^2.1.5",

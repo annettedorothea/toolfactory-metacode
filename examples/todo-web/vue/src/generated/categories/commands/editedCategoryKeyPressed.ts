@@ -1,5 +1,5 @@
 import { journalWriter, type Journal } from '../../journal/journal.js';
-import type { Runtime, SimulationFlag, DevExecuteFlag } from '../../utils/runtime.js';
+import type { Runtime, DevExecuteFlag } from '../../utils/runtime.js';
 import type { Spawn } from '../../utils/spawn.js';
 import type { Transaction } from '../../utils/transaction.js';
 import { editedCategoryKeyPressedFunctions } from '../../../categories/editedCategoryKeyPressedFunctions.js';
@@ -13,7 +13,7 @@ import { BAG_VERSION } from '../categoriesTypes.js';
 const MODULE = 'categories';
 const COMMAND = 'editedCategoryKeyPressed';
 
-export type EditedCategoryKeyPressedDeps = Runtime & SimulationFlag & DevExecuteFlag & {
+export type EditedCategoryKeyPressedDeps = Runtime & DevExecuteFlag & {
     lookups: CategoriesLookups
     effects: CategoriesEffects
     gateways: CategoriesGateways

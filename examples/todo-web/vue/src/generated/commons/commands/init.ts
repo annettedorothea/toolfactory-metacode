@@ -1,5 +1,5 @@
 import { journalWriter, type Journal } from '../../journal/journal.js';
-import type { Runtime, SimulationFlag, DevExecuteFlag } from '../../utils/runtime.js';
+import type { Runtime, DevExecuteFlag } from '../../utils/runtime.js';
 import type { Spawn } from '../../utils/spawn.js';
 import type { Transaction } from '../../utils/transaction.js';
 import type { CommonsModules } from '../commonsApi.js';
@@ -12,7 +12,7 @@ import { BAG_VERSION } from '../commonsTypes.js';
 const MODULE = 'commons';
 const COMMAND = 'init';
 
-export type InitDeps = Runtime & SimulationFlag & DevExecuteFlag & {
+export type InitDeps = Runtime & DevExecuteFlag & {
     lookups: CommonsLookups
     effects: CommonsEffects
     gateways: CommonsGateways

@@ -12,7 +12,6 @@ export function baseDeps(
     overrides?: {
         effects?: TodoEffects;
         gateways?: TodoGateways;
-        simulation?: boolean;
         devExecute?: boolean;
     }
 ): TodoDispatchDeps {
@@ -26,7 +25,6 @@ export function baseDeps(
         transaction: sqlite.transaction,
         uuid: sqlite.uuid,
         now: sqlite.now,
-        simulation: overrides?.simulation ?? false,
         devExecute: overrides?.devExecute ?? false,
         modules
     };
@@ -40,7 +38,6 @@ export function baseDeps(
         transaction: sqlite.transaction,
         uuid: sqlite.uuid,
         now: sqlite.now,
-        simulation: overrides?.simulation ?? false,
         devExecute: overrides?.devExecute ?? false,
         modules: modules as unknown as LoggingModules
     };

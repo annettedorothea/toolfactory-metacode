@@ -1,5 +1,5 @@
 import { journalWriter, type Journal } from '../../journal/journal.js';
-import type { Runtime, SimulationFlag, DevExecuteFlag } from '../../utils/runtime.js';
+import type { Runtime, DevExecuteFlag } from '../../utils/runtime.js';
 import type { TodoGateways } from '../todoGateways.js';
 import type { TodoLookups } from '../todoLookups.js';
 import type { GetUserNamesBag } from '../todoTypes.js';
@@ -8,7 +8,7 @@ import { BAG_VERSION } from '../todoTypes.js';
 const MODULE = 'todo';
 const QUERY = 'getUserNames';
 
-export type GetUserNamesDeps = Runtime & SimulationFlag & DevExecuteFlag & {
+export type GetUserNamesDeps = Runtime & DevExecuteFlag & {
     lookups: TodoLookups
     gateways: TodoGateways
     journal: Journal
@@ -41,14 +41,11 @@ export async function executeGetUserNames(
     try {
         await journal('start');
 
-        if (deps.simulation) {
-            if (bag.names === undefined) {
-                throw new Error('simulation: missing gateway stub names');
+        if (bag.names !== undefined) {
+            if (!deps.devExecute) {
+                throw new Error('gateway stub only allowed on /dev/execute: names');
             }
         } else {
-            if (bag.names !== undefined) {
-                throw new Error('gateway stub present but simulation is off: names');
-            }
             bag.names = await deps.gateways.listUserNames();
         }
 

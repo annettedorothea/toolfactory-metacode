@@ -56,7 +56,6 @@ const schema = `
         query TEXT,
         bag_version TEXT NOT NULL,
         app_version TEXT NOT NULL,
-        simulation INTEGER NOT NULL DEFAULT 0,
         dev_execute INTEGER NOT NULL DEFAULT 0,
         bag TEXT NOT NULL,
         outcome TEXT,
@@ -102,9 +101,6 @@ function migrateSchema(db: Database.Database): void {
     }
 
     const journalCols = columnNames(db, 'journal');
-    if (journalCols.size > 0 && !journalCols.has('simulation')) {
-        db.exec(`ALTER TABLE journal ADD COLUMN simulation INTEGER NOT NULL DEFAULT 0`);
-    }
     if (journalCols.size > 0 && !journalCols.has('dev_execute')) {
         db.exec(`ALTER TABLE journal ADD COLUMN dev_execute INTEGER NOT NULL DEFAULT 0`);
     }
@@ -124,8 +120,8 @@ export function openTodoDb(path: string = ':memory:', options?: OpenTodoDbOption
     const gateways = options?.gateways ?? createTodoGateways();
 
     const insertJournal = journalDb.prepare(
-        `INSERT INTO journal (stage, module, command, query, bag_version, app_version, simulation, dev_execute, bag, outcome, error)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+        `INSERT INTO journal (stage, module, command, query, bag_version, app_version, dev_execute, bag, outcome, error)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
     );
 
     type PendingJournal = {
@@ -135,7 +131,6 @@ export function openTodoDb(path: string = ':memory:', options?: OpenTodoDbOption
         query: string | null;
         bagVersion: string;
         appVersion: string;
-        simulation: number;
         devExecute: number;
         bagJson: string;
         outcome: string | null;
@@ -156,7 +151,6 @@ export function openTodoDb(path: string = ':memory:', options?: OpenTodoDbOption
             entry.query,
             entry.bagVersion,
             entry.appVersion,
-            entry.simulation,
             entry.devExecute,
             entry.bagJson,
             entry.outcome,
@@ -186,7 +180,6 @@ export function openTodoDb(path: string = ':memory:', options?: OpenTodoDbOption
                 query: record.query ?? null,
                 bagVersion: record.bagVersion,
                 appVersion: record.appVersion,
-                simulation: record.simulation ? 1 : 0,
                 devExecute: record.devExecute ? 1 : 0,
                 bagJson: JSON.stringify(record.bag),
                 outcome: record.outcome ?? null,
@@ -275,7 +268,7 @@ export function openTodoDb(path: string = ':memory:', options?: OpenTodoDbOption
 export function readJournal(db: Database.Database): JournalRecord[] {
     const rows = db
         .prepare(
-            `SELECT stage, module, command, query, bag_version, app_version, simulation, dev_execute, bag, outcome, error
+            `SELECT stage, module, command, query, bag_version, app_version, dev_execute, bag, outcome, error
              FROM journal ORDER BY id`
         )
         .all() as Array<{
@@ -285,7 +278,6 @@ export function readJournal(db: Database.Database): JournalRecord[] {
         query: string | null;
         bag_version: string;
         app_version: string;
-        simulation: number;
         dev_execute: number;
         bag: string;
         outcome: string | null;
@@ -297,7 +289,6 @@ export function readJournal(db: Database.Database): JournalRecord[] {
             module: row.module,
             bagVersion: row.bag_version,
             appVersion: row.app_version,
-            simulation: row.simulation === 1,
             devExecute: row.dev_execute === 1,
             bag: JSON.parse(row.bag) as object
         };

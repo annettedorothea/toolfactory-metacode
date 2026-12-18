@@ -1,5 +1,5 @@
 import type { Journal } from '../journal/journal.js';
-import type { Runtime, SimulationFlag, DevExecuteFlag } from '../utils/runtime.js';
+import type { Runtime, DevExecuteFlag } from '../utils/runtime.js';
 import type { Spawn } from '../utils/spawn.js';
 import type { Transaction } from '../utils/transaction.js';
 import type { OrdersModules } from './ordersApi.js';
@@ -13,7 +13,7 @@ import type { NotifyAlertBag } from './ordersTypes.js';
 import { executeGetProjection } from './queries/getProjection.js';
 import type { GetProjectionBag } from './ordersTypes.js';
 
-export type OrdersDispatchDeps = Runtime & SimulationFlag & DevExecuteFlag & {
+export type OrdersDispatchDeps = Runtime & DevExecuteFlag & {
     lookups: OrdersLookups
     effects: OrdersEffects
     gateways: OrdersGateways

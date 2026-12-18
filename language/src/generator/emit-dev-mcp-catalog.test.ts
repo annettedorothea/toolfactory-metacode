@@ -148,11 +148,11 @@ command pong(value: String, count: Integer, ratio: Float) {
         assert.equal(moduleJson.serverName, 'toolfactory-mcp-alpha-beta-dev');
     });
 
-    it('emits simulation catalog with required gateway stubs and omits stubs from dev', async () => {
-        const projectRoot = await mkdtemp(path.join(os.tmpdir(), 'metacode-simcat-'));
+    it('emits optional gateway stubs on the dev catalog', async () => {
+        const projectRoot = await mkdtemp(path.join(os.tmpdir(), 'metacode-stubcat-'));
         await writeFile(
             path.join(projectRoot, 'package.json'),
-            JSON.stringify({ name: 'simcat-fixture', version: '0.0.1' })
+            JSON.stringify({ name: 'stubcat-fixture', version: '0.0.1' })
         );
         await writeFile(
             path.join(projectRoot, 'demo.mcode'),
@@ -180,11 +180,6 @@ command createItem(title: String): { itemId: String } {
                     pathPrefix: '/dev/execute',
                     modules: ['demo'],
                     out: './out/dev/catalog.json'
-                },
-                simulationMcpCatalog: {
-                    pathPrefix: '/dev/execute',
-                    modules: ['demo'],
-                    out: './out/sim/catalog.json'
                 }
             })
         );
@@ -196,36 +191,16 @@ command createItem(title: String): { itemId: String } {
             await readFile(path.join(projectRoot, 'out', 'dev', 'catalog.json'), 'utf8')
         ) as Array<{
             toolName: string;
+            description: string;
             inputSchema: { properties: Record<string, unknown>; required: string[] };
+            binding: { params: Record<string, { in: string }> };
         }>;
         const devCreate = devCatalog.find((t) => t.toolName === 'dev_demo_createItem');
         assert.ok(devCreate);
-        assert.equal(devCreate.inputSchema.properties.echoResult, undefined);
+        assert.match(devCreate.description, /optional gateway stubs/);
+        assert.ok(devCreate.inputSchema.properties.echoResult);
         assert.deepEqual(devCreate.inputSchema.required, ['title']);
-
-        const simCatalog = JSON.parse(
-            await readFile(path.join(projectRoot, 'out', 'sim', 'catalog.json'), 'utf8')
-        ) as Array<{
-            toolName: string;
-            title: string;
-            description: string;
-            inputSchema: { properties: Record<string, unknown>; required: string[] };
-            binding: { path: string; params: Record<string, { in: string }> };
-        }>;
-        const simCreate = simCatalog.find((t) => t.toolName === 'sim_demo_createItem');
-        assert.ok(simCreate);
-        assert.equal(simCreate.title, 'Sim: demo.createItem');
-        assert.match(simCreate.description, /METACODE_SIMULATION=1/);
-        assert.ok(simCreate.inputSchema.properties.echoResult);
-        assert.deepEqual(simCreate.inputSchema.required, ['title', 'echoResult']);
-        assert.equal(simCreate.binding.path, '/dev/execute/demo/createItem');
-        assert.equal(simCreate.binding.params.echoResult.in, 'body');
-
-        const moduleJson = JSON.parse(
-            await readFile(path.join(projectRoot, 'out', 'sim', 'module.json'), 'utf8')
-        ) as { serverName: string; catalog: string };
-        assert.equal(moduleJson.serverName, 'toolfactory-mcp-demo-sim');
-        assert.equal(moduleJson.catalog, './catalog.json');
+        assert.equal(devCreate.binding.params.echoResult.in, 'body');
     });
 
     it('skips emit without config', async () => {

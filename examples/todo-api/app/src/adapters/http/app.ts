@@ -64,7 +64,6 @@ export function createTodoApp(
 ): TodoApp {
     const enableDevExecute = options.enableDevExecute === true;
     const dbPath = options.dbPath ?? process.env.TODO_DB ?? ':memory:';
-    const simulation = process.env.METACODE_SIMULATION === '1';
     const app = new Hono();
     app.use('*', async (c, next) => {
         await next();
@@ -84,7 +83,6 @@ export function createTodoApp(
         transaction: sqlite.transaction,
         uuid: sqlite.uuid,
         now: sqlite.now,
-        simulation,
         devExecute: false,
         modules
     };
@@ -98,7 +96,6 @@ export function createTodoApp(
         transaction: sqlite.transaction,
         uuid: sqlite.uuid,
         now: sqlite.now,
-        simulation,
         devExecute: false,
         modules: modules as unknown as LoggingModules
     };
@@ -118,7 +115,6 @@ export function createTodoApp(
     app.get('/api', (c) =>
         c.json({
             ok: true,
-            simulation,
             devExecute: enableDevExecute,
             db: dbPath === ':memory:' ? 'memory' : 'file',
             dbPath,
@@ -128,13 +124,7 @@ export function createTodoApp(
                     active: enableDevExecute,
                     mcp: 'todomcp-dev',
                     meaning:
-                        'POST /dev/execute/todo/<op> is enabled for the API Dev MCP (todomcp-dev). Product /api stays available for todomcp.'
-                },
-                simulation: {
-                    active: simulation,
-                    mcp: 'todomcp-sim',
-                    meaning:
-                        'METACODE_SIMULATION=1 — use API Sim MCP (todomcp-sim); gateway stubs belong in tool args where the catalog requires them.'
+                        'POST /dev/execute/todo/<op> is enabled for the API Dev MCP (todomcp-dev). Optional gateway stubs in the body; Product /api stays available for todomcp.'
                 }
             }
         })

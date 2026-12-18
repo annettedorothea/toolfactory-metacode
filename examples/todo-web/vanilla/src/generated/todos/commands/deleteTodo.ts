@@ -1,5 +1,5 @@
 import { journalWriter, type Journal } from '../../journal/journal.js';
-import type { Runtime, SimulationFlag, DevExecuteFlag } from '../../utils/runtime.js';
+import type { Runtime, DevExecuteFlag } from '../../utils/runtime.js';
 import type { Spawn } from '../../utils/spawn.js';
 import type { Transaction } from '../../utils/transaction.js';
 import type { TodosModules } from '../todosApi.js';
@@ -12,7 +12,7 @@ import { BAG_VERSION } from '../todosTypes.js';
 const MODULE = 'todos';
 const COMMAND = 'deleteTodo';
 
-export type DeleteTodoDeps = Runtime & SimulationFlag & DevExecuteFlag & {
+export type DeleteTodoDeps = Runtime & DevExecuteFlag & {
     lookups: TodosLookups
     effects: TodosEffects
     gateways: TodosGateways
@@ -66,14 +66,11 @@ async function runDeleteTodo(
         await journal('start');
         await journal('pinned');
 
-        if (deps.simulation) {
-            if (bag.deleted === undefined) {
-                throw new Error('simulation: missing gateway stub deleted');
+        if (bag.deleted !== undefined) {
+            if (!deps.devExecute) {
+                throw new Error('gateway stub only allowed on /dev/execute: deleted');
             }
         } else {
-            if (bag.deleted !== undefined) {
-                throw new Error('gateway stub present but simulation is off: deleted');
-            }
             bag.deleted = await deps.gateways.apiDeleteTodo(bag.todoId!);
         }
 

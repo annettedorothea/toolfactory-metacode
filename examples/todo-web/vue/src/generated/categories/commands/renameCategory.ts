@@ -1,5 +1,5 @@
 import { journalWriter, type Journal } from '../../journal/journal.js';
-import type { Runtime, SimulationFlag, DevExecuteFlag } from '../../utils/runtime.js';
+import type { Runtime, DevExecuteFlag } from '../../utils/runtime.js';
 import type { Spawn } from '../../utils/spawn.js';
 import type { Transaction } from '../../utils/transaction.js';
 import { renameCategoryFunctions } from '../../../categories/renameCategoryFunctions.js';
@@ -13,7 +13,7 @@ import { BAG_VERSION } from '../categoriesTypes.js';
 const MODULE = 'categories';
 const COMMAND = 'renameCategory';
 
-export type RenameCategoryDeps = Runtime & SimulationFlag & DevExecuteFlag & {
+export type RenameCategoryDeps = Runtime & DevExecuteFlag & {
     lookups: CategoriesLookups
     effects: CategoriesEffects
     gateways: CategoriesGateways

@@ -308,7 +308,7 @@ export function emitCommandOrchestration(model: ModuleModel, command: Command): 
         lines.push(`import { requireBagFields } from '../../utils/requireBagFields.js';`);
     }
     lines.push(
-        `import type { Runtime, SimulationFlag, DevExecuteFlag } from '../../utils/runtime.js';`,
+        `import type { Runtime, DevExecuteFlag } from '../../utils/runtime.js';`,
         `import type { Spawn } from '../../utils/spawn.js';`,
         `import type { Transaction } from '../../utils/transaction.js';`
     );
@@ -336,7 +336,7 @@ export function emitCommandOrchestration(model: ModuleModel, command: Command): 
         `const MODULE = '${model.name}';`,
         `const COMMAND = '${command.name}';`,
         ``,
-        `export type ${depsName} = Runtime & SimulationFlag & DevExecuteFlag & {`,
+        `export type ${depsName} = Runtime & DevExecuteFlag & {`,
         `    lookups: ${lookupsName}`,
         `    effects: ${effectsName}`,
         `    gateways: ${gatewaysName}`,
@@ -616,18 +616,13 @@ function emitOperationSteps(op: Command | Query, functionsName: string, indent: 
         if (!gateway) {
             continue;
         }
-        lines.push(`${indent}if (deps.simulation) {`);
-        lines.push(`${indent}    if (bag.${step.bagName} === undefined) {`);
+        lines.push(`${indent}if (bag.${step.bagName} !== undefined) {`);
+        lines.push(`${indent}    if (!deps.devExecute) {`);
         lines.push(
-            `${indent}        throw new Error('simulation: missing gateway stub ${step.bagName}');`
+            `${indent}        throw new Error('gateway stub only allowed on /dev/execute: ${step.bagName}');`
         );
         lines.push(`${indent}    }`);
         lines.push(`${indent}} else {`);
-        lines.push(`${indent}    if (bag.${step.bagName} !== undefined) {`);
-        lines.push(
-            `${indent}        throw new Error('gateway stub present but simulation is off: ${step.bagName}');`
-        );
-        lines.push(`${indent}    }`);
         const args = emitPortArgs(gateway.params);
         lines.push(
             `${indent}    bag.${step.bagName} = await deps.gateways.${gateway.name}(${args});`
@@ -867,7 +862,7 @@ export function emitQueryOrchestration(model: ModuleModel, query: Query): string
 
     const lines: string[] = [
         `import { journalWriter, type Journal } from '../../journal/journal.js';`,
-        `import type { Runtime, SimulationFlag, DevExecuteFlag } from '../../utils/runtime.js';`
+        `import type { Runtime, DevExecuteFlag } from '../../utils/runtime.js';`
     ];
     if (needsFunctions) {
         lines.push(
@@ -888,7 +883,7 @@ export function emitQueryOrchestration(model: ModuleModel, query: Query): string
         `const MODULE = '${model.name}';`,
         `const QUERY = '${query.name}';`,
         ``,
-        `export type ${depsName} = Runtime & SimulationFlag & DevExecuteFlag & {`,
+        `export type ${depsName} = Runtime & DevExecuteFlag & {`,
         `    lookups: ${lookupsName}`,
         `    gateways: ${gatewaysName}`,
         `    journal: Journal`,
@@ -1189,7 +1184,7 @@ export function emitModuleDispatch(model: ModuleModel): string {
 
     const lines: string[] = [
         `import type { Journal } from '../journal/journal.js';`,
-        `import type { Runtime, SimulationFlag, DevExecuteFlag } from '../utils/runtime.js';`
+        `import type { Runtime, DevExecuteFlag } from '../utils/runtime.js';`
     ];
     if (hasCommands) {
         lines.push(`import type { Spawn } from '../utils/spawn.js';`);
@@ -1221,7 +1216,7 @@ export function emitModuleDispatch(model: ModuleModel): string {
 
     lines.push(
         ``,
-        `export type ${depsName} = Runtime & SimulationFlag & DevExecuteFlag & {`,
+        `export type ${depsName} = Runtime & DevExecuteFlag & {`,
         `    lookups: ${lookupsName}`
     );
     if (hasCommands) {

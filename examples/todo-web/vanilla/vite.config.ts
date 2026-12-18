@@ -1,17 +1,7 @@
 import { defineConfig } from 'vite';
-import { metacodeDevExecutePlugin } from './vite-plugin-dev-execute';
-
-const enableDevExecute = process.env.TODO_FE_DEV_EXECUTE === '1';
 
 export default defineConfig({
-    plugins: [...(enableDevExecute ? [metacodeDevExecutePlugin()] : [])],
     appType: 'spa',
-    define: {
-        'import.meta.env.VITE_TODO_FE_DEV_EXECUTE': JSON.stringify(enableDevExecute ? '1' : ''),
-        'import.meta.env.VITE_METACODE_SIMULATION': JSON.stringify(
-            process.env.METACODE_SIMULATION === '1' ? '1' : ''
-        )
-    },
     server: {
         host: '127.0.0.1',
         port: Number(process.env.PORT) || 5183,

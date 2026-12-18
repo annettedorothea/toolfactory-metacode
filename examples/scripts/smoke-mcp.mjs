@@ -8,7 +8,6 @@ const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const requireFromRuntime = createRequire(
     path.join(root, 'node_modules/@toolfactory.dev/mcp-runtime/package.json')
 );
-const requireFromE2e = createRequire(path.join(root, 'todo-e2e/package.json'));
 
 const { Client } = await import(
     pathToFileURL(requireFromRuntime.resolve('@modelcontextprotocol/sdk/client/index.js')).href
@@ -16,7 +15,6 @@ const { Client } = await import(
 const { StdioClientTransport } = await import(
     pathToFileURL(requireFromRuntime.resolve('@modelcontextprotocol/sdk/client/stdio.js')).href
 );
-const { chromium } = requireFromE2e('playwright');
 
 const runtimeMain = path.join(
     root,
@@ -24,12 +22,8 @@ const runtimeMain = path.join(
 );
 
 const API_PORT = Number(process.env.SMOKE_API_PORT || 3460);
-const API_SIM_PORT = Number(process.env.SMOKE_API_SIM_PORT || 3461);
-const VUE_PORT = Number(process.env.SMOKE_VUE_PORT || 5180);
-const VANILLA_PORT = Number(process.env.SMOKE_VANILLA_PORT || 5181);
 
 const children = [];
-let browser;
 
 function childEnv(extra = {}) {
     return { ...process.env, ...extra };
@@ -54,21 +48,6 @@ function spawnNode(args, { cwd, env, label }) {
     return child;
 }
 
-function spawnNpm(args, { cwd, env, label }) {
-    const child = spawn('npm', args, {
-        cwd,
-        env: childEnv(env),
-        stdio: ['ignore', 'pipe', 'pipe'],
-        shell: process.platform === 'win32'
-    });
-    child.__label = label;
-    children.push(child);
-    child.stderr?.on('data', (chunk) => {
-        process.stderr.write(`[${label}] ${chunk}`);
-    });
-    return child;
-}
-
 async function waitForUrl(
     url,
     { timeoutMs = 60_000, ok = (res) => res.ok || res.status === 404 } = {}
@@ -86,27 +65,6 @@ async function waitForUrl(
         await delay(250);
     }
     throw new Error(`timeout waiting for ${url}: ${lastErr?.message ?? lastErr}`);
-}
-
-async function waitForDevExecute(baseUrl, opPath, body, { timeoutMs = 60_000 } = {}) {
-    const url = `${baseUrl}/dev/execute/${opPath}`;
-    const start = Date.now();
-    let lastErr;
-    while (Date.now() - start < timeoutMs) {
-        try {
-            const res = await fetch(url, {
-                method: 'POST',
-                headers: { 'content-type': 'application/json' },
-                body: JSON.stringify(body)
-            });
-            if (res.status !== 503) return;
-            lastErr = new Error(`HTTP ${res.status}: ${await res.text()}`);
-        } catch (err) {
-            lastErr = err;
-        }
-        await delay(250);
-    }
-    throw new Error(`timeout waiting for browser bridge at ${url}: ${lastErr?.message ?? lastErr}`);
 }
 
 async function callMcp({ name, moduleRel, baseUrlEnv, baseUrl, tool, args = {} }) {
@@ -165,33 +123,17 @@ async function smoke(label, fn) {
     }
 }
 
-function startApi({ port, label, simulation = false }) {
+function startApi({ port, label }) {
     return spawnNode(['out/adapters/http/start.js'], {
         cwd: path.join(root, 'todo-api/app'),
         env: {
             PORT: String(port),
             TODO_DB: ':memory:',
             TODO_DEV_EXECUTE: '1',
-            TODO_GATEWAY_PASSTHROUGH: '1',
-            ...(simulation ? { METACODE_SIMULATION: '1' } : {})
+            TODO_GATEWAY_PASSTHROUGH: '1'
         },
         label
     });
-}
-
-function startVite({ cwd, port, apiUrl, label, simulation = false }) {
-    return spawnNpm(
-        ['exec', '--', 'vite', '--host', '127.0.0.1', '--port', String(port), '--strictPort'],
-        {
-            cwd,
-            env: {
-                TODO_FE_DEV_EXECUTE: '1',
-                TODO_API_URL: apiUrl,
-                ...(simulation ? { METACODE_SIMULATION: '1' } : {})
-            },
-            label
-        }
-    );
 }
 
 async function stopChild(child) {
@@ -208,10 +150,6 @@ async function stopChild(child) {
 }
 
 async function shutdown() {
-    if (browser) {
-        await browser.close().catch(() => {});
-        browser = undefined;
-    }
     await Promise.all([...children].map(stopChild));
 }
 
@@ -221,43 +159,6 @@ process.on('SIGINT', () => {
 process.on('SIGTERM', () => {
     void shutdown().then(() => process.exit(143));
 });
-
-async function withWebSmoke({ labelPrefix, cwd, port, moduleRel, baseUrlEnv, simulation }) {
-    const apiUrl = `http://127.0.0.1:${API_PORT}`;
-    const baseUrl = `http://127.0.0.1:${port}`;
-    const vite = startVite({
-        cwd,
-        port,
-        apiUrl,
-        label: `${labelPrefix}-vite`,
-        simulation
-    });
-    try {
-        await waitForUrl(baseUrl);
-        if (!browser) {
-            browser = await chromium.launch({ headless: true });
-        }
-        const page = await browser.newPage();
-        try {
-            await page.goto(baseUrl, { waitUntil: 'networkidle' });
-            const bridgeBody = { value: 'smoke' };
-            await waitForDevExecute(baseUrl, 'todos/newTodoChanged', bridgeBody);
-            const tool = simulation ? 'sim_todos_newTodoChanged' : 'dev_todos_newTodoChanged';
-            await callMcp({
-                name: labelPrefix,
-                moduleRel,
-                baseUrlEnv,
-                baseUrl,
-                tool,
-                args: bridgeBody
-            });
-        } finally {
-            await page.close().catch(() => {});
-        }
-    } finally {
-        await stopChild(vite);
-    }
-}
 
 async function main() {
     const results = [];
@@ -290,78 +191,6 @@ async function main() {
         )
     );
 
-    const apiSim = startApi({ port: API_SIM_PORT, label: 'api-sim', simulation: true });
-    await waitForUrl(`http://127.0.0.1:${API_SIM_PORT}/api`);
-
-    results.push(
-        await smoke('todomcp-sim', () =>
-            callMcp({
-                name: 'todomcp-sim',
-                moduleRel: 'todo-api/mcp-sim/src/todo/generated/adapters/mcp/module.json',
-                baseUrlEnv: 'TODOMVC_METACODE_SIM_BASE_URL',
-                baseUrl: `http://127.0.0.1:${API_SIM_PORT}`,
-                tool: 'sim_todo_getUserNames',
-                args: {
-                    id: 'smoke-sim-getUserNames',
-                    names: ['SmokeAda', 'SmokeGrace']
-                }
-            })
-        )
-    );
-
-    results.push(
-        await smoke('todomcp-vue-dev', () =>
-            withWebSmoke({
-                labelPrefix: 'todomcp-vue-dev',
-                cwd: path.join(root, 'todo-web/vue'),
-                port: VUE_PORT,
-                moduleRel: 'todo-web/mcp-dev/src/todoClient/generated/adapters/mcp/module.json',
-                baseUrlEnv: 'TODOMVC_METACODE_VUE_DEV_BASE_URL',
-                simulation: false
-            })
-        )
-    );
-
-    results.push(
-        await smoke('todomcp-vue-sim', () =>
-            withWebSmoke({
-                labelPrefix: 'todomcp-vue-sim',
-                cwd: path.join(root, 'todo-web/vue'),
-                port: VUE_PORT,
-                moduleRel: 'todo-web/mcp-sim/src/todoClient/generated/adapters/mcp/module.json',
-                baseUrlEnv: 'TODOMVC_METACODE_VUE_SIM_BASE_URL',
-                simulation: true
-            })
-        )
-    );
-
-    results.push(
-        await smoke('todomcp-vanilla-dev', () =>
-            withWebSmoke({
-                labelPrefix: 'todomcp-vanilla-dev',
-                cwd: path.join(root, 'todo-web/vanilla'),
-                port: VANILLA_PORT,
-                moduleRel: 'todo-web/mcp-dev/src/todoClient/generated/adapters/mcp/module.json',
-                baseUrlEnv: 'TODOMVC_METACODE_VANILLA_DEV_BASE_URL',
-                simulation: false
-            })
-        )
-    );
-
-    results.push(
-        await smoke('todomcp-vanilla-sim', () =>
-            withWebSmoke({
-                labelPrefix: 'todomcp-vanilla-sim',
-                cwd: path.join(root, 'todo-web/vanilla'),
-                port: VANILLA_PORT,
-                moduleRel: 'todo-web/mcp-sim/src/todoClient/generated/adapters/mcp/module.json',
-                baseUrlEnv: 'TODOMVC_METACODE_VANILLA_SIM_BASE_URL',
-                simulation: true
-            })
-        )
-    );
-
-    await stopChild(apiSim);
     await stopChild(api);
     await shutdown();
 

@@ -28,8 +28,6 @@ const {
 
 const deps = createAppDeps();
 const { commons, categories: categoryApi, todos: todoApi } = deps.modules;
-const simulation = import.meta.env.VITE_METACODE_SIMULATION === '1';
-const devExecute = import.meta.env.VITE_TODO_FE_DEV_EXECUTE === '1';
 
 function dueDayKey(dueDate: string): string {
     return dueDate.length >= 10 ? dueDate.slice(0, 10) : dueDate;
@@ -205,20 +203,7 @@ onUnmounted(() => {
         <p class="brand">
             todos
             <span class="client-badge">vue</span>
-            <span v-if="devExecute" class="mode-badge">dev</span>
-            <span v-if="simulation" class="mode-badge">simulation</span>
             <span v-if="appLoading" class="loading-badge">Loading…</span>
-        </p>
-        <p v-if="devExecute || simulation" class="mode-hint">
-            <template v-if="devExecute">
-                <strong>dev</strong> — Vite <code>/dev/execute</code> bridge for MCP
-                <code>todomcp-vue-dev</code>
-                <template v-if="simulation">; </template>
-            </template>
-            <template v-if="simulation">
-                <strong>simulation</strong> — gateway stubs in tool args; MCP
-                <code>todomcp-vue-sim</code>
-            </template>
         </p>
         <p class="lede">
             MetaCode client — Pinia holds state, Vue only renders and fires commands.

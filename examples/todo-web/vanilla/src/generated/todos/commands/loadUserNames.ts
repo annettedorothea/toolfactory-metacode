@@ -1,6 +1,6 @@
 import { journalWriter, type Journal } from '../../journal/journal.js';
 import { requireBagFields } from '../../utils/requireBagFields.js';
-import type { Runtime, SimulationFlag, DevExecuteFlag } from '../../utils/runtime.js';
+import type { Runtime, DevExecuteFlag } from '../../utils/runtime.js';
 import type { Spawn } from '../../utils/spawn.js';
 import type { Transaction } from '../../utils/transaction.js';
 import type { TodosModules } from '../todosApi.js';
@@ -13,7 +13,7 @@ import { BAG_VERSION } from '../todosTypes.js';
 const MODULE = 'todos';
 const COMMAND = 'loadUserNames';
 
-export type LoadUserNamesDeps = Runtime & SimulationFlag & DevExecuteFlag & {
+export type LoadUserNamesDeps = Runtime & DevExecuteFlag & {
     lookups: TodosLookups
     effects: TodosEffects
     gateways: TodosGateways
@@ -59,14 +59,11 @@ async function runLoadUserNames(
         await journal('start');
         await journal('pinned');
 
-        if (deps.simulation) {
-            if (bag.userNamesResult === undefined) {
-                throw new Error('simulation: missing gateway stub userNamesResult');
+        if (bag.userNamesResult !== undefined) {
+            if (!deps.devExecute) {
+                throw new Error('gateway stub only allowed on /dev/execute: userNamesResult');
             }
         } else {
-            if (bag.userNamesResult !== undefined) {
-                throw new Error('gateway stub present but simulation is off: userNamesResult');
-            }
             bag.userNamesResult = await deps.gateways.fetchUserNames();
         }
         bag.names = bag.userNamesResult!.names;

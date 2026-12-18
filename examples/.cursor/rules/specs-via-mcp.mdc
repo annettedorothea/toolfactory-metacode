@@ -1,13 +1,13 @@
 ---
-description: Specs nur über MCP ausführen; bei fehlendem MCP/API/FE User starten lassen
+description: Run example specs only via MCP tools (and half-automated UI Sicht), never curl/HTTP fallbacks
 alwaysApply: true
 ---
 
 # Specs über MCP
 
-- Specs unter `**/specs/` **nur** über die passenden MCP-Tools ausführen (`todomcp`, `todomcp-dev`, `todomcp-sim`, Web-MCPs, …).
+- Specs unter `**/specs/` **nur** über die passenden MCP-Tools ausführen (`todomcp`, `todomcp-dev`) bzw. UI half-automated laut Spec.
 - **Nicht** Specs per `curl`, `fetch`, direktem HTTP gegen `/api` oder `/dev/execute`, oder stdio-Workarounds „wie MCP“ nachspielen.
-- **Nicht** Web-Specs headless mit Playwright fahren (das ist `smoke:mcp` / e2e). Spec-Lauf = MCP + sichtbarer Browser.
+- **Nicht** Web-Specs headless mit Playwright fahren (das ist `smoke:mcp` / e2e). Spec-Lauf = MCP + bei UI sichtbarer Browser.
 
 ## Wenn etwas nicht läuft
 
@@ -16,28 +16,24 @@ Nicht selbst starten, patchen, umbiegen oder HTTP-Fallback bauen. Kurz melden un
 | Fehlt | Bitte den User |
 | --- | --- |
 | MCP-Server (Namespace fehlt / not found) | MCP in Cursor aktivieren / starten (Eintrag in `.cursor/mcp.json`) |
-| Product-API `:3000` | `npm run api` |
-| API Dev `:3001` | `npm run api:dev` |
-| API Sim `:3002` | `npm run api:sim` |
-| Vue Dev/Sim | `npm run vue:dev` / `npm run vue:sim` |
-| Vanilla Dev/Sim | `npm run vanilla:dev` / `npm run vanilla:sim` |
+| Product + Dev API `:3000` | `npm run api` |
+| Vue / Vanilla | `npm run vue` / `npm run vanilla` |
 | Alles auf einmal | Repo-Root oder hier: `npm run start:all` (Default für `run-specs` / Release Step 3) |
 
-Vor Spec-Läufen: Clean-Check — Product-DB (`todomcp`) für API-Product-Specs;
-API-Dev-DB (`todomcp-dev`) für Web-Dev (FE-Dev → `:3001`). Nur
-`defaultCategory`, Default-Todos `[]`. Sonst User um frischen `start:all` /
+Vor Spec-Läufen: Clean-Check — eine Demo-DB (`todomcp` oder `todomcp-dev`) auf `:3000`.
+Nur `defaultCategory`, Default-Todos `[]`. Sonst User um frischen `start:all` /
 API bitten — nicht auf verschmutzter DB weiterlaufen.
 
 Mapping Spec-Ordner → MCP steht in `README.md` und im Skill `run-specs`.
 
-## Web-Specs (halbautomatisch)
+## UI-Specs (halbautomatisch)
 
-Für `todo-web/mcp-dev` und `todo-web/mcp-sim` — **Vue und Vanilla**, Dev und Sim:
+Für `todo-web/specs/` — Vue und Vanilla Product-URLs:
 
-1. URL nennen → User öffnet Browser-Tab → auf **ok** warten (Alias: weiter).
-2. MCP-Call ausführen.
+1. GIVEN: Agent seedet über `todomcp-dev` (keine FE-Command-Tools).
+2. URL nennen → User öffnet Browser-Tab → auf **ok** warten (Alias: weiter).
 3. Sichtprüfung: erwartetes UI-Ergebnis (User bestätigt mit **ok** oder Agent im Tab).
-4. Pro Client/Mode eigene Audit-Zeile.
+4. Pro Client eigene Audit-Zeile.
 
 ## Audit nach jeder Spec
 
@@ -48,9 +44,8 @@ Nach **jeder** Spec ein kompaktes Audit im Chat (keine Datei):
 - Am Ende Gesamturteil: ✅ Pass / ❌ Fail
 
 ```text
-01-dev-new-todo-changed (vue-dev)
+01-seed-and-visible-todo (vue)
 ✅ URL geöffnet · ok
-✅ dev_todos_newTodoChanged → ok
-✅ Sicht: Draft „smoke from mcp“
+✅ Sicht: Todo „seeded via todomcp-dev“
 → ✅ Pass
 ```

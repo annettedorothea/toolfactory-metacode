@@ -1,5 +1,5 @@
 import { journalWriter, type Journal } from '../../journal/journal.js';
-import type { Runtime, SimulationFlag, DevExecuteFlag } from '../../utils/runtime.js';
+import type { Runtime, DevExecuteFlag } from '../../utils/runtime.js';
 import type { Spawn } from '../../utils/spawn.js';
 import type { Transaction } from '../../utils/transaction.js';
 import type { TodosModules } from '../todosApi.js';
@@ -12,7 +12,7 @@ import { BAG_VERSION } from '../todosTypes.js';
 const MODULE = 'todos';
 const COMMAND = 'submitCreateTodo';
 
-export type SubmitCreateTodoDeps = Runtime & SimulationFlag & DevExecuteFlag & {
+export type SubmitCreateTodoDeps = Runtime & DevExecuteFlag & {
     lookups: TodosLookups
     effects: TodosEffects
     gateways: TodosGateways
@@ -70,14 +70,11 @@ async function runSubmitCreateTodo(
         await journal('start');
         await journal('pinned');
 
-        if (deps.simulation) {
-            if (bag.created === undefined) {
-                throw new Error('simulation: missing gateway stub created');
+        if (bag.created !== undefined) {
+            if (!deps.devExecute) {
+                throw new Error('gateway stub only allowed on /dev/execute: created');
             }
         } else {
-            if (bag.created !== undefined) {
-                throw new Error('gateway stub present but simulation is off: created');
-            }
             bag.created = await deps.gateways.apiCreateTodo(bag.description!, bag.categoryId!, bag.dueDate!, bag.assignee!);
         }
 

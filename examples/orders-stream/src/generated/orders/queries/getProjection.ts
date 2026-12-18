@@ -1,5 +1,5 @@
 import { journalWriter, type Journal } from '../../journal/journal.js';
-import type { Runtime, SimulationFlag, DevExecuteFlag } from '../../utils/runtime.js';
+import type { Runtime, DevExecuteFlag } from '../../utils/runtime.js';
 import type { OrdersGateways } from '../ordersGateways.js';
 import type { OrdersLookups } from '../ordersLookups.js';
 import type { GetProjectionBag, CategoryTotal } from '../ordersTypes.js';
@@ -8,7 +8,7 @@ import { BAG_VERSION } from '../ordersTypes.js';
 const MODULE = 'orders';
 const QUERY = 'getProjection';
 
-export type GetProjectionDeps = Runtime & SimulationFlag & DevExecuteFlag & {
+export type GetProjectionDeps = Runtime & DevExecuteFlag & {
     lookups: OrdersLookups
     gateways: OrdersGateways
     journal: Journal

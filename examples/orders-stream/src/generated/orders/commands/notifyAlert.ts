@@ -1,6 +1,6 @@
 import { journalWriter, type Journal } from '../../journal/journal.js';
 import { requireBagFields } from '../../utils/requireBagFields.js';
-import type { Runtime, SimulationFlag, DevExecuteFlag } from '../../utils/runtime.js';
+import type { Runtime, DevExecuteFlag } from '../../utils/runtime.js';
 import type { Spawn } from '../../utils/spawn.js';
 import type { Transaction } from '../../utils/transaction.js';
 import type { OrdersModules } from '../ordersApi.js';
@@ -13,7 +13,7 @@ import { BAG_VERSION } from '../ordersTypes.js';
 const MODULE = 'orders';
 const COMMAND = 'notifyAlert';
 
-export type NotifyAlertDeps = Runtime & SimulationFlag & DevExecuteFlag & {
+export type NotifyAlertDeps = Runtime & DevExecuteFlag & {
     lookups: OrdersLookups
     effects: OrdersEffects
     gateways: OrdersGateways

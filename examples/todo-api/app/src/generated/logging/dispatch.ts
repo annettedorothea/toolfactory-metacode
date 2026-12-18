@@ -1,5 +1,5 @@
 import type { Journal } from '../journal/journal.js';
-import type { Runtime, SimulationFlag, DevExecuteFlag } from '../utils/runtime.js';
+import type { Runtime, DevExecuteFlag } from '../utils/runtime.js';
 import type { Spawn } from '../utils/spawn.js';
 import type { Transaction } from '../utils/transaction.js';
 import type { LoggingModules } from './loggingApi.js';
@@ -9,7 +9,7 @@ import type { LoggingEffects } from './loggingEffects.js';
 import { executeLog } from './commands/log.js';
 import type { LogBag } from './loggingTypes.js';
 
-export type LoggingDispatchDeps = Runtime & SimulationFlag & DevExecuteFlag & {
+export type LoggingDispatchDeps = Runtime & DevExecuteFlag & {
     lookups: LoggingLookups
     effects: LoggingEffects
     gateways: LoggingGateways

@@ -15,11 +15,20 @@ describe('journal errors', () => {
                 }
             }
         };
-        const deps = { ...baseDeps(openTestTodoDb(), { simulation: true }), journal };
+        const deps = {
+            ...baseDeps(openTestTodoDb(), {
+                gateways: {
+                    async listUserNames() {
+                        throw new Error('gateway down');
+                    }
+                }
+            }),
+            journal
+        };
 
         await assert.rejects(
             () => executeGetUserNames({ id: 'q', timestamp: 't', bagVersion: BAG_VERSION }, deps),
-            /missing gateway stub names/
+            /gateway down/
         );
     });
 });

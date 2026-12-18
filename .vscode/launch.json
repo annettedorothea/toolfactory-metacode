@@ -1,0 +1,29 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "preview metacode examples",
+            "type": "extensionHost",
+            "request": "launch",
+            "args": [
+                "--extensionDevelopmentPath=${workspaceFolder}/extension",
+                "--disable-extension=toolfactory.metacode-extension",
+                "${workspaceFolder}/examples"
+            ],
+            "outFiles": ["${workspaceFolder}/extension/out/**/*.cjs"],
+            "preLaunchTask": "npm: build"
+        },
+        {
+            "name": "preview toolfactory-portal",
+            "type": "extensionHost",
+            "request": "launch",
+            "args": [
+                "--extensionDevelopmentPath=${workspaceFolder}/extension",
+                "--disable-extension=toolfactory.metacode-extension",
+                "${workspaceFolder}/../toolfactory-portal"
+            ],
+            "outFiles": ["${workspaceFolder}/extension/out/**/*.cjs"],
+            "preLaunchTask": "npm: build"
+        }
+    ]
+}

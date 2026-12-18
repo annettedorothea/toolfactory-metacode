@@ -1,6 +1,6 @@
 import { journalWriter, type Journal } from '../../journal/journal.js';
 import { requireBagFields } from '../../utils/requireBagFields.js';
-import type { Runtime, SimulationFlag, DevExecuteFlag } from '../../utils/runtime.js';
+import type { Runtime, DevExecuteFlag } from '../../utils/runtime.js';
 import type { Spawn } from '../../utils/spawn.js';
 import type { Transaction } from '../../utils/transaction.js';
 import { submitRenameCategoryFunctions } from '../../../categories/submitRenameCategoryFunctions.js';
@@ -14,7 +14,7 @@ import { BAG_VERSION } from '../categoriesTypes.js';
 const MODULE = 'categories';
 const COMMAND = 'submitRenameCategory';
 
-export type SubmitRenameCategoryDeps = Runtime & SimulationFlag & DevExecuteFlag & {
+export type SubmitRenameCategoryDeps = Runtime & DevExecuteFlag & {
     lookups: CategoriesLookups
     effects: CategoriesEffects
     gateways: CategoriesGateways
@@ -69,24 +69,18 @@ async function runSubmitRenameCategory(
         await journal('pinned');
 
         bag.categoryId = bag.targetCategoryId;
-        if (deps.simulation) {
-            if (bag.updateResult === undefined) {
-                throw new Error('simulation: missing gateway stub updateResult');
+        if (bag.updateResult !== undefined) {
+            if (!deps.devExecute) {
+                throw new Error('gateway stub only allowed on /dev/execute: updateResult');
             }
         } else {
-            if (bag.updateResult !== undefined) {
-                throw new Error('gateway stub present but simulation is off: updateResult');
-            }
             bag.updateResult = await deps.gateways.apiUpdateCategory(bag.categoryId!, bag.name!);
         }
-        if (deps.simulation) {
-            if (bag.categoriesResult === undefined) {
-                throw new Error('simulation: missing gateway stub categoriesResult');
+        if (bag.categoriesResult !== undefined) {
+            if (!deps.devExecute) {
+                throw new Error('gateway stub only allowed on /dev/execute: categoriesResult');
             }
         } else {
-            if (bag.categoriesResult !== undefined) {
-                throw new Error('gateway stub present but simulation is off: categoriesResult');
-            }
             bag.categoriesResult = await deps.gateways.fetchCategories();
         }
         bag.categories = bag.categoriesResult!.categories;

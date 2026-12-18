@@ -1,6 +1,6 @@
 import { journalWriter, type Journal } from '../../journal/journal.js';
 import { requireBagFields } from '../../utils/requireBagFields.js';
-import type { Runtime, SimulationFlag, DevExecuteFlag } from '../../utils/runtime.js';
+import type { Runtime, DevExecuteFlag } from '../../utils/runtime.js';
 import type { Spawn } from '../../utils/spawn.js';
 import type { Transaction } from '../../utils/transaction.js';
 import type { LoggingModules } from '../loggingApi.js';
@@ -13,7 +13,7 @@ import { BAG_VERSION } from '../loggingTypes.js';
 const MODULE = 'logging';
 const COMMAND = 'log';
 
-export type LogDeps = Runtime & SimulationFlag & DevExecuteFlag & {
+export type LogDeps = Runtime & DevExecuteFlag & {
     lookups: LoggingLookups
     effects: LoggingEffects
     gateways: LoggingGateways

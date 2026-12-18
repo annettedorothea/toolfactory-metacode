@@ -3,10 +3,6 @@ export type Runtime = {
     now: () => string
 };
 
-export type SimulationFlag = {
-    simulation: boolean
-};
-
 export type DevExecuteFlag = {
     devExecute: boolean
 };
