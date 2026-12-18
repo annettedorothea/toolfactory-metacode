@@ -40,7 +40,7 @@ Dev MCPs make that conversation runnable: simulate flows, inspect journals, try 
 
 DSL (`.mcode`) → generated TypeScript app flows, plus a Todo demo and a VS Code / Cursor extension.
 
-Cheatsheet (layers, pin/set/gateway, command vs query, API vs Vue): [`examples/cheatsheet.md`](examples/cheatsheet.md) — also via **Metacode: Open Cheatsheet** in the extension.
+Cheatsheet (layers, pin/set/gateway, command vs query, API vs Vanilla FE): [`examples/cheatsheet.md`](examples/cheatsheet.md) — also via **Metacode: Open Cheatsheet** in the extension.
 
 | Path         | Role                                                  |
 | ------------ | ----------------------------------------------------- |
@@ -64,7 +64,7 @@ Demo after copy / in `examples/` (published/extension workflow — uses installe
 ```sh
 cd examples
 npm run setup
-npm run api       # and/or: npm run vue / npm run vanilla / npm run start:all
+npm run api       # and/or: npm run vanilla / npm run start:all
 npm test
 ```
 

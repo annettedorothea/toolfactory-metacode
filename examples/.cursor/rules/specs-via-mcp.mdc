@@ -17,7 +17,7 @@ Nicht selbst starten, patchen, umbiegen oder HTTP-Fallback bauen. Kurz melden un
 | --- | --- |
 | MCP-Server (Namespace fehlt / not found) | MCP in Cursor aktivieren / starten (Eintrag in `.cursor/mcp.json`) |
 | Product + Dev API `:3000` | `npm run api` |
-| Vue / Vanilla | `npm run vue` / `npm run vanilla` |
+| Vanilla | `npm run vanilla` |
 | Alles auf einmal | Repo-Root oder hier: `npm run start:all` (Default für `run-specs` / Release Step 3) |
 
 Vor Spec-Läufen: Clean-Check — eine Demo-DB (`todomcp` oder `todomcp-dev`) auf `:3000`.
@@ -28,12 +28,12 @@ Mapping Spec-Ordner → MCP steht in `README.md` und im Skill `run-specs`.
 
 ## UI-Specs (halbautomatisch)
 
-Für `todo-web/specs/` — Vue und Vanilla Product-URLs:
+Für `todo-web/specs/` — Vanilla Product-URL:
 
 1. GIVEN: Agent seedet über `todomcp-dev` (keine FE-Command-Tools).
 2. URL nennen → User öffnet Browser-Tab → auf **ok** warten (Alias: weiter).
 3. Sichtprüfung: erwartetes UI-Ergebnis (User bestätigt mit **ok** oder Agent im Tab).
-4. Pro Client eigene Audit-Zeile.
+4. Audit-Zeile für den Client.
 
 ## Audit nach jeder Spec
 
@@ -44,7 +44,7 @@ Nach **jeder** Spec ein kompaktes Audit im Chat (keine Datei):
 - Am Ende Gesamturteil: ✅ Pass / ❌ Fail
 
 ```text
-01-seed-and-visible-todo (vue)
+01-seed-and-visible-todo (vanilla)
 ✅ URL geöffnet · ok
 ✅ Sicht: Todo „seeded via todomcp-dev“
 → ✅ Pass

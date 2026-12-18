@@ -3,7 +3,7 @@ name: run-specs
 description: >-
     Runs example MCP specs: product todomcp API specs, then todomcp-dev API Dev
     specs (pins / optional stubs), then todo-web half-automated UI specs (Dev
-    seed + browser visual check) for Vue and Vanilla. Reports a compact chat
+    seed + browser visual check) for Vanilla. Reports a compact chat
     audit. Use when the user asks to run/execute/check specs, says "führe die
     specs aus", or release step 3.
 ---
@@ -14,7 +14,7 @@ Drei Blöcke in dieser Reihenfolge (Release und „Specs ausführen“):
 
 1. **API Product** — vollautomatisch über MCP `todomcp`
 2. **API Dev** — vollautomatisch über MCP `todomcp-dev` (Pins, optionale Stubs)
-3. **UI** — halbautomatisch: Dev-Seed + Sichtprüfung, Vue **und** Vanilla
+3. **UI** — halbautomatisch: Dev-Seed + Sichtprüfung, Vanilla
 
 **Nicht** curl/fetch/HTTP-Fallback. **Nicht** Playwright-headless für Specs
 (das bleibt `smoke:mcp` / e2e). Fehlt MCP/API/FE → User bitten zu starten
@@ -28,8 +28,8 @@ User startet den Demo-Stack (Repo-Root oder `examples/`):
 npm run start:all
 ```
 
-Das bringt eine API (`:3000`, Product + Dev) und Vue/Vanilla Product-UI.
-Einzelne `npm run api` / `vue` reichen für einen Teil-Lauf, sind aber nicht der
+Das bringt eine API (`:3000`, Product + Dev) und Vanilla Product-UI.
+Einzelne `npm run api` / `vanilla` reichen für einen Teil-Lauf, sind aber nicht der
 Default für Release / volles `run-specs`.
 
 MCP-Server `todomcp` und `todomcp-dev` aktiv (beide gegen `:3000`).
@@ -73,21 +73,19 @@ MCP: `todomcp-dev` (Base URL `http://localhost:3000` → `/dev/execute/…`).
 
 Specs: `todo-web/specs/*.md`.
 
-Voraussetzung: `start:all` (Vue `:5173`, Vanilla `:5183`, API `:3000`). Clean-Check
+Voraussetzung: `start:all` (Vanilla `:5183`, API `:3000`). Clean-Check
 über `todomcp-dev` vor dem Seed.
 
-Pro Spec-Datei **beide** Clients nacheinander. Ablauf:
+Pro Spec-Datei Vanilla. Ablauf:
 
 1. Fehlt API/FE/MCP → Startbefehl / MCP aktivieren, stoppen.
 2. GIVEN laut Spec über `todomcp-dev` (Seed) — **kein** FE-Command-MCP.
 3. URL nennen → User öffnet Tab → auf **ok** warten (Alias: weiter / continue / passt).
 4. Sichtprüfung: erwartetes UI (User bestätigt mit **ok** / Fail melden,
    oder Agent prüft im offenen Tab, wenn möglich).
-5. Audit für diesen Client, dann nächster Client / nächste Spec.
+5. Audit für diesen Client, dann nächste Spec.
 
 Agent-Prompts kurz halten: nach URL bzw. Sicht jeweils nur um **ok** bitten.
-
-Reihenfolge empfohlen: Vue → Vanilla (innerhalb der Spec-Dateien numerisch).
 
 ## Bewertung
 
@@ -105,7 +103,7 @@ Am Ende ein Blick-Urteil über den ganzen Lauf:
 ```markdown
 # Specs-Audit <timestamp>
 
-**Alles grün** — N Specs (+ UI-Clients)
+**Alles grün** — N Specs (+ UI)
 
 Session: todomcp … · todomcp-dev … · start:all …
 
@@ -113,6 +111,5 @@ Session: todomcp … · todomcp-dev … · start:all …
 | --- | ------------------------------------------------ |
 | ✅  | todo-api/mcp/specs/01-create-category            |
 | ✅  | todo-api/mcp-dev/specs/03-dev-get-user-names     |
-| ✅  | todo-web/specs/01-seed-and-visible-todo (vue)    |
 | ✅  | todo-web/specs/01-seed-and-visible-todo (vanilla)|
 ```

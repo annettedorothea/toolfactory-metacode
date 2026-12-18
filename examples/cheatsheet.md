@@ -2,7 +2,7 @@
 
 `.mcode` describes **orchestration** (types + flow). Hand-written code fills **decisions** (`*Functions`) and **wiring** (adapters).
 
-Reference demos: [`todo-api/app/todo.mcode`](todo-api/app/todo.mcode) + [`logging.mcode`](todo-api/app/logging.mcode) (API), FE split [`commons.mcode`](todo-web/vue/commons.mcode) / [`categories.mcode`](todo-web/vue/categories.mcode) / [`todos.mcode`](todo-web/vue/todos.mcode) (Vue + Vanilla copies). Shared DOM e2e: [`todo-e2e`](todo-e2e/).
+Reference demos: [`todo-api/app/todo.mcode`](todo-api/app/todo.mcode) + [`logging.mcode`](todo-api/app/logging.mcode) (API), FE split [`commons.mcode`](todo-web/vanilla/commons.mcode) / [`categories.mcode`](todo-web/vanilla/categories.mcode) / [`todos.mcode`](todo-web/vanilla/todos.mcode). DOM e2e: [`todo-e2e`](todo-e2e/).
 
 ---
 
@@ -121,7 +121,7 @@ HTTP / UI / MCP
       ↓
  adapters: lookups · gateways · effects · transaction
       ↓
- DB / UI store (Pinia or mini-store) / external API
+ DB / UI store (mini-store) / external API
 ```
 
 Each **command** runs in `deps.transaction.run('<module>.<op>', …)` (includes nested `call`). BE adapter maps that to a real DB transaction (key unused for now); client may use the key for loading indicators. Queries are not wrapped.
@@ -134,7 +134,7 @@ Each **command** runs in `deps.transaction.run('<module>.<op>', …)` (includes 
 
 ---
 
-## API vs Vue FE
+## API vs Vanilla FE
 
 ### API (server domain)
 
@@ -144,7 +144,7 @@ Each **command** runs in `deps.transaction.run('<module>.<op>', …)` (includes 
 - Queries: assign from lookups/gateways (plus `compute` when needed), return DTO.
 - Pattern: lookup → `ensure` → `compute` → (auto sole outcome | `resolveOutcome`) → effects.
 
-### Vue FE (client)
+### Vanilla FE (client)
 
 - Effects → UI state (drafts, lists, route, edit mode); lookups usually omitted.
 - Gateways → call into the HTTP API (`field: T = gateways.fn`).

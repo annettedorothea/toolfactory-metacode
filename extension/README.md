@@ -20,4 +20,4 @@ npm run setup
 npm run start:all
 ```
 
-`start:all` brings up Product/Dev/Sim APIs and Vue/Vanilla (normal/dev/sim). Details and ports: `examples/README.md`.
+`start:all` brings up the Product/Dev API and Vanilla UI. Details and ports: `examples/README.md`.

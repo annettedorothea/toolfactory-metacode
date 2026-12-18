@@ -1,4 +1,4 @@
-import { serve } from '@hono/node-server';
+import http from 'node:http';
 import { createTodoApp } from './app.js';
 import { createPassthroughTodoGateways } from '../sqlite/gateways.js';
 import { openTodoDb } from '../sqlite/todoDb.js';
@@ -15,10 +15,8 @@ const { app } = createTodoApp(
     { enableDevExecute, dbPath }
 );
 
-serve({ fetch: app.fetch, port, hostname: '127.0.0.1' }, (info) => {
+http.createServer(app).listen(port, '127.0.0.1', () => {
     const mode = enableDevExecute ? 'dev-execute=on' : 'dev-execute=off';
     const gw = passthroughGateways ? 'gateways=passthrough' : 'gateways=live';
-    console.log(
-        `todo api listening on http://127.0.0.1:${info.port} (db=${dbPath}, ${mode}, ${gw})`
-    );
+    console.log(`todo api listening on http://127.0.0.1:${port} (db=${dbPath}, ${mode}, ${gw})`);
 });

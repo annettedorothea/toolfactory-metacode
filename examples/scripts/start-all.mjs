@@ -6,7 +6,6 @@ import { setTimeout as delay } from 'node:timers/promises';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const apiRoot = path.join(root, 'todo-api/app');
-const vueRoot = path.join(root, 'todo-web/vue');
 const vanillaRoot = path.join(root, 'todo-web/vanilla');
 const dataRoot = path.join(apiRoot, 'data');
 
@@ -36,14 +35,6 @@ const services = [
                 TODO_DB: dbFile,
                 TODO_DEV_EXECUTE: '1'
             })
-    },
-    {
-        label: 'vue',
-        ready: 'http://127.0.0.1:5173',
-        url: 'http://127.0.0.1:5173',
-        mcp: '—',
-        server: 'api :3000',
-        spawn: () => spawnNpm(['run', 'start'], { cwd: vueRoot, label: 'vue' })
     },
     {
         label: 'vanilla',

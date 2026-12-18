@@ -31,7 +31,7 @@ npm run rebuild:extension
 
 ## Notes
 
-- App runtime (Hono, Vite HMR) is separate — this skill only covers
+- App runtime (`node:http` API, Vite HMR) is separate — this skill only covers
   language + extension.
 - Consumer apps’ CLI `metacode generate` uses their **npm pin** of
   `@toolfactory.dev/metacode`. For dogfooding generator changes, trust

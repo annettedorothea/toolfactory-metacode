@@ -15,9 +15,7 @@
         "dev:file": "npm run start"
     },
     "dependencies": {
-        "@hono/node-server": "^2.1.5",
-        "better-sqlite3": "^12.4.1",
-        "hono": "^4.13.14"
+        "better-sqlite3": "^12.4.1"
     },
     "devDependencies": {
         "@toolfactory.dev/metacode": "0.0.8",

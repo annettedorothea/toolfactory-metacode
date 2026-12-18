@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process';
 
-const ports = [3000, 5173, 5183];
+const ports = [3000, 5183];
 
 function pidsOnPort(port) {
     try {

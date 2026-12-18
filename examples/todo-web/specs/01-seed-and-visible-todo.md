@@ -2,7 +2,7 @@
 
 Ausführung: halbautomatisch — Seed über MCP `todomcp-dev`, Sichtprüfung im Browser (keine FE-MCP-Tools).
 
-Voraussetzung: `npm run start:all` (API `:3000`, Vue `:5173`, Vanilla `:5183`), saubere DB (nur `defaultCategory`, keine Todos).
+Voraussetzung: `npm run start:all` (API `:3000`, Vanilla `:5183`), saubere DB (nur `defaultCategory`, keine Todos).
 
 Given:
 
@@ -12,10 +12,8 @@ Given:
 
 When:
 
-3. Öffne `http://127.0.0.1:5173` (Vue) und warte auf **ok**.
-4. Öffne `http://127.0.0.1:5183` (Vanilla) und warte auf **ok**.
+3. Öffne `http://127.0.0.1:5183` (Vanilla) und warte auf **ok**.
 
-Then (Sichtprüfung, je Client eigene Zeile):
+Then (Sichtprüfung):
 
-- Vue: In der Liste der `defaultCategory` erscheint das Todo „seeded via todomcp-dev“.
 - Vanilla: In der Liste der `defaultCategory` erscheint das Todo „seeded via todomcp-dev“.

@@ -1,11 +1,11 @@
 ---
-description: Vue/Vanilla UI is a thin presentational layer; logic lives in commands + state
+description: Vanilla UI is a thin presentational layer; logic lives in commands + state
 alwaysApply: true
 ---
 
-# Thin UI (Vue / Vanilla)
+# Thin UI (Vanilla)
 
-`App.vue`, vanilla `ui/render.ts`, and similar view code are a **thin presentational layer**.
+Vanilla `ui/render.ts` and similar view code are a **thin presentational layer**.
 
 Allowed in UI:
 
@@ -22,10 +22,10 @@ Not allowed in UI:
 
 ```typescript
 // BAD — logic in the view
-:class="`due-${dueStatus(todo.dueDate, todo.done)}`"
+el.className = `due-${dueStatus(todo.dueDate, todo.done)}`;
 
 // GOOD — command/query set state; UI only displays
-:class="`due-${todo.dueStatus}`"
+el.className = `due-${todo.dueStatus}`;
 ```
 
 Put decisions in `.mcode` commands/queries (and their function hooks); surface results via effects → store/state; UI only presents that state.

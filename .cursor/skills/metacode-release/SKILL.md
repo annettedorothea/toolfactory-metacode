@@ -88,10 +88,10 @@ For each user-run step:
 
 Root `qa` builds the local language, regenerates all demo `.mcode` trees with
 `language/bin/metacode.js`, then format/lint/tc/test for language, extension,
-and examples (incl. Playwright e2e for **Vue and Vanilla**, orders-stream, and
+and examples (incl. Playwright e2e for **Vanilla**, orders-stream, and
 `smoke:mcp` for **todomcp** + **todomcp-dev**). Specs via `run-specs` (step 3):
 product API `todomcp`, API Dev `todomcp-dev` (pins / optional stubs), plus UI
-half-automated (Dev seed + Sichtprüfung) for **Vue and Vanilla**.
+half-automated (Dev seed + Sichtprüfung) for **Vanilla**.
 
 ## Progress board
 
@@ -102,7 +102,7 @@ Release Progress:
 - [ ] 0 mcp-runtime pin (update if newer on npm)
 - [ ] 1 Root automated (qa)
 - [ ] 2 Preview: DSL validator/generator (.mcode)
-- [ ] 3 Examples specs (run-specs: API Product + API Dev + UI Vue/Vanilla)
+- [ ] 3 Examples specs (run-specs: API Product + API Dev + UI Vanilla)
 - [ ] 4 Version bump
 - [ ] 5 Root audit (before publish)
 - [ ] 6 npm publish @toolfactory.dev/metacode
@@ -151,7 +151,7 @@ npm run qa
 
 `qa` runs `build:lang` → `generate` (local CLI over all demos) → root
 `format:check`/`lint`/`tc`/`test` → examples `format:check`/`lint`/`tc`/`test`
-(examples `test` includes API unit tests, e2e Vue+Vanilla, orders-stream, and
+(examples `test` includes API unit tests, e2e Vanilla, orders-stream, and
 `smoke:mcp`). If e2e or MCP smoke fails for missing Chromium:
 
 ```sh
@@ -184,7 +184,7 @@ Manual. Do not claim this passed without **weiter**.
 npm run start:all
 ```
 
-   Starts one API (`:3000`, Product + Dev) plus Vue/Vanilla Product UI
+   Starts one API (`:3000`, Product + Dev) plus Vanilla Product UI
    (delegates to `examples/`). Ctrl+C stops all; `npm run kill:all` frees the
    demo ports if anything is left.
 
@@ -214,7 +214,7 @@ stoppen und frisch starten — siehe `run-specs`.
 (Pins, optionale Gateway-Stubs).
 
 **Block C — UI halbautomatisch:** `todo-web/specs/` — Dev-Seed via `todomcp-dev`,
-dann Product-URL Vue `:5173` / Vanilla `:5183` öffnen → **ok** → Sichtprüfung.
+dann Product-URL Vanilla `:5183` öffnen → **ok** → Sichtprüfung.
 Kein FE-MCP, kein Playwright-headless für diesen Gate (das bleibt `smoke:mcp`
 in step 1).
 
