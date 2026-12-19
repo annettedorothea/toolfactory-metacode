@@ -60,10 +60,7 @@ export function jsonSchemaFromTypeDecl(
     return jsonSchemaFromFields(decl.fields, options);
 }
 
-export function jsonSchemaFromExpr(
-    type: TypeExpr,
-    options: JsonSchemaOptions = {}
-): JsonSchema {
+export function jsonSchemaFromExpr(type: TypeExpr, options: JsonSchemaOptions = {}): JsonSchema {
     const opts = { ...defaultOptions, ...options };
     let schema = jsonSchemaPrimary(type.primary, opts);
     for (let i = 0; i < type.arrays.length; i++) {

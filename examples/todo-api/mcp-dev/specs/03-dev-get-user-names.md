@@ -4,6 +4,10 @@ Ausführung: über MCP `todomcp-dev` (gleiche API-Welt wie `todomcp`, Port 3000 
 
 Voraussetzung: Dev-Execute API erreichbar (`GET http://127.0.0.1:3000/api` → `devExecute: true`). Ohne Stub liefert das Live-Gateway Ada/Grace/…; mit optionalem `names`-Stub kommt die Liste nur aus dem Stub.
 
+GIVEN:
+
+1. Rufe `dev_todo_reset` auf mit `{ "id": "dev-03-reset" }`.
+
 Schritte:
 
 1. Rufe `dev_todo_getUserNames` mit Stub auf:

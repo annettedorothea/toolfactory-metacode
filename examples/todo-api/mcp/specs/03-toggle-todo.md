@@ -1,8 +1,14 @@
 # 03 Todo umschalten
 
-Ausführung: über MCP.
+Ausführung: GIVEN über MCP `todomcp-dev`, WHEN/THEN über MCP `todomcp`.
 
-Voraussetzung: in der Kategorie "cat-work" existiert Todo "todo-a" (description "buy milk", done false).
+Voraussetzung: Product- und Dev-API erreichbar.
+
+GIVEN:
+
+1. Rufe `dev_todo_reset` auf mit `{ "id": "spec-03-reset" }`.
+2. Rufe `dev_todo_createCategory` auf mit `{ "id": "cat-work", "name": "work", "credential": "demo-api-key" }`.
+3. Rufe `dev_todo_createTodo` auf mit `{ "id": "todo-a", "description": "buy milk", "categoryId": "cat-work", "dueDate": "2026-01-02" }`.
 
 Schritte:
 

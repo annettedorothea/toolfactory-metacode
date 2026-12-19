@@ -76,6 +76,7 @@ describe('todo http api', () => {
             assert.equal(body.modes.devExecute.active, true);
             assert.equal(body.modes.devExecute.mcp, 'todomcp-dev');
             assert.match(body.modes.devExecute.meaning, /todomcp-dev/);
+            assert.match(body.modes.devExecute.meaning, /reset/);
         } finally {
             await close();
         }
@@ -95,6 +96,74 @@ describe('todo http api', () => {
                 })
             });
             assert.equal(res.status, 404);
+            const reset = await call(baseUrl, '/dev/execute/todo/reset', {
+                method: 'POST',
+                ...jsonBody({ id: 'reset-off' })
+            });
+            assert.equal(reset.status, 404);
+        } finally {
+            await close();
+        }
+    });
+
+    it('dev reset restores the clean demo db', async () => {
+        const sqlite = openTestTodoDb();
+        const { app } = createTodoApp(sqlite, { enableDevExecute: true });
+        const { baseUrl, close } = await listen(app);
+        try {
+            const created = await call(baseUrl, '/dev/execute/todo/createCategory', {
+                method: 'POST',
+                ...jsonBody({ id: 'cat-work', name: 'work', credential: DEMO_API_KEY })
+            });
+            assert.equal(created.status, 200);
+
+            const renamed = await call(baseUrl, '/dev/execute/todo/updateCategory', {
+                method: 'POST',
+                ...jsonBody({
+                    categoryId: DEFAULT_CATEGORY_ID,
+                    name: 'renamedDefault',
+                    credential: DEMO_API_KEY
+                })
+            });
+            assert.equal(renamed.status, 200);
+
+            const todo = await call(baseUrl, '/dev/execute/todo/createTodo', {
+                method: 'POST',
+                ...jsonBody({
+                    id: 'todo-dirty',
+                    description: 'dirty',
+                    categoryId: 'cat-work'
+                })
+            });
+            assert.equal(todo.status, 200);
+            assert.ok(readJournal(sqlite.db).length > 0);
+
+            const reset = await call(baseUrl, '/dev/execute/todo/reset', {
+                method: 'POST',
+                ...jsonBody({ id: 'reset-1' })
+            });
+            assert.equal(reset.status, 200);
+            assert.deepEqual(JSON.parse(reset.text), {
+                ok: true,
+                categories: [{ categoryId: DEFAULT_CATEGORY_ID, name: 'defaultCategory' }],
+                todoList: []
+            });
+            assert.equal(readJournal(sqlite.db).length, 0);
+
+            const categories = await call(baseUrl, '/api/categories');
+            assert.equal(categories.status, 200);
+            assert.deepEqual(JSON.parse(categories.text), {
+                categories: [{ categoryId: DEFAULT_CATEGORY_ID, name: 'defaultCategory' }]
+            });
+            const todos = await call(baseUrl, `/api/todos/all?categoryId=${DEFAULT_CATEGORY_ID}`);
+            assert.equal(todos.status, 200);
+            assert.deepEqual(JSON.parse(todos.text), { todoList: [] });
+
+            const productReset = await call(baseUrl, '/api/reset', {
+                method: 'POST',
+                ...jsonBody({ id: 'nope' })
+            });
+            assert.equal(productReset.status, 404);
         } finally {
             await close();
         }
@@ -368,7 +437,11 @@ describe('todo http api', () => {
             );
             await call(baseUrl, '/api/todos/update', {
                 method: 'PUT',
-                ...jsonBody({ todoId: 'todo-a', description: 'buy oat milk', dueDate: '2026-01-02' })
+                ...jsonBody({
+                    todoId: 'todo-a',
+                    description: 'buy oat milk',
+                    dueDate: '2026-01-02'
+                })
             });
 
             await call(baseUrl, '/api/todos/toggle?todoId=todo-b', { method: 'PUT' });
@@ -449,7 +522,8 @@ describe('todo http api', () => {
                 400
             );
             assert.equal(
-                (await call(baseUrl, '/api/todos/delete?todoId=no-such', { method: 'DELETE' })).status,
+                (await call(baseUrl, '/api/todos/delete?todoId=no-such', { method: 'DELETE' }))
+                    .status,
                 200
             );
 

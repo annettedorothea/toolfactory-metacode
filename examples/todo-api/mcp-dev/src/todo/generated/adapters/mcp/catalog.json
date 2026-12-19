@@ -670,5 +670,46 @@
                 }
             }
         }
+    },
+    {
+        "toolName": "dev_todo_reset",
+        "title": "Dev: todo.reset",
+        "description": "Restore the clean demo DB: only defaultCategory, no todos, empty journal. Dev-only; not a domain command.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "id": {
+                    "type": "string",
+                    "description": "Optional journal id of this call. Omit it and the server assigns one."
+                },
+                "timestamp": {
+                    "type": "string",
+                    "description": "Optional call timestamp. Omit it and the server assigns one."
+                },
+                "credential": {
+                    "type": "string",
+                    "description": "Optional opaque credential for this call (adapter/transport)."
+                }
+            },
+            "required": [],
+            "additionalProperties": false
+        },
+        "auth": "public",
+        "binding": {
+            "kind": "http",
+            "method": "POST",
+            "path": "/dev/execute/todo/reset",
+            "params": {
+                "id": {
+                    "in": "body"
+                },
+                "timestamp": {
+                    "in": "body"
+                },
+                "credential": {
+                    "in": "body"
+                }
+            }
+        }
     }
 ]

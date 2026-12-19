@@ -1,10 +1,12 @@
 # 01 Kategorie anlegen
 
-Ausführung: über MCP `todomcp`.
+Ausführung: GIVEN über MCP `todomcp-dev`, WHEN/THEN über MCP `todomcp`.
 
-Voraussetzung: Product-API erreichbar (`npm run start:all` bzw. `npm run api`,
-Memory-DB). **DB clean:** nur `defaultCategory`, keine Todos in der Default-Kategorie
-(Agent prüft das vor dem Spec-Lauf; sonst API neu starten).
+Voraussetzung: Product- und Dev-API erreichbar (`npm run start:all` bzw. `npm run api`).
+
+GIVEN:
+
+1. Rufe `dev_todo_reset` auf mit `{ "id": "spec-01-reset" }`.
 
 Schritte:
 

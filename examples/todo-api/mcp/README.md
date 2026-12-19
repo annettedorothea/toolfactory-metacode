@@ -8,4 +8,5 @@ npm run api
 # MCP: .cursor/mcp.json → todo-api/mcp/src/…/module.json
 ```
 
-Specs: `specs/`. Ports / mapping: [`examples/README.md`](../../README.md).
+Specs: `specs/`. Jede Spec: GIVEN über `todomcp-dev` (`dev_todo_reset` + Seed),
+WHEN/THEN über `todomcp`. Ports / mapping: [`examples/README.md`](../../README.md).

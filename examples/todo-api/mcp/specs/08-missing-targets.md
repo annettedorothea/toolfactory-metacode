@@ -1,8 +1,12 @@
 # 08 Fehlende Kategorie und fehlendes Todo
 
-Ausführung: über MCP.
+Ausführung: GIVEN über MCP `todomcp-dev`, WHEN/THEN über MCP `todomcp`.
 
-Voraussetzung: die Kategorie "missing" existiert nicht. Das Todo "no-such" existiert nicht.
+Voraussetzung: Product- und Dev-API erreichbar.
+
+GIVEN:
+
+1. Rufe `dev_todo_reset` auf mit `{ "id": "spec-08-reset" }`.
 
 Schritte:
 

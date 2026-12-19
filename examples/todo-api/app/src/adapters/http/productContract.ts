@@ -1,7 +1,4 @@
-import {
-    namedSchemas,
-    operationSchemas
-} from '../../generated/todo/operationSchemas.js';
+import { namedSchemas, operationSchemas } from '../../generated/todo/operationSchemas.js';
 
 export type HttpMethod = 'GET' | 'POST' | 'PUT' | 'DELETE';
 
@@ -154,10 +151,7 @@ export const PRODUCT_OPERATIONS: ProductOperation[] = [
         description:
             'Delete a category and every todo in it.\nRequires demo API key (Authorization: Bearer demo-api-key).\nPass categoryId as a query parameter.\n',
         security: 'bearer',
-        parameters: [
-            queryParam('deleteCategory', 'categoryId', 'Category id to delete.'),
-            uuidRef
-        ],
+        parameters: [queryParam('deleteCategory', 'categoryId', 'Category id to delete.'), uuidRef],
         responses: {
             '200': { description: 'Category deleted. Empty body.' },
             '400': { description: 'Unknown category' },

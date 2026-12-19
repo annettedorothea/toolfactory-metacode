@@ -1,8 +1,12 @@
 # 04 Alle Todos einer Kategorie umschalten
 
-Ausführung: über MCP.
+Ausführung: GIVEN über MCP `todomcp-dev`, WHEN/THEN über MCP `todomcp`.
 
-Voraussetzung: der Server ist erreichbar.
+Voraussetzung: Product- und Dev-API erreichbar.
+
+GIVEN:
+
+1. Rufe `dev_todo_reset` auf mit `{ "id": "spec-04-reset" }`.
 
 Schritte:
 

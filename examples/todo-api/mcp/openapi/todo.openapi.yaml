@@ -1,459 +1,459 @@
 openapi: 3.0.3
 info:
-  title: Todo API
-  version: 0.9.7
+    title: Todo API
+    version: 0.9.7
 servers:
-  - url: http://localhost:3000/api
+    - url: http://localhost:3000/api
 paths:
-  /categories:
-    get:
-      operationId: getAllCategories
-      summary: List categories
-      description: |
-        List all categories ordered by name.
-        Each category has categoryId (UUID) and unique name.
-      parameters:
-        - $ref: "#/components/parameters/Uuid"
-      responses:
-        "200":
-          description: Category list
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  categories:
-                    type: array
-                    items:
-                      $ref: "#/components/schemas/Category"
-                required:
-                  - categories
-  /category/create:
-    post:
-      operationId: createCategory
-      summary: Create a category
-      description: |
-        Create a category. name is required and must be unique.
-        Requires demo API key (Authorization: Bearer demo-api-key).
-        Optional query uuid becomes the categoryId. Omit it and the server assigns one.
-        A fresh server already has the category named defaultCategory.
-        Returns { category: { categoryId, name } }.
-      security:
-        - bearerAuth: []
-      parameters:
-        - $ref: "#/components/parameters/Uuid"
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                name:
-                  type: string
-              required:
-                - name
-      responses:
-        "200":
-          description: Category created
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  category:
-                    $ref: "#/components/schemas/Category"
-                required:
-                  - category
-        "400":
-          description: Invalid input
-        "401":
-          description: Missing or wrong API key
-        "409":
-          description: Category name already exists
-  /category/update:
-    put:
-      operationId: updateCategory
-      summary: Rename a category
-      description: |
-        Rename a category. categoryId and name are required in the body.
-        Requires demo API key (Authorization: Bearer demo-api-key).
-        The new name must be unique. categoryId stays stable.
-        Returns { category: { categoryId, name } }.
-      security:
-        - bearerAuth: []
-      parameters:
-        - $ref: "#/components/parameters/Uuid"
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                categoryId:
-                  type: string
-                name:
-                  type: string
-              required:
-                - categoryId
-                - name
-      responses:
-        "200":
-          description: Category renamed
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  category:
-                    $ref: "#/components/schemas/Category"
-                required:
-                  - category
-        "400":
-          description: Unknown category or invalid input
-        "401":
-          description: Missing or wrong API key
-        "409":
-          description: Category name already exists
-  /category/delete:
-    delete:
-      operationId: deleteCategory
-      summary: Delete a category
-      description: |
-        Delete a category and every todo in it.
-        Requires demo API key (Authorization: Bearer demo-api-key).
-        Pass categoryId as a query parameter.
-      security:
-        - bearerAuth: []
-      parameters:
-        - name: categoryId
-          in: query
-          required: true
-          description: Category id to delete.
-          schema:
-            type: string
-        - $ref: "#/components/parameters/Uuid"
-      responses:
-        "200":
-          description: Category deleted. Empty body.
-        "400":
-          description: Unknown category
-        "401":
-          description: Missing or wrong API key
-  /todos/create:
-    post:
-      operationId: createTodo
-      summary: Create a todo
-      description: |
-        Create a todo in an existing category. description and categoryId are required.
-        Optional dueDate (date or date-time string).
-        Optional assignee (free-text name).
-        Optional query uuid becomes the todo id. Omit it and the server assigns one.
-        Returns { todo } with id, description, done, createdDateTime, categoryId, and optional dueDate/assignee.
-      parameters:
-        - $ref: "#/components/parameters/Uuid"
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                description:
-                  type: string
-                categoryId:
-                  type: string
-                dueDate:
-                  type: string
-                  format: date-time
-                assignee:
-                  type: string
-              required:
-                - description
-                - categoryId
-      responses:
-        "200":
-          description: Todo created
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  todo:
-                    $ref: "#/components/schemas/Todo"
-                required:
-                  - todo
-        "400":
-          description: Unknown category or invalid input
-  /todos/all:
-    get:
-      operationId: getAllTodos
-      summary: List todos in a category
-      description: |
-        List todos of one category. Pass categoryId as a query parameter.
-        The list is ordered by dueDate ascending; todos without dueDate come last.
-        Each item has id, description, done, and optional dueDate/assignee.
-      parameters:
-        - name: categoryId
-          in: query
-          required: true
-          description: Category whose todos are returned.
-          schema:
-            type: string
-        - $ref: "#/components/parameters/Uuid"
-      responses:
-        "200":
-          description: Todo list
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  todoList:
-                    type: array
-                    items:
-                      $ref: "#/components/schemas/TodoItem"
-                required:
-                  - todoList
-        "400":
-          description: Invalid input
-  /todos/toggle:
-    put:
-      operationId: toggleTodo
-      summary: Toggle a todo
-      description: |
-        Flip done for one todo. Pass todoId as a query parameter.
-        A second call flips it back.
-        The todo must already exist.
-        Returns { todo } with the updated done flag.
-      parameters:
-        - name: todoId
-          in: query
-          required: true
-          description: Id of the todo to toggle.
-          schema:
-            type: string
-          example: todo-1
-        - $ref: "#/components/parameters/Uuid"
-      responses:
-        "200":
-          description: Todo toggled
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  todo:
-                    $ref: "#/components/schemas/Todo"
-                required:
-                  - todo
-        "400":
-          description: Unknown todo
-  /todos/toggle-all:
-    put:
-      operationId: toggleAll
-      summary: Toggle all todos in a category
-      description: |
-        Toggle every todo in a category. Pass categoryId as a query parameter.
-        When any todo is open, every open todo becomes done and done todos stay done.
-        When every todo is done, every todo becomes open.
-        The category must already exist.
-      parameters:
-        - name: categoryId
-          in: query
-          required: true
-          description: Category whose todos are toggled.
-          schema:
-            type: string
-        - $ref: "#/components/parameters/Uuid"
-      responses:
-        "200":
-          description: Todos toggled. Empty body.
-        "400":
-          description: Unknown category
-  /todos/update:
-    put:
-      operationId: updateTodo
-      summary: Update a todo
-      description: |
-        Replace description and optional dueDate of one todo.
-        todoId and description are required in the body.
-        Call getAllTodos to see the update.
-      parameters:
-        - $ref: "#/components/parameters/Uuid"
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                todoId:
-                  type: string
-                description:
-                  type: string
-                dueDate:
-                  type: string
-                  format: date-time
-              required:
-                - todoId
-                - description
-      responses:
-        "200":
-          description: Todo updated. Empty body.
-        "400":
-          description: Unknown todo or invalid input
-  /todos/delete:
-    delete:
-      operationId: deleteTodo
-      summary: Delete a todo
-      description: |
-        Delete one todo. Pass todoId as a query parameter.
-        The todo no longer appears in getAllTodos.
-      parameters:
-        - name: todoId
-          in: query
-          required: true
-          description: Id of the todo to delete.
-          schema:
-            type: string
-          example: todo-1
-        - $ref: "#/components/parameters/Uuid"
-      responses:
-        "200":
-          description: Todo deleted. Empty body.
-        "400":
-          description: Invalid input
-  /todos/clear-done:
-    delete:
-      operationId: clearDone
-      summary: Clear done todos
-      description: |
-        Delete every done todo in a category. Open todos stay.
-        Pass categoryId as a query parameter.
-        The category must already exist.
-      parameters:
-        - name: categoryId
-          in: query
-          required: true
-          description: Category whose done todos are deleted.
-          schema:
-            type: string
-        - $ref: "#/components/parameters/Uuid"
-      responses:
-        "200":
-          description: Done todos removed. Empty body.
-        "400":
-          description: Unknown category
-  /users/names:
-    get:
-      operationId: getUserNames
-      summary: List suggested user names
-      description: |
-        Return the hardcoded list of suggested assignee names.
-        Used by the UI for assignee autocomplete; createTodo still accepts free-text assignee.
-      parameters:
-        - $ref: "#/components/parameters/Uuid"
-      responses:
-        "200":
-          description: Suggested names
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  names:
-                    type: array
-                    items:
+    /categories:
+        get:
+            operationId: getAllCategories
+            summary: List categories
+            description: |
+                List all categories ordered by name.
+                Each category has categoryId (UUID) and unique name.
+            parameters:
+                - $ref: '#/components/parameters/Uuid'
+            responses:
+                '200':
+                    description: Category list
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+                                properties:
+                                    categories:
+                                        type: array
+                                        items:
+                                            $ref: '#/components/schemas/Category'
+                                required:
+                                    - categories
+    /category/create:
+        post:
+            operationId: createCategory
+            summary: Create a category
+            description: |
+                Create a category. name is required and must be unique.
+                Requires demo API key (Authorization: Bearer demo-api-key).
+                Optional query uuid becomes the categoryId. Omit it and the server assigns one.
+                A fresh server already has the category named defaultCategory.
+                Returns { category: { categoryId, name } }.
+            security:
+                - bearerAuth: []
+            parameters:
+                - $ref: '#/components/parameters/Uuid'
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            properties:
+                                name:
+                                    type: string
+                            required:
+                                - name
+            responses:
+                '200':
+                    description: Category created
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+                                properties:
+                                    category:
+                                        $ref: '#/components/schemas/Category'
+                                required:
+                                    - category
+                '400':
+                    description: Invalid input
+                '401':
+                    description: Missing or wrong API key
+                '409':
+                    description: Category name already exists
+    /category/update:
+        put:
+            operationId: updateCategory
+            summary: Rename a category
+            description: |
+                Rename a category. categoryId and name are required in the body.
+                Requires demo API key (Authorization: Bearer demo-api-key).
+                The new name must be unique. categoryId stays stable.
+                Returns { category: { categoryId, name } }.
+            security:
+                - bearerAuth: []
+            parameters:
+                - $ref: '#/components/parameters/Uuid'
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            properties:
+                                categoryId:
+                                    type: string
+                                name:
+                                    type: string
+                            required:
+                                - categoryId
+                                - name
+            responses:
+                '200':
+                    description: Category renamed
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+                                properties:
+                                    category:
+                                        $ref: '#/components/schemas/Category'
+                                required:
+                                    - category
+                '400':
+                    description: Unknown category or invalid input
+                '401':
+                    description: Missing or wrong API key
+                '409':
+                    description: Category name already exists
+    /category/delete:
+        delete:
+            operationId: deleteCategory
+            summary: Delete a category
+            description: |
+                Delete a category and every todo in it.
+                Requires demo API key (Authorization: Bearer demo-api-key).
+                Pass categoryId as a query parameter.
+            security:
+                - bearerAuth: []
+            parameters:
+                - name: categoryId
+                  in: query
+                  required: true
+                  description: Category id to delete.
+                  schema:
                       type: string
-                required:
-                  - names
+                - $ref: '#/components/parameters/Uuid'
+            responses:
+                '200':
+                    description: Category deleted. Empty body.
+                '400':
+                    description: Unknown category
+                '401':
+                    description: Missing or wrong API key
+    /todos/create:
+        post:
+            operationId: createTodo
+            summary: Create a todo
+            description: |
+                Create a todo in an existing category. description and categoryId are required.
+                Optional dueDate (date or date-time string).
+                Optional assignee (free-text name).
+                Optional query uuid becomes the todo id. Omit it and the server assigns one.
+                Returns { todo } with id, description, done, createdDateTime, categoryId, and optional dueDate/assignee.
+            parameters:
+                - $ref: '#/components/parameters/Uuid'
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            properties:
+                                description:
+                                    type: string
+                                categoryId:
+                                    type: string
+                                dueDate:
+                                    type: string
+                                    format: date-time
+                                assignee:
+                                    type: string
+                            required:
+                                - description
+                                - categoryId
+            responses:
+                '200':
+                    description: Todo created
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+                                properties:
+                                    todo:
+                                        $ref: '#/components/schemas/Todo'
+                                required:
+                                    - todo
+                '400':
+                    description: Unknown category or invalid input
+    /todos/all:
+        get:
+            operationId: getAllTodos
+            summary: List todos in a category
+            description: |
+                List todos of one category. Pass categoryId as a query parameter.
+                The list is ordered by dueDate ascending; todos without dueDate come last.
+                Each item has id, description, done, and optional dueDate/assignee.
+            parameters:
+                - name: categoryId
+                  in: query
+                  required: true
+                  description: Category whose todos are returned.
+                  schema:
+                      type: string
+                - $ref: '#/components/parameters/Uuid'
+            responses:
+                '200':
+                    description: Todo list
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+                                properties:
+                                    todoList:
+                                        type: array
+                                        items:
+                                            $ref: '#/components/schemas/TodoItem'
+                                required:
+                                    - todoList
+                '400':
+                    description: Invalid input
+    /todos/toggle:
+        put:
+            operationId: toggleTodo
+            summary: Toggle a todo
+            description: |
+                Flip done for one todo. Pass todoId as a query parameter.
+                A second call flips it back.
+                The todo must already exist.
+                Returns { todo } with the updated done flag.
+            parameters:
+                - name: todoId
+                  in: query
+                  required: true
+                  description: Id of the todo to toggle.
+                  schema:
+                      type: string
+                  example: todo-1
+                - $ref: '#/components/parameters/Uuid'
+            responses:
+                '200':
+                    description: Todo toggled
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+                                properties:
+                                    todo:
+                                        $ref: '#/components/schemas/Todo'
+                                required:
+                                    - todo
+                '400':
+                    description: Unknown todo
+    /todos/toggle-all:
+        put:
+            operationId: toggleAll
+            summary: Toggle all todos in a category
+            description: |
+                Toggle every todo in a category. Pass categoryId as a query parameter.
+                When any todo is open, every open todo becomes done and done todos stay done.
+                When every todo is done, every todo becomes open.
+                The category must already exist.
+            parameters:
+                - name: categoryId
+                  in: query
+                  required: true
+                  description: Category whose todos are toggled.
+                  schema:
+                      type: string
+                - $ref: '#/components/parameters/Uuid'
+            responses:
+                '200':
+                    description: Todos toggled. Empty body.
+                '400':
+                    description: Unknown category
+    /todos/update:
+        put:
+            operationId: updateTodo
+            summary: Update a todo
+            description: |
+                Replace description and optional dueDate of one todo.
+                todoId and description are required in the body.
+                Call getAllTodos to see the update.
+            parameters:
+                - $ref: '#/components/parameters/Uuid'
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            properties:
+                                todoId:
+                                    type: string
+                                description:
+                                    type: string
+                                dueDate:
+                                    type: string
+                                    format: date-time
+                            required:
+                                - todoId
+                                - description
+            responses:
+                '200':
+                    description: Todo updated. Empty body.
+                '400':
+                    description: Unknown todo or invalid input
+    /todos/delete:
+        delete:
+            operationId: deleteTodo
+            summary: Delete a todo
+            description: |
+                Delete one todo. Pass todoId as a query parameter.
+                The todo no longer appears in getAllTodos.
+            parameters:
+                - name: todoId
+                  in: query
+                  required: true
+                  description: Id of the todo to delete.
+                  schema:
+                      type: string
+                  example: todo-1
+                - $ref: '#/components/parameters/Uuid'
+            responses:
+                '200':
+                    description: Todo deleted. Empty body.
+                '400':
+                    description: Invalid input
+    /todos/clear-done:
+        delete:
+            operationId: clearDone
+            summary: Clear done todos
+            description: |
+                Delete every done todo in a category. Open todos stay.
+                Pass categoryId as a query parameter.
+                The category must already exist.
+            parameters:
+                - name: categoryId
+                  in: query
+                  required: true
+                  description: Category whose done todos are deleted.
+                  schema:
+                      type: string
+                - $ref: '#/components/parameters/Uuid'
+            responses:
+                '200':
+                    description: Done todos removed. Empty body.
+                '400':
+                    description: Unknown category
+    /users/names:
+        get:
+            operationId: getUserNames
+            summary: List suggested user names
+            description: |
+                Return the hardcoded list of suggested assignee names.
+                Used by the UI for assignee autocomplete; createTodo still accepts free-text assignee.
+            parameters:
+                - $ref: '#/components/parameters/Uuid'
+            responses:
+                '200':
+                    description: Suggested names
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+                                properties:
+                                    names:
+                                        type: array
+                                        items:
+                                            type: string
+                                required:
+                                    - names
 components:
-  parameters:
-    Uuid:
-      name: uuid
-      in: query
-      required: false
-      schema:
-        type: string
-      description: Optional id of this call. For createCategory/createTodo this becomes the entity id. Omit it and the server assigns one.
-      example: call-1
-  securitySchemes:
-    bearerAuth:
-      type: http
-      scheme: bearer
-      description: Demo API key as Bearer token (expected value demo-api-key).
-  schemas:
-    Category:
-      type: object
-      properties:
-        categoryId:
-          type: string
-        name:
-          type: string
-      required:
-        - categoryId
-        - name
-    Todo:
-      type: object
-      properties:
-        id:
-          type: string
-        description:
-          type: string
-        done:
-          type: boolean
-        createdDateTime:
-          type: string
-          format: date-time
-        updatedDateTime:
-          type: string
-          format: date-time
-        dueDate:
-          type: string
-          format: date-time
-        assignee:
-          type: string
-        categoryId:
-          type: string
-      required:
-        - id
-        - description
-        - done
-        - createdDateTime
-        - categoryId
-    TodoItem:
-      type: object
-      properties:
-        id:
-          type: string
-        description:
-          type: string
-        done:
-          type: boolean
-        createdDateTime:
-          type: string
-          format: date-time
-        dueDate:
-          type: string
-          format: date-time
-        assignee:
-          type: string
-        dueStatus:
-          type: string
-      required:
-        - id
-        - description
-        - done
-        - createdDateTime
-        - dueStatus
-    CategoryByNameResult:
-      type: object
-      properties:
-        found:
-          type: boolean
-        category:
-          $ref: "#/components/schemas/Category"
-      required:
-        - found
+    parameters:
+        Uuid:
+            name: uuid
+            in: query
+            required: false
+            schema:
+                type: string
+            description: Optional id of this call. For createCategory/createTodo this becomes the entity id. Omit it and the server assigns one.
+            example: call-1
+    securitySchemes:
+        bearerAuth:
+            type: http
+            scheme: bearer
+            description: Demo API key as Bearer token (expected value demo-api-key).
+    schemas:
+        Category:
+            type: object
+            properties:
+                categoryId:
+                    type: string
+                name:
+                    type: string
+            required:
+                - categoryId
+                - name
+        Todo:
+            type: object
+            properties:
+                id:
+                    type: string
+                description:
+                    type: string
+                done:
+                    type: boolean
+                createdDateTime:
+                    type: string
+                    format: date-time
+                updatedDateTime:
+                    type: string
+                    format: date-time
+                dueDate:
+                    type: string
+                    format: date-time
+                assignee:
+                    type: string
+                categoryId:
+                    type: string
+            required:
+                - id
+                - description
+                - done
+                - createdDateTime
+                - categoryId
+        TodoItem:
+            type: object
+            properties:
+                id:
+                    type: string
+                description:
+                    type: string
+                done:
+                    type: boolean
+                createdDateTime:
+                    type: string
+                    format: date-time
+                dueDate:
+                    type: string
+                    format: date-time
+                assignee:
+                    type: string
+                dueStatus:
+                    type: string
+            required:
+                - id
+                - description
+                - done
+                - createdDateTime
+                - dueStatus
+        CategoryByNameResult:
+            type: object
+            properties:
+                found:
+                    type: boolean
+                category:
+                    $ref: '#/components/schemas/Category'
+            required:
+                - found

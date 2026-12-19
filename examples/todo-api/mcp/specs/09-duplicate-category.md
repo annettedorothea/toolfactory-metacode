@@ -1,8 +1,13 @@
 # 09 Kategorie ein zweites Mal anlegen
 
-Ausführung: über MCP.
+Ausführung: GIVEN über MCP `todomcp-dev`, WHEN/THEN über MCP `todomcp`.
 
-Voraussetzung: die Kategorie mit dem Namen "work" existiert bereits.
+Voraussetzung: Product- und Dev-API erreichbar.
+
+GIVEN:
+
+1. Rufe `dev_todo_reset` auf mit `{ "id": "spec-09-reset" }`.
+2. Rufe `dev_todo_createCategory` auf mit `{ "id": "cat-work", "name": "work", "credential": "demo-api-key" }`.
 
 Schritte:
 

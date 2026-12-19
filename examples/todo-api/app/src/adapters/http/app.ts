@@ -6,7 +6,7 @@ import { dispatch, type TodoDispatchDeps } from '../../generated/todo/dispatch.j
 import { createTodoApi, type TodoModules } from '../../generated/todo/todoApi.js';
 import { BAG_VERSION } from '../../generated/todo/todoTypes.js';
 import { createLoggingEffects } from '../logging/effects.js';
-import { openTodoDb, type TodoSqlite } from '../sqlite/todoDb.js';
+import { DEFAULT_CATEGORY_ID, openTodoDb, type TodoSqlite } from '../sqlite/todoDb.js';
 import { header, readJsonBody, sendEmpty, sendJson, sendText } from './httpKit.js';
 import { buildProductRouteMap, createProductRoutes, productRouteKey } from './productRoutes.js';
 
@@ -92,7 +92,7 @@ export function createTodoApp(
                                 active: enableDevExecute,
                                 mcp: 'todomcp-dev',
                                 meaning:
-                                    'POST /dev/execute/todo/<op> is enabled for the API Dev MCP (todomcp-dev). Optional gateway stubs in the body; Product /api stays available for todomcp.'
+                                    'POST /dev/execute/todo/<op> is enabled for the API Dev MCP (todomcp-dev). Optional gateway stubs in the body; POST /dev/execute/todo/reset restores the clean demo DB; Product /api stays available for todomcp.'
                             }
                         }
                     });
@@ -121,6 +121,14 @@ export function createTodoApp(
                         }
                         if (typeof bag.bagVersion !== 'string') {
                             bag.bagVersion = BAG_VERSION;
+                        }
+                        if (op === 'reset') {
+                            await sqlite.reset();
+                            const categories = await sqlite.lookups.allCategories();
+                            const todoList =
+                                await sqlite.lookups.itemsByCategory(DEFAULT_CATEGORY_ID);
+                            sendJson(res, 200, { ok: true, categories, todoList });
+                            return;
                         }
                         try {
                             const result = await dispatch(op, bag, { ...deps, devExecute: true });

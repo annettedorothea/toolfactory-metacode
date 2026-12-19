@@ -203,6 +203,58 @@ command createItem(title: String): { itemId: String } {
         assert.equal(devCreate.binding.params.echoResult.in, 'body');
     });
 
+    it('appends extraTools that are not domain commands or queries', async () => {
+        const projectRoot = await mkdtemp(path.join(os.tmpdir(), 'metacode-extracat-'));
+        await writeFile(
+            path.join(projectRoot, 'package.json'),
+            JSON.stringify({ name: 'extracat-fixture', version: '0.0.1' })
+        );
+        await writeFile(
+            path.join(projectRoot, 'demo.mcode'),
+            `module demo
+version v1
+command ping() {
+}
+`
+        );
+        await writeFile(
+            path.join(projectRoot, 'metacode.config.json'),
+            JSON.stringify({
+                devMcpCatalog: {
+                    pathPrefix: '/dev/execute',
+                    modules: ['demo'],
+                    extraTools: [
+                        {
+                            module: 'demo',
+                            op: 'reset',
+                            description: 'Restore the clean demo DB.'
+                        }
+                    ],
+                    out: './out/catalog.json'
+                }
+            })
+        );
+
+        const loaded = await loadMetacodePaths([projectRoot]);
+        await generateProject({ projectRoot, modules: loaded.modules });
+
+        const catalog = JSON.parse(
+            await readFile(path.join(projectRoot, 'out', 'catalog.json'), 'utf8')
+        ) as Array<{
+            toolName: string;
+            description: string;
+            inputSchema: { properties: Record<string, unknown>; required: string[] };
+            binding: { path: string };
+        }>;
+        assert.equal(catalog.length, 2);
+        const reset = catalog.find((t) => t.toolName === 'dev_demo_reset');
+        assert.ok(reset);
+        assert.equal(reset.description, 'Restore the clean demo DB.');
+        assert.deepEqual(reset.inputSchema.required, []);
+        assert.ok(reset.inputSchema.properties.id);
+        assert.equal(reset.binding.path, '/dev/execute/demo/reset');
+    });
+
     it('skips emit without config', async () => {
         const projectRoot = await mkdtemp(path.join(os.tmpdir(), 'metacode-nodevcat-'));
         await writeFile(

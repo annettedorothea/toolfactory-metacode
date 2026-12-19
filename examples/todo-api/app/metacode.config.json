@@ -2,6 +2,13 @@
     "devMcpCatalog": {
         "pathPrefix": "/dev/execute",
         "modules": ["todo"],
+        "extraTools": [
+            {
+                "module": "todo",
+                "op": "reset",
+                "description": "Restore the clean demo DB: only defaultCategory, no todos, empty journal. Dev-only; not a domain command."
+            }
+        ],
         "out": "../mcp-dev/src/todo/generated/adapters/mcp/catalog.json"
     }
 }

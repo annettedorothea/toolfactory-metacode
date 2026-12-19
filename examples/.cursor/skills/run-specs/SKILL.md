@@ -2,7 +2,7 @@
 name: run-specs
 description: >-
     Runs example MCP specs: product todomcp API specs, then todomcp-dev API Dev
-    specs (pins / optional stubs), then todo-web half-automated UI specs (Dev
+    specs (pins / optional stubs), then todo-ui half-automated UI specs (Dev
     seed + browser visual check) for Vanilla. Reports a compact chat
     audit. Use when the user asks to run/execute/check specs, says "führe die
     specs aus", or release step 3.
@@ -16,8 +16,8 @@ Drei Blöcke in dieser Reihenfolge (Release und „Specs ausführen“):
 2. **API Dev** — vollautomatisch über MCP `todomcp-dev` (Pins, optionale Stubs)
 3. **UI** — halbautomatisch: Dev-Seed + Sichtprüfung, Vanilla
 
-**Nicht** curl/fetch/HTTP-Fallback. **Nicht** Playwright-headless für Specs
-(das bleibt `smoke:mcp` / e2e). Fehlt MCP/API/FE → User bitten zu starten
+**Nicht** curl/fetch/HTTP-Fallback. **Nicht** Headless-Browser für Specs
+(`smoke:mcp` bleibt der Stdio-Smoke). Fehlt MCP/API/FE → User bitten zu starten
 (siehe Rule `specs-via-mcp`), nicht selbst umbiegen.
 
 ## Voraussetzung
@@ -34,30 +34,30 @@ Default für Release / volles `run-specs`.
 
 MCP-Server `todomcp` und `todomcp-dev` aktiv (beide gegen `:3000`).
 
-### Clean-Check **vor** den Specs und zwischen mutierenden Blöcken
+### Reset + GIVEN **zu Beginn jeder Spec**
 
-**Bevor** Block A und erneut **bevor** Block B / C, wenn die eine DB dirty ist:
+Jede Spec startet unabhängig. Erster Schritt immer über `todomcp-dev`:
 
-Pro Check (nicht spekulieren):
+1. `dev_todo_reset` mit Journal-`id` (z. B. `{ "id": "spec-01-reset" }`).
+2. Restliches GIVEN der Spec-Datei (Seed über Dev-Tools, gepinnte `id`s).
+   Kategorie-Mutationen: `"credential": "demo-api-key"`.
 
-1. `getAllCategories` / `dev_todo_getAllCategories` → nur `defaultCategory`.
-2. `getAllTodos` / `dev_todo_getAllTodos` auf Default-`categoryId` → `todoList: []`
-   (Dev: mindestens Journal-`id` mitschicken).
-
-Nicht clean → **stoppen**, User bitten frisch zu starten (`start:all` bzw. `api`
-neu nach `kill:all`). Keine Aufräum-Deletes als Ersatz.
+Reset-Antwort muss `ok: true`, nur `defaultCategory`, `todoList: []` zeigen.
+Kein Clean-Check, kein Restart, keine Aufräum-Deletes. Fehlt `dev_todo_reset`
+→ MCP/API neu laden bzw. User bitten; nicht per HTTP umgehen.
 
 ## Block A — API Product
 
 Specs: `todo-api/mcp/specs/*.md` (numerisch).
 
-MCP: `todomcp` (`TODOMVC_METACODE_BASE_URL=http://localhost:3000/api`).
+GIVEN: `todomcp-dev`. WHEN/THEN: `todomcp`
+(`TODOMVC_METACODE_BASE_URL=http://localhost:3000/api`).
 
-1. Clean-Check (oben) → nur dann weiter.
+1. Reset + GIVEN (oben).
 2. Namespace per `GetDynamicTools` finden, Schema lesen, `CallDynamicTool`.
 3. Argumente flach laut Schema. Bei Queries ohne Domain-Params mindestens
    Journal-`id` mitschicken (leerer Body → `invalid JSON`).
-4. Pro Spec: Schritte → Erwartung gegen Tool-Ergebnis → Audit-Zeilen.
+4. Pro Spec: GIVEN → Schritte → Erwartung gegen Tool-Ergebnis → Audit-Zeilen.
 
 ## Block B — API Dev
 
@@ -65,21 +65,20 @@ Specs: `todo-api/mcp-dev/specs/*.md` (numerisch).
 
 MCP: `todomcp-dev` (Base URL `http://localhost:3000` → `/dev/execute/…`).
 
-1. Clean-Check erneut (eine DB — nach Block A oft dirty → Restart bitten).
+1. Reset + GIVEN der Spec (oben).
 2. Tools `dev_todo_*`; optionale Gateway-Stubs sind Catalog-Properties, nicht required.
-3. Pro Spec: Schritte → Erwartung → Audit.
+3. Pro Spec: GIVEN → Schritte → Erwartung → Audit.
 
 ## Block C — UI (halbautomatisch)
 
-Specs: `todo-web/specs/*.md`.
+Specs: `todo-ui/specs/*.md`.
 
-Voraussetzung: `start:all` (Vanilla `:5183`, API `:3000`). Clean-Check
-über `todomcp-dev` vor dem Seed.
+Voraussetzung: `start:all` (Vanilla `:5183`, API `:3000`).
 
 Pro Spec-Datei Vanilla. Ablauf:
 
 1. Fehlt API/FE/MCP → Startbefehl / MCP aktivieren, stoppen.
-2. GIVEN laut Spec über `todomcp-dev` (Seed) — **kein** FE-Command-MCP.
+2. GIVEN laut Spec über `todomcp-dev` (Reset + Seed) — **kein** FE-Command-MCP.
 3. URL nennen → User öffnet Tab → auf **ok** warten (Alias: weiter / continue / passt).
 4. Sichtprüfung: erwartetes UI (User bestätigt mit **ok** / Fail melden,
    oder Agent prüft im offenen Tab, wenn möglich).
@@ -91,7 +90,7 @@ Agent-Prompts kurz halten: nach URL bzw. Sicht jeweils nur um **ok** bitten.
 
 - **Pass**: Erwartung erfüllt (API: Tool-Body; UI: Seed ok **und** Sicht ok).
 - **Fail**: Erwartung verfehlt (nicht „Server fehlt“).
-- **Hinweis**: MCP-Namespace oder Host nicht erreichbar; DB nicht clean.
+- **Hinweis**: MCP-Namespace oder Host nicht erreichbar; `dev_todo_reset` fehlt.
 
 ## Audit
 
@@ -111,5 +110,5 @@ Session: todomcp … · todomcp-dev … · start:all …
 | --- | ------------------------------------------------ |
 | ✅  | todo-api/mcp/specs/01-create-category            |
 | ✅  | todo-api/mcp-dev/specs/03-dev-get-user-names     |
-| ✅  | todo-web/specs/01-seed-and-visible-todo (vanilla)|
+| ✅  | todo-ui/specs/01-seed-and-visible-todo (vanilla) |
 ```

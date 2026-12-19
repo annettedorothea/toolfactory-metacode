@@ -24,7 +24,7 @@ use the intended `@toolfactory.dev/mcp-runtime`. A local VSIX still needs
 publish (step 6) so `examples/` can install the new
 `@toolfactory.dev/metacode`, then steps 7–8.
 
-Demo package: mini-monorepo at `examples/` (`todo-api/app`, `todo-web/*`, MCP
+Demo package: mini-monorepo at `examples/` (`todo-api/app`, `todo-ui/*`, MCP
 packages; self-contained; no language `bin` required to `build`/`start`). Demos
 depend on the **published** npm package `@toolfactory.dev/metacode` (same
 version), not a workspace link.
@@ -71,25 +71,25 @@ For each user-run step:
 
 ## Coverage map
 
-| Gate                                        | Command                        | Manual |
-| ------------------------------------------- | ------------------------------ | ------ |
-| mcp-runtime pin vs npm latest               | `npm view` + install if newer  | ask    |
-| Root QA (local generate + all gates)        | `npm run qa`                   | —      |
-| Preview: DSL validator/generator (`.mcode`) | —                              | yes    |
-| Examples MCP smoke (stdio, 2 servers)       | inside `qa` → `smoke:mcp`      | —      |
-| Examples specs via MCP: run-specs           | agent skill (API Product+Dev + UI semi) | yes |
-| Version bump + root lockfile                | `npm run bump` + `npm install` | ask    |
-| Root audit (before publish)                 | `npm audit`                    | —      |
-| npm publish `@toolfactory.dev/metacode`     | `npm run publish:metacode`     | ask    |
-| Examples install + examples audit           | `npm install --prefix examples` + `npm run audit --prefix examples` | ask |
-| VSIX (after demos resolve published pkg)    | `npm run package`              | —      |
-| Commit, tag `vX.Y.Z`, push, GitHub Release  | `git` / `npm run vsix:release` | ask    |
-| VS Code Marketplace / Open VSX              | later                          | ask    |
+| Gate                                        | Command                                                             | Manual |
+| ------------------------------------------- | ------------------------------------------------------------------- | ------ |
+| mcp-runtime pin vs npm latest               | `npm view` + install if newer                                       | ask    |
+| Root QA (local generate + all gates)        | `npm run qa`                                                        | —      |
+| Preview: DSL validator/generator (`.mcode`) | —                                                                   | yes    |
+| Examples MCP smoke (stdio, 2 servers)       | inside `qa` → `smoke:mcp`                                           | —      |
+| Examples specs via MCP: run-specs           | agent skill (API Product+Dev + UI semi)                             | yes    |
+| Version bump + root lockfile                | `npm run bump` + `npm install`                                      | ask    |
+| Root audit (before publish)                 | `npm audit`                                                         | —      |
+| npm publish `@toolfactory.dev/metacode`     | `npm run publish:metacode`                                          | ask    |
+| Examples install + examples audit           | `npm install --prefix examples` + `npm run audit --prefix examples` | ask    |
+| VSIX (after demos resolve published pkg)    | `npm run package`                                                   | —      |
+| Commit, tag `vX.Y.Z`, push, GitHub Release  | `git` / `npm run vsix:release`                                      | ask    |
+| VS Code Marketplace / Open VSX              | later                                                               | ask    |
 
 Root `qa` builds the local language, regenerates all demo `.mcode` trees with
 `language/bin/metacode.js`, then format/lint/tc/test for language, extension,
-and examples (incl. Playwright e2e for **Vanilla**, orders-stream, and
-`smoke:mcp` for **todomcp** + **todomcp-dev**). Specs via `run-specs` (step 3):
+and examples (incl. orders-stream and `smoke:mcp` for **todomcp** +
+**todomcp-dev**). Specs via `run-specs` (step 3):
 product API `todomcp`, API Dev `todomcp-dev` (pins / optional stubs), plus UI
 half-automated (Dev seed + Sichtprüfung) for **Vanilla**.
 
@@ -151,15 +151,9 @@ npm run qa
 
 `qa` runs `build:lang` → `generate` (local CLI over all demos) → root
 `format:check`/`lint`/`tc`/`test` → examples `format:check`/`lint`/`tc`/`test`
-(examples `test` includes API unit tests, e2e Vanilla, orders-stream, and
-`smoke:mcp`). If e2e or MCP smoke fails for missing Chromium:
-
-```sh
-cd examples && npm run setup
-```
-
-then re-run root `npm run qa`. If the user wants a lighter gate after a recent
-build, say so and skip `generate` only when they explicitly allow it.
+(examples `test` includes API unit tests, orders-stream, and `smoke:mcp`).
+If the user wants a lighter gate after a recent build, say so and skip
+`generate` only when they explicitly allow it.
 
 Stop. **weiter** or the error.
 
@@ -184,9 +178,9 @@ Manual. Do not claim this passed without **weiter**.
 npm run start:all
 ```
 
-   Starts one API (`:3000`, Product + Dev) plus Vanilla Product UI
-   (delegates to `examples/`). Ctrl+C stops all; `npm run kill:all` frees the
-   demo ports if anything is left.
+Starts one API (`:3000`, Product + Dev) plus Vanilla Product UI
+(delegates to `examples/`). Ctrl+C stops all; `npm run kill:all` frees the
+demo ports if anything is left.
 
 Stop. **weiter** or what failed.
 
@@ -204,19 +198,18 @@ Still in the Preview / `examples/` workspace. Agent skill:
 npm run start:all
 ```
 
-Vor den Specs und zwischen mutierenden Blöcken: **Clean-Check** per MCP
-(`getAllCategories` nur `defaultCategory`, Default-`getAllTodos` → `[]`). Sonst
-stoppen und frisch starten — siehe `run-specs`.
+Zu Beginn **jeder** Spec: `dev_todo_reset` + GIVEN-Seed über `todomcp-dev`
+(siehe `run-specs`). Kein Clean-Check, kein Restart wegen dirty DB.
 
-**Block A — API Product:** alle `todo-api/mcp/specs/` via `todomcp`.
+**Block A — API Product:** alle `todo-api/mcp/specs/` — GIVEN `todomcp-dev`,
+WHEN/THEN `todomcp`.
 
 **Block B — API Dev:** alle `todo-api/mcp-dev/specs/` via `todomcp-dev`
 (Pins, optionale Gateway-Stubs).
 
-**Block C — UI halbautomatisch:** `todo-web/specs/` — Dev-Seed via `todomcp-dev`,
+**Block C — UI halbautomatisch:** `todo-ui/specs/` — Dev-Seed via `todomcp-dev`,
 dann Product-URL Vanilla `:5183` öffnen → **ok** → Sichtprüfung.
-Kein FE-MCP, kein Playwright-headless für diesen Gate (das bleibt `smoke:mcp`
-in step 1).
+Kein FE-MCP, kein Headless-Browser für diesen Gate (`smoke:mcp` bleibt step 1).
 
 MCP-Server `todomcp` und `todomcp-dev` müssen in Cursor aktiv sein (beide `:3000`).
 
@@ -237,7 +230,7 @@ version the user did not choose. Wait for the choice.
 
 The bump must be **higher** than any already-published `@toolfactory.dev/metacode`
 on npm (same version cannot be republished). Nested demo package versions
-(`todo-api/app`, `todo-web/*`, MCP packages) stay untouched.
+(`todo-api/app`, `todo-ui/*`, MCP packages) stay untouched.
 
 After they choose, hand this block (replace `patch` with their choice). Cwd:
 repo root. Do not run `npm version` (it commits/tags). Do not commit here.
@@ -290,8 +283,9 @@ Cwd: repo root. Requires npm auth for Org `toolfactory.dev`. Publish is
 npm run publish:metacode
 ```
 
-Expect `+ @toolfactory.dev/metacode@X.Y.Z`. If 403/402, fix auth/billing before
-continuing — do not skip.
+Expect `+ @toolfactory.dev/metacode@X.Y.Z`. If 403/402/401/E404 PUT, fix
+auth/billing before continuing — do not skip. CLI token steps: skill
+`npm-granular-token`. Browser login is not CLI auth.
 
 Stop. **weiter** or the error.
 

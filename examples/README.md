@@ -9,9 +9,8 @@ Language / architecture cheat sheet: [`cheatsheet.md`](cheatsheet.md) (also **Me
 | `todo-api/app`     | `node:http` + SQLite HTTP API (`.mcode`)             |
 | `todo-api/mcp`     | Product MCP + specs (`specs/` → `todomcp`)           |
 | `todo-api/mcp-dev` | API Dev MCP + example specs (`todomcp-dev`)          |
-| `todo-web/vanilla` | Vanilla client (mini-store + HTML template literals) |
-| `todo-web/specs/`  | Half-automated UI specs (Dev seed + Sichtprüfung)    |
-| `todo-e2e`         | Playwright DOM contract (Vanilla)                    |
+| `todo-ui/vanilla`  | Vanilla client (mini-store + HTML template literals) |
+| `todo-ui/specs/`   | Half-automated UI specs (Dev seed + Sichtprüfung)    |
 | `orders-stream`    | JSONL orders → mcode outcomes/projection → CSV       |
 
 ## URLs / ports
@@ -19,8 +18,8 @@ Language / architecture cheat sheet: [`cheatsheet.md`](cheatsheet.md) (also **Me
 Eine API-Welt: Product `/api` und Dev `/dev/execute` teilen Port und DB.
 Override mit `PORT=…` wenn nötig.
 
-| Script            | URL                       | Server        | MCP server              |
-| ----------------- | ------------------------- | ------------- | ----------------------- |
+| Script            | URL                       | Server        | MCP server               |
+| ----------------- | ------------------------- | ------------- | ------------------------ |
 | `npm run api`     | http://127.0.0.1:3000/api |               | `todomcp`, `todomcp-dev` |
 | `npm run api:dev` | same as `api`             | alias         | `todomcp-dev`            |
 | `npm run vanilla` | http://127.0.0.1:5183     | `api` `:3000` | —                        |
@@ -29,9 +28,10 @@ API health: `GET http://127.0.0.1:3000/api` → `ok`, `devExecute`, `db`/`dbPath
 plus `modes.devExecute.meaning` und MCP-Namen (`todomcp` / `todomcp-dev`).
 
 Specs: `todo-api/mcp/specs/` (Product), `todo-api/mcp-dev/specs/` (Dev: Pins,
-optionale Gateway-Stubs), `todo-web/specs/` (UI half-automated). Skill
-`run-specs` (Release-Gate): Voraussetzung `npm run start:all`, Clean-Check der
-einen DB; dann Product → API-Dev → UI-Sicht (Vanilla).
+optionale Gateway-Stubs), `todo-ui/specs/` (UI half-automated). Skill
+`run-specs` (Release-Gate): Voraussetzung `npm run start:all`; jede Spec beginnt
+mit `dev_todo_reset` + GIVEN-Seed über `todomcp-dev`; dann Product → API-Dev →
+UI-Sicht (Vanilla).
 
 Assignee: optionales Freitext-Feld am Todo + `datalist` aus
 `GET /api/users/names` (hartcoded User-Gateway `listUserNames`). Keine
@@ -43,7 +43,8 @@ mit Body-Feld `names`.
 - **Product** (`/api`, `todomcp`): öffentliches API für FE und Product-Specs;
   keine Pins/Stubs.
 - **Dev** (`/dev/execute`, `todomcp-dev`): Pins, Journal-`id`/`timestamp`,
-  **optionale** Gateway-Stubs im Body; gleiche DB wie Product.
+  **optionale** Gateway-Stubs im Body, `dev_todo_reset` (Clean-State);
+  gleiche DB wie Product.
 - FE spricht nur Product `/api` an (kein FE-MCP, keine Vite-`/dev/execute`-Bridge).
 
 FE-Module: `commons` / `categories` / `todos` (cross-module `call`). API: `todo` +
@@ -51,12 +52,10 @@ FE-Module: `commons` / `categories` / `todos` (cross-module `call`). API: `todo`
 `dev_todo_createTodo`). Product-MCP unverändert.
 
 ```sh
-npm run setup           # install + build (+ Playwright Chromium via todo-e2e)
+npm run setup           # install + build
 npm run start:all       # API :3000 + Vanilla; Ctrl+C stops
 npm run kill:all        # free demo ports if something was left running
-npm test                # API + e2e (Vanilla) + orders-stream + MCP smoke
-npm run test:e2e        # DOM e2e for Vanilla
-npm run test:e2e:vanilla
+npm test                # API + orders-stream + MCP smoke
 npm run smoke:mcp       # one MCP call per server (todomcp + todomcp-dev)
 npm run api             # API :memory: :3000 with /dev/execute
 npm run vanilla         # Vanilla :5183 → API :3000
@@ -86,6 +85,7 @@ While changing the Metacode language in the monorepo, use root `npm run preview:
 extensions (e.g. MCP) stay enabled.
 
 Root `npm run qa` covers language + extension + examples (after local regenerate),
-including Playwright e2e for **Vanilla** and `smoke:mcp` for the two
-example MCP servers. Full specs stay an agent skill (`run-specs`) against
-`todomcp` / `todomcp-dev` + a clean API DB (`start:all` resets the file DB).
+including `smoke:mcp` for the two example MCP servers. Full specs stay an
+agent skill (`run-specs`) against
+`todomcp` / `todomcp-dev`. Each spec resets via `dev_todo_reset` (`start:all`
+still deletes the file DB on process start).

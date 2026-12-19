@@ -6,8 +6,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const workspace =
     process.argv[2] ?? process.env.METACODE_PREVIEW_WORKSPACE ?? path.join(root, 'examples');
 const cursorBin =
-    process.env.CURSOR_BIN ??
-    '/Applications/Cursor.app/Contents/Resources/app/bin/cursor';
+    process.env.CURSOR_BIN ?? '/Applications/Cursor.app/Contents/Resources/app/bin/cursor';
 
 const child = spawn(
     cursorBin,

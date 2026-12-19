@@ -6,7 +6,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const apiRoot = path.join(root, 'todo-api/app');
-const vanillaRoot = path.join(root, 'todo-web/vanilla');
+const vanillaRoot = path.join(root, 'todo-ui/vanilla');
 const dataRoot = path.join(apiRoot, 'data');
 
 const dbFile = path.join(dataRoot, 'todo.sqlite');

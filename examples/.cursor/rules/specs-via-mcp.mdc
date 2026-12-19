@@ -7,7 +7,7 @@ alwaysApply: true
 
 - Specs unter `**/specs/` **nur** über die passenden MCP-Tools ausführen (`todomcp`, `todomcp-dev`) bzw. UI half-automated laut Spec.
 - **Nicht** Specs per `curl`, `fetch`, direktem HTTP gegen `/api` oder `/dev/execute`, oder stdio-Workarounds „wie MCP“ nachspielen.
-- **Nicht** Web-Specs headless mit Playwright fahren (das ist `smoke:mcp` / e2e). Spec-Lauf = MCP + bei UI sichtbarer Browser.
+- **Nicht** UI-Specs headless fahren. Spec-Lauf = MCP + bei UI sichtbarer Browser.
 
 ## Wenn etwas nicht läuft
 
@@ -20,15 +20,14 @@ Nicht selbst starten, patchen, umbiegen oder HTTP-Fallback bauen. Kurz melden un
 | Vanilla | `npm run vanilla` |
 | Alles auf einmal | Repo-Root oder hier: `npm run start:all` (Default für `run-specs` / Release Step 3) |
 
-Vor Spec-Läufen: Clean-Check — eine Demo-DB (`todomcp` oder `todomcp-dev`) auf `:3000`.
-Nur `defaultCategory`, Default-Todos `[]`. Sonst User um frischen `start:all` /
-API bitten — nicht auf verschmutzter DB weiterlaufen.
+Vor **jeder** Spec: `dev_todo_reset` über `todomcp-dev`, dann das GIVEN der Spec
+(Seed). Specs starten unabhängig; kein Clean-Check und kein Restart wegen dirty DB.
 
 Mapping Spec-Ordner → MCP steht in `README.md` und im Skill `run-specs`.
 
 ## UI-Specs (halbautomatisch)
 
-Für `todo-web/specs/` — Vanilla Product-URL:
+Für `todo-ui/specs/` — Vanilla Product-URL:
 
 1. GIVEN: Agent seedet über `todomcp-dev` (keine FE-Command-Tools).
 2. URL nennen → User öffnet Browser-Tab → auf **ok** warten (Alias: weiter).

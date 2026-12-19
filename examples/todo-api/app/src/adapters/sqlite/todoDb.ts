@@ -11,7 +11,7 @@ import type { Runtime } from '../../generated/utils/runtime.js';
 import type { Spawn } from '../../generated/utils/spawn.js';
 import type { Transaction } from '../../generated/utils/transaction.js';
 import { createNodeRuntime } from '../runtime.js';
-import { createTodoEffects } from './effects.js';
+import { createTodoEffects, drainTodoNotifications } from './effects.js';
 import { createPassthroughTodoGateways, createTodoGateways } from './gateways.js';
 import { createTodoLookups } from './lookups.js';
 
@@ -23,6 +23,7 @@ export type TodoSqlite = Runtime & {
     journal: Journal;
     transaction: Transaction;
     spawn: Spawn;
+    reset: () => Promise<void>;
 };
 
 export type OpenTodoDbOptions = {
@@ -241,6 +242,19 @@ export function openTodoDb(path: string = ':memory:', options?: OpenTodoDbOption
         }
     };
 
+    async function reset(): Promise<void> {
+        await transaction.run('reset', async () => {
+            db.exec('DELETE FROM todos');
+            db.exec('DELETE FROM categories');
+            db.prepare(`INSERT INTO categories (category_id, name) VALUES (?, ?)`).run(
+                DEFAULT_CATEGORY_ID,
+                DEFAULT_CATEGORY_NAME
+            );
+            db.exec('DELETE FROM journal');
+        });
+        drainTodoNotifications();
+    }
+
     const spawn: Spawn = (work) => {
         if (txContext.getStore()) {
             spawnQueue.push(work);
@@ -261,6 +275,7 @@ export function openTodoDb(path: string = ':memory:', options?: OpenTodoDbOption
         journal,
         transaction,
         spawn,
+        reset,
         ...createNodeRuntime()
     };
 }

@@ -1,8 +1,15 @@
 # 06 Erledigte Todos löschen
 
-Ausführung: über MCP.
+Ausführung: GIVEN über MCP `todomcp-dev`, WHEN/THEN über MCP `todomcp`.
 
-Voraussetzung: in "cat-work" existiert todo-a (open) und todo-b (wird auf done gesetzt).
+Voraussetzung: Product- und Dev-API erreichbar.
+
+GIVEN:
+
+1. Rufe `dev_todo_reset` auf mit `{ "id": "spec-06-reset" }`.
+2. Rufe `dev_todo_createCategory` auf mit `{ "id": "cat-work", "name": "work", "credential": "demo-api-key" }`.
+3. Rufe `dev_todo_createTodo` auf mit `{ "id": "todo-a", "description": "buy milk", "categoryId": "cat-work", "dueDate": "2026-01-02" }`.
+4. Rufe `dev_todo_createTodo` auf mit `{ "id": "todo-b", "description": "buy bread", "categoryId": "cat-work", "dueDate": "2026-01-01" }`.
 
 Schritte:
 

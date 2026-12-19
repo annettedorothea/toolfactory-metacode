@@ -2,7 +2,7 @@
 
 `.mcode` describes **orchestration** (types + flow). Hand-written code fills **decisions** (`*Functions`) and **wiring** (adapters).
 
-Reference demos: [`todo-api/app/todo.mcode`](todo-api/app/todo.mcode) + [`logging.mcode`](todo-api/app/logging.mcode) (API), FE split [`commons.mcode`](todo-web/vanilla/commons.mcode) / [`categories.mcode`](todo-web/vanilla/categories.mcode) / [`todos.mcode`](todo-web/vanilla/todos.mcode). DOM e2e: [`todo-e2e`](todo-e2e/).
+Reference demos: [`todo-api/app/todo.mcode`](todo-api/app/todo.mcode) + [`logging.mcode`](todo-api/app/logging.mcode) (API), FE split [`commons.mcode`](todo-ui/vanilla/commons.mcode) / [`categories.mcode`](todo-ui/vanilla/categories.mcode) / [`todos.mcode`](todo-ui/vanilla/todos.mcode).
 
 ---
 

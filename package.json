@@ -1,7 +1,7 @@
 {
     "name": "toolfactory-metacode",
     "description": "DSL and VS Code/Cursor extension that generates deterministic TypeScript app flows from a schema — with a Todo demo.",
-    "version": "0.0.8",
+    "version": "0.0.9",
     "license": "MIT",
     "type": "module",
     "private": true,
@@ -18,7 +18,7 @@
         "lint:fix": "eslint language extension eslint.config.js --fix",
         "format": "prettier --write language extension scripts package.json eslint.config.js .prettierrc.json README.md tsconfig.json tsconfig.build.json && npm run format --prefix examples",
         "format:check": "prettier --check language extension scripts package.json eslint.config.js .prettierrc.json README.md tsconfig.json tsconfig.build.json && npm run format:check --prefix examples",
-        "generate": "npx tsc -b language/tsconfig.src.json && node language/bin/metacode.js generate examples/todo-api/app examples/todo-web/vanilla examples/orders-stream",
+        "generate": "npx tsc -b language/tsconfig.src.json && node language/bin/metacode.js generate examples/todo-api/app examples/todo-ui/vanilla examples/orders-stream",
         "generate:todo": "npx tsc -b language/tsconfig.src.json && node language/bin/metacode.js generate examples/todo-api/app",
         "generate:demos": "npm run generate",
         "preview:extension": "npm run generate:todo && npm run build -w metacode-extension && \"${CURSOR_BIN:-/Applications/Cursor.app/Contents/Resources/app/bin/cursor}\" --extensionDevelopmentPath=\"$PWD/extension\" --disable-extensions \"$PWD/examples\"",

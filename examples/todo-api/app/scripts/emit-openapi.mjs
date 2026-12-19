@@ -5,17 +5,12 @@ import { stringify } from 'yaml';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const appRoot = path.resolve(__dirname, '..');
-const contractUrl = pathToFileURL(
-    path.join(appRoot, 'out/adapters/http/productContract.js')
-).href;
+const contractUrl = pathToFileURL(path.join(appRoot, 'out/adapters/http/productContract.js')).href;
 const outFile = path.resolve(appRoot, '../mcp/openapi/todo.openapi.yaml');
 
-const {
-    OPENAPI_COMPONENTS,
-    OPENAPI_INFO,
-    OPENAPI_SERVERS,
-    PRODUCT_OPERATIONS
-} = await import(contractUrl);
+const { OPENAPI_COMPONENTS, OPENAPI_INFO, OPENAPI_SERVERS, PRODUCT_OPERATIONS } = await import(
+    contractUrl
+);
 
 const paths = {};
 for (const op of PRODUCT_OPERATIONS) {

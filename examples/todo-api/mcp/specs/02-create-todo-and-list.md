@@ -1,8 +1,13 @@
 # 02 Todo anlegen und nach dueDate sortiert lesen
 
-Ausführung: über MCP.
+Ausführung: GIVEN über MCP `todomcp-dev`, WHEN/THEN über MCP `todomcp`.
 
-Voraussetzung: die Kategorie "work" existiert mit categoryId "cat-work". Die Kategorie "defaultCategory" existiert auf einem frischen Server (feste categoryId).
+Voraussetzung: Product- und Dev-API erreichbar.
+
+GIVEN:
+
+1. Rufe `dev_todo_reset` auf mit `{ "id": "spec-02-reset" }`.
+2. Rufe `dev_todo_createCategory` auf mit `{ "id": "cat-work", "name": "work", "credential": "demo-api-key" }`.
 
 Schritte:
 
