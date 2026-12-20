@@ -44,5 +44,5 @@ npm run rebuild:extension
   Preview disables only `toolfactory.metacode-extension` (installed VSIX vs
   Dev Host); other extensions (e.g. MCP VSIX) stay on.
   Open consumer apps as their **own** Cursor window so MCP resolves; keep
-  metacode in a second window. Release gate stays `preview:extension` +
-  `metacode-release`.
+  metacode in a second window. QA / release gate stays `preview:extension` +
+  `metacode-qa`.

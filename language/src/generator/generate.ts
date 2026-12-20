@@ -1,7 +1,10 @@
 import { mkdir, readFile, rm, writeFile, access } from 'node:fs/promises';
 import path from 'node:path';
-import type { MetacodeFile } from '../generated/ast.js';
+import type { ApiFile, MetacodeFile } from '../generated/ast.js';
 import { isMetacodeFile } from '../generated/ast.js';
+import { resolveApiModel } from '../api-model.js';
+import { emitProductHttp } from './emit-http.js';
+import { emitOpenApiYaml } from './emit-openapi.js';
 import {
     emitDevMcpCatalog,
     emitDevModuleJson,
@@ -42,8 +45,9 @@ export type GenerateResult = {
 export async function generateProject(options: {
     projectRoot: string;
     modules: MetacodeFile[];
+    api?: { file: ApiFile; fsPath: string };
 }): Promise<GenerateResult> {
-    const { projectRoot, modules } = options;
+    const { projectRoot, modules, api } = options;
     const written: string[] = [];
     const skippedHandwritten: string[] = [];
 
@@ -178,7 +182,31 @@ export async function generateProject(options: {
 
     await maybeEmitMcpCatalogs({ projectRoot, modules, written });
 
+    if (api) {
+        await emitApiArtifacts({ projectRoot, modules, api, written });
+    }
+
     return { written, skippedHandwritten };
+}
+
+async function emitApiArtifacts(options: {
+    projectRoot: string;
+    modules: MetacodeFile[];
+    api: { file: ApiFile; fsPath: string };
+    written: string[];
+}): Promise<void> {
+    const { projectRoot, modules, api, written } = options;
+    const model = resolveApiModel(api.file, modules);
+    await writeGenerated(
+        path.join(projectRoot, 'src', 'generated', 'http', 'productHttp.ts'),
+        emitProductHttp(model),
+        written
+    );
+    const openapiRel = model.openapi ?? 'openapi.yaml';
+    const openapiOut = path.resolve(path.dirname(api.fsPath), openapiRel);
+    await mkdir(path.dirname(openapiOut), { recursive: true });
+    await writeFile(openapiOut, emitOpenApiYaml(model, modules), 'utf8');
+    written.push(openapiOut);
 }
 
 async function maybeEmitMcpCatalogs(options: {

@@ -1,6 +1,7 @@
 export * from './metacode-module.js';
 export * from './metacode-scope.js';
 export * from './metacode-validator.js';
+export * from './api-validator.js';
 export * from './generator/generate.js';
 export * from './lsp/generate-on-validate.js';
 export * from './lsp/execute-command-handler.js';

@@ -78,6 +78,7 @@ public getAllTodos {
     title: "List todos"
     description: '''
         List todos of one category. Pass categoryId as a query parameter.
+        The category must already exist.
         The list is ordered by dueDate ascending; todos without dueDate come last.
         Each item has id, description, done, and optional dueDate.
     '''

@@ -8,6 +8,14 @@
             "textMate": {
                 "out": "syntaxes/metacode.tmLanguage.json"
             }
+        },
+        {
+            "id": "metacode-api",
+            "grammar": "src/metacode-api.langium",
+            "fileExtensions": [".api"],
+            "textMate": {
+                "out": "syntaxes/metacode-api.tmLanguage.json"
+            }
         }
     ],
     "out": "src/generated"

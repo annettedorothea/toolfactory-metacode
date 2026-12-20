@@ -218,7 +218,7 @@
     {
         "toolName": "getAllTodos",
         "title": "List todos",
-        "description": "List todos of one category. Pass categoryId as a query parameter.\nThe list is ordered by dueDate ascending; todos without dueDate come last.\nEach item has id, description, done, and optional dueDate.",
+        "description": "List todos of one category. Pass categoryId as a query parameter.\nThe category must already exist.\nThe list is ordered by dueDate ascending; todos without dueDate come last.\nEach item has id, description, done, and optional dueDate.",
         "annotations": {
             "readOnlyHint": true,
             "idempotentHint": true,

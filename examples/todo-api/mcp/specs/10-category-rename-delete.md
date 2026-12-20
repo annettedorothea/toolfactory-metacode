@@ -20,4 +20,4 @@ Schritte:
 Erwartung:
 Schritt 1 antwortet mit Status 200 und `{ "category": { "categoryId": "cat-work", "name": "office" } }`.
 Schritt 2 antwortet mit Status 200 und leerem Körper. Alle Todos in cat-mix sind ebenfalls gelöscht.
-Schritt 3 antwortet mit Status 200 und `{ "todoList": null }`.
+Schritt 3 antwortet mit Status 400. Der Körper ist der Fehler `category cat-mix does not exist.`

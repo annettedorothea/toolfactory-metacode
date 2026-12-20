@@ -43,7 +43,11 @@ async function main(): Promise<void> {
         }
 
         const projectRoot = path.resolve(outDir ?? loaded.projectRoots[0]!);
-        const result = await generateProject({ projectRoot, modules: loaded.modules });
+        const result = await generateProject({
+            projectRoot,
+            modules: loaded.modules,
+            api: loaded.api
+        });
         console.log(`Generated ${result.written.length} file(s) into ${projectRoot}`);
         if (result.skippedHandwritten.length > 0) {
             console.log(`Kept ${result.skippedHandwritten.length} existing handwritten file(s)`);
@@ -76,6 +80,7 @@ function printHelp(): void {
 
 <projectDir> must be a directory containing *.mcode files (not a single .mcode file).
 generate writes src/generated/** (always) and src/<module>/*Functions.ts (only if missing).
+If the directory contains a .api file, generate also writes the HTTP router and OpenAPI YAML.
 All artefacts are emitted from templates — nothing is copied from disk.`);
 }
 

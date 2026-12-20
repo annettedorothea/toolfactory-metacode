@@ -6,57 +6,261 @@
 /* eslint-disable */
 import * as langium from 'langium';
 
+/** Contains the reachable terminals & keywords and all available types of the 'Metacode' language. */
+export namespace Metacode {
+
+    export const Terminals = {
+        WS: /\s+/,
+        ID: /[_a-zA-Z][\w_]*/,
+        INT: /[-+]?\d+/,
+        FLOAT: /[-+]?\d+\.\d+/,
+        STRING: /"([^"\\]|\\.)*"/,
+        ML_COMMENT: /\/\*[\s\S]*?\*\//,
+        SL_COMMENT: /\/\/[^\n\r]*/,
+    };
+
+    export type TerminalNames = keyof typeof Terminals;
+
+    export type KeywordNames =
+        | "("
+        | ")"
+        | ","
+        | "."
+        | ":"
+        | "="
+        | "?"
+        | "Any"
+        | "Boolean"
+        | "DateTime"
+        | "Float"
+        | "Integer"
+        | "String"
+        | "Uuid"
+        | "["
+        | "[]"
+        | "]"
+        | "call"
+        | "command"
+        | "compute"
+        | "effects"
+        | "ensure"
+        | "false"
+        | "gateways"
+        | "import"
+        | "lookups"
+        | "module"
+        | "on"
+        | "pin"
+        | "query"
+        | "spawn"
+        | "true"
+        | "type"
+        | "version"
+        | "{"
+        | "}";
+
+    export type TokenNames = TerminalNames | KeywordNames;
+
+    export type AstType = {
+        AssignStep: AssignStep
+        Call: Call
+        Command: Command
+        EffectBinding: EffectBinding
+        EffectFunction: EffectFunction
+        Effects: Effects
+        EnsureStep: EnsureStep
+        Field: Field
+        FollowTarget: FollowTarget
+        GatewayFunction: GatewayFunction
+        Gateways: Gateways
+        Import: Import
+        Literal: Literal
+        LookupFunction: LookupFunction
+        Lookups: Lookups
+        Member: Member
+        MetacodeFile: MetacodeFile
+        NamedType: NamedType
+        On: On
+        Pin: Pin
+        PrimaryType: PrimaryType
+        Primitive: Primitive
+        Query: Query
+        Spawn: Spawn
+        TypeBody: TypeBody
+        TypeDecl: TypeDecl
+        TypeExpr: TypeExpr
+    }
+
+}
+
+/** Contains the reachable terminals & keywords and all available types of the 'MetacodeApi' language. */
+export namespace MetacodeApi {
+
+    export const Terminals = {
+        MULTILINE_STRING: /'''[\s\S]*?'''/,
+        WS: /\s+/,
+        ID: /[_a-zA-Z][\w_]*/,
+        STRING: /"([^"\\]|\\.)*"/,
+        ML_COMMENT: /\/\*[\s\S]*?\*\//,
+        SL_COMMENT: /\/\/[^\n\r]*/,
+    };
+
+    export type TerminalNames = keyof typeof Terminals;
+
+    export type KeywordNames =
+        | ","
+        | "."
+        | ":"
+        | "?"
+        | "DELETE"
+        | "GET"
+        | "POST"
+        | "PUT"
+        | "auth"
+        | "base"
+        | "bearer"
+        | "body"
+        | "description"
+        | "import"
+        | "info"
+        | "maps"
+        | "openapi"
+        | "params"
+        | "path"
+        | "query"
+        | "summary"
+        | "{"
+        | "}";
+
+    export type TokenNames = TerminalNames | KeywordNames;
+
+    export type AstType = {
+        ApiFile: ApiFile
+        ApiImport: ApiImport
+        ApiInfo: ApiInfo
+        AssignStep: AssignStep
+        AuthClause: AuthClause
+        Call: Call
+        Command: Command
+        DescriptionClause: DescriptionClause
+        EffectBinding: EffectBinding
+        EffectFunction: EffectFunction
+        Effects: Effects
+        EnsureStep: EnsureStep
+        Field: Field
+        FollowTarget: FollowTarget
+        GatewayFunction: GatewayFunction
+        Gateways: Gateways
+        HttpMember: HttpMember
+        HttpOperation: HttpOperation
+        Import: Import
+        InfoField: InfoField
+        Literal: Literal
+        LookupFunction: LookupFunction
+        Lookups: Lookups
+        MapsClause: MapsClause
+        Member: Member
+        MetacodeFile: MetacodeFile
+        NamedType: NamedType
+        On: On
+        ParamDecl: ParamDecl
+        ParamName: ParamName
+        ParamsBlock: ParamsBlock
+        Pin: Pin
+        PrimaryType: PrimaryType
+        Primitive: Primitive
+        Query: Query
+        Spawn: Spawn
+        SummaryClause: SummaryClause
+        TypeBody: TypeBody
+        TypeDecl: TypeDecl
+        TypeExpr: TypeExpr
+    }
+
+}
+
+
+// the terminals, keywords and types of the whole 'Metacode' project
+
 export const MetacodeTerminals = {
-    WS: /\s+/,
-    ID: /[_a-zA-Z][\w_]*/,
-    INT: /[-+]?\d+/,
-    FLOAT: /[-+]?\d+\.\d+/,
-    STRING: /"([^"\\]|\\.)*"/,
-    ML_COMMENT: /\/\*[\s\S]*?\*\//,
-    SL_COMMENT: /\/\/[^\n\r]*/,
+    ...Metacode.Terminals,
+    ...MetacodeApi.Terminals,
 };
 
 export type MetacodeTerminalNames = keyof typeof MetacodeTerminals;
 
-export type MetacodeKeywordNames =
-    | "("
-    | ")"
-    | ","
-    | "."
-    | ":"
-    | "="
-    | "?"
-    | "Any"
-    | "Boolean"
-    | "DateTime"
-    | "Float"
-    | "Integer"
-    | "String"
-    | "Uuid"
-    | "["
-    | "[]"
-    | "]"
-    | "call"
-    | "command"
-    | "compute"
-    | "effects"
-    | "ensure"
-    | "false"
-    | "gateways"
-    | "import"
-    | "lookups"
-    | "module"
-    | "on"
-    | "pin"
-    | "query"
-    | "spawn"
-    | "true"
-    | "type"
-    | "version"
-    | "{"
-    | "}";
+export type MetacodeKeywordNames = Metacode.KeywordNames | MetacodeApi.KeywordNames;
 
 export type MetacodeTokenNames = MetacodeTerminalNames | MetacodeKeywordNames;
+
+export type MetacodeAstType = Metacode.AstType & MetacodeApi.AstType
+
+
+// all type definitions of the the whole 'Metacode' project
+
+export interface ApiFile extends langium.AstNode {
+    readonly $type: 'ApiFile';
+    base?: string;
+    imports: Array<ApiImport>;
+    info?: ApiInfo;
+    openapi?: string;
+    operations: Array<HttpOperation>;
+}
+
+export const ApiFile = {
+    $type: 'ApiFile',
+    base: 'base',
+    imports: 'imports',
+    info: 'info',
+    openapi: 'openapi',
+    operations: 'operations'
+} as const;
+
+export function isApiFile(item: unknown): item is ApiFile {
+    return reflection.isInstance(item, ApiFile.$type);
+}
+
+export interface ApiImport extends langium.AstNode {
+    readonly $container: ApiFile;
+    readonly $type: 'ApiImport';
+    module: langium.Reference<MetacodeFile>;
+}
+
+export const ApiImport = {
+    $type: 'ApiImport',
+    module: 'module'
+} as const;
+
+export function isApiImport(item: unknown): item is ApiImport {
+    return reflection.isInstance(item, ApiImport.$type);
+}
+
+export interface ApiInfo extends langium.AstNode {
+    readonly $container: ApiFile;
+    readonly $type: 'ApiInfo';
+    fields: Array<InfoField>;
+}
+
+export const ApiInfo = {
+    $type: 'ApiInfo',
+    fields: 'fields'
+} as const;
+
+export function isApiInfo(item: unknown): item is ApiInfo {
+    return reflection.isInstance(item, ApiInfo.$type);
+}
+
+export type ApiKeyword = 'auth' | 'base' | 'bearer' | 'body' | 'description' | 'import' | 'info' | 'maps' | 'openapi' | 'params' | 'path' | 'query' | 'summary';
+
+export function isApiKeyword(item: unknown): item is ApiKeyword {
+    return item === 'description' || item === 'summary' || item === 'query' || item === 'path' || item === 'body' || item === 'params' || item === 'maps' || item === 'auth' || item === 'base' || item === 'info' || item === 'import' || item === 'openapi' || item === 'bearer';
+}
+
+export type ApiText = string;
+
+export function isApiText(item: unknown): item is ApiText {
+    return (typeof item === 'string' && (/"([^"\\]|\\.)*"/.test(item) || /'''[\s\S]*?'''/.test(item)));
+}
 
 export interface AssignStep extends langium.AstNode {
     readonly $container: Command | Query;
@@ -83,6 +287,21 @@ export const AssignStep = {
 
 export function isAssignStep(item: unknown): item is AssignStep {
     return reflection.isInstance(item, AssignStep.$type);
+}
+
+export interface AuthClause extends langium.AstNode {
+    readonly $container: HttpOperation;
+    readonly $type: 'AuthClause';
+    scheme: 'bearer';
+}
+
+export const AuthClause = {
+    $type: 'AuthClause',
+    scheme: 'scheme'
+} as const;
+
+export function isAuthClause(item: unknown): item is AuthClause {
+    return reflection.isInstance(item, AuthClause.$type);
 }
 
 export interface Call extends langium.AstNode {
@@ -123,6 +342,21 @@ export const Command = {
 
 export function isCommand(item: unknown): item is Command {
     return reflection.isInstance(item, Command.$type);
+}
+
+export interface DescriptionClause extends langium.AstNode {
+    readonly $container: HttpOperation;
+    readonly $type: 'DescriptionClause';
+    description: ApiText;
+}
+
+export const DescriptionClause = {
+    $type: 'DescriptionClause',
+    description: 'description'
+} as const;
+
+export function isDescriptionClause(item: unknown): item is DescriptionClause {
+    return reflection.isInstance(item, DescriptionClause.$type);
 }
 
 export interface EffectBinding extends langium.AstNode {
@@ -263,6 +497,41 @@ export function isGateways(item: unknown): item is Gateways {
     return reflection.isInstance(item, Gateways.$type);
 }
 
+export type HttpMember = AuthClause | DescriptionClause | MapsClause | ParamsBlock | SummaryClause;
+
+export const HttpMember = {
+    $type: 'HttpMember'
+} as const;
+
+export function isHttpMember(item: unknown): item is HttpMember {
+    return reflection.isInstance(item, HttpMember.$type);
+}
+
+export type HttpMethod = 'DELETE' | 'GET' | 'POST' | 'PUT';
+
+export function isHttpMethod(item: unknown): item is HttpMethod {
+    return item === 'GET' || item === 'POST' || item === 'PUT' || item === 'DELETE';
+}
+
+export interface HttpOperation extends langium.AstNode {
+    readonly $container: ApiFile;
+    readonly $type: 'HttpOperation';
+    members: Array<HttpMember>;
+    method: HttpMethod;
+    path: string;
+}
+
+export const HttpOperation = {
+    $type: 'HttpOperation',
+    members: 'members',
+    method: 'method',
+    path: 'path'
+} as const;
+
+export function isHttpOperation(item: unknown): item is HttpOperation {
+    return reflection.isInstance(item, HttpOperation.$type);
+}
+
 export interface Import extends langium.AstNode {
     readonly $container: MetacodeFile;
     readonly $type: 'Import';
@@ -276,6 +545,23 @@ export const Import = {
 
 export function isImport(item: unknown): item is Import {
     return reflection.isInstance(item, Import.$type);
+}
+
+export interface InfoField extends langium.AstNode {
+    readonly $container: ApiInfo;
+    readonly $type: 'InfoField';
+    name: string;
+    value: string;
+}
+
+export const InfoField = {
+    $type: 'InfoField',
+    name: 'name',
+    value: 'value'
+} as const;
+
+export function isInfoField(item: unknown): item is InfoField {
+    return reflection.isInstance(item, InfoField.$type);
 }
 
 export interface Literal extends langium.AstNode {
@@ -331,6 +617,23 @@ export const Lookups = {
 
 export function isLookups(item: unknown): item is Lookups {
     return reflection.isInstance(item, Lookups.$type);
+}
+
+export interface MapsClause extends langium.AstNode {
+    readonly $container: HttpOperation;
+    readonly $type: 'MapsClause';
+    module: langium.Reference<MetacodeFile>;
+    operation: string;
+}
+
+export const MapsClause = {
+    $type: 'MapsClause',
+    module: 'module',
+    operation: 'operation'
+} as const;
+
+export function isMapsClause(item: unknown): item is MapsClause {
+    return reflection.isInstance(item, MapsClause.$type);
 }
 
 export type Member = Command | Effects | Gateways | Lookups | Query | TypeDecl;
@@ -399,6 +702,67 @@ export const On = {
 
 export function isOn(item: unknown): item is On {
     return reflection.isInstance(item, On.$type);
+}
+
+export interface ParamDecl extends langium.AstNode {
+    readonly $container: ParamsBlock;
+    readonly $type: 'ParamDecl';
+    location: ParamLocation;
+    names: Array<ParamName>;
+}
+
+export const ParamDecl = {
+    $type: 'ParamDecl',
+    location: 'location',
+    names: 'names'
+} as const;
+
+export function isParamDecl(item: unknown): item is ParamDecl {
+    return reflection.isInstance(item, ParamDecl.$type);
+}
+
+export type ParamIdent = ApiKeyword | string;
+
+export function isParamIdent(item: unknown): item is ParamIdent {
+    return isApiKeyword(item) || (typeof item === 'string' && (/[_a-zA-Z][\w_]*/.test(item)));
+}
+
+export type ParamLocation = 'body' | 'path' | 'query';
+
+export function isParamLocation(item: unknown): item is ParamLocation {
+    return item === 'query' || item === 'path' || item === 'body';
+}
+
+export interface ParamName extends langium.AstNode {
+    readonly $container: ParamDecl;
+    readonly $type: 'ParamName';
+    name: ParamIdent;
+    optional: boolean;
+}
+
+export const ParamName = {
+    $type: 'ParamName',
+    name: 'name',
+    optional: 'optional'
+} as const;
+
+export function isParamName(item: unknown): item is ParamName {
+    return reflection.isInstance(item, ParamName.$type);
+}
+
+export interface ParamsBlock extends langium.AstNode {
+    readonly $container: HttpOperation;
+    readonly $type: 'ParamsBlock';
+    params: Array<ParamDecl>;
+}
+
+export const ParamsBlock = {
+    $type: 'ParamsBlock',
+    params: 'params'
+} as const;
+
+export function isParamsBlock(item: unknown): item is ParamsBlock {
+    return reflection.isInstance(item, ParamsBlock.$type);
 }
 
 export interface Pin extends langium.AstNode {
@@ -483,6 +847,21 @@ export function isSpawn(item: unknown): item is Spawn {
     return reflection.isInstance(item, Spawn.$type);
 }
 
+export interface SummaryClause extends langium.AstNode {
+    readonly $container: HttpOperation;
+    readonly $type: 'SummaryClause';
+    summary: string;
+}
+
+export const SummaryClause = {
+    $type: 'SummaryClause',
+    summary: 'summary'
+} as const;
+
+export function isSummaryClause(item: unknown): item is SummaryClause {
+    return reflection.isInstance(item, SummaryClause.$type);
+}
+
 export interface TypeBody extends langium.AstNode {
     readonly $container: Query | TypeExpr;
     readonly $type: 'TypeBody';
@@ -532,38 +911,57 @@ export function isTypeExpr(item: unknown): item is TypeExpr {
     return reflection.isInstance(item, TypeExpr.$type);
 }
 
-export type MetacodeAstType = {
-    AssignStep: AssignStep
-    Call: Call
-    Command: Command
-    EffectBinding: EffectBinding
-    EffectFunction: EffectFunction
-    Effects: Effects
-    EnsureStep: EnsureStep
-    Field: Field
-    FollowTarget: FollowTarget
-    GatewayFunction: GatewayFunction
-    Gateways: Gateways
-    Import: Import
-    Literal: Literal
-    LookupFunction: LookupFunction
-    Lookups: Lookups
-    Member: Member
-    MetacodeFile: MetacodeFile
-    NamedType: NamedType
-    On: On
-    Pin: Pin
-    PrimaryType: PrimaryType
-    Primitive: Primitive
-    Query: Query
-    Spawn: Spawn
-    TypeBody: TypeBody
-    TypeDecl: TypeDecl
-    TypeExpr: TypeExpr
-}
-
 export class MetacodeAstReflection extends langium.AbstractAstReflection {
     override readonly types = {
+        ApiFile: {
+            name: ApiFile.$type,
+            properties: {
+                base: {
+                    name: ApiFile.base,
+                    optional: true
+                },
+                imports: {
+                    name: ApiFile.imports,
+                    defaultValue: [],
+                    optional: true
+                },
+                info: {
+                    name: ApiFile.info,
+                    optional: true
+                },
+                openapi: {
+                    name: ApiFile.openapi,
+                    optional: true
+                },
+                operations: {
+                    name: ApiFile.operations,
+                    defaultValue: [],
+                    optional: true
+                }
+            },
+            superTypes: []
+        },
+        ApiImport: {
+            name: ApiImport.$type,
+            properties: {
+                module: {
+                    name: ApiImport.module,
+                    referenceType: MetacodeFile.$type
+                }
+            },
+            superTypes: []
+        },
+        ApiInfo: {
+            name: ApiInfo.$type,
+            properties: {
+                fields: {
+                    name: ApiInfo.fields,
+                    defaultValue: [],
+                    optional: true
+                }
+            },
+            superTypes: []
+        },
         AssignStep: {
             name: AssignStep.$type,
             properties: {
@@ -598,6 +996,15 @@ export class MetacodeAstReflection extends langium.AbstractAstReflection {
                 }
             },
             superTypes: []
+        },
+        AuthClause: {
+            name: AuthClause.$type,
+            properties: {
+                scheme: {
+                    name: AuthClause.scheme
+                }
+            },
+            superTypes: [HttpMember.$type]
         },
         Call: {
             name: Call.$type,
@@ -640,6 +1047,15 @@ export class MetacodeAstReflection extends langium.AbstractAstReflection {
                 }
             },
             superTypes: [Member.$type]
+        },
+        DescriptionClause: {
+            name: DescriptionClause.$type,
+            properties: {
+                description: {
+                    name: DescriptionClause.description
+                }
+            },
+            superTypes: [HttpMember.$type]
         },
         EffectBinding: {
             name: EffectBinding.$type,
@@ -757,12 +1173,47 @@ export class MetacodeAstReflection extends langium.AbstractAstReflection {
             },
             superTypes: [Member.$type]
         },
+        HttpMember: {
+            name: HttpMember.$type,
+            properties: {
+            },
+            superTypes: []
+        },
+        HttpOperation: {
+            name: HttpOperation.$type,
+            properties: {
+                members: {
+                    name: HttpOperation.members,
+                    defaultValue: [],
+                    optional: true
+                },
+                method: {
+                    name: HttpOperation.method
+                },
+                path: {
+                    name: HttpOperation.path
+                }
+            },
+            superTypes: []
+        },
         Import: {
             name: Import.$type,
             properties: {
                 module: {
                     name: Import.module,
                     referenceType: MetacodeFile.$type
+                }
+            },
+            superTypes: []
+        },
+        InfoField: {
+            name: InfoField.$type,
+            properties: {
+                name: {
+                    name: InfoField.name
+                },
+                value: {
+                    name: InfoField.value
                 }
             },
             superTypes: []
@@ -816,6 +1267,19 @@ export class MetacodeAstReflection extends langium.AbstractAstReflection {
                 }
             },
             superTypes: [Member.$type]
+        },
+        MapsClause: {
+            name: MapsClause.$type,
+            properties: {
+                module: {
+                    name: MapsClause.module,
+                    referenceType: MetacodeFile.$type
+                },
+                operation: {
+                    name: MapsClause.operation
+                }
+            },
+            superTypes: [HttpMember.$type]
         },
         Member: {
             name: Member.$type,
@@ -882,6 +1346,44 @@ export class MetacodeAstReflection extends langium.AbstractAstReflection {
                 }
             },
             superTypes: []
+        },
+        ParamDecl: {
+            name: ParamDecl.$type,
+            properties: {
+                location: {
+                    name: ParamDecl.location
+                },
+                names: {
+                    name: ParamDecl.names,
+                    defaultValue: []
+                }
+            },
+            superTypes: []
+        },
+        ParamName: {
+            name: ParamName.$type,
+            properties: {
+                name: {
+                    name: ParamName.name
+                },
+                optional: {
+                    name: ParamName.optional,
+                    defaultValue: false,
+                    optional: true
+                }
+            },
+            superTypes: []
+        },
+        ParamsBlock: {
+            name: ParamsBlock.$type,
+            properties: {
+                params: {
+                    name: ParamsBlock.params,
+                    defaultValue: [],
+                    optional: true
+                }
+            },
+            superTypes: [HttpMember.$type]
         },
         Pin: {
             name: Pin.$type,
@@ -951,6 +1453,15 @@ export class MetacodeAstReflection extends langium.AbstractAstReflection {
                 }
             },
             superTypes: []
+        },
+        SummaryClause: {
+            name: SummaryClause.$type,
+            properties: {
+                summary: {
+                    name: SummaryClause.summary
+                }
+            },
+            superTypes: [HttpMember.$type]
         },
         TypeBody: {
             name: TypeBody.$type,

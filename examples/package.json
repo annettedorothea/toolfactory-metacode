@@ -34,7 +34,7 @@
         "audit:fix": "npm audit fix"
     },
     "dependencies": {
-        "@toolfactory.dev/mcp-runtime": "0.0.4"
+        "@toolfactory.dev/mcp-runtime": "0.0.5"
     },
     "devDependencies": {
         "@eslint/js": "^9.39.1",

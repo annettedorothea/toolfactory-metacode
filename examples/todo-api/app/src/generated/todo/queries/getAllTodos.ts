@@ -44,6 +44,8 @@ export async function executeGetAllTodos(
     try {
         await journal('start');
 
+        bag.categoryExists = await deps.lookups.hasCategory(bag.categoryId!);
+        await getAllTodosFunctions.ensureCategoryPresent(bag);
         bag.items = await deps.lookups.itemsByCategory(bag.categoryId!);
         await getAllTodosFunctions.computeTodoList(bag);
 

@@ -8,7 +8,7 @@ import { BAG_VERSION } from '../../generated/todo/todoTypes.js';
 import { createLoggingEffects } from '../logging/effects.js';
 import { DEFAULT_CATEGORY_ID, openTodoDb, type TodoSqlite } from '../sqlite/todoDb.js';
 import { header, readJsonBody, sendEmpty, sendJson, sendText } from './httpKit.js';
-import { buildProductRouteMap, createProductRoutes, productRouteKey } from './productRoutes.js';
+import { handleProductHttp } from '../../generated/http/productHttp.js';
 
 export type TodoApp = {
     app: http.RequestListener;
@@ -65,7 +65,6 @@ export function createTodoApp(
     };
     modules.logging = createLoggingApi(loggingDeps);
     const todo = deps.modules.todo;
-    const productRoutes = buildProductRouteMap(createProductRoutes());
 
     const handle: http.RequestListener = (req, res) => {
         void (async () => {
@@ -147,9 +146,16 @@ export function createTodoApp(
                     }
                 }
 
-                const route = productRoutes.get(productRouteKey(method, pathname));
-                if (route) {
-                    await route.handler({ todo, sqlite, req, res, url });
+                if (
+                    await handleProductHttp({
+                        apis: { todo },
+                        req,
+                        res,
+                        url,
+                        method,
+                        pathname
+                    })
+                ) {
                     return;
                 }
 

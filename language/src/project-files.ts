@@ -2,9 +2,17 @@ import { readdir, stat } from 'node:fs/promises';
 import path from 'node:path';
 
 export async function listSiblingMcodeFiles(projectRoot: string): Promise<string[]> {
+    return listSiblingFiles(projectRoot, '.mcode');
+}
+
+export async function listSiblingApiFiles(projectRoot: string): Promise<string[]> {
+    return listSiblingFiles(projectRoot, '.api');
+}
+
+async function listSiblingFiles(projectRoot: string, extension: string): Promise<string[]> {
     const entries = await readdir(projectRoot, { withFileTypes: true });
     return entries
-        .filter((entry) => entry.isFile() && entry.name.endsWith('.mcode'))
+        .filter((entry) => entry.isFile() && entry.name.endsWith(extension))
         .map((entry) => path.join(projectRoot, entry.name))
         .sort();
 }

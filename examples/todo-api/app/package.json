@@ -8,7 +8,7 @@
         "clean": "rm -rf out tsconfig.src.tsbuildinfo",
         "generate": "metacode generate .",
         "build": "test -d out || tsc -b tsconfig.src.json --force; tsc -b tsconfig.src.json",
-        "openapi": "npm run build && node scripts/emit-openapi.mjs",
+        "openapi": "metacode generate .",
         "test": "npm run build && node --test out/**/*.test.js",
         "start": "npm run build && TODO_DEV_EXECUTE=1 PORT=${PORT:-3000} node scripts/dev-server.mjs",
         "start:memory": "npm run build && TODO_DB=:memory: TODO_DEV_EXECUTE=1 PORT=${PORT:-3000} node scripts/dev-server.mjs",

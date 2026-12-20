@@ -79,13 +79,13 @@ export function createTodosGateways(baseUrl = ''): TodosGateways {
             const res = await fetch(
                 api(`/api/todos/all?categoryId=${encodeURIComponent(categoryId)}`)
             );
+            if (res.status === 400) {
+                return { found: false, todoList: [] };
+            }
             if (!res.ok) {
                 throw new Error(`fetchTodos failed: ${res.status}`);
             }
-            const body = await readJson<{ todoList: TodoItem[] | null }>(res);
-            if (body.todoList === null) {
-                return { found: false, todoList: [] };
-            }
+            const body = await readJson<{ todoList: TodoItem[] }>(res);
             return { found: true, todoList: body.todoList };
         },
 

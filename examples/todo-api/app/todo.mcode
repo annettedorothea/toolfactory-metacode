@@ -153,6 +153,8 @@ command clearDone(categoryId: String) {
 }
 
 query getAllTodos(categoryId: String): { todoList: TodoItem[] } {
+  categoryExists: Boolean = lookups.hasCategory
+  ensure categoryPresent
   items: TodoItem[] = lookups.itemsByCategory
   todoList: TodoItem[] = compute
 }

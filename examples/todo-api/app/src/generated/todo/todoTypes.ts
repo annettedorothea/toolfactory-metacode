@@ -170,6 +170,7 @@ export type GetAllTodosBag = {
     bagVersion: string
     credential?: string
     categoryId: string
+    categoryExists?: boolean
     items?: TodoItem[]
     todoList?: TodoItem[]
 };

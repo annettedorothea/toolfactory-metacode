@@ -493,6 +493,28 @@ describe('todo http api', () => {
             assert.equal(missingToggle.status, 400);
             assert.equal(missingToggle.text, 'todo with id no-such does not exist.');
 
+            const missingName = await call(
+                baseUrl,
+                '/api/category/create',
+                withApiKey({
+                    method: 'POST',
+                    ...jsonBody({})
+                })
+            );
+            assert.equal(missingName.status, 400);
+            assert.equal(missingName.text, 'name is required.');
+
+            const missingCreate = await call(baseUrl, '/api/todos/create', {
+                method: 'POST',
+                ...jsonBody({ categoryId: 'cat-work' })
+            });
+            assert.equal(missingCreate.status, 400);
+            assert.equal(missingCreate.text, 'description is required.');
+
+            const missingToggleId = await call(baseUrl, '/api/todos/toggle', { method: 'PUT' });
+            assert.equal(missingToggleId.status, 400);
+            assert.equal(missingToggleId.text, 'todoId is required.');
+
             const missingAll = await call(baseUrl, '/api/todos/toggle-all?categoryId=missing', {
                 method: 'PUT'
             });
@@ -505,12 +527,13 @@ describe('todo http api', () => {
             assert.equal(missingClear.status, 400);
             assert.equal(missingClear.text, 'category missing does not exist.');
 
-            assert.deepEqual(
-                JSON.parse((await call(baseUrl, '/api/todos/all?categoryId=missing')).text),
-                {
-                    todoList: null
-                }
-            );
+            const missingList = await call(baseUrl, '/api/todos/all?categoryId=missing');
+            assert.equal(missingList.status, 400);
+            assert.equal(missingList.text, 'category missing does not exist.');
+
+            const missingCategoryId = await call(baseUrl, '/api/todos/all');
+            assert.equal(missingCategoryId.status, 400);
+            assert.equal(missingCategoryId.text, 'categoryId is required.');
 
             assert.equal(
                 (
@@ -565,12 +588,9 @@ describe('todo http api', () => {
                 ).status,
                 200
             );
-            assert.deepEqual(
-                JSON.parse((await call(baseUrl, '/api/todos/all?categoryId=cat-mix')).text),
-                {
-                    todoList: null
-                }
-            );
+            const deletedList = await call(baseUrl, '/api/todos/all?categoryId=cat-mix');
+            assert.equal(deletedList.status, 400);
+            assert.equal(deletedList.text, 'category cat-mix does not exist.');
         } finally {
             await close();
         }

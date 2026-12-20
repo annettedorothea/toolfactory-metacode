@@ -2,30 +2,40 @@ import path from 'node:path';
 import { URI, type LangiumDocument } from 'langium';
 import { NodeFileSystem } from 'langium/node';
 import { createMetacodeServices } from '../metacode-module.js';
-import type { MetacodeFile } from '../generated/ast.js';
-import { isMetacodeFile } from '../generated/ast.js';
-import { listSiblingMcodeFiles, resolveMetacodeProjectDirs } from '../project-files.js';
+import type { ApiFile, MetacodeFile } from '../generated/ast.js';
+import { isApiFile, isMetacodeFile } from '../generated/ast.js';
+import {
+    listSiblingApiFiles,
+    listSiblingMcodeFiles,
+    resolveMetacodeProjectDirs
+} from '../project-files.js';
 
 export type LoadedWorkspace = {
     documents: LangiumDocument[];
     modules: MetacodeFile[];
+    api?: { file: ApiFile; fsPath: string };
     diagnostics: Array<{ uri: string; message: string; severity?: number }>;
     projectRoots: string[];
 };
 
 export async function loadMetacodePaths(inputPaths: string[]): Promise<LoadedWorkspace> {
     const projectRoots = await resolveMetacodeProjectDirs(inputPaths);
-    const files: string[] = [];
+    const mcodeFiles: string[] = [];
+    const apiFiles: string[] = [];
     for (const root of projectRoots) {
-        files.push(...(await listSiblingMcodeFiles(root)));
+        mcodeFiles.push(...(await listSiblingMcodeFiles(root)));
+        apiFiles.push(...(await listSiblingApiFiles(root)));
     }
-    if (files.length === 0) {
+    if (mcodeFiles.length === 0) {
         throw new Error('No .mcode files found.');
+    }
+    if (apiFiles.length > 1 && projectRoots.length === 1) {
+        throw new Error('Expected at most one .api file in the project directory.');
     }
 
     const { shared } = createMetacodeServices(NodeFileSystem);
     const documents: LangiumDocument[] = [];
-    for (const file of files) {
+    for (const file of [...mcodeFiles, ...apiFiles]) {
         const uri = URI.file(path.resolve(file));
         documents.push(await shared.workspace.LangiumDocuments.getOrCreateDocument(uri));
     }
@@ -33,6 +43,7 @@ export async function loadMetacodePaths(inputPaths: string[]): Promise<LoadedWor
 
     const diagnostics: LoadedWorkspace['diagnostics'] = [];
     const modules: MetacodeFile[] = [];
+    let api: LoadedWorkspace['api'];
     for (const document of documents) {
         for (const d of document.diagnostics ?? []) {
             diagnostics.push({
@@ -45,9 +56,15 @@ export async function loadMetacodePaths(inputPaths: string[]): Promise<LoadedWor
         if (isMetacodeFile(value)) {
             modules.push(value);
         }
+        if (isApiFile(value)) {
+            if (api) {
+                throw new Error('Expected at most one .api file in the project directory.');
+            }
+            api = { file: value, fsPath: document.uri.fsPath };
+        }
     }
 
-    return { documents, modules, diagnostics, projectRoots };
+    return { documents, modules, api, diagnostics, projectRoots };
 }
 
 export function hasErrors(diagnostics: LoadedWorkspace['diagnostics']): boolean {

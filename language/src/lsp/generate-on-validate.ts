@@ -1,11 +1,11 @@
 import path from 'node:path';
 import { DocumentState, URI, type LangiumDocument } from 'langium';
 import type { LangiumSharedServices } from 'langium/lsp';
-import { isMetacodeFile, type MetacodeFile } from '../generated/ast.js';
+import { isApiFile, isMetacodeFile, type ApiFile, type MetacodeFile } from '../generated/ast.js';
 import { generateProject } from '../generator/generate.js';
-import { listSiblingMcodeFiles } from '../project-files.js';
+import { listSiblingApiFiles, listSiblingMcodeFiles } from '../project-files.js';
 
-export { listSiblingMcodeFiles } from '../project-files.js';
+export { listSiblingApiFiles, listSiblingMcodeFiles } from '../project-files.js';
 
 export type GenerateProjectOutcome =
     | { status: 'generated'; projectRoot: string; written: number }
@@ -24,10 +24,14 @@ export function registerGenerateOnValidate(shared: LangiumSharedServices): void 
 
     shared.workspace.DocumentBuilder.onBuildPhase(DocumentState.Validated, (documents) => {
         for (const document of documents) {
-            if (document.uri.scheme !== 'file' || !document.uri.path.endsWith('.mcode')) {
+            if (document.uri.scheme !== 'file') {
                 continue;
             }
-            const projectRoot = path.dirname(document.uri.fsPath);
+            const fsPath = document.uri.fsPath;
+            if (!fsPath.endsWith('.mcode') && !fsPath.endsWith('.api')) {
+                continue;
+            }
+            const projectRoot = path.dirname(fsPath);
             if (generatingProjects.has(projectRoot)) {
                 continue;
             }
@@ -57,13 +61,21 @@ export async function generateProjectIfValid(
     }
     generatingProjects.add(projectRoot);
     try {
-        const files = await listSiblingMcodeFiles(projectRoot);
-        if (files.length === 0) {
+        const mcodeFiles = await listSiblingMcodeFiles(projectRoot);
+        if (mcodeFiles.length === 0) {
             return { status: 'skipped', projectRoot, reason: 'no-files' };
+        }
+        const apiFiles = await listSiblingApiFiles(projectRoot);
+        if (apiFiles.length > 1) {
+            return {
+                status: 'failed',
+                projectRoot,
+                message: 'Expected at most one .api file in the project directory.'
+            };
         }
 
         const documents: LangiumDocument[] = [];
-        for (const file of files) {
+        for (const file of [...mcodeFiles, ...apiFiles]) {
             documents.push(
                 await shared.workspace.LangiumDocuments.getOrCreateDocument(URI.file(file))
             );
@@ -71,6 +83,7 @@ export async function generateProjectIfValid(
         await shared.workspace.DocumentBuilder.build(documents, { validation: true });
 
         const modules: MetacodeFile[] = [];
+        let api: { file: ApiFile; fsPath: string } | undefined;
         let errorCount = 0;
         for (const document of documents) {
             const errors = (document.diagnostics ?? []).filter((d) => d.severity === 1);
@@ -79,16 +92,21 @@ export async function generateProjectIfValid(
                 continue;
             }
             const ast = document.parseResult.value;
-            if (!isMetacodeFile(ast)) {
-                return { status: 'skipped', projectRoot, reason: 'invalid-ast' };
+            if (isMetacodeFile(ast)) {
+                modules.push(ast);
+                continue;
             }
-            modules.push(ast);
+            if (isApiFile(ast)) {
+                api = { file: ast, fsPath: document.uri.fsPath };
+                continue;
+            }
+            return { status: 'skipped', projectRoot, reason: 'invalid-ast' };
         }
         if (errorCount > 0) {
             return { status: 'skipped', projectRoot, reason: 'validation-errors', errorCount };
         }
 
-        const result = await generateProject({ projectRoot, modules });
+        const result = await generateProject({ projectRoot, modules, api });
         return { status: 'generated', projectRoot, written: result.written.length };
     } catch (error) {
         const message = error instanceof Error ? error.message : String(error);

@@ -1,0 +1,183 @@
+import todo
+
+base "/api"
+openapi "../mcp/openapi/todo.openapi.yaml"
+
+info {
+  title: "Todo API"
+  version: "0.9.7"
+}
+
+GET "/categories" {
+  params {
+    query uuid?
+  }
+  maps todo.getAllCategories
+  summary: "List categories"
+  description: '''
+    List all categories ordered by name.
+    Each category has categoryId (UUID) and unique name.
+  '''
+}
+
+POST "/category/create" {
+  auth bearer
+  params {
+    body name
+    query uuid?
+  }
+  maps todo.createCategory
+  summary: "Create a category"
+  description: '''
+    Create a category. name is required and must be unique.
+    Requires demo API key (Authorization: Bearer demo-api-key).
+    Optional query uuid becomes the categoryId. Omit it and the server assigns one.
+    A fresh server already has the category named defaultCategory.
+    Returns { category: { categoryId, name } }.
+  '''
+}
+
+PUT "/category/update" {
+  auth bearer
+  params {
+    body categoryId, name
+    query uuid?
+  }
+  maps todo.updateCategory
+  summary: "Rename a category"
+  description: '''
+    Rename a category. categoryId and name are required in the body.
+    Requires demo API key (Authorization: Bearer demo-api-key).
+    The new name must be unique. categoryId stays stable.
+    Returns { category: { categoryId, name } }.
+  '''
+}
+
+DELETE "/category/delete" {
+  auth bearer
+  params {
+    query categoryId
+    query uuid?
+  }
+  maps todo.deleteCategory
+  summary: "Delete a category"
+  description: '''
+    Delete a category and every todo in it.
+    Requires demo API key (Authorization: Bearer demo-api-key).
+    Pass categoryId as a query parameter.
+  '''
+}
+
+POST "/todos/create" {
+  params {
+    body description, categoryId, dueDate?, assignee?
+    query uuid?
+  }
+  maps todo.createTodo
+  summary: "Create a todo"
+  description: '''
+    Create a todo in an existing category. description and categoryId are required.
+    Optional dueDate (date or date-time string).
+    Optional assignee (free-text name).
+    Optional query uuid becomes the todo id. Omit it and the server assigns one.
+    Returns { todo } with id, description, done, createdDateTime, categoryId, and optional dueDate/assignee.
+  '''
+}
+
+GET "/todos/all" {
+  params {
+    query categoryId
+    query uuid?
+  }
+  maps todo.getAllTodos
+  summary: "List todos in a category"
+  description: '''
+    List todos of one category. Pass categoryId as a query parameter.
+    The category must already exist.
+    The list is ordered by dueDate ascending; todos without dueDate come last.
+    Each item has id, description, done, and optional dueDate/assignee.
+  '''
+}
+
+PUT "/todos/toggle" {
+  params {
+    query todoId
+    query uuid?
+  }
+  maps todo.toggleTodo
+  summary: "Toggle a todo"
+  description: '''
+    Flip done for one todo. Pass todoId as a query parameter.
+    A second call flips it back.
+    The todo must already exist.
+    Returns { todo } with the updated done flag.
+  '''
+}
+
+PUT "/todos/toggle-all" {
+  params {
+    query categoryId
+    query uuid?
+  }
+  maps todo.toggleAll
+  summary: "Toggle all todos in a category"
+  description: '''
+    Toggle every todo in a category. Pass categoryId as a query parameter.
+    When any todo is open, every open todo becomes done and done todos stay done.
+    When every todo is done, every todo becomes open.
+    The category must already exist.
+  '''
+}
+
+PUT "/todos/update" {
+  params {
+    body todoId, description, dueDate?
+    query uuid?
+  }
+  maps todo.updateTodo
+  summary: "Update a todo"
+  description: '''
+    Replace description and optional dueDate of one todo.
+    todoId and description are required in the body.
+    Call getAllTodos to see the update.
+  '''
+}
+
+DELETE "/todos/delete" {
+  params {
+    query todoId
+    query uuid?
+  }
+  maps todo.deleteTodo
+  summary: "Delete a todo"
+  description: '''
+    Delete one todo. Pass todoId as a query parameter.
+    The todo no longer appears in getAllTodos.
+  '''
+}
+
+DELETE "/todos/clear-done" {
+  params {
+    query categoryId
+    query uuid?
+  }
+  maps todo.clearDone
+  summary: "Clear done todos"
+  description: '''
+    Delete every done todo in a category. Open todos stay.
+    Pass categoryId as a query parameter.
+    The category must already exist.
+  '''
+}
+
+GET "/users/names" {
+  params {
+    query uuid?
+  }
+  maps todo.getUserNames
+  summary: "List suggested user names"
+  description: '''
+    Return the hardcoded list of suggested assignee names.
+    Used by the UI for assignee autocomplete; createTodo still accepts free-text assignee.
+  '''
+}

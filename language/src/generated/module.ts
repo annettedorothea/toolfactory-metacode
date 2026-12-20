@@ -5,11 +5,18 @@
 
 import type { LangiumSharedCoreServices, LangiumCoreServices, LangiumGeneratedCoreServices, LangiumGeneratedSharedCoreServices, LanguageMetaData, Module } from 'langium';
 import { MetacodeAstReflection } from './ast.js';
-import { MetacodeGrammar } from './grammar.js';
+import { MetacodeGrammar, MetacodeApiGrammar } from './grammar.js';
 
 export const MetacodeLanguageMetaData = {
     languageId: 'metacode',
     fileExtensions: ['.mcode'],
+    caseInsensitive: false,
+    mode: 'development'
+} as const satisfies LanguageMetaData;
+
+export const MetacodeApiLanguageMetaData = {
+    languageId: 'metacode-api',
+    fileExtensions: ['.api'],
     caseInsensitive: false,
     mode: 'development'
 } as const satisfies LanguageMetaData;
@@ -21,5 +28,11 @@ export const MetacodeGeneratedSharedModule: Module<LangiumSharedCoreServices, La
 export const MetacodeGeneratedModule: Module<LangiumCoreServices, LangiumGeneratedCoreServices> = {
     Grammar: () => MetacodeGrammar(),
     LanguageMetaData: () => MetacodeLanguageMetaData,
+    parser: {}
+};
+
+export const MetacodeApiGeneratedModule: Module<LangiumCoreServices, LangiumGeneratedCoreServices> = {
+    Grammar: () => MetacodeApiGrammar(),
+    LanguageMetaData: () => MetacodeApiLanguageMetaData,
     parser: {}
 };
