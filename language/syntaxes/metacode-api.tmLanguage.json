@@ -8,7 +8,7 @@
         },
         {
             "name": "keyword.control.metacode-api",
-            "match": "\\b(description|openapi|summary|bearer|DELETE|import|params|query|auth|base|body|info|maps|path|POST|GET|PUT)\\b"
+            "match": "\\b(description|summary|bearer|DELETE|import|params|query|auth|base|body|info|maps|path|POST|GET|PUT)\\b"
         },
         {
             "name": "string.quoted.double.metacode-api",

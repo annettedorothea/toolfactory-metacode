@@ -124,7 +124,6 @@ export namespace MetacodeApi {
         | "import"
         | "info"
         | "maps"
-        | "openapi"
         | "params"
         | "path"
         | "query"
@@ -203,7 +202,6 @@ export interface ApiFile extends langium.AstNode {
     base?: string;
     imports: Array<ApiImport>;
     info?: ApiInfo;
-    openapi?: string;
     operations: Array<HttpOperation>;
 }
 
@@ -212,7 +210,6 @@ export const ApiFile = {
     base: 'base',
     imports: 'imports',
     info: 'info',
-    openapi: 'openapi',
     operations: 'operations'
 } as const;
 
@@ -250,10 +247,10 @@ export function isApiInfo(item: unknown): item is ApiInfo {
     return reflection.isInstance(item, ApiInfo.$type);
 }
 
-export type ApiKeyword = 'auth' | 'base' | 'bearer' | 'body' | 'description' | 'import' | 'info' | 'maps' | 'openapi' | 'params' | 'path' | 'query' | 'summary';
+export type ApiKeyword = 'auth' | 'base' | 'bearer' | 'body' | 'description' | 'import' | 'info' | 'maps' | 'params' | 'path' | 'query' | 'summary';
 
 export function isApiKeyword(item: unknown): item is ApiKeyword {
-    return item === 'description' || item === 'summary' || item === 'query' || item === 'path' || item === 'body' || item === 'params' || item === 'maps' || item === 'auth' || item === 'base' || item === 'info' || item === 'import' || item === 'openapi' || item === 'bearer';
+    return item === 'description' || item === 'summary' || item === 'query' || item === 'path' || item === 'body' || item === 'params' || item === 'maps' || item === 'auth' || item === 'base' || item === 'info' || item === 'import' || item === 'bearer';
 }
 
 export type ApiText = string;
@@ -927,10 +924,6 @@ export class MetacodeAstReflection extends langium.AbstractAstReflection {
                 },
                 info: {
                     name: ApiFile.info,
-                    optional: true
-                },
-                openapi: {
-                    name: ApiFile.openapi,
                     optional: true
                 },
                 operations: {

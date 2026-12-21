@@ -5,7 +5,6 @@ import "./metacode";
 entry ApiFile:
     imports+=ApiImport*
     ('base' base=STRING)?
-    ('openapi' openapi=STRING)?
     info=ApiInfo?
     operations+=HttpOperation*;
 
@@ -46,7 +45,7 @@ ParamIdent returns string:
 
 ApiKeyword returns string:
     'description' | 'summary' | 'query' | 'path' | 'body' | 'params' | 'maps'
-    | 'auth' | 'base' | 'info' | 'import' | 'openapi' | 'bearer';
+    | 'auth' | 'base' | 'info' | 'import' | 'bearer';
 
 MapsClause:
     'maps' module=[MetacodeFile:ID] '.' operation=ID;

@@ -30,6 +30,7 @@ async function walk(dir) {
             continue;
         }
         if (
+            entry.name === 'metacode.config.json' ||
             entry.name.endsWith('.tsbuildinfo') ||
             entry.name.endsWith('.sqlite') ||
             entry.name.endsWith('.sqlite-journal')

@@ -7,4 +7,5 @@ out
 **/*.tsbuildinfo
 **/src/generated
 **/generated/**
+**/src/http/productClient.ts
 package-lock.json

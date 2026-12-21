@@ -147,9 +147,39 @@ Each **command** runs in `deps.transaction.run('<module>.<op>', …)` (includes 
 ### Vanilla FE (client)
 
 - Effects → UI state (drafts, lists, route, edit mode); lookups usually omitted.
-- Gateways → call into the HTTP API (`field: T = gateways.fn`).
+- Gateways → call into the HTTP API (`field: T = gateways.fn`). Implement `*Gateways` in `src/adapters/gateways.ts`; call the generated HTTP client, then map onto the UI-port (`Boolean`, unwrap, 400/`found`, 409/`conflict`).
 - Prefer `call` chains via `modules.commons|categories|todos.…`: UI event → local command → `submit*` (gateway) → `reload*`.
 - Multiple `on` branches for keys/validation (`enter` / `esc` / `empty` / `conflict`).
+
+### `.api` (HTTP)
+
+Header order: `import`, `base`, then `info`, then operations.
+
+```text
+import todo
+base "/api"
+```
+
+Output paths live in a local `metacode.config.json` on the API project. That file is gitignored. Copy [`todo-api/app/metacode.config.example.json`](todo-api/app/metacode.config.example.json) to `metacode.config.json` and adapt the paths. Generate reads only `metacode.config.json`; the example file is unused. Missing file or key generates nothing for that artefact. Paths are relative to the project root. The parent directory of each configured path must already exist — generate does not create sibling module folders.
+
+```json
+{
+    "openapi": "../mcp/openapi/todo.openapi.yaml",
+    "client": "../../todo-ui/vanilla/src/http/productClient.ts",
+    "devMcpCatalog": {
+        "pathPrefix": "/dev/execute",
+        "modules": ["todo"],
+        "out": "../mcp-dev/src/todo/generated/adapters/mcp/catalog.json"
+    }
+}
+```
+
+- Generate always writes the HTTP router from `.api` + mapped `.mcode` (into the API project).
+- `openapi` and `client` are optional. Generate writes OpenAPI / Fetch-Client only when those keys are set. The client path must sit in a **browser** project (`tsconfig` `lib` includes `DOM`).
+- Same rule for `devMcpCatalog`.
+- Client methods: `{module}{Op}` (`todoGetAllTodos`). Types come from the mapped `.mcode`.
+- FE-`gateways { }` stay UI ports; they are not generated from `.api`.
+- API, UI, and MCP packages stay self-contained. Checking out MCP without wiring the API config does not generate OpenAPI into MCP; commit or copy the YAML, or set `openapi`.
 
 | Concern         | API modules (`todo` + `logging`) | FE modules (`commons` / `categories` / `todos`) |
 | --------------- | -------------------------------- | ----------------------------------------------- |
@@ -168,3 +198,4 @@ Each **command** runs in `deps.transaction.run('<module>.<op>', …)` (includes 
 5. Use `[]` for `call` / `spawn`; bare name for `ensure`.
 6. Name outcomes (`on …`); with ≥2, `resolveOutcome` returns those strings.
 7. Generate → fill new `*Functions` stubs → implement or extend adapters.
+8. If the FE calls Product HTTP: set `client` in `metacode.config.json` to a path in the browser project (parent dir must exist), generate, then map client methods in the gateway adapter.

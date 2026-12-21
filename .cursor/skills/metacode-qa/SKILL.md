@@ -111,7 +111,7 @@ Manual. Do not claim this passed without **weiter**.
       FE `commons.mcode` / `categories.mcode` / `todos.mcode`).
     - **Validator:** introduce a small error → diagnostics; fix → clean.
     - **Generator:** save a valid change → `src/generated/**` updates (and
-      OpenAPI YAML when saving `.api`). Output channel **Metacode** if errors.
+      OpenAPI YAML and HTTP client when saving `.api` if local `metacode.config.json` sets those paths; copy from `metacode.config.example.json` first). Output channel **Metacode** if errors.
 3. Optional manual demo sweep (separate terminal, repo root):
 
 ```sh

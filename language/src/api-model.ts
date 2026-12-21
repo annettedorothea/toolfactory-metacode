@@ -48,7 +48,6 @@ export type ResolvedHttpOperation = {
 export type ApiModel = {
     file: ApiFile;
     base: string;
-    openapi?: string;
     title: string;
     version: string;
     imports: string[];
@@ -162,7 +161,6 @@ export function resolveApiModel(file: ApiFile, modules: MetacodeFile[]): ApiMode
     return {
         file,
         base,
-        openapi: apiString(file.openapi),
         title: info.get('title') ?? 'API',
         version: info.get('version') ?? '0.0.0',
         imports: file.imports.map((entry) => apiModuleName(entry.module)),

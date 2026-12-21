@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdtemp, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { describe, it } from 'node:test';
@@ -33,6 +33,7 @@ query listItems(): { itemId: String } {
         );
 
         const outCatalog = path.join(projectRoot, 'out', 'catalog.json');
+        await mkdir(path.join(projectRoot, 'out'));
         await writeFile(
             path.join(projectRoot, 'metacode.config.json'),
             JSON.stringify({
@@ -111,6 +112,7 @@ command pong(value: String, count: Integer, ratio: Float) {
 }
 `
         );
+        await mkdir(path.join(projectRoot, 'out'));
         await writeFile(
             path.join(projectRoot, 'metacode.config.json'),
             JSON.stringify({
@@ -173,6 +175,7 @@ command createItem(title: String): { itemId: String } {
 `
         );
 
+        await mkdir(path.join(projectRoot, 'out', 'dev'), { recursive: true });
         await writeFile(
             path.join(projectRoot, 'metacode.config.json'),
             JSON.stringify({
@@ -217,6 +220,7 @@ command ping() {
 }
 `
         );
+        await mkdir(path.join(projectRoot, 'out'));
         await writeFile(
             path.join(projectRoot, 'metacode.config.json'),
             JSON.stringify({
@@ -253,6 +257,37 @@ command ping() {
         assert.deepEqual(reset.inputSchema.required, []);
         assert.ok(reset.inputSchema.properties.id);
         assert.equal(reset.binding.path, '/dev/execute/demo/reset');
+    });
+
+    it('rejects catalog out when the parent directory is missing', async () => {
+        const projectRoot = await mkdtemp(path.join(os.tmpdir(), 'metacode-catparent-'));
+        await writeFile(
+            path.join(projectRoot, 'package.json'),
+            JSON.stringify({ name: 'catparent-fixture', version: '0.0.1' })
+        );
+        await writeFile(
+            path.join(projectRoot, 'demo.mcode'),
+            `module demo
+version v1
+command ping() {
+}
+`
+        );
+        await writeFile(
+            path.join(projectRoot, 'metacode.config.json'),
+            JSON.stringify({
+                devMcpCatalog: {
+                    pathPrefix: '/dev/execute',
+                    modules: ['demo'],
+                    out: './out/catalog.json'
+                }
+            })
+        );
+        const loaded = await loadMetacodePaths([projectRoot]);
+        await assert.rejects(
+            () => generateProject({ projectRoot, modules: loaded.modules }),
+            /parent directory does not exist/
+        );
     });
 
     it('skips emit without config', async () => {

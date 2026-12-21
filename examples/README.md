@@ -46,6 +46,7 @@ mit Body-Feld `names`.
   **optionale** Gateway-Stubs im Body, `dev_todo_reset` (Clean-State);
   gleiche DB wie Product.
 - FE spricht nur Product `/api` an (kein FE-MCP, keine Vite-`/dev/execute`-Bridge).
+- `.api` erzeugt den HTTP-Router. OpenAPI, HTTP-Client und Dev-MCP-Catalog nur aus einer lokalen `todo-api/app/metacode.config.json` (gitignored). Vorlage: `metacode.config.example.json` kopieren und Pfade anpassen; generate liest die Example-Datei nicht. Fehlende Datei oder Schlüssel → nichts. Parent-Ordner muss existieren; fehlende Sibling-Module legt generate nicht an. `client` nur in ein Browser-Projekt (tsconfig `lib` mit `DOM`; Demo: `todo-ui/vanilla/src/http/`). Client-Methoden heißen `{module}{Op}`. Vanilla-Adapter mappt sie auf die UI-`gateways`.
 
 FE-Module: `commons` / `categories` / `todos` (cross-module `call`). API: `todo` +
 `logging` (cross-module `spawn`). Dev tool names: `dev_{module}_{op}` (z. B.

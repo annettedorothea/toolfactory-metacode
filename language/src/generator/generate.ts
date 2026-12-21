@@ -4,13 +4,15 @@ import type { ApiFile, MetacodeFile } from '../generated/ast.js';
 import { isMetacodeFile } from '../generated/ast.js';
 import { resolveApiModel } from '../api-model.js';
 import { emitProductHttp } from './emit-http.js';
+import { emitProductClient } from './emit-http-client.js';
+import { isBrowserProject } from './browser-project.js';
 import { emitOpenApiYaml } from './emit-openapi.js';
 import {
     emitDevMcpCatalog,
     emitDevModuleJson,
-    parseDevMcpCatalogConfig,
     type DevMcpCatalogConfig
 } from './emit-dev-mcp-catalog.js';
+import { loadProjectConfig } from './project-config.js';
 import {
     emitCommandFunctionsInterface,
     emitCommandOrchestration,
@@ -202,11 +204,22 @@ async function emitApiArtifacts(options: {
         emitProductHttp(model),
         written
     );
-    const openapiRel = model.openapi ?? 'openapi.yaml';
-    const openapiOut = path.resolve(path.dirname(api.fsPath), openapiRel);
-    await mkdir(path.dirname(openapiOut), { recursive: true });
-    await writeFile(openapiOut, emitOpenApiYaml(model, modules), 'utf8');
-    written.push(openapiOut);
+    const config = await loadProjectConfig(projectRoot);
+    if (config.client) {
+        const clientOut = path.resolve(projectRoot, config.client);
+        await requireExistingParent(clientOut, `client path '${config.client}'`);
+        if (!(await isBrowserProject(path.dirname(clientOut)))) {
+            throw new Error(
+                `client path '${config.client}' is not inside a browser project (tsconfig lib must include DOM).`
+            );
+        }
+        await writeExisting(clientOut, emitProductClient(model, modules), written);
+    }
+    if (config.openapi) {
+        const openapiOut = path.resolve(projectRoot, config.openapi);
+        await requireExistingParent(openapiOut, `openapi path '${config.openapi}'`);
+        await writeExisting(openapiOut, emitOpenApiYaml(model, modules), written);
+    }
 }
 
 async function maybeEmitMcpCatalogs(options: {
@@ -215,20 +228,14 @@ async function maybeEmitMcpCatalogs(options: {
     written: string[];
 }): Promise<void> {
     const { projectRoot, modules, written } = options;
-    const configPath = path.join(projectRoot, 'metacode.config.json');
-    let configRaw: unknown;
-    try {
-        configRaw = JSON.parse(await readFile(configPath, 'utf8'));
-    } catch (error) {
-        if (isErrnoException(error) && error.code === 'ENOENT') {
-            return;
-        }
-        throw error;
-    }
-
-    const dev = parseDevMcpCatalogConfig(configRaw);
-    if (dev) {
-        await writeMcpCatalog({ projectRoot, modules, written, config: dev });
+    const config = await loadProjectConfig(projectRoot);
+    if (config.devMcpCatalog) {
+        await writeMcpCatalog({
+            projectRoot,
+            modules,
+            written,
+            config: config.devMcpCatalog
+        });
     }
 }
 
@@ -252,21 +259,31 @@ async function writeMcpCatalog(options: {
 
     const catalog = emitDevMcpCatalog(models, config);
     const catalogOut = path.resolve(projectRoot, config.out);
-    await mkdir(path.dirname(catalogOut), { recursive: true });
-    await writeFile(catalogOut, `${JSON.stringify(catalog, null, 4)}\n`, 'utf8');
-    written.push(catalogOut);
+    await requireExistingParent(catalogOut, `devMcpCatalog.out '${config.out}'`);
+    await writeExisting(catalogOut, `${JSON.stringify(catalog, null, 4)}\n`, written);
 
     const moduleOut = path.join(path.dirname(catalogOut), 'module.json');
     const serverLabel = config.modules.join('-');
-    await writeFile(
+    await writeExisting(
         moduleOut,
         emitDevModuleJson({
             serverName: `toolfactory-mcp-${serverLabel}-dev`,
             catalogFileName: path.basename(catalogOut)
         }),
-        'utf8'
+        written
     );
-    written.push(moduleOut);
+}
+
+async function requireExistingParent(filePath: string, label: string): Promise<void> {
+    const parent = path.dirname(filePath);
+    if (!(await exists(parent))) {
+        throw new Error(`${label}: parent directory does not exist: ${parent}`);
+    }
+}
+
+async function writeExisting(filePath: string, content: string, written: string[]): Promise<void> {
+    await writeFile(filePath, content, 'utf8');
+    written.push(filePath);
 }
 
 async function readAppVersion(projectRoot: string): Promise<string> {
@@ -281,10 +298,6 @@ async function readAppVersion(projectRoot: string): Promise<string> {
         // fall through
     }
     throw new Error(`Could not read version from ${packagePath}`);
-}
-
-function isErrnoException(error: unknown): error is NodeJS.ErrnoException {
-    return error instanceof Error && 'code' in error;
 }
 
 async function writeGenerated(filePath: string, content: string, written: string[]): Promise<void> {

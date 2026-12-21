@@ -17,3 +17,4 @@ extension/syntaxes/
 .cursor/plans/*
 .local/*
 .npmrc
+**/metacode.config.json

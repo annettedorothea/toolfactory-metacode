@@ -1,7 +1,6 @@
 import todo
 
 base "/api"
-openapi "../mcp/openapi/todo.openapi.yaml"
 
 info {
   title: "Todo API"

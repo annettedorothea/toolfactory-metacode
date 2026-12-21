@@ -80,7 +80,8 @@ function printHelp(): void {
 
 <projectDir> must be a directory containing *.mcode files (not a single .mcode file).
 generate writes src/generated/** (always) and src/<module>/*Functions.ts (only if missing).
-If the directory contains a .api file, generate also writes the HTTP router and OpenAPI YAML.
+If the directory contains a .api file, generate also writes the HTTP router.
+OpenAPI YAML, HTTP client, and Dev MCP catalog are written only when metacode.config.json sets openapi, client, and/or devMcpCatalog. Copy metacode.config.example.json to metacode.config.json if you have a template; generate does not read the example file. Paths are relative to the project root; the parent directory must already exist. The HTTP client is written only when the client path sits in a browser project (tsconfig lib includes DOM).
 All artefacts are emitted from templates — nothing is copied from disk.`);
 }
 

@@ -1,4 +1,6 @@
 {
+    "openapi": "../mcp/openapi/todo.openapi.yaml",
+    "client": "../../todo-ui/vanilla/src/http/productClient.ts",
     "devMcpCatalog": {
         "pathPrefix": "/dev/execute",
         "modules": ["todo"],

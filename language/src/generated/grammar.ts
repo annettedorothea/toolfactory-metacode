@@ -1935,28 +1935,6 @@ export const MetacodeApiGrammar = (): Grammar => loadedMetacodeApiGrammar ?? (lo
             "cardinality": "?"
           },
           {
-            "$type": "Group",
-            "elements": [
-              {
-                "$type": "Keyword",
-                "value": "openapi"
-              },
-              {
-                "$type": "Assignment",
-                "feature": "openapi",
-                "operator": "=",
-                "terminal": {
-                  "$type": "RuleCall",
-                  "rule": {
-                    "$ref": "#/rules@50"
-                  },
-                  "arguments": []
-                }
-              }
-            ],
-            "cardinality": "?"
-          },
-          {
             "$type": "Assignment",
             "feature": "info",
             "operator": "=",
@@ -2464,10 +2442,6 @@ export const MetacodeApiGrammar = (): Grammar => loadedMetacodeApiGrammar ?? (lo
           {
             "$type": "Keyword",
             "value": "import"
-          },
-          {
-            "$type": "Keyword",
-            "value": "openapi"
           },
           {
             "$type": "Keyword",
