@@ -31,14 +31,12 @@ base "/api"
 GET "/todos/all" {
   params {
     query categoryId
-    query uuid?
   }
   maps todo.getAllTodos
 }
 POST "/todos/create" {
   params {
     body description, categoryId, dueDate?
-    query uuid?
   }
   maps todo.createTodo
 }

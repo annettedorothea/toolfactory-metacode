@@ -16,7 +16,7 @@ type ProductHttpCtx = {
 export async function handleProductHttp(ctx: ProductHttpCtx & { method: string; pathname: string }): Promise<boolean> {
     switch (`${ctx.method} ${ctx.pathname}`) {
         case "GET /api/categories": {
-            const result = await ctx.apis.todo.getAllCategories({} as Parameters<ProductHttpApis["todo"]["getAllCategories"]>[0], callOptions(ctx.url, ctx.req));
+            const result = await ctx.apis.todo.getAllCategories({} as Parameters<ProductHttpApis["todo"]["getAllCategories"]>[0], callOptions(ctx.req));
             sendJson(ctx.res, 200, result);
             return true;
         }
@@ -27,7 +27,7 @@ export async function handleProductHttp(ctx: ProductHttpCtx & { method: string; 
             }
             const result = await ctx.apis.todo.createCategory({
                 name: parsed.body["name"]
-            } as Parameters<ProductHttpApis["todo"]["createCategory"]>[0], callOptions(ctx.url, ctx.req));
+            } as Parameters<ProductHttpApis["todo"]["createCategory"]>[0], callOptions(ctx.req));
             sendJson(ctx.res, 200, result);
             return true;
         }
@@ -39,14 +39,14 @@ export async function handleProductHttp(ctx: ProductHttpCtx & { method: string; 
             const result = await ctx.apis.todo.updateCategory({
                 categoryId: parsed.body["categoryId"],
                 name: parsed.body["name"]
-            } as Parameters<ProductHttpApis["todo"]["updateCategory"]>[0], callOptions(ctx.url, ctx.req));
+            } as Parameters<ProductHttpApis["todo"]["updateCategory"]>[0], callOptions(ctx.req));
             sendJson(ctx.res, 200, result);
             return true;
         }
         case "DELETE /api/category/delete": {
             await ctx.apis.todo.deleteCategory({
                 categoryId: ctx.url.searchParams.get("categoryId") ?? ''
-            } as Parameters<ProductHttpApis["todo"]["deleteCategory"]>[0], callOptions(ctx.url, ctx.req));
+            } as Parameters<ProductHttpApis["todo"]["deleteCategory"]>[0], callOptions(ctx.req));
             sendEmpty(ctx.res);
             return true;
         }
@@ -60,28 +60,28 @@ export async function handleProductHttp(ctx: ProductHttpCtx & { method: string; 
                 categoryId: parsed.body["categoryId"],
                 dueDate: parsed.body["dueDate"],
                 assignee: parsed.body["assignee"]
-            } as Parameters<ProductHttpApis["todo"]["createTodo"]>[0], callOptions(ctx.url, ctx.req));
+            } as Parameters<ProductHttpApis["todo"]["createTodo"]>[0], callOptions(ctx.req));
             sendJson(ctx.res, 200, result);
             return true;
         }
         case "GET /api/todos/all": {
             const result = await ctx.apis.todo.getAllTodos({
                 categoryId: ctx.url.searchParams.get("categoryId") ?? ''
-            } as Parameters<ProductHttpApis["todo"]["getAllTodos"]>[0], callOptions(ctx.url, ctx.req));
+            } as Parameters<ProductHttpApis["todo"]["getAllTodos"]>[0], callOptions(ctx.req));
             sendJson(ctx.res, 200, result);
             return true;
         }
         case "PUT /api/todos/toggle": {
             const result = await ctx.apis.todo.toggleTodo({
                 todoId: ctx.url.searchParams.get("todoId") ?? ''
-            } as Parameters<ProductHttpApis["todo"]["toggleTodo"]>[0], callOptions(ctx.url, ctx.req));
+            } as Parameters<ProductHttpApis["todo"]["toggleTodo"]>[0], callOptions(ctx.req));
             sendJson(ctx.res, 200, result);
             return true;
         }
         case "PUT /api/todos/toggle-all": {
             await ctx.apis.todo.toggleAll({
                 categoryId: ctx.url.searchParams.get("categoryId") ?? ''
-            } as Parameters<ProductHttpApis["todo"]["toggleAll"]>[0], callOptions(ctx.url, ctx.req));
+            } as Parameters<ProductHttpApis["todo"]["toggleAll"]>[0], callOptions(ctx.req));
             sendEmpty(ctx.res);
             return true;
         }
@@ -94,26 +94,26 @@ export async function handleProductHttp(ctx: ProductHttpCtx & { method: string; 
                 todoId: parsed.body["todoId"],
                 description: parsed.body["description"],
                 dueDate: parsed.body["dueDate"]
-            } as Parameters<ProductHttpApis["todo"]["updateTodo"]>[0], callOptions(ctx.url, ctx.req));
+            } as Parameters<ProductHttpApis["todo"]["updateTodo"]>[0], callOptions(ctx.req));
             sendEmpty(ctx.res);
             return true;
         }
         case "DELETE /api/todos/delete": {
             await ctx.apis.todo.deleteTodo({
                 todoId: ctx.url.searchParams.get("todoId") ?? ''
-            } as Parameters<ProductHttpApis["todo"]["deleteTodo"]>[0], callOptions(ctx.url, ctx.req));
+            } as Parameters<ProductHttpApis["todo"]["deleteTodo"]>[0], callOptions(ctx.req));
             sendEmpty(ctx.res);
             return true;
         }
         case "DELETE /api/todos/clear-done": {
             await ctx.apis.todo.clearDone({
                 categoryId: ctx.url.searchParams.get("categoryId") ?? ''
-            } as Parameters<ProductHttpApis["todo"]["clearDone"]>[0], callOptions(ctx.url, ctx.req));
+            } as Parameters<ProductHttpApis["todo"]["clearDone"]>[0], callOptions(ctx.req));
             sendEmpty(ctx.res);
             return true;
         }
         case "GET /api/users/names": {
-            const result = await ctx.apis.todo.getUserNames({} as Parameters<ProductHttpApis["todo"]["getUserNames"]>[0], callOptions(ctx.url, ctx.req));
+            const result = await ctx.apis.todo.getUserNames({} as Parameters<ProductHttpApis["todo"]["getUserNames"]>[0], callOptions(ctx.req));
             sendJson(ctx.res, 200, result);
             return true;
         }

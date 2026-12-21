@@ -19,7 +19,6 @@ protected createCategory {
     title: "Create a category"
     description: '''
         Create a category. name is required and must be unique.
-        Optional query uuid becomes the categoryId. Omit it and the server assigns one.
         A fresh server already has the category named defaultCategory.
         Returns { category: { categoryId, name } }.
     '''
@@ -64,7 +63,6 @@ public createTodo {
     description: '''
         Create a todo in an existing category. description and categoryId are required.
         Optional dueDate (date or date-time string).
-        Optional query uuid becomes the todo id. Omit it and the server assigns one.
         Returns { todo } with id, description, done, createdDateTime, categoryId, and optional dueDate.
     '''
     annotations: {

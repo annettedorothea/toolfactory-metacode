@@ -9,9 +9,6 @@ info {
 }
 
 GET "/categories" {
-  params {
-    query uuid?
-  }
   maps todo.getAllCategories
   summary: "List categories"
   description: '''
@@ -24,14 +21,12 @@ POST "/category/create" {
   auth bearer
   params {
     body name
-    query uuid?
   }
   maps todo.createCategory
   summary: "Create a category"
   description: '''
     Create a category. name is required and must be unique.
     Requires demo API key (Authorization: Bearer demo-api-key).
-    Optional query uuid becomes the categoryId. Omit it and the server assigns one.
     A fresh server already has the category named defaultCategory.
     Returns { category: { categoryId, name } }.
   '''
@@ -41,7 +36,6 @@ PUT "/category/update" {
   auth bearer
   params {
     body categoryId, name
-    query uuid?
   }
   maps todo.updateCategory
   summary: "Rename a category"
@@ -57,7 +51,6 @@ DELETE "/category/delete" {
   auth bearer
   params {
     query categoryId
-    query uuid?
   }
   maps todo.deleteCategory
   summary: "Delete a category"
@@ -71,7 +64,6 @@ DELETE "/category/delete" {
 POST "/todos/create" {
   params {
     body description, categoryId, dueDate?, assignee?
-    query uuid?
   }
   maps todo.createTodo
   summary: "Create a todo"
@@ -79,7 +71,6 @@ POST "/todos/create" {
     Create a todo in an existing category. description and categoryId are required.
     Optional dueDate (date or date-time string).
     Optional assignee (free-text name).
-    Optional query uuid becomes the todo id. Omit it and the server assigns one.
     Returns { todo } with id, description, done, createdDateTime, categoryId, and optional dueDate/assignee.
   '''
 }
@@ -87,7 +78,6 @@ POST "/todos/create" {
 GET "/todos/all" {
   params {
     query categoryId
-    query uuid?
   }
   maps todo.getAllTodos
   summary: "List todos in a category"
@@ -102,7 +92,6 @@ GET "/todos/all" {
 PUT "/todos/toggle" {
   params {
     query todoId
-    query uuid?
   }
   maps todo.toggleTodo
   summary: "Toggle a todo"
@@ -117,7 +106,6 @@ PUT "/todos/toggle" {
 PUT "/todos/toggle-all" {
   params {
     query categoryId
-    query uuid?
   }
   maps todo.toggleAll
   summary: "Toggle all todos in a category"
@@ -132,7 +120,6 @@ PUT "/todos/toggle-all" {
 PUT "/todos/update" {
   params {
     body todoId, description, dueDate?
-    query uuid?
   }
   maps todo.updateTodo
   summary: "Update a todo"
@@ -146,7 +133,6 @@ PUT "/todos/update" {
 DELETE "/todos/delete" {
   params {
     query todoId
-    query uuid?
   }
   maps todo.deleteTodo
   summary: "Delete a todo"
@@ -159,7 +145,6 @@ DELETE "/todos/delete" {
 DELETE "/todos/clear-done" {
   params {
     query categoryId
-    query uuid?
   }
   maps todo.clearDone
   summary: "Clear done todos"
@@ -171,9 +156,6 @@ DELETE "/todos/clear-done" {
 }
 
 GET "/users/names" {
-  params {
-    query uuid?
-  }
   maps todo.getUserNames
   summary: "List suggested user names"
   description: '''

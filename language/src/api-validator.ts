@@ -12,11 +12,9 @@ import {
 } from './generated/ast.js';
 import type { MetacodeApiServices } from './metacode-module.js';
 import {
-    CALL_ID_QUERY,
     apiModuleName,
     collectHttpParams,
     findDomainOperation,
-    isCallIdParam,
     moduleHasName
 } from './api-model.js';
 import { apiString } from './api-text.js';
@@ -173,14 +171,6 @@ export class ApiValidator {
                 accept('error', `Duplicate param '${param.name}'.`, { node: operation });
             }
             seenParams.add(key);
-            if (isCallIdParam(param)) {
-                if (!param.optional) {
-                    accept('error', `Call id '${CALL_ID_QUERY}' must be optional.`, {
-                        node: operation
-                    });
-                }
-                continue;
-            }
             declaredDomain.set(param.name, param);
         }
 

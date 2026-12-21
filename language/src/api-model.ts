@@ -16,8 +16,6 @@ import {
 } from './generated/ast.js';
 import { apiString } from './api-text.js';
 
-export const CALL_ID_QUERY = 'uuid';
-
 export type DomainOperation = {
     kind: 'command' | 'query';
     name: string;
@@ -174,10 +172,6 @@ export function resolveApiModel(file: ApiFile, modules: MetacodeFile[]): ApiMode
 
 export function domainParamsOf(operation: ResolvedHttpOperation): Field[] {
     return operation.domain?.params ?? [];
-}
-
-export function isCallIdParam(param: HttpParam): boolean {
-    return param.location === 'query' && param.name === CALL_ID_QUERY;
 }
 
 export function apiModuleName(module: Reference<MetacodeFile> | undefined): string {

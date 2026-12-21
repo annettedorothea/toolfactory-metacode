@@ -10,12 +10,7 @@
         },
         "inputSchema": {
             "type": "object",
-            "properties": {
-                "uuid": {
-                    "type": "string",
-                    "description": "Optional id of this call. For createCategory/createTodo this becomes the entity id. Omit it and the server assigns one."
-                }
-            },
+            "properties": {},
             "additionalProperties": false
         },
         "auth": "public",
@@ -23,17 +18,13 @@
             "kind": "http",
             "method": "GET",
             "path": "/categories",
-            "params": {
-                "uuid": {
-                    "in": "query"
-                }
-            }
+            "params": {}
         }
     },
     {
         "toolName": "createCategory",
         "title": "Create a category",
-        "description": "Create a category. name is required and must be unique.\nOptional query uuid becomes the categoryId. Omit it and the server assigns one.\nA fresh server already has the category named defaultCategory.\nReturns { category: { categoryId, name } }.",
+        "description": "Create a category. name is required and must be unique.\nA fresh server already has the category named defaultCategory.\nReturns { category: { categoryId, name } }.",
         "annotations": {
             "destructiveHint": false,
             "openWorldHint": true
@@ -41,10 +32,6 @@
         "inputSchema": {
             "type": "object",
             "properties": {
-                "uuid": {
-                    "type": "string",
-                    "description": "Optional id of this call. For createCategory/createTodo this becomes the entity id. Omit it and the server assigns one."
-                },
                 "name": {
                     "type": "string"
                 }
@@ -60,9 +47,6 @@
             "method": "POST",
             "path": "/category/create",
             "params": {
-                "uuid": {
-                    "in": "query"
-                },
                 "name": {
                     "in": "body"
                 }
@@ -81,10 +65,6 @@
         "inputSchema": {
             "type": "object",
             "properties": {
-                "uuid": {
-                    "type": "string",
-                    "description": "Optional id of this call. For createCategory/createTodo this becomes the entity id. Omit it and the server assigns one."
-                },
                 "categoryId": {
                     "type": "string"
                 },
@@ -104,9 +84,6 @@
             "method": "PUT",
             "path": "/category/update",
             "params": {
-                "uuid": {
-                    "in": "query"
-                },
                 "categoryId": {
                     "in": "body"
                 },
@@ -129,12 +106,7 @@
             "type": "object",
             "properties": {
                 "categoryId": {
-                    "type": "string",
-                    "description": "Category id to delete."
-                },
-                "uuid": {
-                    "type": "string",
-                    "description": "Optional id of this call. For createCategory/createTodo this becomes the entity id. Omit it and the server assigns one."
+                    "type": "string"
                 }
             },
             "required": [
@@ -150,9 +122,6 @@
             "params": {
                 "categoryId": {
                     "in": "query"
-                },
-                "uuid": {
-                    "in": "query"
                 }
             }
         }
@@ -160,7 +129,7 @@
     {
         "toolName": "createTodo",
         "title": "Create a todo",
-        "description": "Create a todo in an existing category. description and categoryId are required.\nOptional dueDate (date or date-time string).\nOptional query uuid becomes the todo id. Omit it and the server assigns one.\nReturns { todo } with id, description, done, createdDateTime, categoryId, and optional dueDate.",
+        "description": "Create a todo in an existing category. description and categoryId are required.\nOptional dueDate (date or date-time string).\nReturns { todo } with id, description, done, createdDateTime, categoryId, and optional dueDate.",
         "annotations": {
             "destructiveHint": false,
             "openWorldHint": true
@@ -168,10 +137,6 @@
         "inputSchema": {
             "type": "object",
             "properties": {
-                "uuid": {
-                    "type": "string",
-                    "description": "Optional id of this call. For createCategory/createTodo this becomes the entity id. Omit it and the server assigns one."
-                },
                 "description": {
                     "type": "string"
                 },
@@ -197,9 +162,6 @@
             "method": "POST",
             "path": "/todos/create",
             "params": {
-                "uuid": {
-                    "in": "query"
-                },
                 "description": {
                     "in": "body"
                 },
@@ -228,12 +190,7 @@
             "type": "object",
             "properties": {
                 "categoryId": {
-                    "type": "string",
-                    "description": "Category whose todos are returned."
-                },
-                "uuid": {
-                    "type": "string",
-                    "description": "Optional id of this call. For createCategory/createTodo this becomes the entity id. Omit it and the server assigns one."
+                    "type": "string"
                 }
             },
             "required": [
@@ -248,9 +205,6 @@
             "path": "/todos/all",
             "params": {
                 "categoryId": {
-                    "in": "query"
-                },
-                "uuid": {
                     "in": "query"
                 }
             }
@@ -269,12 +223,7 @@
             "type": "object",
             "properties": {
                 "todoId": {
-                    "type": "string",
-                    "description": "Id of the todo to toggle."
-                },
-                "uuid": {
-                    "type": "string",
-                    "description": "Optional id of this call. For createCategory/createTodo this becomes the entity id. Omit it and the server assigns one."
+                    "type": "string"
                 }
             },
             "required": [
@@ -289,9 +238,6 @@
             "path": "/todos/toggle",
             "params": {
                 "todoId": {
-                    "in": "query"
-                },
-                "uuid": {
                     "in": "query"
                 }
             }
@@ -310,12 +256,7 @@
             "type": "object",
             "properties": {
                 "categoryId": {
-                    "type": "string",
-                    "description": "Category whose todos are toggled."
-                },
-                "uuid": {
-                    "type": "string",
-                    "description": "Optional id of this call. For createCategory/createTodo this becomes the entity id. Omit it and the server assigns one."
+                    "type": "string"
                 }
             },
             "required": [
@@ -330,9 +271,6 @@
             "path": "/todos/toggle-all",
             "params": {
                 "categoryId": {
-                    "in": "query"
-                },
-                "uuid": {
                     "in": "query"
                 }
             }
@@ -350,10 +288,6 @@
         "inputSchema": {
             "type": "object",
             "properties": {
-                "uuid": {
-                    "type": "string",
-                    "description": "Optional id of this call. For createCategory/createTodo this becomes the entity id. Omit it and the server assigns one."
-                },
                 "todoId": {
                     "type": "string"
                 },
@@ -376,9 +310,6 @@
             "method": "PUT",
             "path": "/todos/update",
             "params": {
-                "uuid": {
-                    "in": "query"
-                },
                 "todoId": {
                     "in": "body"
                 },
@@ -404,12 +335,7 @@
             "type": "object",
             "properties": {
                 "todoId": {
-                    "type": "string",
-                    "description": "Id of the todo to delete."
-                },
-                "uuid": {
-                    "type": "string",
-                    "description": "Optional id of this call. For createCategory/createTodo this becomes the entity id. Omit it and the server assigns one."
+                    "type": "string"
                 }
             },
             "required": [
@@ -424,9 +350,6 @@
             "path": "/todos/delete",
             "params": {
                 "todoId": {
-                    "in": "query"
-                },
-                "uuid": {
                     "in": "query"
                 }
             }
@@ -445,12 +368,7 @@
             "type": "object",
             "properties": {
                 "categoryId": {
-                    "type": "string",
-                    "description": "Category whose done todos are deleted."
-                },
-                "uuid": {
-                    "type": "string",
-                    "description": "Optional id of this call. For createCategory/createTodo this becomes the entity id. Omit it and the server assigns one."
+                    "type": "string"
                 }
             },
             "required": [
@@ -465,9 +383,6 @@
             "path": "/todos/clear-done",
             "params": {
                 "categoryId": {
-                    "in": "query"
-                },
-                "uuid": {
                     "in": "query"
                 }
             }

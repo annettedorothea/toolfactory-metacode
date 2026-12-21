@@ -10,11 +10,11 @@ GIVEN:
 
 Schritte:
 
-1. Lege die Kategorie "work" an, indem createCategory mit dem Körper `{ "name": "work" }` und dem Query-Parameter uuid "cat-work" aufgerufen wird (Auth: Product-MCP liefert demo-api-key über resolveCredential).
-2. Lies die Todos der Kategorie mit getAllTodos und dem Query-Parameter categoryId "cat-work".
+1. Lege die Kategorie "work" an, indem createCategory mit dem Körper `{ "name": "work" }` aufgerufen wird (Auth: Product-MCP liefert demo-api-key über resolveCredential).
+2. Lies die Todos der Kategorie mit getAllTodos und der `categoryId` aus der Antwort von Schritt 1.
 
 Erwartung:
 Schritt 1 antwortet mit Status 200.
-Der Körper von Schritt 1 ist ein JSON-Objekt `{ "category": { "categoryId": "cat-work", "name": "work" } }`.
+Der Körper von Schritt 1 ist ein JSON-Objekt `{ "category": { "categoryId": <nicht-leerer String>, "name": "work" } }`.
 Schritt 2 antwortet mit Status 200.
 Der Körper von Schritt 2 ist ein JSON-Objekt, dessen Eigenschaft todoList ein leeres Array ist.

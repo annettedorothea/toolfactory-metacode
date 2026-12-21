@@ -1,7 +1,6 @@
 import type { Field } from '../generated/ast.js';
 import { isPrimitive } from '../generated/ast.js';
 import type { ApiModel, ResolvedHttpOperation } from '../api-model.js';
-import { isCallIdParam } from '../api-model.js';
 
 export function emitProductHttp(model: ApiModel): string {
     const modules = [
@@ -58,7 +57,7 @@ function emitDispatchCase(operation: ResolvedHttpOperation): string {
     }
     const assignments: string[] = [];
     for (const param of operation.params) {
-        if (isCallIdParam(param) || param.location === 'path') {
+        if (param.location === 'path') {
             continue;
         }
         if (param.location === 'query') {
@@ -72,7 +71,7 @@ function emitDispatchCase(operation: ResolvedHttpOperation): string {
     }
     const paramsLiteral =
         assignments.length === 0 ? '{}' : `{\n${assignments.join(',\n')}\n            }`;
-    const call = `ctx.apis.${maps.module}.${maps.operation}(${paramsLiteral} as Parameters<ProductHttpApis[${JSON.stringify(maps.module)}][${JSON.stringify(maps.operation)}]>[0], callOptions(ctx.url, ctx.req))`;
+    const call = `ctx.apis.${maps.module}.${maps.operation}(${paramsLiteral} as Parameters<ProductHttpApis[${JSON.stringify(maps.module)}][${JSON.stringify(maps.operation)}]>[0], callOptions(ctx.req))`;
     if (operation.domain.hasReturn) {
         lines.push(`            const result = await ${call};`);
         lines.push(`            sendJson(ctx.res, 200, result);`);

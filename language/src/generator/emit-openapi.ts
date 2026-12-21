@@ -3,7 +3,6 @@ import { jsonSchemaFromExpr, jsonSchemaFromFields, type JsonSchema } from './jso
 import { buildNamedSchemas, buildOperationSchemas } from './emit-operation-schemas.js';
 import { buildModuleModel } from './module-model.js';
 import type { ApiModel, ResolvedHttpOperation } from '../api-model.js';
-import { CALL_ID_QUERY, isCallIdParam } from '../api-model.js';
 import { stringifyYaml } from './yaml.js';
 
 export function emitOpenApiYaml(model: ApiModel, modules: MetacodeFile[]): string {
@@ -21,7 +20,6 @@ export function buildOpenApiDocument(
     }
 
     const paths: Record<string, Record<string, unknown>> = {};
-    let anyUuid = false;
     let anyBearer = false;
 
     for (const operation of model.operations) {
@@ -42,11 +40,6 @@ export function buildOpenApiDocument(
         const parameters: unknown[] = [];
         const bodyFields: Field[] = [];
         for (const param of operation.params) {
-            if (isCallIdParam(param)) {
-                anyUuid = true;
-                parameters.push({ $ref: '#/components/parameters/Uuid' });
-                continue;
-            }
             if (param.location === 'body') {
                 const field = operation.domain?.params.find((entry) => entry.name === param.name);
                 if (field) {
@@ -90,19 +83,6 @@ export function buildOpenApiDocument(
     }
 
     const components: Record<string, unknown> = { schemas };
-    if (anyUuid) {
-        components.parameters = {
-            Uuid: {
-                name: CALL_ID_QUERY,
-                in: 'query',
-                required: false,
-                schema: { type: 'string' },
-                description:
-                    'Optional id of this call. For createCategory/createTodo this becomes the entity id. Omit it and the server assigns one.',
-                example: 'call-1'
-            }
-        };
-    }
     if (anyBearer) {
         components.securitySchemes = {
             bearerAuth: {

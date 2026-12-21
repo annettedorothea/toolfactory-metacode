@@ -10,8 +10,6 @@ paths:
             description: |-
                 List all categories ordered by name.
                 Each category has categoryId (UUID) and unique name.
-            parameters:
-                - $ref: '#/components/parameters/Uuid'
             responses:
                 '200':
                     description: List categories
@@ -35,13 +33,10 @@ paths:
             description: |-
                 Create a category. name is required and must be unique.
                 Requires demo API key (Authorization: Bearer demo-api-key).
-                Optional query uuid becomes the categoryId. Omit it and the server assigns one.
                 A fresh server already has the category named defaultCategory.
                 Returns { category: { categoryId, name } }.
             security:
                 - bearerAuth: []
-            parameters:
-                - $ref: '#/components/parameters/Uuid'
             requestBody:
                 required: true
                 content:
@@ -80,8 +75,6 @@ paths:
                 Returns { category: { categoryId, name } }.
             security:
                 - bearerAuth: []
-            parameters:
-                - $ref: '#/components/parameters/Uuid'
             requestBody:
                 required: true
                 content:
@@ -128,7 +121,6 @@ paths:
                   required: true
                   schema:
                       type: string
-                - $ref: '#/components/parameters/Uuid'
             responses:
                 '200':
                     description: Delete a category
@@ -144,10 +136,7 @@ paths:
                 Create a todo in an existing category. description and categoryId are required.
                 Optional dueDate (date or date-time string).
                 Optional assignee (free-text name).
-                Optional query uuid becomes the todo id. Omit it and the server assigns one.
                 Returns { todo } with id, description, done, createdDateTime, categoryId, and optional dueDate/assignee.
-            parameters:
-                - $ref: '#/components/parameters/Uuid'
             requestBody:
                 required: true
                 content:
@@ -196,7 +185,6 @@ paths:
                   required: true
                   schema:
                       type: string
-                - $ref: '#/components/parameters/Uuid'
             responses:
                 '200':
                     description: List todos in a category
@@ -228,7 +216,6 @@ paths:
                   required: true
                   schema:
                       type: string
-                - $ref: '#/components/parameters/Uuid'
             responses:
                 '200':
                     description: Toggle a todo
@@ -258,7 +245,6 @@ paths:
                   required: true
                   schema:
                       type: string
-                - $ref: '#/components/parameters/Uuid'
             responses:
                 '200':
                     description: Toggle all todos in a category
@@ -272,8 +258,6 @@ paths:
                 Replace description and optional dueDate of one todo.
                 todoId and description are required in the body.
                 Call getAllTodos to see the update.
-            parameters:
-                - $ref: '#/components/parameters/Uuid'
             requestBody:
                 required: true
                 content:
@@ -309,7 +293,6 @@ paths:
                   required: true
                   schema:
                       type: string
-                - $ref: '#/components/parameters/Uuid'
             responses:
                 '200':
                     description: Delete a todo
@@ -329,7 +312,6 @@ paths:
                   required: true
                   schema:
                       type: string
-                - $ref: '#/components/parameters/Uuid'
             responses:
                 '200':
                     description: Clear done todos
@@ -342,8 +324,6 @@ paths:
             description: |-
                 Return the hardcoded list of suggested assignee names.
                 Used by the UI for assignee autocomplete; createTodo still accepts free-text assignee.
-            parameters:
-                - $ref: '#/components/parameters/Uuid'
             responses:
                 '200':
                     description: List suggested user names
@@ -434,15 +414,6 @@ components:
                     $ref: '#/components/schemas/Category'
             required:
                 - found
-    parameters:
-        Uuid:
-            name: uuid
-            in: query
-            required: false
-            schema:
-                type: string
-            description: 'Optional id of this call. For createCategory/createTodo this becomes the entity id. Omit it and the server assigns one.'
-            example: call-1
     securitySchemes:
         bearerAuth:
             type: http

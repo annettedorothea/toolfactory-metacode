@@ -40,15 +40,8 @@ export function header(req: http.IncomingMessage, name: string): string | undefi
     return undefined;
 }
 
-export function callOptions(
-    url: URL,
-    req: http.IncomingMessage
-): { id?: string; credential?: string } {
-    const options: { id?: string; credential?: string } = {};
-    const uuid = url.searchParams.get('uuid');
-    if (typeof uuid === 'string' && uuid.length > 0) {
-        options.id = uuid;
-    }
+export function callOptions(req: http.IncomingMessage): { credential?: string } {
+    const options: { credential?: string } = {};
     const apiKey = header(req, 'x-api-key')?.trim();
     if (typeof apiKey === 'string' && apiKey.length > 0) {
         options.credential = apiKey;
