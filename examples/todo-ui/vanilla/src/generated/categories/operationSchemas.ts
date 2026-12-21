@@ -87,53 +87,23 @@ export const operationSchemas =
             "properties": {
                 "keyCode": {
                     "type": "integer"
-                },
-                "name": {
-                    "type": "string"
-                },
-                "filter": {
-                    "type": "string"
                 }
             },
             "required": [
-                "keyCode",
-                "name",
-                "filter"
+                "keyCode"
             ]
         }
     },
     "createCategory": {
         "input": {
             "type": "object",
-            "properties": {
-                "name": {
-                    "type": "string"
-                },
-                "filter": {
-                    "type": "string"
-                }
-            },
-            "required": [
-                "name",
-                "filter"
-            ]
+            "properties": {}
         }
     },
     "submitCreateCategory": {
         "input": {
             "type": "object",
-            "properties": {
-                "name": {
-                    "type": "string"
-                },
-                "filter": {
-                    "type": "string"
-                }
-            },
-            "required": [
-                "name",
-                "filter"
-            ]
+            "properties": {}
         }
     },
     "editCategory": {
@@ -172,77 +142,23 @@ export const operationSchemas =
             "properties": {
                 "keyCode": {
                     "type": "integer"
-                },
-                "targetCategoryId": {
-                    "type": "string"
-                },
-                "name": {
-                    "type": "string"
-                },
-                "activeCategoryId": {
-                    "type": "string"
-                },
-                "filter": {
-                    "type": "string"
                 }
             },
             "required": [
-                "keyCode",
-                "targetCategoryId",
-                "name",
-                "activeCategoryId",
-                "filter"
+                "keyCode"
             ]
         }
     },
     "renameCategory": {
         "input": {
             "type": "object",
-            "properties": {
-                "targetCategoryId": {
-                    "type": "string"
-                },
-                "name": {
-                    "type": "string"
-                },
-                "activeCategoryId": {
-                    "type": "string"
-                },
-                "filter": {
-                    "type": "string"
-                }
-            },
-            "required": [
-                "targetCategoryId",
-                "name",
-                "activeCategoryId",
-                "filter"
-            ]
+            "properties": {}
         }
     },
     "submitRenameCategory": {
         "input": {
             "type": "object",
-            "properties": {
-                "targetCategoryId": {
-                    "type": "string"
-                },
-                "name": {
-                    "type": "string"
-                },
-                "activeCategoryId": {
-                    "type": "string"
-                },
-                "filter": {
-                    "type": "string"
-                }
-            },
-            "required": [
-                "targetCategoryId",
-                "name",
-                "activeCategoryId",
-                "filter"
-            ]
+            "properties": {}
         }
     },
     "removeCategory": {
@@ -251,18 +167,46 @@ export const operationSchemas =
             "properties": {
                 "targetCategoryId": {
                     "type": "string"
-                },
-                "activeCategoryId": {
+                }
+            },
+            "required": [
+                "targetCategoryId"
+            ]
+        }
+    },
+    "categoryView": {
+        "input": {
+            "type": "object",
+            "properties": {}
+        },
+        "output": {
+            "type": "object",
+            "properties": {
+                "categoryId": {
                     "type": "string"
                 },
-                "filter": {
+                "categories": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/components/schemas/Category"
+                    }
+                },
+                "categoryDraft": {
+                    "type": "string"
+                },
+                "editingCategoryId": {
+                    "type": "string"
+                },
+                "editedCategoryName": {
                     "type": "string"
                 }
             },
             "required": [
-                "targetCategoryId",
-                "activeCategoryId",
-                "filter"
+                "categoryId",
+                "categories",
+                "categoryDraft",
+                "editingCategoryId",
+                "editedCategoryName"
             ]
         }
     }

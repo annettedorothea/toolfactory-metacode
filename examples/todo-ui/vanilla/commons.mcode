@@ -4,8 +4,27 @@ version v1
 import categories
 import todos
 
+lookups {
+  categoryId(): String
+  categoryName(): String
+  filter(): String
+  loading(): Boolean
+}
+
 effects {
   setRoute(categoryId: String, categoryName: String, filter: String)
+}
+
+query routeView(): {
+  categoryId: String
+  categoryName: String
+  filter: String
+  loading: Boolean
+} {
+  categoryId: String = lookups.categoryId
+  categoryName: String = lookups.categoryName
+  filter: String = lookups.filter
+  loading: Boolean = lookups.loading
 }
 
 command init(categoryName: String, filter: String) {
@@ -20,13 +39,16 @@ command loadApp(categoryName: String, filter: String) {
   }
 }
 
-command changeFilter(categoryId: String, categoryName: String, filter: String) {
+command changeFilter(filter: String) {
+  categoryId: String = lookups.categoryId
+  categoryName: String = lookups.categoryName
   on success {
     setRoute
   }
 }
 
-command selectCategory(categoryId: String, categoryName: String, filter: String) {
+command selectCategory(categoryId: String, categoryName: String) {
+  filter: String = lookups.filter
   on success {
     setRoute
     call [todos.reloadTodos]

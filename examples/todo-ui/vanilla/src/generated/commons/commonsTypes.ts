@@ -33,9 +33,9 @@ export type ChangeFilterBag = {
     timestamp: string
     bagVersion: string
     credential?: string
-    categoryId: string
-    categoryName: string
     filter: string
+    categoryId?: string
+    categoryName?: string
 };
 
 export type ChangeFilterOutcome = 'success';
@@ -47,7 +47,18 @@ export type SelectCategoryBag = {
     credential?: string
     categoryId: string
     categoryName: string
-    filter: string
+    filter?: string
 };
 
 export type SelectCategoryOutcome = 'success';
+
+export type RouteViewBag = {
+    id: string
+    timestamp: string
+    bagVersion: string
+    credential?: string
+    categoryId?: string
+    categoryName?: string
+    filter?: string
+    loading?: boolean
+};

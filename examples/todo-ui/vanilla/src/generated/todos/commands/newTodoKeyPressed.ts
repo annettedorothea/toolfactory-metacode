@@ -31,12 +31,6 @@ export type NewTodoKeyPressedCallOptions = {
 
 export async function newTodoKeyPressed(
     keyCode: number,
-    description: string,
-    dueDate: string,
-    assignee: string,
-    categoryId: string,
-    categoryName: string,
-    filter: string,
     deps: NewTodoKeyPressedDeps,
     options?: NewTodoKeyPressedCallOptions
 ): Promise<void> {
@@ -46,12 +40,6 @@ export async function newTodoKeyPressed(
         bagVersion: BAG_VERSION,
         credential: options?.credential,
         keyCode,
-        description,
-        dueDate,
-        assignee,
-        categoryId,
-        categoryName,
-        filter,
     };
     return executeNewTodoKeyPressed(bag, deps);
 }
@@ -73,13 +61,19 @@ async function runNewTodoKeyPressed(
         await journal('start');
         await journal('pinned');
 
+        bag.description = await deps.lookups.draft();
+        bag.dueDate = await deps.lookups.draftDueDate();
+        bag.assignee = await deps.lookups.draftAssignee();
+        bag.categoryId = await deps.lookups.categoryId();
+        bag.categoryName = await deps.lookups.categoryName();
+        bag.filter = await deps.lookups.filter();
 
         outcome = await newTodoKeyPressedFunctions.resolveOutcome(bag);
         await journal('resolved', { outcome });
         await applyNewTodoKeyPressedEffects(outcome, bag, deps.effects);
         await journal('done', { outcome });
         if (outcome === 'enter') {
-            await deps.modules.todos.createTodo({ description: bag.description!, dueDate: bag.dueDate!, assignee: bag.assignee!, categoryId: bag.categoryId!, categoryName: bag.categoryName!, filter: bag.filter! }, { timestamp: bag.timestamp, credential: bag.credential });
+            await deps.modules.todos.createTodo({}, { timestamp: bag.timestamp, credential: bag.credential });
         }
     } catch (error) {
         try {

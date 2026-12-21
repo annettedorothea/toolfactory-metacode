@@ -29,9 +29,6 @@ export type ToggleAllCallOptions = {
 };
 
 export async function toggleAll(
-    categoryId: string,
-    categoryName: string,
-    filter: string,
     deps: ToggleAllDeps,
     options?: ToggleAllCallOptions
 ): Promise<void> {
@@ -40,9 +37,6 @@ export async function toggleAll(
         timestamp: options?.timestamp ?? deps.now(),
         bagVersion: BAG_VERSION,
         credential: options?.credential,
-        categoryId,
-        categoryName,
-        filter,
     };
     return executeToggleAll(bag, deps);
 }
@@ -64,6 +58,9 @@ async function runToggleAll(
         await journal('start');
         await journal('pinned');
 
+        bag.categoryId = await deps.lookups.categoryId();
+        bag.categoryName = await deps.lookups.categoryName();
+        bag.filter = await deps.lookups.filter();
         if (bag.toggled !== undefined) {
             if (!deps.devExecute) {
                 throw new Error('gateway stub only allowed on /dev/execute: toggled');
@@ -77,7 +74,7 @@ async function runToggleAll(
         await applyToggleAllEffects(outcome, bag, deps.effects);
         await journal('done', { outcome });
         if (outcome === 'success') {
-            await deps.modules.todos.reloadTodos({ categoryId: bag.categoryId!, categoryName: bag.categoryName!, filter: bag.filter! }, { timestamp: bag.timestamp, credential: bag.credential });
+            await deps.modules.todos.reloadTodos({}, { timestamp: bag.timestamp, credential: bag.credential });
         }
     } catch (error) {
         try {

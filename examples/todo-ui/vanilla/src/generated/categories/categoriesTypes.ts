@@ -51,8 +51,8 @@ export type NewCategoryKeyPressedBag = {
     bagVersion: string
     credential?: string
     keyCode: number
-    name: string
-    filter: string
+    name?: string
+    filter?: string
 };
 
 export type NewCategoryKeyPressedOutcome = 'enter' | 'esc' | 'other';
@@ -62,8 +62,8 @@ export type CreateCategoryBag = {
     timestamp: string
     bagVersion: string
     credential?: string
-    name: string
-    filter: string
+    name?: string
+    filter?: string
 };
 
 export type CreateCategoryOutcome = 'empty' | 'success';
@@ -73,8 +73,8 @@ export type SubmitCreateCategoryBag = {
     timestamp: string
     bagVersion: string
     credential?: string
-    name: string
-    filter: string
+    name?: string
+    filter?: string
     created?: Category
     categoryId?: string
     categoryName?: string
@@ -111,10 +111,10 @@ export type EditedCategoryKeyPressedBag = {
     bagVersion: string
     credential?: string
     keyCode: number
-    targetCategoryId: string
-    name: string
-    activeCategoryId: string
-    filter: string
+    targetCategoryId?: string
+    name?: string
+    activeCategoryId?: string
+    filter?: string
 };
 
 export type EditedCategoryKeyPressedOutcome = 'enter' | 'esc' | 'other';
@@ -124,10 +124,10 @@ export type RenameCategoryBag = {
     timestamp: string
     bagVersion: string
     credential?: string
-    targetCategoryId: string
-    name: string
-    activeCategoryId: string
-    filter: string
+    targetCategoryId?: string
+    name?: string
+    activeCategoryId?: string
+    filter?: string
 };
 
 export type RenameCategoryOutcome = 'empty' | 'success';
@@ -137,10 +137,10 @@ export type SubmitRenameCategoryBag = {
     timestamp: string
     bagVersion: string
     credential?: string
-    targetCategoryId: string
-    name: string
-    activeCategoryId: string
-    filter: string
+    targetCategoryId?: string
+    name?: string
+    activeCategoryId?: string
+    filter?: string
     categoryId?: string
     updateResult?: UpdateCategoryResult
     categoriesResult?: CategoriesResult
@@ -156,8 +156,8 @@ export type RemoveCategoryBag = {
     bagVersion: string
     credential?: string
     targetCategoryId: string
-    activeCategoryId: string
-    filter: string
+    activeCategoryId?: string
+    filter?: string
     deleted?: boolean
     categoriesResult?: CategoriesResult
     categories?: Category[]
@@ -166,3 +166,15 @@ export type RemoveCategoryBag = {
 };
 
 export type RemoveCategoryOutcome = 'success';
+
+export type CategoryViewBag = {
+    id: string
+    timestamp: string
+    bagVersion: string
+    credential?: string
+    categoryId?: string
+    categories?: Category[]
+    categoryDraft?: string
+    editingCategoryId?: string
+    editedCategoryName?: string
+};

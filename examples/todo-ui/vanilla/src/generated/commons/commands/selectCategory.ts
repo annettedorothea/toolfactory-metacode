@@ -32,7 +32,6 @@ export type SelectCategoryCallOptions = {
 export async function selectCategory(
     categoryId: string,
     categoryName: string,
-    filter: string,
     deps: SelectCategoryDeps,
     options?: SelectCategoryCallOptions
 ): Promise<void> {
@@ -43,7 +42,6 @@ export async function selectCategory(
         credential: options?.credential,
         categoryId,
         categoryName,
-        filter,
     };
     return executeSelectCategory(bag, deps);
 }
@@ -65,13 +63,14 @@ async function runSelectCategory(
         await journal('start');
         await journal('pinned');
 
+        bag.filter = await deps.lookups.filter();
 
         outcome = 'success';
         await journal('resolved', { outcome });
         await applySelectCategoryEffects(outcome, bag, deps.effects);
         await journal('done', { outcome });
         if (outcome === 'success') {
-            await deps.modules.todos.reloadTodos({ categoryId: bag.categoryId!, categoryName: bag.categoryName!, filter: bag.filter! }, { timestamp: bag.timestamp, credential: bag.credential });
+            await deps.modules.todos.reloadTodos({}, { timestamp: bag.timestamp, credential: bag.credential });
         }
     } catch (error) {
         try {

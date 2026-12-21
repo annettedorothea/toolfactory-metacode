@@ -28,6 +28,8 @@ import { executeSubmitRenameCategory } from './commands/submitRenameCategory.js'
 import type { SubmitRenameCategoryBag } from './categoriesTypes.js';
 import { executeRemoveCategory } from './commands/removeCategory.js';
 import type { RemoveCategoryBag } from './categoriesTypes.js';
+import { executeCategoryView } from './queries/categoryView.js';
+import type { CategoryViewBag } from './categoriesTypes.js';
 
 export type CategoriesDispatchDeps = Runtime & DevExecuteFlag & {
     lookups: CategoriesLookups
@@ -76,6 +78,9 @@ export async function dispatch(
     }
     if (op === 'removeCategory') {
         return executeRemoveCategory(bag as RemoveCategoryBag, deps);
+    }
+    if (op === 'categoryView') {
+        return executeCategoryView(bag as CategoryViewBag, deps);
     }
     throw new Error(`No dispatch handler for '${op}'`);
 }

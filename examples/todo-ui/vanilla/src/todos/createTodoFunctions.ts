@@ -2,7 +2,7 @@ import type { CreateTodoFunctions } from '../generated/todos/createTodoFunctions
 
 export const createTodoFunctions: CreateTodoFunctions = {
     async resolveOutcome(bag) {
-        if (bag.description.trim().length === 0) {
+        if ((bag.description ?? '').trim().length === 0) {
             return 'empty';
         }
         return 'success';

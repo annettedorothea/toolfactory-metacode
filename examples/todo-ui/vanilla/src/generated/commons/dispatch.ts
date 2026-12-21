@@ -14,6 +14,8 @@ import { executeChangeFilter } from './commands/changeFilter.js';
 import type { ChangeFilterBag } from './commonsTypes.js';
 import { executeSelectCategory } from './commands/selectCategory.js';
 import type { SelectCategoryBag } from './commonsTypes.js';
+import { executeRouteView } from './queries/routeView.js';
+import type { RouteViewBag } from './commonsTypes.js';
 
 export type CommonsDispatchDeps = Runtime & DevExecuteFlag & {
     lookups: CommonsLookups
@@ -41,6 +43,9 @@ export async function dispatch(
     }
     if (op === 'selectCategory') {
         return executeSelectCategory(bag as SelectCategoryBag, deps);
+    }
+    if (op === 'routeView') {
+        return executeRouteView(bag as RouteViewBag, deps);
     }
     throw new Error(`No dispatch handler for '${op}'`);
 }

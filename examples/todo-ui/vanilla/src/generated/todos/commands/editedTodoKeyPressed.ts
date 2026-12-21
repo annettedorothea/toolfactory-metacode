@@ -31,12 +31,6 @@ export type EditedTodoKeyPressedCallOptions = {
 
 export async function editedTodoKeyPressed(
     keyCode: number,
-    todoId: string,
-    description: string,
-    dueDate: string,
-    categoryId: string,
-    categoryName: string,
-    filter: string,
     deps: EditedTodoKeyPressedDeps,
     options?: EditedTodoKeyPressedCallOptions
 ): Promise<void> {
@@ -46,12 +40,6 @@ export async function editedTodoKeyPressed(
         bagVersion: BAG_VERSION,
         credential: options?.credential,
         keyCode,
-        todoId,
-        description,
-        dueDate,
-        categoryId,
-        categoryName,
-        filter,
     };
     return executeEditedTodoKeyPressed(bag, deps);
 }
@@ -73,13 +61,19 @@ async function runEditedTodoKeyPressed(
         await journal('start');
         await journal('pinned');
 
+        bag.todoId = await deps.lookups.editingId();
+        bag.description = await deps.lookups.editedDescription();
+        bag.dueDate = await deps.lookups.editedDueDate();
+        bag.categoryId = await deps.lookups.categoryId();
+        bag.categoryName = await deps.lookups.categoryName();
+        bag.filter = await deps.lookups.filter();
 
         outcome = await editedTodoKeyPressedFunctions.resolveOutcome(bag);
         await journal('resolved', { outcome });
         await applyEditedTodoKeyPressedEffects(outcome, bag, deps.effects);
         await journal('done', { outcome });
         if (outcome === 'enter') {
-            await deps.modules.todos.updateTodo({ todoId: bag.todoId!, description: bag.description!, dueDate: bag.dueDate!, categoryId: bag.categoryId!, categoryName: bag.categoryName!, filter: bag.filter! }, { timestamp: bag.timestamp, credential: bag.credential });
+            await deps.modules.todos.updateTodo({}, { timestamp: bag.timestamp, credential: bag.credential });
         }
     } catch (error) {
         try {

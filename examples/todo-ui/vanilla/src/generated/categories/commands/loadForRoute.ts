@@ -79,7 +79,7 @@ async function runLoadForRoute(
         await applyLoadForRouteEffects(outcome, bag, deps.effects);
         await journal('done', { outcome });
         if (outcome === 'ok') {
-            await deps.modules.todos.reloadTodos({ categoryId: bag.categoryId!, categoryName: bag.categoryName!, filter: bag.filter! }, { timestamp: bag.timestamp, credential: bag.credential });
+            await deps.modules.todos.reloadTodos({}, { timestamp: bag.timestamp, credential: bag.credential });
             await deps.modules.todos.loadUserNames({}, { timestamp: bag.timestamp, credential: bag.credential });
         }
     } catch (error) {

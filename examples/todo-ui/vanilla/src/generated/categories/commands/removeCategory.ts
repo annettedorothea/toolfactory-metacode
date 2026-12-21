@@ -32,8 +32,6 @@ export type RemoveCategoryCallOptions = {
 
 export async function removeCategory(
     targetCategoryId: string,
-    activeCategoryId: string,
-    filter: string,
     deps: RemoveCategoryDeps,
     options?: RemoveCategoryCallOptions
 ): Promise<void> {
@@ -43,8 +41,6 @@ export async function removeCategory(
         bagVersion: BAG_VERSION,
         credential: options?.credential,
         targetCategoryId,
-        activeCategoryId,
-        filter,
     };
     return executeRemoveCategory(bag, deps);
 }
@@ -66,6 +62,8 @@ async function runRemoveCategory(
         await journal('start');
         await journal('pinned');
 
+        bag.activeCategoryId = await deps.lookups.categoryId();
+        bag.filter = await deps.lookups.filter();
         if (bag.deleted !== undefined) {
             if (!deps.devExecute) {
                 throw new Error('gateway stub only allowed on /dev/execute: deleted');
@@ -89,7 +87,7 @@ async function runRemoveCategory(
         await applyRemoveCategoryEffects(outcome, bag, deps.effects);
         await journal('done', { outcome });
         if (outcome === 'success') {
-            await deps.modules.todos.reloadTodos({ categoryId: bag.categoryId!, categoryName: bag.categoryName!, filter: bag.filter! }, { timestamp: bag.timestamp, credential: bag.credential });
+            await deps.modules.todos.reloadTodos({}, { timestamp: bag.timestamp, credential: bag.credential });
         }
     } catch (error) {
         try {

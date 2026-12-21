@@ -41,19 +41,11 @@ export const operationSchemas =
         "input": {
             "type": "object",
             "properties": {
-                "categoryId": {
-                    "type": "string"
-                },
-                "categoryName": {
-                    "type": "string"
-                },
                 "filter": {
                     "type": "string"
                 }
             },
             "required": [
-                "categoryId",
-                "categoryName",
                 "filter"
             ]
         }
@@ -67,15 +59,40 @@ export const operationSchemas =
                 },
                 "categoryName": {
                     "type": "string"
+                }
+            },
+            "required": [
+                "categoryId",
+                "categoryName"
+            ]
+        }
+    },
+    "routeView": {
+        "input": {
+            "type": "object",
+            "properties": {}
+        },
+        "output": {
+            "type": "object",
+            "properties": {
+                "categoryId": {
+                    "type": "string"
+                },
+                "categoryName": {
+                    "type": "string"
                 },
                 "filter": {
                     "type": "string"
+                },
+                "loading": {
+                    "type": "boolean"
                 }
             },
             "required": [
                 "categoryId",
                 "categoryName",
-                "filter"
+                "filter",
+                "loading"
             ]
         }
     }

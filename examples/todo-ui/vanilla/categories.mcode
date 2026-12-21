@@ -18,6 +18,16 @@ type UpdateCategoryResult {
   category: Category?
 }
 
+lookups {
+  categoryId(): String
+  categoryName(): String
+  filter(): String
+  categories(): Category[]
+  categoryDraft(): String
+  editingCategoryId(): String
+  editedCategoryName(): String
+}
+
 effects {
   setRoute(categoryId: String, categoryName: String, filter: String)
   setCategories(categories: Category[])
@@ -33,6 +43,20 @@ gateways {
   apiCreateCategory(name: String): Category
   apiUpdateCategory(categoryId: String, name: String): UpdateCategoryResult
   apiDeleteCategory(targetCategoryId: String): Boolean
+}
+
+query categoryView(): {
+  categoryId: String
+  categories: Category[]
+  categoryDraft: String
+  editingCategoryId: String
+  editedCategoryName: String
+} {
+  categoryId: String = lookups.categoryId
+  categories: Category[] = lookups.categories
+  categoryDraft: String = lookups.categoryDraft
+  editingCategoryId: String = lookups.editingCategoryId
+  editedCategoryName: String = lookups.editedCategoryName
 }
 
 command loadForRoute(categoryName: String, filter: String) {
@@ -52,7 +76,9 @@ command newCategoryChanged(value: String) {
   }
 }
 
-command newCategoryKeyPressed(keyCode: Integer, name: String, filter: String) {
+command newCategoryKeyPressed(keyCode: Integer) {
+  name: String = lookups.categoryDraft
+  filter: String = lookups.filter
   on enter {
     call [createCategory]
   }
@@ -63,22 +89,26 @@ command newCategoryKeyPressed(keyCode: Integer, name: String, filter: String) {
   }
 }
 
-command createCategory(name: String, filter: String) {
+command createCategory() {
+  name: String = lookups.categoryDraft
+  filter: String = lookups.filter
   on empty {
   }
   on success {
-    clearCategoryDraft
     call [submitCreateCategory]
   }
 }
 
-command submitCreateCategory(name: String, filter: String) {
+command submitCreateCategory() {
+  name: String = lookups.categoryDraft
+  filter: String = lookups.filter
   created: Category = gateways.apiCreateCategory
   categoryId: String = created.categoryId
   categoryName: String = created.name
   categoriesResult: CategoriesResult = gateways.fetchCategories
   categories: Category[] = categoriesResult.categories
   on success {
+    clearCategoryDraft
     setCategories
     setRoute
     call [todos.reloadTodos]
@@ -97,7 +127,11 @@ command editedCategoryChanged(name: String) {
   }
 }
 
-command editedCategoryKeyPressed(keyCode: Integer, targetCategoryId: String, name: String, activeCategoryId: String, filter: String) {
+command editedCategoryKeyPressed(keyCode: Integer) {
+  targetCategoryId: String = lookups.editingCategoryId
+  name: String = lookups.editedCategoryName
+  activeCategoryId: String = lookups.categoryId
+  filter: String = lookups.filter
   on enter {
     call [renameCategory]
   }
@@ -108,7 +142,11 @@ command editedCategoryKeyPressed(keyCode: Integer, targetCategoryId: String, nam
   }
 }
 
-command renameCategory(targetCategoryId: String, name: String, activeCategoryId: String, filter: String) {
+command renameCategory() {
+  targetCategoryId: String = lookups.editingCategoryId
+  name: String = lookups.editedCategoryName
+  activeCategoryId: String = lookups.categoryId
+  filter: String = lookups.filter
   on empty {
     endCategoryEdit
   }
@@ -117,7 +155,11 @@ command renameCategory(targetCategoryId: String, name: String, activeCategoryId:
   }
 }
 
-command submitRenameCategory(targetCategoryId: String, name: String, activeCategoryId: String, filter: String) {
+command submitRenameCategory() {
+  targetCategoryId: String = lookups.editingCategoryId
+  name: String = lookups.editedCategoryName
+  activeCategoryId: String = lookups.categoryId
+  filter: String = lookups.filter
   categoryId: String = targetCategoryId
   updateResult: UpdateCategoryResult = gateways.apiUpdateCategory
   categoriesResult: CategoriesResult = gateways.fetchCategories
@@ -133,7 +175,9 @@ command submitRenameCategory(targetCategoryId: String, name: String, activeCateg
   }
 }
 
-command removeCategory(targetCategoryId: String, activeCategoryId: String, filter: String) {
+command removeCategory(targetCategoryId: String) {
+  activeCategoryId: String = lookups.categoryId
+  filter: String = lookups.filter
   deleted: Boolean = gateways.apiDeleteCategory
   categoriesResult: CategoriesResult = gateways.fetchCategories
   categories: Category[] = categoriesResult.categories

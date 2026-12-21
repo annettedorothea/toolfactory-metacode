@@ -1,6 +1,6 @@
 # Todo Web (Vanilla)
 
-Vanilla + Vite client for the Metacode Todo demo. Handwritten UI; flows from `.mcode`.
+Vanilla + Vite client for the Metacode Todo demo. Handwritten UI; flows from `.mcode`. The UI renders query DTOs and fires commands; lookups read the store.
 
 Prefer starting from the `examples/` workspace root:
 

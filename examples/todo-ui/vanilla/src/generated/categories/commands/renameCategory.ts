@@ -30,10 +30,6 @@ export type RenameCategoryCallOptions = {
 };
 
 export async function renameCategory(
-    targetCategoryId: string,
-    name: string,
-    activeCategoryId: string,
-    filter: string,
     deps: RenameCategoryDeps,
     options?: RenameCategoryCallOptions
 ): Promise<void> {
@@ -42,10 +38,6 @@ export async function renameCategory(
         timestamp: options?.timestamp ?? deps.now(),
         bagVersion: BAG_VERSION,
         credential: options?.credential,
-        targetCategoryId,
-        name,
-        activeCategoryId,
-        filter,
     };
     return executeRenameCategory(bag, deps);
 }
@@ -67,13 +59,17 @@ async function runRenameCategory(
         await journal('start');
         await journal('pinned');
 
+        bag.targetCategoryId = await deps.lookups.editingCategoryId();
+        bag.name = await deps.lookups.editedCategoryName();
+        bag.activeCategoryId = await deps.lookups.categoryId();
+        bag.filter = await deps.lookups.filter();
 
         outcome = await renameCategoryFunctions.resolveOutcome(bag);
         await journal('resolved', { outcome });
         await applyRenameCategoryEffects(outcome, bag, deps.effects);
         await journal('done', { outcome });
         if (outcome === 'success') {
-            await deps.modules.categories.submitRenameCategory({ targetCategoryId: bag.targetCategoryId!, name: bag.name!, activeCategoryId: bag.activeCategoryId!, filter: bag.filter! }, { timestamp: bag.timestamp, credential: bag.credential });
+            await deps.modules.categories.submitRenameCategory({}, { timestamp: bag.timestamp, credential: bag.credential });
         }
     } catch (error) {
         try {

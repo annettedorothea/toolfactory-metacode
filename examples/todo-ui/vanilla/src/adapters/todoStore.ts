@@ -75,25 +75,6 @@ export function appLoading(): boolean {
     return (state.loading.app ?? 0) > 0;
 }
 
-export function visibleTodos(): TodoItem[] {
-    if (state.filter === 'open') {
-        return state.todos.filter((t) => !t.done);
-    }
-    if (state.filter === 'done') {
-        return state.todos.filter((t) => t.done);
-    }
-    return state.todos;
-}
-
-export function itemsLeftLabel(): string {
-    const n = state.todos.filter((t) => !t.done).length;
-    return n === 1 ? '1 item left' : `${n} items left`;
-}
-
-export function allDone(): boolean {
-    return state.todos.length > 0 && state.todos.every((t) => t.done);
-}
-
 export function appendJournal(record: JournalRecord): void {
     state.journal.push(structuredClone(record));
 }

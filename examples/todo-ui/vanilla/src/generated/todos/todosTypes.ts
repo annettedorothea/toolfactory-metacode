@@ -30,9 +30,9 @@ export type ReloadTodosBag = {
     timestamp: string
     bagVersion: string
     credential?: string
-    categoryId: string
-    categoryName: string
-    filter: string
+    categoryId?: string
+    categoryName?: string
+    filter?: string
     todosResult?: TodoListResult
     todoList?: TodoItem[]
 };
@@ -86,12 +86,12 @@ export type NewTodoKeyPressedBag = {
     bagVersion: string
     credential?: string
     keyCode: number
-    description: string
-    dueDate: string
-    assignee: string
-    categoryId: string
-    categoryName: string
-    filter: string
+    description?: string
+    dueDate?: string
+    assignee?: string
+    categoryId?: string
+    categoryName?: string
+    filter?: string
 };
 
 export type NewTodoKeyPressedOutcome = 'enter' | 'esc' | 'other';
@@ -101,12 +101,12 @@ export type CreateTodoBag = {
     timestamp: string
     bagVersion: string
     credential?: string
-    description: string
-    dueDate: string
-    assignee: string
-    categoryId: string
-    categoryName: string
-    filter: string
+    description?: string
+    dueDate?: string
+    assignee?: string
+    categoryId?: string
+    categoryName?: string
+    filter?: string
 };
 
 export type CreateTodoOutcome = 'empty' | 'success';
@@ -116,12 +116,12 @@ export type SubmitCreateTodoBag = {
     timestamp: string
     bagVersion: string
     credential?: string
-    description: string
-    dueDate: string
-    assignee: string
-    categoryId: string
-    categoryName: string
-    filter: string
+    description?: string
+    dueDate?: string
+    assignee?: string
+    categoryId?: string
+    categoryName?: string
+    filter?: string
     created?: boolean
 };
 
@@ -133,9 +133,9 @@ export type ToggleTodoBag = {
     bagVersion: string
     credential?: string
     todoId: string
-    categoryId: string
-    categoryName: string
-    filter: string
+    categoryId?: string
+    categoryName?: string
+    filter?: string
     toggled?: boolean
 };
 
@@ -146,9 +146,9 @@ export type ToggleAllBag = {
     timestamp: string
     bagVersion: string
     credential?: string
-    categoryId: string
-    categoryName: string
-    filter: string
+    categoryId?: string
+    categoryName?: string
+    filter?: string
     toggled?: boolean
 };
 
@@ -160,8 +160,9 @@ export type EditTodoBag = {
     bagVersion: string
     credential?: string
     todoId: string
-    description: string
-    dueDate: string
+    todo?: TodoItem
+    description?: string
+    dueDate?: string
 };
 
 export type EditTodoOutcome = 'success';
@@ -192,12 +193,12 @@ export type EditedTodoKeyPressedBag = {
     bagVersion: string
     credential?: string
     keyCode: number
-    todoId: string
-    description: string
-    dueDate: string
-    categoryId: string
-    categoryName: string
-    filter: string
+    todoId?: string
+    description?: string
+    dueDate?: string
+    categoryId?: string
+    categoryName?: string
+    filter?: string
 };
 
 export type EditedTodoKeyPressedOutcome = 'enter' | 'esc' | 'other';
@@ -207,12 +208,12 @@ export type UpdateTodoBag = {
     timestamp: string
     bagVersion: string
     credential?: string
-    todoId: string
-    description: string
-    dueDate: string
-    categoryId: string
-    categoryName: string
-    filter: string
+    todoId?: string
+    description?: string
+    dueDate?: string
+    categoryId?: string
+    categoryName?: string
+    filter?: string
 };
 
 export type UpdateTodoOutcome = 'empty' | 'success';
@@ -222,12 +223,12 @@ export type SubmitUpdateTodoBag = {
     timestamp: string
     bagVersion: string
     credential?: string
-    todoId: string
-    description: string
-    dueDate: string
-    categoryId: string
-    categoryName: string
-    filter: string
+    todoId?: string
+    description?: string
+    dueDate?: string
+    categoryId?: string
+    categoryName?: string
+    filter?: string
     updated?: boolean
 };
 
@@ -239,9 +240,9 @@ export type DeleteTodoBag = {
     bagVersion: string
     credential?: string
     todoId: string
-    categoryId: string
-    categoryName: string
-    filter: string
+    categoryId?: string
+    categoryName?: string
+    filter?: string
     deleted?: boolean
 };
 
@@ -252,10 +253,32 @@ export type ClearDoneBag = {
     timestamp: string
     bagVersion: string
     credential?: string
-    categoryId: string
-    categoryName: string
-    filter: string
+    categoryId?: string
+    categoryName?: string
+    filter?: string
     cleared?: boolean
 };
 
 export type ClearDoneOutcome = 'success';
+
+export type TodoViewBag = {
+    id: string
+    timestamp: string
+    bagVersion: string
+    credential?: string
+    categoryId?: string
+    categoryName?: string
+    filter?: string
+    draft?: string
+    draftDueDate?: string
+    draftAssignee?: string
+    editingId?: string
+    editedDescription?: string
+    editedDueDate?: string
+    todos?: TodoItem[]
+    userNames?: string[]
+    loading?: boolean
+    visibleTodos?: TodoItem[]
+    itemsLeftLabel?: string
+    allDone?: boolean
+};

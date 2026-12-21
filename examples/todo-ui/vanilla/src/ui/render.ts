@@ -1,22 +1,48 @@
 import type { Category } from '../generated/categories/categoriesTypes.js';
 import type { TodoItem } from '../generated/todos/todosTypes.js';
-import {
-    allDone,
-    appLoading,
-    getState,
-    itemsLeftLabel,
-    visibleTodos,
-    type TodoState
-} from '../adapters/todoStore.js';
 import { escapeAttr, escapeHtml } from './escape.js';
+
+export type RouteView = {
+    categoryId: string;
+    categoryName: string;
+    filter: string;
+    loading: boolean;
+};
+
+export type CategoryView = {
+    categoryId: string;
+    categories: Category[];
+    categoryDraft: string;
+    editingCategoryId: string;
+    editedCategoryName: string;
+};
+
+export type TodoView = {
+    draft: string;
+    draftDueDate: string;
+    draftAssignee: string;
+    editingId: string;
+    editedDescription: string;
+    editedDueDate: string;
+    visibleTodos: TodoItem[];
+    userNames: string[];
+    itemsLeftLabel: string;
+    allDone: boolean;
+};
+
+export type AppViews = {
+    route: RouteView;
+    categories: CategoryView;
+    todos: TodoView;
+};
 
 function dueDayKey(dueDate: string): string {
     return dueDate.length >= 10 ? dueDate.slice(0, 10) : dueDate;
 }
 
-function renderCategory(category: Category, state: TodoState): string {
-    const selected = category.categoryId === state.categoryId ? ' selected' : '';
-    const editing = state.editingCategoryId === category.categoryId;
+function renderCategory(category: Category, view: CategoryView): string {
+    const selected = category.categoryId === view.categoryId ? ' selected' : '';
+    const editing = view.editingCategoryId === category.categoryId;
     const editingClass = editing ? ' editing' : '';
     if (editing) {
         return `
@@ -25,7 +51,7 @@ function renderCategory(category: Category, state: TodoState): string {
               class="category-edit"
               data-action="edited-category-input"
               data-category-id="${escapeAttr(category.categoryId)}"
-              value="${escapeAttr(state.editedCategoryName)}"
+              value="${escapeAttr(view.editedCategoryName)}"
             />
           </li>
         `;
@@ -50,8 +76,8 @@ function renderCategory(category: Category, state: TodoState): string {
     `;
 }
 
-function renderTodo(todo: TodoItem, state: TodoState): string {
-    const editing = state.editingId === todo.id;
+function renderTodo(todo: TodoItem, view: TodoView): string {
+    const editing = view.editingId === todo.id;
     const classes = [
         todo.done ? 'completed' : '',
         editing ? 'editing' : '',
@@ -78,14 +104,14 @@ function renderTodo(todo: TodoItem, state: TodoState): string {
               id="editedTodo_${escapeAttr(todo.id)}"
               data-action="edited-todo-input"
               data-todo-id="${escapeAttr(todo.id)}"
-              value="${escapeAttr(state.editedDescription)}"
+              value="${escapeAttr(view.editedDescription)}"
             />
             <input
               class="due-date"
               type="date"
               data-action="edited-todo-due"
               data-todo-id="${escapeAttr(todo.id)}"
-              value="${escapeAttr(state.editedDueDate)}"
+              value="${escapeAttr(view.editedDueDate)}"
               aria-label="Due date"
             />
           </div>
@@ -106,8 +132,6 @@ function renderTodo(todo: TodoItem, state: TodoState): string {
             id="edit_${escapeAttr(todo.id)}"
             data-action="edit-todo"
             data-todo-id="${escapeAttr(todo.id)}"
-            data-description="${escapeAttr(todo.description)}"
-            data-due-date="${escapeAttr(todo.dueDate ?? '')}"
           >${escapeHtml(todo.description)}${createdMeta}${assigneeChip}${dueChip}</label>
           <button
             class="destroy"
@@ -123,11 +147,10 @@ function renderTodo(todo: TodoItem, state: TodoState): string {
     `;
 }
 
-export function renderApp(): string {
-    const state = getState();
-    const loading = appLoading();
-    const todos = visibleTodos();
-    const filter = state.filter;
+export function renderApp(views: AppViews): string {
+    const { route, categories, todos } = views;
+    const loading = route.loading;
+    const filter = route.filter;
 
     return `
       <div class="shell" aria-busy="${loading ? 'true' : 'false'}">
@@ -144,14 +167,14 @@ export function renderApp(): string {
           <aside class="sidebar">
             <p class="sidebar-title">Categories</p>
             <ul class="category-list">
-              ${state.categories.map((c) => renderCategory(c, state)).join('')}
+              ${categories.categories.map((c) => renderCategory(c, categories)).join('')}
             </ul>
             <input
               id="newCategoryInput"
               class="new-category"
               placeholder="New category"
               data-action="category-draft"
-              value="${escapeAttr(state.categoryDraft)}"
+              value="${escapeAttr(categories.categoryDraft)}"
             />
           </aside>
 
@@ -161,7 +184,7 @@ export function renderApp(): string {
               <input
                 class="toggle-all"
                 type="checkbox"
-                ${allDone() ? 'checked' : ''}
+                ${todos.allDone ? 'checked' : ''}
                 aria-label="Mark all as complete"
                 data-action="toggle-all"
               />
@@ -172,7 +195,7 @@ export function renderApp(): string {
                   placeholder="What needs to be done?"
                   autofocus
                   data-action="draft"
-                  value="${escapeAttr(state.draft)}"
+                  value="${escapeAttr(todos.draft)}"
                 />
                 <input
                   id="newTodoAssignee"
@@ -180,18 +203,18 @@ export function renderApp(): string {
                   list="assigneeSuggestions"
                   placeholder="Assignee"
                   data-action="draft-assignee"
-                  value="${escapeAttr(state.draftAssignee)}"
+                  value="${escapeAttr(todos.draftAssignee)}"
                   aria-label="Assignee"
                 />
                 <datalist id="assigneeSuggestions">
-                  ${state.userNames.map((name) => `<option value="${escapeAttr(name)}"></option>`).join('')}
+                  ${todos.userNames.map((name) => `<option value="${escapeAttr(name)}"></option>`).join('')}
                 </datalist>
                 <input
                   id="newTodoDueDate"
                   class="due-date"
                   type="date"
                   data-action="draft-due"
-                  value="${escapeAttr(state.draftDueDate)}"
+                  value="${escapeAttr(todos.draftDueDate)}"
                   aria-label="Due date"
                 />
               </div>
@@ -199,12 +222,12 @@ export function renderApp(): string {
 
             <section class="main">
               <ul class="todo-list">
-                ${todos.map((t) => renderTodo(t, state)).join('')}
+                ${todos.visibleTodos.map((t) => renderTodo(t, todos)).join('')}
               </ul>
             </section>
 
             <footer class="footer">
-              <span class="todo-count">${escapeHtml(itemsLeftLabel())}</span>
+              <span class="todo-count">${escapeHtml(todos.itemsLeftLabel)}</span>
               <ul class="filters">
                 <li><a href="#" class="${filter === 'all' ? 'selected' : ''}" data-action="filter" data-filter="all">All</a></li>
                 <li><a href="#" class="${filter === 'open' ? 'selected' : ''}" data-action="filter" data-filter="open">Active</a></li>
@@ -218,7 +241,7 @@ export function renderApp(): string {
         </div>
 
         <p class="info">
-          Category <code>${escapeHtml(state.categoryName || '…')}</code> · API via MetaCode todo server
+          Category <code>${escapeHtml(route.categoryName || '…')}</code> · API via MetaCode todo server
         </p>
       </div>
     `;

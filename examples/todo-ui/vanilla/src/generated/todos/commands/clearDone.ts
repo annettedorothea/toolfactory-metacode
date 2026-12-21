@@ -29,9 +29,6 @@ export type ClearDoneCallOptions = {
 };
 
 export async function clearDone(
-    categoryId: string,
-    categoryName: string,
-    filter: string,
     deps: ClearDoneDeps,
     options?: ClearDoneCallOptions
 ): Promise<void> {
@@ -40,9 +37,6 @@ export async function clearDone(
         timestamp: options?.timestamp ?? deps.now(),
         bagVersion: BAG_VERSION,
         credential: options?.credential,
-        categoryId,
-        categoryName,
-        filter,
     };
     return executeClearDone(bag, deps);
 }
@@ -64,6 +58,9 @@ async function runClearDone(
         await journal('start');
         await journal('pinned');
 
+        bag.categoryId = await deps.lookups.categoryId();
+        bag.categoryName = await deps.lookups.categoryName();
+        bag.filter = await deps.lookups.filter();
         if (bag.cleared !== undefined) {
             if (!deps.devExecute) {
                 throw new Error('gateway stub only allowed on /dev/execute: cleared');
@@ -77,7 +74,7 @@ async function runClearDone(
         await applyClearDoneEffects(outcome, bag, deps.effects);
         await journal('done', { outcome });
         if (outcome === 'success') {
-            await deps.modules.todos.reloadTodos({ categoryId: bag.categoryId!, categoryName: bag.categoryName!, filter: bag.filter! }, { timestamp: bag.timestamp, credential: bag.credential });
+            await deps.modules.todos.reloadTodos({}, { timestamp: bag.timestamp, credential: bag.credential });
         }
     } catch (error) {
         try {

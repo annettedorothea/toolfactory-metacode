@@ -74,22 +74,7 @@ export const operationSchemas =
     "reloadTodos": {
         "input": {
             "type": "object",
-            "properties": {
-                "categoryId": {
-                    "type": "string"
-                },
-                "categoryName": {
-                    "type": "string"
-                },
-                "filter": {
-                    "type": "string"
-                }
-            },
-            "required": [
-                "categoryId",
-                "categoryName",
-                "filter"
-            ]
+            "properties": {}
         }
     },
     "loadUserNames": {
@@ -143,101 +128,23 @@ export const operationSchemas =
             "properties": {
                 "keyCode": {
                     "type": "integer"
-                },
-                "description": {
-                    "type": "string"
-                },
-                "dueDate": {
-                    "type": "string"
-                },
-                "assignee": {
-                    "type": "string"
-                },
-                "categoryId": {
-                    "type": "string"
-                },
-                "categoryName": {
-                    "type": "string"
-                },
-                "filter": {
-                    "type": "string"
                 }
             },
             "required": [
-                "keyCode",
-                "description",
-                "dueDate",
-                "assignee",
-                "categoryId",
-                "categoryName",
-                "filter"
+                "keyCode"
             ]
         }
     },
     "createTodo": {
         "input": {
             "type": "object",
-            "properties": {
-                "description": {
-                    "type": "string"
-                },
-                "dueDate": {
-                    "type": "string"
-                },
-                "assignee": {
-                    "type": "string"
-                },
-                "categoryId": {
-                    "type": "string"
-                },
-                "categoryName": {
-                    "type": "string"
-                },
-                "filter": {
-                    "type": "string"
-                }
-            },
-            "required": [
-                "description",
-                "dueDate",
-                "assignee",
-                "categoryId",
-                "categoryName",
-                "filter"
-            ]
+            "properties": {}
         }
     },
     "submitCreateTodo": {
         "input": {
             "type": "object",
-            "properties": {
-                "description": {
-                    "type": "string"
-                },
-                "dueDate": {
-                    "type": "string"
-                },
-                "assignee": {
-                    "type": "string"
-                },
-                "categoryId": {
-                    "type": "string"
-                },
-                "categoryName": {
-                    "type": "string"
-                },
-                "filter": {
-                    "type": "string"
-                }
-            },
-            "required": [
-                "description",
-                "dueDate",
-                "assignee",
-                "categoryId",
-                "categoryName",
-                "filter"
-            ]
+            "properties": {}
         }
     },
     "toggleTodo": {
@@ -246,44 +153,17 @@ export const operationSchemas =
             "properties": {
                 "todoId": {
                     "type": "string"
-                },
-                "categoryId": {
-                    "type": "string"
-                },
-                "categoryName": {
-                    "type": "string"
-                },
-                "filter": {
-                    "type": "string"
                 }
             },
             "required": [
-                "todoId",
-                "categoryId",
-                "categoryName",
-                "filter"
+                "todoId"
             ]
         }
     },
     "toggleAll": {
         "input": {
             "type": "object",
-            "properties": {
-                "categoryId": {
-                    "type": "string"
-                },
-                "categoryName": {
-                    "type": "string"
-                },
-                "filter": {
-                    "type": "string"
-                }
-            },
-            "required": [
-                "categoryId",
-                "categoryName",
-                "filter"
-            ]
+            "properties": {}
         }
     },
     "editTodo": {
@@ -292,18 +172,10 @@ export const operationSchemas =
             "properties": {
                 "todoId": {
                     "type": "string"
-                },
-                "description": {
-                    "type": "string"
-                },
-                "dueDate": {
-                    "type": "string"
                 }
             },
             "required": [
-                "todoId",
-                "description",
-                "dueDate"
+                "todoId"
             ]
         }
     },
@@ -339,101 +211,23 @@ export const operationSchemas =
             "properties": {
                 "keyCode": {
                     "type": "integer"
-                },
-                "todoId": {
-                    "type": "string"
-                },
-                "description": {
-                    "type": "string"
-                },
-                "dueDate": {
-                    "type": "string"
-                },
-                "categoryId": {
-                    "type": "string"
-                },
-                "categoryName": {
-                    "type": "string"
-                },
-                "filter": {
-                    "type": "string"
                 }
             },
             "required": [
-                "keyCode",
-                "todoId",
-                "description",
-                "dueDate",
-                "categoryId",
-                "categoryName",
-                "filter"
+                "keyCode"
             ]
         }
     },
     "updateTodo": {
         "input": {
             "type": "object",
-            "properties": {
-                "todoId": {
-                    "type": "string"
-                },
-                "description": {
-                    "type": "string"
-                },
-                "dueDate": {
-                    "type": "string"
-                },
-                "categoryId": {
-                    "type": "string"
-                },
-                "categoryName": {
-                    "type": "string"
-                },
-                "filter": {
-                    "type": "string"
-                }
-            },
-            "required": [
-                "todoId",
-                "description",
-                "dueDate",
-                "categoryId",
-                "categoryName",
-                "filter"
-            ]
+            "properties": {}
         }
     },
     "submitUpdateTodo": {
         "input": {
             "type": "object",
-            "properties": {
-                "todoId": {
-                    "type": "string"
-                },
-                "description": {
-                    "type": "string"
-                },
-                "dueDate": {
-                    "type": "string"
-                },
-                "categoryId": {
-                    "type": "string"
-                },
-                "categoryName": {
-                    "type": "string"
-                },
-                "filter": {
-                    "type": "string"
-                }
-            },
-            "required": [
-                "todoId",
-                "description",
-                "dueDate",
-                "categoryId",
-                "categoryName",
-                "filter"
-            ]
+            "properties": {}
         }
     },
     "deleteTodo": {
@@ -442,27 +236,25 @@ export const operationSchemas =
             "properties": {
                 "todoId": {
                     "type": "string"
-                },
-                "categoryId": {
-                    "type": "string"
-                },
-                "categoryName": {
-                    "type": "string"
-                },
-                "filter": {
-                    "type": "string"
                 }
             },
             "required": [
-                "todoId",
-                "categoryId",
-                "categoryName",
-                "filter"
+                "todoId"
             ]
         }
     },
     "clearDone": {
         "input": {
+            "type": "object",
+            "properties": {}
+        }
+    },
+    "todoView": {
+        "input": {
+            "type": "object",
+            "properties": {}
+        },
+        "output": {
             "type": "object",
             "properties": {
                 "categoryId": {
@@ -473,12 +265,69 @@ export const operationSchemas =
                 },
                 "filter": {
                     "type": "string"
+                },
+                "draft": {
+                    "type": "string"
+                },
+                "draftDueDate": {
+                    "type": "string"
+                },
+                "draftAssignee": {
+                    "type": "string"
+                },
+                "editingId": {
+                    "type": "string"
+                },
+                "editedDescription": {
+                    "type": "string"
+                },
+                "editedDueDate": {
+                    "type": "string"
+                },
+                "todos": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/components/schemas/TodoItem"
+                    }
+                },
+                "visibleTodos": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/components/schemas/TodoItem"
+                    }
+                },
+                "userNames": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "itemsLeftLabel": {
+                    "type": "string"
+                },
+                "allDone": {
+                    "type": "boolean"
+                },
+                "loading": {
+                    "type": "boolean"
                 }
             },
             "required": [
                 "categoryId",
                 "categoryName",
-                "filter"
+                "filter",
+                "draft",
+                "draftDueDate",
+                "draftAssignee",
+                "editingId",
+                "editedDescription",
+                "editedDueDate",
+                "todos",
+                "visibleTodos",
+                "userNames",
+                "itemsLeftLabel",
+                "allDone",
+                "loading"
             ]
         }
     }

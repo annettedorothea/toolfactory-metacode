@@ -30,8 +30,6 @@ export type CreateCategoryCallOptions = {
 };
 
 export async function createCategory(
-    name: string,
-    filter: string,
     deps: CreateCategoryDeps,
     options?: CreateCategoryCallOptions
 ): Promise<void> {
@@ -40,8 +38,6 @@ export async function createCategory(
         timestamp: options?.timestamp ?? deps.now(),
         bagVersion: BAG_VERSION,
         credential: options?.credential,
-        name,
-        filter,
     };
     return executeCreateCategory(bag, deps);
 }
@@ -63,13 +59,15 @@ async function runCreateCategory(
         await journal('start');
         await journal('pinned');
 
+        bag.name = await deps.lookups.categoryDraft();
+        bag.filter = await deps.lookups.filter();
 
         outcome = await createCategoryFunctions.resolveOutcome(bag);
         await journal('resolved', { outcome });
         await applyCreateCategoryEffects(outcome, bag, deps.effects);
         await journal('done', { outcome });
         if (outcome === 'success') {
-            await deps.modules.categories.submitCreateCategory({ name: bag.name!, filter: bag.filter! }, { timestamp: bag.timestamp, credential: bag.credential });
+            await deps.modules.categories.submitCreateCategory({}, { timestamp: bag.timestamp, credential: bag.credential });
         }
     } catch (error) {
         try {
@@ -88,12 +86,11 @@ async function runCreateCategory(
     throw new Error(`Unhandled outcome '${_exhaustive}'`);
 }
 
-export async function applyCreateCategoryEffects(outcome: CreateCategoryOutcome, _bag: CreateCategoryBag, effects: CategoriesEffects): Promise<void> {
+export async function applyCreateCategoryEffects(outcome: CreateCategoryOutcome, _bag: CreateCategoryBag, _effects: CategoriesEffects): Promise<void> {
     if (outcome === 'empty') {
         return;
     }
     if (outcome === 'success') {
-        await effects.clearCategoryDraft();
         return;
     }
     const _exhaustive: never = outcome;

@@ -31,10 +31,6 @@ export type EditedCategoryKeyPressedCallOptions = {
 
 export async function editedCategoryKeyPressed(
     keyCode: number,
-    targetCategoryId: string,
-    name: string,
-    activeCategoryId: string,
-    filter: string,
     deps: EditedCategoryKeyPressedDeps,
     options?: EditedCategoryKeyPressedCallOptions
 ): Promise<void> {
@@ -44,10 +40,6 @@ export async function editedCategoryKeyPressed(
         bagVersion: BAG_VERSION,
         credential: options?.credential,
         keyCode,
-        targetCategoryId,
-        name,
-        activeCategoryId,
-        filter,
     };
     return executeEditedCategoryKeyPressed(bag, deps);
 }
@@ -69,13 +61,17 @@ async function runEditedCategoryKeyPressed(
         await journal('start');
         await journal('pinned');
 
+        bag.targetCategoryId = await deps.lookups.editingCategoryId();
+        bag.name = await deps.lookups.editedCategoryName();
+        bag.activeCategoryId = await deps.lookups.categoryId();
+        bag.filter = await deps.lookups.filter();
 
         outcome = await editedCategoryKeyPressedFunctions.resolveOutcome(bag);
         await journal('resolved', { outcome });
         await applyEditedCategoryKeyPressedEffects(outcome, bag, deps.effects);
         await journal('done', { outcome });
         if (outcome === 'enter') {
-            await deps.modules.categories.renameCategory({ targetCategoryId: bag.targetCategoryId!, name: bag.name!, activeCategoryId: bag.activeCategoryId!, filter: bag.filter! }, { timestamp: bag.timestamp, credential: bag.credential });
+            await deps.modules.categories.renameCategory({}, { timestamp: bag.timestamp, credential: bag.credential });
         }
     } catch (error) {
         try {

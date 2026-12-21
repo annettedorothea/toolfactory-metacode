@@ -2,7 +2,7 @@ import type { RenameCategoryFunctions } from '../generated/categories/renameCate
 
 export const renameCategoryFunctions: RenameCategoryFunctions = {
     async resolveOutcome(bag) {
-        if (bag.name.trim().length === 0) {
+        if ((bag.name ?? '').trim().length === 0) {
             return 'empty';
         }
         return 'success';

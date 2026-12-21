@@ -30,8 +30,6 @@ export type ChangeFilterCallOptions = {
 };
 
 export async function changeFilter(
-    categoryId: string,
-    categoryName: string,
     filter: string,
     deps: ChangeFilterDeps,
     options?: ChangeFilterCallOptions
@@ -41,8 +39,6 @@ export async function changeFilter(
         timestamp: options?.timestamp ?? deps.now(),
         bagVersion: BAG_VERSION,
         credential: options?.credential,
-        categoryId,
-        categoryName,
         filter,
     };
     return executeChangeFilter(bag, deps);
@@ -65,6 +61,8 @@ async function runChangeFilter(
         await journal('start');
         await journal('pinned');
 
+        bag.categoryId = await deps.lookups.categoryId();
+        bag.categoryName = await deps.lookups.categoryName();
 
         outcome = 'success';
         await journal('resolved', { outcome });

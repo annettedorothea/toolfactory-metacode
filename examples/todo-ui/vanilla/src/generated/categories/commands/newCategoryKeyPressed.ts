@@ -31,8 +31,6 @@ export type NewCategoryKeyPressedCallOptions = {
 
 export async function newCategoryKeyPressed(
     keyCode: number,
-    name: string,
-    filter: string,
     deps: NewCategoryKeyPressedDeps,
     options?: NewCategoryKeyPressedCallOptions
 ): Promise<void> {
@@ -42,8 +40,6 @@ export async function newCategoryKeyPressed(
         bagVersion: BAG_VERSION,
         credential: options?.credential,
         keyCode,
-        name,
-        filter,
     };
     return executeNewCategoryKeyPressed(bag, deps);
 }
@@ -65,13 +61,15 @@ async function runNewCategoryKeyPressed(
         await journal('start');
         await journal('pinned');
 
+        bag.name = await deps.lookups.categoryDraft();
+        bag.filter = await deps.lookups.filter();
 
         outcome = await newCategoryKeyPressedFunctions.resolveOutcome(bag);
         await journal('resolved', { outcome });
         await applyNewCategoryKeyPressedEffects(outcome, bag, deps.effects);
         await journal('done', { outcome });
         if (outcome === 'enter') {
-            await deps.modules.categories.createCategory({ name: bag.name!, filter: bag.filter! }, { timestamp: bag.timestamp, credential: bag.credential });
+            await deps.modules.categories.createCategory({}, { timestamp: bag.timestamp, credential: bag.credential });
         }
     } catch (error) {
         try {

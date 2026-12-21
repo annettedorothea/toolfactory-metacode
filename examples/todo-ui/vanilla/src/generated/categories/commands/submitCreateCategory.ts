@@ -30,8 +30,6 @@ export type SubmitCreateCategoryCallOptions = {
 };
 
 export async function submitCreateCategory(
-    name: string,
-    filter: string,
     deps: SubmitCreateCategoryDeps,
     options?: SubmitCreateCategoryCallOptions
 ): Promise<void> {
@@ -40,8 +38,6 @@ export async function submitCreateCategory(
         timestamp: options?.timestamp ?? deps.now(),
         bagVersion: BAG_VERSION,
         credential: options?.credential,
-        name,
-        filter,
     };
     return executeSubmitCreateCategory(bag, deps);
 }
@@ -63,6 +59,8 @@ async function runSubmitCreateCategory(
         await journal('start');
         await journal('pinned');
 
+        bag.name = await deps.lookups.categoryDraft();
+        bag.filter = await deps.lookups.filter();
         if (bag.created !== undefined) {
             if (!deps.devExecute) {
                 throw new Error('gateway stub only allowed on /dev/execute: created');
@@ -86,7 +84,7 @@ async function runSubmitCreateCategory(
         await applySubmitCreateCategoryEffects(outcome, bag, deps.effects);
         await journal('done', { outcome });
         if (outcome === 'success') {
-            await deps.modules.todos.reloadTodos({ categoryId: bag.categoryId!, categoryName: bag.categoryName!, filter: bag.filter! }, { timestamp: bag.timestamp, credential: bag.credential });
+            await deps.modules.todos.reloadTodos({}, { timestamp: bag.timestamp, credential: bag.credential });
         }
     } catch (error) {
         try {
@@ -104,6 +102,7 @@ async function runSubmitCreateCategory(
 
 export async function applySubmitCreateCategoryEffects(outcome: SubmitCreateCategoryOutcome, bag: SubmitCreateCategoryBag, effects: CategoriesEffects): Promise<void> {
     if (outcome === 'success') {
+        await effects.clearCategoryDraft();
         requireBagFields(bag, ['categories'] as const);
         await effects.setCategories({
             categories: bag.categories,

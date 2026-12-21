@@ -29,12 +29,6 @@ export type SubmitCreateTodoCallOptions = {
 };
 
 export async function submitCreateTodo(
-    description: string,
-    dueDate: string,
-    assignee: string,
-    categoryId: string,
-    categoryName: string,
-    filter: string,
     deps: SubmitCreateTodoDeps,
     options?: SubmitCreateTodoCallOptions
 ): Promise<void> {
@@ -43,12 +37,6 @@ export async function submitCreateTodo(
         timestamp: options?.timestamp ?? deps.now(),
         bagVersion: BAG_VERSION,
         credential: options?.credential,
-        description,
-        dueDate,
-        assignee,
-        categoryId,
-        categoryName,
-        filter,
     };
     return executeSubmitCreateTodo(bag, deps);
 }
@@ -70,6 +58,12 @@ async function runSubmitCreateTodo(
         await journal('start');
         await journal('pinned');
 
+        bag.description = await deps.lookups.draft();
+        bag.dueDate = await deps.lookups.draftDueDate();
+        bag.assignee = await deps.lookups.draftAssignee();
+        bag.categoryId = await deps.lookups.categoryId();
+        bag.categoryName = await deps.lookups.categoryName();
+        bag.filter = await deps.lookups.filter();
         if (bag.created !== undefined) {
             if (!deps.devExecute) {
                 throw new Error('gateway stub only allowed on /dev/execute: created');
@@ -83,7 +77,7 @@ async function runSubmitCreateTodo(
         await applySubmitCreateTodoEffects(outcome, bag, deps.effects);
         await journal('done', { outcome });
         if (outcome === 'success') {
-            await deps.modules.todos.reloadTodos({ categoryId: bag.categoryId!, categoryName: bag.categoryName!, filter: bag.filter! }, { timestamp: bag.timestamp, credential: bag.credential });
+            await deps.modules.todos.reloadTodos({}, { timestamp: bag.timestamp, credential: bag.credential });
         }
     } catch (error) {
         try {
@@ -99,8 +93,9 @@ async function runSubmitCreateTodo(
     throw new Error(`Unhandled outcome '${_exhaustive}'`);
 }
 
-export async function applySubmitCreateTodoEffects(outcome: SubmitCreateTodoOutcome, _bag: SubmitCreateTodoBag, _effects: TodosEffects): Promise<void> {
+export async function applySubmitCreateTodoEffects(outcome: SubmitCreateTodoOutcome, _bag: SubmitCreateTodoBag, effects: TodosEffects): Promise<void> {
     if (outcome === 'success') {
+        await effects.clearDraft();
         return;
     }
     const _exhaustive: never = outcome;

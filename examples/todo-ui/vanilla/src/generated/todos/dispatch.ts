@@ -42,6 +42,8 @@ import { executeDeleteTodo } from './commands/deleteTodo.js';
 import type { DeleteTodoBag } from './todosTypes.js';
 import { executeClearDone } from './commands/clearDone.js';
 import type { ClearDoneBag } from './todosTypes.js';
+import { executeTodoView } from './queries/todoView.js';
+import type { TodoViewBag } from './todosTypes.js';
 
 export type TodosDispatchDeps = Runtime & DevExecuteFlag & {
     lookups: TodosLookups
@@ -111,6 +113,9 @@ export async function dispatch(
     }
     if (op === 'clearDone') {
         return executeClearDone(bag as ClearDoneBag, deps);
+    }
+    if (op === 'todoView') {
+        return executeTodoView(bag as TodoViewBag, deps);
     }
     throw new Error(`No dispatch handler for '${op}'`);
 }

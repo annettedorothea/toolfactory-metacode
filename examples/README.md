@@ -4,14 +4,14 @@ Mini-monorepo shipped with the Metacode VSIX (`createDemoWorkspace`).
 
 Language / architecture cheat sheet: [`cheatsheet.md`](cheatsheet.md) (also **Metacode: Open Cheatsheet**).
 
-| Package            | Role                                                 |
-| ------------------ | ---------------------------------------------------- |
-| `todo-api/app`     | `node:http` + SQLite HTTP API (`.mcode`)             |
-| `todo-api/mcp`     | Product MCP + specs (`specs/` → `todomcp`)           |
-| `todo-api/mcp-dev` | API Dev MCP + example specs (`todomcp-dev`)          |
-| `todo-ui/vanilla`  | Vanilla client (mini-store + HTML template literals) |
-| `todo-ui/specs/`   | Half-automated UI specs (Dev seed + Sichtprüfung)    |
-| `orders-stream`    | JSONL orders → mcode outcomes/projection → CSV       |
+| Package            | Role                                                                                |
+| ------------------ | ----------------------------------------------------------------------------------- |
+| `todo-api/app`     | `node:http` + SQLite HTTP API (`.mcode`)                                            |
+| `todo-api/mcp`     | Product MCP + specs (`specs/` → `todomcp`)                                          |
+| `todo-api/mcp-dev` | API Dev MCP + example specs (`todomcp-dev`)                                         |
+| `todo-ui/vanilla`  | Vanilla client (queries for views, commands for events, mini-store behind adapters) |
+| `todo-ui/specs/`   | Half-automated UI specs (Dev seed + Sichtprüfung)                                   |
+| `orders-stream`    | JSONL orders → mcode outcomes/projection → CSV                                      |
 
 ## URLs / ports
 

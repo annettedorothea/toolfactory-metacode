@@ -30,9 +30,6 @@ export type ReloadTodosCallOptions = {
 };
 
 export async function reloadTodos(
-    categoryId: string,
-    categoryName: string,
-    filter: string,
     deps: ReloadTodosDeps,
     options?: ReloadTodosCallOptions
 ): Promise<void> {
@@ -41,9 +38,6 @@ export async function reloadTodos(
         timestamp: options?.timestamp ?? deps.now(),
         bagVersion: BAG_VERSION,
         credential: options?.credential,
-        categoryId,
-        categoryName,
-        filter,
     };
     return executeReloadTodos(bag, deps);
 }
@@ -65,6 +59,9 @@ async function runReloadTodos(
         await journal('start');
         await journal('pinned');
 
+        bag.categoryId = await deps.lookups.categoryId();
+        bag.categoryName = await deps.lookups.categoryName();
+        bag.filter = await deps.lookups.filter();
         if (bag.todosResult !== undefined) {
             if (!deps.devExecute) {
                 throw new Error('gateway stub only allowed on /dev/execute: todosResult');

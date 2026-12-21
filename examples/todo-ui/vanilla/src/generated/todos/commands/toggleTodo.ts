@@ -30,9 +30,6 @@ export type ToggleTodoCallOptions = {
 
 export async function toggleTodo(
     todoId: string,
-    categoryId: string,
-    categoryName: string,
-    filter: string,
     deps: ToggleTodoDeps,
     options?: ToggleTodoCallOptions
 ): Promise<void> {
@@ -42,9 +39,6 @@ export async function toggleTodo(
         bagVersion: BAG_VERSION,
         credential: options?.credential,
         todoId,
-        categoryId,
-        categoryName,
-        filter,
     };
     return executeToggleTodo(bag, deps);
 }
@@ -66,6 +60,9 @@ async function runToggleTodo(
         await journal('start');
         await journal('pinned');
 
+        bag.categoryId = await deps.lookups.categoryId();
+        bag.categoryName = await deps.lookups.categoryName();
+        bag.filter = await deps.lookups.filter();
         if (bag.toggled !== undefined) {
             if (!deps.devExecute) {
                 throw new Error('gateway stub only allowed on /dev/execute: toggled');
@@ -79,7 +76,7 @@ async function runToggleTodo(
         await applyToggleTodoEffects(outcome, bag, deps.effects);
         await journal('done', { outcome });
         if (outcome === 'success') {
-            await deps.modules.todos.reloadTodos({ categoryId: bag.categoryId!, categoryName: bag.categoryName!, filter: bag.filter! }, { timestamp: bag.timestamp, credential: bag.credential });
+            await deps.modules.todos.reloadTodos({}, { timestamp: bag.timestamp, credential: bag.credential });
         }
     } catch (error) {
         try {

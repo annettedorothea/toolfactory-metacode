@@ -3,6 +3,7 @@ import { requireBagFields } from '../../utils/requireBagFields.js';
 import type { Runtime, DevExecuteFlag } from '../../utils/runtime.js';
 import type { Spawn } from '../../utils/spawn.js';
 import type { Transaction } from '../../utils/transaction.js';
+import { editTodoFunctions } from '../../../todos/editTodoFunctions.js';
 import type { TodosModules } from '../todosApi.js';
 import type { TodosLookups } from '../todosLookups.js';
 import type { TodosEffects } from '../todosEffects.js';
@@ -31,8 +32,6 @@ export type EditTodoCallOptions = {
 
 export async function editTodo(
     todoId: string,
-    description: string,
-    dueDate: string,
     deps: EditTodoDeps,
     options?: EditTodoCallOptions
 ): Promise<void> {
@@ -42,8 +41,6 @@ export async function editTodo(
         bagVersion: BAG_VERSION,
         credential: options?.credential,
         todoId,
-        description,
-        dueDate,
     };
     return executeEditTodo(bag, deps);
 }
@@ -65,6 +62,9 @@ async function runEditTodo(
         await journal('start');
         await journal('pinned');
 
+        bag.todo = await deps.lookups.todoById(bag.todoId!);
+        bag.description = bag.todo!.description;
+        await editTodoFunctions.computeDueDate(bag);
 
         outcome = 'success';
         await journal('resolved', { outcome });

@@ -1,3 +1,4 @@
+import type { CommonsModules } from '../generated/commons/commonsApi.js';
 import { subscribe } from '../adapters/todoStore.js';
 import { renderApp } from './render.js';
 
@@ -53,11 +54,25 @@ function restoreFocus(root: HTMLElement, snap: FocusSnapshot | null): void {
     }
 }
 
-export function mount(root: HTMLElement): () => void {
+export function mount(root: HTMLElement, modules: CommonsModules): () => void {
+    let paintId = 0;
     const paint = () => {
+        const id = ++paintId;
         const snap = snapshotFocus(root);
-        root.innerHTML = renderApp();
-        restoreFocus(root, snap);
+        void (async () => {
+            const [route, categories, todos] = await Promise.all([
+                modules.commons.routeView({}),
+                modules.categories.categoryView({}),
+                modules.todos.todoView({})
+            ]);
+            if (id !== paintId) {
+                return;
+            }
+            root.innerHTML = renderApp({ route, categories, todos });
+            restoreFocus(root, snap);
+        })().catch((error) => {
+            console.error('paint failed', error);
+        });
     };
     paint();
     return subscribe(paint);

@@ -146,7 +146,10 @@ Each **command** runs in `deps.transaction.run('<module>.<op>', …)` (includes 
 
 ### Vanilla FE (client)
 
-- Effects → UI state (drafts, lists, route, edit mode); lookups usually omitted.
+- Effects → UI state (drafts, lists, route, edit mode). Lookups read that store; implement `*Lookups` in `src/adapters/lookups.ts`.
+- Queries assemble view DTOs (`routeView`, `categoryView`, `todoView`). Derived labels (`visibleTodos`, `itemsLeftLabel`, `allDone`) belong in query `compute*`, not in the HTML.
+- HTML calls queries to render and commands to mutate. `src/ui/*` does not read the store. `mount` subscribes only as the redraw signal.
+- Command params are event or instance values (`value`, `keyCode`, `todoId`, chosen `filter`). Route, drafts, and edit buffers come from lookups. `call` targets look up store values themselves.
 - Gateways → call into the HTTP API (`field: T = gateways.fn`). Implement `*Gateways` in `src/adapters/gateways.ts`; call the generated HTTP client, then map onto the UI-port (`Boolean`, unwrap, 400/`found`, 409/`conflict`).
 - Prefer `call` chains via `modules.commons|categories|todos.…`: UI event → local command → `submit*` (gateway) → `reload*`.
 - Multiple `on` branches for keys/validation (`enter` / `esc` / `empty` / `conflict`).
@@ -183,7 +186,7 @@ Output paths live in a local `metacode.config.json` on the API project. That fil
 
 | Concern         | API modules (`todo` + `logging`) | FE modules (`commons` / `categories` / `todos`) |
 | --------------- | -------------------------------- | ----------------------------------------------- |
-| Source of truth | DB via effects                   | Server via gateways; local UX via effects       |
+| Source of truth | DB via lookups/effects           | Store via lookups/queries; local UX via effects |
 | Follow-ups      | mostly `spawn` (same + cross)    | mostly `call` (same + cross)                    |
 | Outcomes        | often one `success`              | many small UX outcomes                          |
 

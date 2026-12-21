@@ -30,12 +30,6 @@ export type UpdateTodoCallOptions = {
 };
 
 export async function updateTodo(
-    todoId: string,
-    description: string,
-    dueDate: string,
-    categoryId: string,
-    categoryName: string,
-    filter: string,
     deps: UpdateTodoDeps,
     options?: UpdateTodoCallOptions
 ): Promise<void> {
@@ -44,12 +38,6 @@ export async function updateTodo(
         timestamp: options?.timestamp ?? deps.now(),
         bagVersion: BAG_VERSION,
         credential: options?.credential,
-        todoId,
-        description,
-        dueDate,
-        categoryId,
-        categoryName,
-        filter,
     };
     return executeUpdateTodo(bag, deps);
 }
@@ -71,13 +59,19 @@ async function runUpdateTodo(
         await journal('start');
         await journal('pinned');
 
+        bag.todoId = await deps.lookups.editingId();
+        bag.description = await deps.lookups.editedDescription();
+        bag.dueDate = await deps.lookups.editedDueDate();
+        bag.categoryId = await deps.lookups.categoryId();
+        bag.categoryName = await deps.lookups.categoryName();
+        bag.filter = await deps.lookups.filter();
 
         outcome = await updateTodoFunctions.resolveOutcome(bag);
         await journal('resolved', { outcome });
         await applyUpdateTodoEffects(outcome, bag, deps.effects);
         await journal('done', { outcome });
         if (outcome === 'success') {
-            await deps.modules.todos.submitUpdateTodo({ todoId: bag.todoId!, description: bag.description!, dueDate: bag.dueDate!, categoryId: bag.categoryId!, categoryName: bag.categoryName!, filter: bag.filter! }, { timestamp: bag.timestamp, credential: bag.credential });
+            await deps.modules.todos.submitUpdateTodo({}, { timestamp: bag.timestamp, credential: bag.credential });
         }
     } catch (error) {
         try {
@@ -102,7 +96,6 @@ export async function applyUpdateTodoEffects(outcome: UpdateTodoOutcome, _bag: U
         return;
     }
     if (outcome === 'success') {
-        await effects.endEdit();
         return;
     }
     const _exhaustive: never = outcome;

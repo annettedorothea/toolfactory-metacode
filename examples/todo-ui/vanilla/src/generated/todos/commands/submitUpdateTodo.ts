@@ -29,12 +29,6 @@ export type SubmitUpdateTodoCallOptions = {
 };
 
 export async function submitUpdateTodo(
-    todoId: string,
-    description: string,
-    dueDate: string,
-    categoryId: string,
-    categoryName: string,
-    filter: string,
     deps: SubmitUpdateTodoDeps,
     options?: SubmitUpdateTodoCallOptions
 ): Promise<void> {
@@ -43,12 +37,6 @@ export async function submitUpdateTodo(
         timestamp: options?.timestamp ?? deps.now(),
         bagVersion: BAG_VERSION,
         credential: options?.credential,
-        todoId,
-        description,
-        dueDate,
-        categoryId,
-        categoryName,
-        filter,
     };
     return executeSubmitUpdateTodo(bag, deps);
 }
@@ -70,6 +58,12 @@ async function runSubmitUpdateTodo(
         await journal('start');
         await journal('pinned');
 
+        bag.todoId = await deps.lookups.editingId();
+        bag.description = await deps.lookups.editedDescription();
+        bag.dueDate = await deps.lookups.editedDueDate();
+        bag.categoryId = await deps.lookups.categoryId();
+        bag.categoryName = await deps.lookups.categoryName();
+        bag.filter = await deps.lookups.filter();
         if (bag.updated !== undefined) {
             if (!deps.devExecute) {
                 throw new Error('gateway stub only allowed on /dev/execute: updated');
@@ -83,7 +77,7 @@ async function runSubmitUpdateTodo(
         await applySubmitUpdateTodoEffects(outcome, bag, deps.effects);
         await journal('done', { outcome });
         if (outcome === 'success') {
-            await deps.modules.todos.reloadTodos({ categoryId: bag.categoryId!, categoryName: bag.categoryName!, filter: bag.filter! }, { timestamp: bag.timestamp, credential: bag.credential });
+            await deps.modules.todos.reloadTodos({}, { timestamp: bag.timestamp, credential: bag.credential });
         }
     } catch (error) {
         try {
@@ -99,8 +93,9 @@ async function runSubmitUpdateTodo(
     throw new Error(`Unhandled outcome '${_exhaustive}'`);
 }
 
-export async function applySubmitUpdateTodoEffects(outcome: SubmitUpdateTodoOutcome, _bag: SubmitUpdateTodoBag, _effects: TodosEffects): Promise<void> {
+export async function applySubmitUpdateTodoEffects(outcome: SubmitUpdateTodoOutcome, _bag: SubmitUpdateTodoBag, effects: TodosEffects): Promise<void> {
     if (outcome === 'success') {
+        await effects.endEdit();
         return;
     }
     const _exhaustive: never = outcome;

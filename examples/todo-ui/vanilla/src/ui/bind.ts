@@ -1,5 +1,4 @@
 import type { CommonsModules } from '../generated/commons/commonsApi.js';
-import { getState } from '../adapters/todoStore.js';
 
 function keyCodeOf(event: KeyboardEvent): number {
     if (event.key === 'Enter') return 13;
@@ -45,44 +44,15 @@ export function bindRoot(root: HTMLElement, modules: CommonsModules): void {
         if (!el) return;
         const action = el.dataset.action;
         const keyCode = keyCodeOf(event);
-        const state = getState();
         void (async () => {
             if (action === 'draft' || action === 'draft-due' || action === 'draft-assignee') {
-                await todos.newTodoKeyPressed({
-                    keyCode,
-                    description: state.draft,
-                    dueDate: state.draftDueDate,
-                    assignee: state.draftAssignee,
-                    categoryId: state.categoryId,
-                    categoryName: state.categoryName,
-                    filter: state.filter
-                });
+                await todos.newTodoKeyPressed({ keyCode });
             } else if (action === 'category-draft') {
-                await categories.newCategoryKeyPressed({
-                    keyCode,
-                    name: state.categoryDraft,
-                    filter: state.filter
-                });
+                await categories.newCategoryKeyPressed({ keyCode });
             } else if (action === 'edited-todo-input' || action === 'edited-todo-due') {
-                const todoId = el.dataset.todoId ?? '';
-                await todos.editedTodoKeyPressed({
-                    keyCode,
-                    todoId,
-                    description: state.editedDescription,
-                    dueDate: state.editedDueDate,
-                    categoryId: state.categoryId,
-                    categoryName: state.categoryName,
-                    filter: state.filter
-                });
+                await todos.editedTodoKeyPressed({ keyCode });
             } else if (action === 'edited-category-input') {
-                const id = el.dataset.categoryId ?? '';
-                await categories.editedCategoryKeyPressed({
-                    keyCode,
-                    targetCategoryId: id,
-                    name: state.editedCategoryName,
-                    activeCategoryId: state.categoryId,
-                    filter: state.filter
-                });
+                await categories.editedCategoryKeyPressed({ keyCode });
             }
         })();
     });
@@ -91,21 +61,13 @@ export function bindRoot(root: HTMLElement, modules: CommonsModules): void {
         const el = actionOf(event.target);
         if (!el) return;
         const action = el.dataset.action;
-        const state = getState();
         void (async () => {
             if (action === 'toggle-todo') {
                 await todos.toggleTodo({
-                    todoId: el.dataset.todoId ?? '',
-                    categoryId: state.categoryId,
-                    categoryName: state.categoryName,
-                    filter: state.filter
+                    todoId: el.dataset.todoId ?? ''
                 });
             } else if (action === 'toggle-all') {
-                await todos.toggleAll({
-                    categoryId: state.categoryId,
-                    categoryName: state.categoryName,
-                    filter: state.filter
-                });
+                await todos.toggleAll({});
             }
         })();
     });
@@ -114,43 +76,28 @@ export function bindRoot(root: HTMLElement, modules: CommonsModules): void {
         const el = actionOf(event.target);
         if (!el) return;
         const action = el.dataset.action;
-        const state = getState();
         void (async () => {
             if (action === 'filter') {
                 event.preventDefault();
                 const next = el.dataset.filter;
                 if (next === 'all' || next === 'open' || next === 'done') {
-                    await commons.changeFilter({
-                        categoryId: state.categoryId,
-                        categoryName: state.categoryName,
-                        filter: next
-                    });
+                    await commons.changeFilter({ filter: next });
                 }
             } else if (action === 'select-category') {
                 await commons.selectCategory({
                     categoryId: el.dataset.categoryId ?? '',
-                    categoryName: el.dataset.categoryName ?? '',
-                    filter: state.filter
+                    categoryName: el.dataset.categoryName ?? ''
                 });
             } else if (action === 'delete-category') {
                 await categories.removeCategory({
-                    targetCategoryId: el.dataset.categoryId ?? '',
-                    activeCategoryId: state.categoryId,
-                    filter: state.filter
+                    targetCategoryId: el.dataset.categoryId ?? ''
                 });
             } else if (action === 'delete-todo') {
                 await todos.deleteTodo({
-                    todoId: el.dataset.todoId ?? '',
-                    categoryId: state.categoryId,
-                    categoryName: state.categoryName,
-                    filter: state.filter
+                    todoId: el.dataset.todoId ?? ''
                 });
             } else if (action === 'clear-done') {
-                await todos.clearDone({
-                    categoryId: state.categoryId,
-                    categoryName: state.categoryName,
-                    filter: state.filter
-                });
+                await todos.clearDone({});
             }
         })();
     });
@@ -162,9 +109,7 @@ export function bindRoot(root: HTMLElement, modules: CommonsModules): void {
         void (async () => {
             if (action === 'edit-todo') {
                 await todos.editTodo({
-                    todoId: el.dataset.todoId ?? '',
-                    description: el.dataset.description ?? '',
-                    dueDate: el.dataset.dueDate ?? ''
+                    todoId: el.dataset.todoId ?? ''
                 });
             } else if (action === 'select-category') {
                 await categories.editCategory({

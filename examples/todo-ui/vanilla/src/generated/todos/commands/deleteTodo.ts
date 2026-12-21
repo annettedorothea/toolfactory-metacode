@@ -30,9 +30,6 @@ export type DeleteTodoCallOptions = {
 
 export async function deleteTodo(
     todoId: string,
-    categoryId: string,
-    categoryName: string,
-    filter: string,
     deps: DeleteTodoDeps,
     options?: DeleteTodoCallOptions
 ): Promise<void> {
@@ -42,9 +39,6 @@ export async function deleteTodo(
         bagVersion: BAG_VERSION,
         credential: options?.credential,
         todoId,
-        categoryId,
-        categoryName,
-        filter,
     };
     return executeDeleteTodo(bag, deps);
 }
@@ -66,6 +60,9 @@ async function runDeleteTodo(
         await journal('start');
         await journal('pinned');
 
+        bag.categoryId = await deps.lookups.categoryId();
+        bag.categoryName = await deps.lookups.categoryName();
+        bag.filter = await deps.lookups.filter();
         if (bag.deleted !== undefined) {
             if (!deps.devExecute) {
                 throw new Error('gateway stub only allowed on /dev/execute: deleted');
@@ -79,7 +76,7 @@ async function runDeleteTodo(
         await applyDeleteTodoEffects(outcome, bag, deps.effects);
         await journal('done', { outcome });
         if (outcome === 'success') {
-            await deps.modules.todos.reloadTodos({ categoryId: bag.categoryId!, categoryName: bag.categoryName!, filter: bag.filter! }, { timestamp: bag.timestamp, credential: bag.credential });
+            await deps.modules.todos.reloadTodos({}, { timestamp: bag.timestamp, credential: bag.credential });
         }
     } catch (error) {
         try {

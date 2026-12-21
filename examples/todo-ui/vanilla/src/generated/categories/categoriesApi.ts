@@ -10,20 +10,23 @@ import { editedCategoryKeyPressed, type EditedCategoryKeyPressedCallOptions } fr
 import { renameCategory, type RenameCategoryCallOptions } from './commands/renameCategory.js';
 import { submitRenameCategory, type SubmitRenameCategoryCallOptions } from './commands/submitRenameCategory.js';
 import { removeCategory, type RemoveCategoryCallOptions } from './commands/removeCategory.js';
+import { categoryView, type CategoryViewCallOptions } from './queries/categoryView.js';
 import type { CategoriesDispatchDeps } from './dispatch.js';
+import type { Category } from './categoriesTypes.js';
 
 export type CategoriesApi = {
     loadForRoute(params: { categoryName: string; filter: string }, options?: LoadForRouteCallOptions): Promise<void>
     newCategoryChanged(params: { value: string }, options?: NewCategoryChangedCallOptions): Promise<void>
-    newCategoryKeyPressed(params: { keyCode: number; name: string; filter: string }, options?: NewCategoryKeyPressedCallOptions): Promise<void>
-    createCategory(params: { name: string; filter: string }, options?: CreateCategoryCallOptions): Promise<void>
-    submitCreateCategory(params: { name: string; filter: string }, options?: SubmitCreateCategoryCallOptions): Promise<void>
+    newCategoryKeyPressed(params: { keyCode: number }, options?: NewCategoryKeyPressedCallOptions): Promise<void>
+    createCategory(params: Record<string, never>, options?: CreateCategoryCallOptions): Promise<void>
+    submitCreateCategory(params: Record<string, never>, options?: SubmitCreateCategoryCallOptions): Promise<void>
     editCategory(params: { categoryId: string; name: string }, options?: EditCategoryCallOptions): Promise<void>
     editedCategoryChanged(params: { name: string }, options?: EditedCategoryChangedCallOptions): Promise<void>
-    editedCategoryKeyPressed(params: { keyCode: number; targetCategoryId: string; name: string; activeCategoryId: string; filter: string }, options?: EditedCategoryKeyPressedCallOptions): Promise<void>
-    renameCategory(params: { targetCategoryId: string; name: string; activeCategoryId: string; filter: string }, options?: RenameCategoryCallOptions): Promise<void>
-    submitRenameCategory(params: { targetCategoryId: string; name: string; activeCategoryId: string; filter: string }, options?: SubmitRenameCategoryCallOptions): Promise<void>
-    removeCategory(params: { targetCategoryId: string; activeCategoryId: string; filter: string }, options?: RemoveCategoryCallOptions): Promise<void>
+    editedCategoryKeyPressed(params: { keyCode: number }, options?: EditedCategoryKeyPressedCallOptions): Promise<void>
+    renameCategory(params: Record<string, never>, options?: RenameCategoryCallOptions): Promise<void>
+    submitRenameCategory(params: Record<string, never>, options?: SubmitRenameCategoryCallOptions): Promise<void>
+    removeCategory(params: { targetCategoryId: string }, options?: RemoveCategoryCallOptions): Promise<void>
+    categoryView(params: Record<string, never>, options?: CategoryViewCallOptions): Promise<{ categoryId: string; categories: Category[]; categoryDraft: string; editingCategoryId: string; editedCategoryName: string }>
 };
 
 export type CategoriesModules = {
@@ -35,14 +38,15 @@ export function createCategoriesApi(deps: CategoriesDispatchDeps): CategoriesApi
     return {
         loadForRoute: (params, options) => loadForRoute(params.categoryName, params.filter, deps, options),
         newCategoryChanged: (params, options) => newCategoryChanged(params.value, deps, options),
-        newCategoryKeyPressed: (params, options) => newCategoryKeyPressed(params.keyCode, params.name, params.filter, deps, options),
-        createCategory: (params, options) => createCategory(params.name, params.filter, deps, options),
-        submitCreateCategory: (params, options) => submitCreateCategory(params.name, params.filter, deps, options),
+        newCategoryKeyPressed: (params, options) => newCategoryKeyPressed(params.keyCode, deps, options),
+        createCategory: (_params, options) => createCategory(deps, options),
+        submitCreateCategory: (_params, options) => submitCreateCategory(deps, options),
         editCategory: (params, options) => editCategory(params.categoryId, params.name, deps, options),
         editedCategoryChanged: (params, options) => editedCategoryChanged(params.name, deps, options),
-        editedCategoryKeyPressed: (params, options) => editedCategoryKeyPressed(params.keyCode, params.targetCategoryId, params.name, params.activeCategoryId, params.filter, deps, options),
-        renameCategory: (params, options) => renameCategory(params.targetCategoryId, params.name, params.activeCategoryId, params.filter, deps, options),
-        submitRenameCategory: (params, options) => submitRenameCategory(params.targetCategoryId, params.name, params.activeCategoryId, params.filter, deps, options),
-        removeCategory: (params, options) => removeCategory(params.targetCategoryId, params.activeCategoryId, params.filter, deps, options),
+        editedCategoryKeyPressed: (params, options) => editedCategoryKeyPressed(params.keyCode, deps, options),
+        renameCategory: (_params, options) => renameCategory(deps, options),
+        submitRenameCategory: (_params, options) => submitRenameCategory(deps, options),
+        removeCategory: (params, options) => removeCategory(params.targetCategoryId, deps, options),
+        categoryView: (_params, options) => categoryView(deps, options),
     };
 }

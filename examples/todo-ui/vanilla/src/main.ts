@@ -11,7 +11,7 @@ if (!root) {
 const deps = createAppDeps();
 const { commons } = deps.modules;
 
-mount(root);
+mount(root, deps.modules);
 bindRoot(root, deps.modules);
 
 async function bootstrap() {

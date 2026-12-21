@@ -20,6 +20,22 @@ type TodoListResult {
   todoList: TodoItem[]
 }
 
+lookups {
+  categoryId(): String
+  categoryName(): String
+  filter(): String
+  draft(): String
+  draftDueDate(): String
+  draftAssignee(): String
+  editingId(): String
+  editedDescription(): String
+  editedDueDate(): String
+  todos(): TodoItem[]
+  userNames(): String[]
+  todoById(todoId: String): TodoItem
+  loading(): Boolean
+}
+
 effects {
   setRoute(categoryId: String, categoryName: String, filter: String)
   setTodos(todoList: TodoItem[])
@@ -45,7 +61,44 @@ gateways {
   apiClearDone(categoryId: String): Boolean
 }
 
-command reloadTodos(categoryId: String, categoryName: String, filter: String) {
+query todoView(): {
+  categoryId: String
+  categoryName: String
+  filter: String
+  draft: String
+  draftDueDate: String
+  draftAssignee: String
+  editingId: String
+  editedDescription: String
+  editedDueDate: String
+  todos: TodoItem[]
+  visibleTodos: TodoItem[]
+  userNames: String[]
+  itemsLeftLabel: String
+  allDone: Boolean
+  loading: Boolean
+} {
+  categoryId: String = lookups.categoryId
+  categoryName: String = lookups.categoryName
+  filter: String = lookups.filter
+  draft: String = lookups.draft
+  draftDueDate: String = lookups.draftDueDate
+  draftAssignee: String = lookups.draftAssignee
+  editingId: String = lookups.editingId
+  editedDescription: String = lookups.editedDescription
+  editedDueDate: String = lookups.editedDueDate
+  todos: TodoItem[] = lookups.todos
+  userNames: String[] = lookups.userNames
+  loading: Boolean = lookups.loading
+  visibleTodos: TodoItem[] = compute
+  itemsLeftLabel: String = compute
+  allDone: Boolean = compute
+}
+
+command reloadTodos() {
+  categoryId: String = lookups.categoryId
+  categoryName: String = lookups.categoryName
+  filter: String = lookups.filter
   todosResult: TodoListResult = gateways.fetchTodos
   todoList: TodoItem[] = todosResult.todoList
   on ok {
@@ -80,7 +133,13 @@ command newTodoAssigneeChanged(value: String) {
   }
 }
 
-command newTodoKeyPressed(keyCode: Integer, description: String, dueDate: String, assignee: String, categoryId: String, categoryName: String, filter: String) {
+command newTodoKeyPressed(keyCode: Integer) {
+  description: String = lookups.draft
+  dueDate: String = lookups.draftDueDate
+  assignee: String = lookups.draftAssignee
+  categoryId: String = lookups.categoryId
+  categoryName: String = lookups.categoryName
+  filter: String = lookups.filter
   on enter {
     call [createTodo]
   }
@@ -91,37 +150,58 @@ command newTodoKeyPressed(keyCode: Integer, description: String, dueDate: String
   }
 }
 
-command createTodo(description: String, dueDate: String, assignee: String, categoryId: String, categoryName: String, filter: String) {
+command createTodo() {
+  description: String = lookups.draft
+  dueDate: String = lookups.draftDueDate
+  assignee: String = lookups.draftAssignee
+  categoryId: String = lookups.categoryId
+  categoryName: String = lookups.categoryName
+  filter: String = lookups.filter
   on empty {
   }
   on success {
-    clearDraft
     call [submitCreateTodo]
   }
 }
 
-command submitCreateTodo(description: String, dueDate: String, assignee: String, categoryId: String, categoryName: String, filter: String) {
+command submitCreateTodo() {
+  description: String = lookups.draft
+  dueDate: String = lookups.draftDueDate
+  assignee: String = lookups.draftAssignee
+  categoryId: String = lookups.categoryId
+  categoryName: String = lookups.categoryName
+  filter: String = lookups.filter
   created: Boolean = gateways.apiCreateTodo
   on success {
+    clearDraft
     call [reloadTodos]
   }
 }
 
-command toggleTodo(todoId: String, categoryId: String, categoryName: String, filter: String) {
+command toggleTodo(todoId: String) {
+  categoryId: String = lookups.categoryId
+  categoryName: String = lookups.categoryName
+  filter: String = lookups.filter
   toggled: Boolean = gateways.apiToggleTodo
   on success {
     call [reloadTodos]
   }
 }
 
-command toggleAll(categoryId: String, categoryName: String, filter: String) {
+command toggleAll() {
+  categoryId: String = lookups.categoryId
+  categoryName: String = lookups.categoryName
+  filter: String = lookups.filter
   toggled: Boolean = gateways.apiToggleAll
   on success {
     call [reloadTodos]
   }
 }
 
-command editTodo(todoId: String, description: String, dueDate: String) {
+command editTodo(todoId: String) {
+  todo: TodoItem = lookups.todoById
+  description: String = todo.description
+  dueDate: String = compute
   on success {
     beginEdit
   }
@@ -139,7 +219,13 @@ command editedTodoDueDateChanged(dueDate: String) {
   }
 }
 
-command editedTodoKeyPressed(keyCode: Integer, todoId: String, description: String, dueDate: String, categoryId: String, categoryName: String, filter: String) {
+command editedTodoKeyPressed(keyCode: Integer) {
+  todoId: String = lookups.editingId
+  description: String = lookups.editedDescription
+  dueDate: String = lookups.editedDueDate
+  categoryId: String = lookups.categoryId
+  categoryName: String = lookups.categoryName
+  filter: String = lookups.filter
   on enter {
     call [updateTodo]
   }
@@ -150,31 +236,49 @@ command editedTodoKeyPressed(keyCode: Integer, todoId: String, description: Stri
   }
 }
 
-command updateTodo(todoId: String, description: String, dueDate: String, categoryId: String, categoryName: String, filter: String) {
+command updateTodo() {
+  todoId: String = lookups.editingId
+  description: String = lookups.editedDescription
+  dueDate: String = lookups.editedDueDate
+  categoryId: String = lookups.categoryId
+  categoryName: String = lookups.categoryName
+  filter: String = lookups.filter
   on empty {
     endEdit
   }
   on success {
-    endEdit
     call [submitUpdateTodo]
   }
 }
 
-command submitUpdateTodo(todoId: String, description: String, dueDate: String, categoryId: String, categoryName: String, filter: String) {
+command submitUpdateTodo() {
+  todoId: String = lookups.editingId
+  description: String = lookups.editedDescription
+  dueDate: String = lookups.editedDueDate
+  categoryId: String = lookups.categoryId
+  categoryName: String = lookups.categoryName
+  filter: String = lookups.filter
   updated: Boolean = gateways.apiUpdateTodo
   on success {
+    endEdit
     call [reloadTodos]
   }
 }
 
-command deleteTodo(todoId: String, categoryId: String, categoryName: String, filter: String) {
+command deleteTodo(todoId: String) {
+  categoryId: String = lookups.categoryId
+  categoryName: String = lookups.categoryName
+  filter: String = lookups.filter
   deleted: Boolean = gateways.apiDeleteTodo
   on success {
     call [reloadTodos]
   }
 }
 
-command clearDone(categoryId: String, categoryName: String, filter: String) {
+command clearDone() {
+  categoryId: String = lookups.categoryId
+  categoryName: String = lookups.categoryName
+  filter: String = lookups.filter
   cleared: Boolean = gateways.apiClearDone
   on success {
     call [reloadTodos]

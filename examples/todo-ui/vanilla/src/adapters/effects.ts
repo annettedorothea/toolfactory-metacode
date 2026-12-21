@@ -3,12 +3,17 @@ import type { CommonsEffects } from '../generated/commons/commonsEffects.js';
 import type { TodosEffects } from '../generated/todos/todosEffects.js';
 import { getState, notify } from './todoStore.js';
 
-const setRoute: CommonsEffects['setRoute'] = async ({ categoryId, categoryName, filter }) => {
+export function writeRouteState(categoryId: string, categoryName: string, filter: string): void {
     const state = getState();
     const normalized = filter === 'open' || filter === 'done' ? filter : 'all';
     state.categoryId = categoryId;
     state.categoryName = categoryName;
     state.filter = normalized;
+}
+
+const setRoute: CommonsEffects['setRoute'] = async ({ categoryId, categoryName, filter }) => {
+    writeRouteState(categoryId, categoryName, filter);
+    const normalized = filter === 'open' || filter === 'done' ? filter : 'all';
     const next = `/${encodeURIComponent(categoryName)}/${normalized}`;
     if (`${window.location.pathname}${window.location.search}` !== next) {
         window.history.pushState(null, '', next);
