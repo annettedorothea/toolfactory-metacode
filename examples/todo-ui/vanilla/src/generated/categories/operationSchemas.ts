@@ -112,14 +112,10 @@ export const operationSchemas =
             "properties": {
                 "categoryId": {
                     "type": "string"
-                },
-                "name": {
-                    "type": "string"
                 }
             },
             "required": [
-                "categoryId",
-                "name"
+                "categoryId"
             ]
         }
     },

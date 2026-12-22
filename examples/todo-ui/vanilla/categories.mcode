@@ -23,6 +23,7 @@ lookups {
   categoryName(): String
   filter(): String
   categories(): Category[]
+  categoryById(categoryId: String): Category
   categoryDraft(): String
   editingCategoryId(): String
   editedCategoryName(): String
@@ -77,11 +78,6 @@ command newCategoryChanged(value: String) {
 }
 
 command newCategoryKeyPressed(keyCode: Integer) {
-  name: String = lookups.categoryDraft
-  filter: String = lookups.filter
-  on enter {
-    call [createCategory]
-  }
   on esc {
     clearCategoryDraft
   }
@@ -115,7 +111,9 @@ command submitCreateCategory() {
   }
 }
 
-command editCategory(categoryId: String, name: String) {
+command editCategory(categoryId: String) {
+  category: Category = lookups.categoryById
+  name: String = category.name
   on success {
     beginCategoryEdit
   }

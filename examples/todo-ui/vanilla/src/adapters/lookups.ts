@@ -16,6 +16,13 @@ export function createCommonsLookups(): CommonsLookups {
         },
         async loading() {
             return appLoading();
+        },
+        async categoryById(categoryId) {
+            const category = getState().categories.find((item) => item.categoryId === categoryId);
+            if (!category) {
+                throw new Error(`category ${categoryId} does not exist.`);
+            }
+            return category;
         }
     };
 }
@@ -33,6 +40,13 @@ export function createCategoriesLookups(): CategoriesLookups {
         },
         async categories() {
             return getState().categories;
+        },
+        async categoryById(categoryId) {
+            const category = getState().categories.find((item) => item.categoryId === categoryId);
+            if (!category) {
+                throw new Error(`category ${categoryId} does not exist.`);
+            }
+            return category;
         },
         async categoryDraft() {
             return getState().categoryDraft;

@@ -36,11 +36,11 @@ Do not claim Preview or specs passed without the user’s **weiter** / **ok**.
 | --- | --- | --- |
 | mcp-runtime pin vs npm latest | `npm view` + install if newer | ask |
 | Root QA (local generate + all gates) | `npm run qa` | — |
-| Preview: DSL validator/generator (`.mcode`, `.api`) | — | yes |
+| Preview: DSL validator/generator (`.mcode`, `.api`, `.ui`) | — | yes |
 | Examples MCP smoke (stdio, 2 servers) | inside `qa` → `smoke:mcp` | — |
 | Examples specs via MCP: run-specs | `examples/.cursor/skills/run-specs/SKILL.md` | yes |
 
-Root `qa` builds the local language, regenerates demo `.mcode` / `.api` trees,
+Root `qa` builds the local language, regenerates demo `.mcode` / `.api` / `.ui` trees,
 then format/lint/tc/test for language, extension, and examples (incl.
 orders-stream and `smoke:mcp` for **todomcp** + **todomcp-dev**).
 
@@ -50,7 +50,7 @@ orders-stream and `smoke:mcp` for **todomcp** + **todomcp-dev**).
 QA Progress:
 - [ ] 0 mcp-runtime pin (update if newer on npm)
 - [ ] 1 Root automated (qa)
-- [ ] 2 Preview: DSL validator/generator (.mcode + .api)
+- [ ] 2 Preview: DSL validator/generator (.mcode + .api + .ui)
 - [ ] 3 Examples specs (run-specs: API Product + API Dev + UI Vanilla)
 ```
 
@@ -108,10 +108,10 @@ Manual. Do not claim this passed without **weiter**.
    the user reloads the Preview window.
 2. Manual DSL checks in the Preview editor:
     - Open `todo-api/app/todo.mcode` and `todo-api/app/todo.api` (and optionally
-      FE `commons.mcode` / `categories.mcode` / `todos.mcode`).
+      FE `commons.mcode` / `categories.mcode` / `todos.mcode` / `todo.ui`).
     - **Validator:** introduce a small error → diagnostics; fix → clean.
     - **Generator:** save a valid change → `src/generated/**` updates (and
-      OpenAPI YAML and HTTP client when saving `.api` if local `metacode.config.json` sets those paths; copy from `metacode.config.example.json` first). Output channel **Metacode** if errors.
+      OpenAPI YAML and HTTP client when saving `.api` if local `metacode.config.json` sets those paths; copy from `metacode.config.example.json` first). Saving `.ui` updates `src/ui/generated/**`. Output channel **Metacode** if errors.
 3. Optional manual demo sweep (separate terminal, repo root):
 
 ```sh

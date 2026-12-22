@@ -61,29 +61,17 @@ async function runEditedTodoKeyPressed(
         await journal('start');
         await journal('pinned');
 
-        bag.todoId = await deps.lookups.editingId();
-        bag.description = await deps.lookups.editedDescription();
-        bag.dueDate = await deps.lookups.editedDueDate();
-        bag.categoryId = await deps.lookups.categoryId();
-        bag.categoryName = await deps.lookups.categoryName();
-        bag.filter = await deps.lookups.filter();
 
         outcome = await editedTodoKeyPressedFunctions.resolveOutcome(bag);
         await journal('resolved', { outcome });
         await applyEditedTodoKeyPressedEffects(outcome, bag, deps.effects);
         await journal('done', { outcome });
-        if (outcome === 'enter') {
-            await deps.modules.todos.updateTodo({}, { timestamp: bag.timestamp, credential: bag.credential });
-        }
     } catch (error) {
         try {
             await journal('failed', { error });
         } catch {
         }
         throw error;
-    }
-    if (outcome === 'enter') {
-            return;
     }
     if (outcome === 'esc') {
             return;
@@ -96,9 +84,6 @@ async function runEditedTodoKeyPressed(
 }
 
 export async function applyEditedTodoKeyPressedEffects(outcome: EditedTodoKeyPressedOutcome, _bag: EditedTodoKeyPressedBag, effects: TodosEffects): Promise<void> {
-    if (outcome === 'enter') {
-        return;
-    }
     if (outcome === 'esc') {
         await effects.endEdit();
         return;

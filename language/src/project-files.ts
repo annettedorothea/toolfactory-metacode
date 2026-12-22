@@ -9,6 +9,10 @@ export async function listSiblingApiFiles(projectRoot: string): Promise<string[]
     return listSiblingFiles(projectRoot, '.api');
 }
 
+export async function listSiblingUiFiles(projectRoot: string): Promise<string[]> {
+    return listSiblingFiles(projectRoot, '.ui');
+}
+
 async function listSiblingFiles(projectRoot: string, extension: string): Promise<string[]> {
     const entries = await readdir(projectRoot, { withFileTypes: true });
     return entries

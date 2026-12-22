@@ -9,7 +9,7 @@
         "clean": "npm run clean --workspaces && npm run clean --prefix examples",
         "build": "npm run build:lang && npm run generate && npm run build --prefix examples",
         "build:lang": "npm run langium:generate && tsc -b tsconfig.build.json && npm run build --workspaces",
-        "langium:generate": "npm run langium:generate -w @toolfactory.dev/metacode && prettier --write language/syntaxes/metacode.tmLanguage.json language/syntaxes/metacode-api.tmLanguage.json",
+        "langium:generate": "npm run langium:generate -w @toolfactory.dev/metacode && prettier --write language/syntaxes/metacode.tmLanguage.json language/syntaxes/metacode-api.tmLanguage.json language/syntaxes/metacode-ui.tmLanguage.json",
         "bump": "node scripts/bump-version.mjs",
         "publish:metacode": "npm publish -w @toolfactory.dev/metacode --access public",
         "vsix:release": "node scripts/vsix-release.mjs",

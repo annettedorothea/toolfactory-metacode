@@ -1,6 +1,7 @@
 import { createAppDeps, routeFromPath } from './adapters/deps.js';
-import { bindRoot } from './ui/bind.js';
+import { bindUi } from './ui/generated/bindUi.js';
 import { mount } from './ui/mount.js';
+import './ui/uikit.css';
 import './styles.css';
 
 const root = document.querySelector<HTMLElement>('#app');
@@ -12,7 +13,7 @@ const deps = createAppDeps();
 const { commons } = deps.modules;
 
 mount(root, deps.modules);
-bindRoot(root, deps.modules);
+bindUi(root, deps.modules);
 
 async function bootstrap() {
     const route = routeFromPath();

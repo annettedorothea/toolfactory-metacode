@@ -4,25 +4,26 @@ Mini-monorepo shipped with the Metacode VSIX (`createDemoWorkspace`).
 
 Language / architecture cheat sheet: [`cheatsheet.md`](cheatsheet.md) (also **Metacode: Open Cheatsheet**).
 
-| Package            | Role                                                                                |
-| ------------------ | ----------------------------------------------------------------------------------- |
-| `todo-api/app`     | `node:http` + SQLite HTTP API (`.mcode`)                                            |
-| `todo-api/mcp`     | Product MCP + specs (`specs/` → `todomcp`)                                          |
-| `todo-api/mcp-dev` | API Dev MCP + example specs (`todomcp-dev`)                                         |
-| `todo-ui/vanilla`  | Vanilla client (queries for views, commands for events, mini-store behind adapters) |
-| `todo-ui/specs/`   | Half-automated UI specs (Dev seed + Sichtprüfung)                                   |
-| `orders-stream`    | JSONL orders → mcode outcomes/projection → CSV                                      |
+| Package            | Role                                                                                      |
+| ------------------ | ----------------------------------------------------------------------------------------- |
+| `todo-api/app`     | `node:http` + SQLite HTTP API (`.mcode`)                                                  |
+| `todo-api/mcp`     | Product MCP + specs (`specs/` → `todomcp`)                                                |
+| `todo-api/mcp-dev` | API Dev MCP + example specs (`todomcp-dev`)                                               |
+| `todo-ui/vanilla`  | Vanilla client (queries for views, commands for events; `.ui` preview at `/preview.html`) |
+| `todo-ui/specs/`   | Half-automated UI specs (Dev seed + Sichtprüfung)                                         |
+| `orders-stream`    | JSONL orders → mcode outcomes/projection → CSV                                            |
 
 ## URLs / ports
 
 Eine API-Welt: Product `/api` und Dev `/dev/execute` teilen Port und DB.
 Override mit `PORT=…` wenn nötig.
 
-| Script            | URL                       | Server        | MCP server               |
-| ----------------- | ------------------------- | ------------- | ------------------------ |
-| `npm run api`     | http://127.0.0.1:3000/api |               | `todomcp`, `todomcp-dev` |
-| `npm run api:dev` | same as `api`             | alias         | `todomcp-dev`            |
-| `npm run vanilla` | http://127.0.0.1:5183     | `api` `:3000` | —                        |
+| Script            | URL                                | Server        | MCP server               |
+| ----------------- | ---------------------------------- | ------------- | ------------------------ |
+| `npm run api`     | http://127.0.0.1:3000/api          |               | `todomcp`, `todomcp-dev` |
+| `npm run api:dev` | same as `api`                      | alias         | `todomcp-dev`            |
+| `npm run vanilla` | http://127.0.0.1:5183              | `api` `:3000` | —                        |
+| preview           | http://127.0.0.1:5183/preview.html | `api` `:3000` | —                        |
 
 API health: `GET http://127.0.0.1:3000/api` → `ok`, `devExecute`, `db`/`dbPath`,
 plus `modes.devExecute.meaning` und MCP-Namen (`todomcp` / `todomcp-dev`).
@@ -47,6 +48,7 @@ mit Body-Feld `names`.
   gleiche DB wie Product.
 - FE spricht nur Product `/api` an (kein FE-MCP, keine Vite-`/dev/execute`-Bridge).
 - `.api` erzeugt den HTTP-Router. OpenAPI, HTTP-Client und Dev-MCP-Catalog nur aus einer lokalen `todo-api/app/metacode.config.json` (gitignored). Vorlage: `metacode.config.example.json` kopieren und Pfade anpassen; generate liest die Example-Datei nicht. Fehlende Datei oder Schlüssel → nichts. Parent-Ordner muss existieren; fehlende Sibling-Module legt generate nicht an. `client` nur in ein Browser-Projekt (tsconfig `lib` mit `DOM`; Demo: `todo-ui/vanilla/src/http/`). Client-Methoden heißen `{module}{Op}`. Vanilla-Adapter mappt sie auf die UI-`gateways`.
+- `.ui` mappt Controls auf FE-Commands. Generate schreibt Vanilla-Controls, Binder und Preview nach `src/ui/generated/` (oder nach `uiControls` / `uiBind` / `uiPreview` in lokaler `todo-ui/vanilla/metacode.config.json`). Parent-Ordner muss existieren. App-Layout bleibt handgeschrieben. Simulator: `http://127.0.0.1:5183/preview.html` (links Controls, rechts Query-DTOs). Route-Klicks ändern `routeView`, die Preview-URL bleibt.
 
 FE-Module: `commons` / `categories` / `todos` (cross-module `call`). API: `todo` +
 `logging` (cross-module `spawn`). Dev tool names: `dev_{module}_{op}` (z. B.

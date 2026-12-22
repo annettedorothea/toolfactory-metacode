@@ -16,6 +16,14 @@
             "textMate": {
                 "out": "syntaxes/metacode-api.tmLanguage.json"
             }
+        },
+        {
+            "id": "metacode-ui",
+            "grammar": "src/metacode-ui.langium",
+            "fileExtensions": [".ui"],
+            "textMate": {
+                "out": "syntaxes/metacode-ui.tmLanguage.json"
+            }
         }
     ],
     "out": "src/generated"

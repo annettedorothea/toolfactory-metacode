@@ -1,8 +1,18 @@
 import { mkdir, readFile, rm, writeFile, access } from 'node:fs/promises';
 import path from 'node:path';
-import type { ApiFile, MetacodeFile } from '../generated/ast.js';
+import type { ApiFile, MetacodeFile, UiFile } from '../generated/ast.js';
 import { isMetacodeFile } from '../generated/ast.js';
 import { resolveApiModel } from '../api-model.js';
+import { resolveUiModel } from '../ui-model.js';
+import {
+    emitterFor,
+    emitUikitCss,
+    emitWidgetAttrsHelper,
+    emitWidgetIndex,
+    UI_WIDGET_KINDS
+} from './emit-ui.js';
+import { isUiForm } from '../generated/ast.js';
+import { collectControls } from '../ui-model.js';
 import { emitProductHttp } from './emit-http.js';
 import { emitProductClient } from './emit-http-client.js';
 import { isBrowserProject } from './browser-project.js';
@@ -48,8 +58,9 @@ export async function generateProject(options: {
     projectRoot: string;
     modules: MetacodeFile[];
     api?: { file: ApiFile; fsPath: string };
+    ui?: { file: UiFile; fsPath: string };
 }): Promise<GenerateResult> {
-    const { projectRoot, modules, api } = options;
+    const { projectRoot, modules, api, ui } = options;
     const written: string[] = [];
     const skippedHandwritten: string[] = [];
 
@@ -188,6 +199,10 @@ export async function generateProject(options: {
         await emitApiArtifacts({ projectRoot, modules, api, written });
     }
 
+    if (ui) {
+        await emitUiArtifacts({ projectRoot, modules, ui, written, skippedHandwritten });
+    }
+
     return { written, skippedHandwritten };
 }
 
@@ -220,6 +235,132 @@ async function emitApiArtifacts(options: {
         await requireExistingParent(openapiOut, `openapi path '${config.openapi}'`);
         await writeExisting(openapiOut, emitOpenApiYaml(model, modules), written);
     }
+}
+
+const DEFAULT_UI_CONTROLS = 'src/ui/generated/controls.ts';
+const DEFAULT_UI_BIND = 'src/ui/generated/bindUi.ts';
+const DEFAULT_UI_PREVIEW = 'src/ui/generated/preview.ts';
+const DEFAULT_UI_VIEW = 'src/ui/generated/view.ts';
+
+async function emitUiArtifacts(options: {
+    projectRoot: string;
+    modules: MetacodeFile[];
+    ui: { file: UiFile; fsPath: string };
+    written: string[];
+    skippedHandwritten: string[];
+}): Promise<void> {
+    const { projectRoot, modules, ui, written, skippedHandwritten } = options;
+    const config = await loadProjectConfig(projectRoot);
+    const configured = Boolean(config.uiControls || config.uiBind || config.uiPreview);
+    const controlsRel = configured ? config.uiControls : DEFAULT_UI_CONTROLS;
+    const bindRel = configured ? config.uiBind : DEFAULT_UI_BIND;
+    const previewRel = configured ? config.uiPreview : DEFAULT_UI_PREVIEW;
+    const model = resolveUiModel(ui.file, modules);
+    const emitter = emitterFor(model.flavour);
+
+    const widgetsDir = path.join(projectRoot, 'src', 'ui', 'widgets');
+    await mkdir(widgetsDir, { recursive: true });
+    const attrsPath = path.join(widgetsDir, 'attrs.ts');
+    if (await exists(attrsPath)) {
+        skippedHandwritten.push(attrsPath);
+    } else {
+        await writeGenerated(attrsPath, emitWidgetAttrsHelper(), written);
+    }
+    for (const kind of UI_WIDGET_KINDS) {
+        const widgetPath = path.join(widgetsDir, `${kind}.ts`);
+        if (await exists(widgetPath)) {
+            skippedHandwritten.push(widgetPath);
+        } else {
+            await writeGenerated(widgetPath, emitter.emitWidgetDefault(kind), written);
+        }
+    }
+    const indexPath = path.join(widgetsDir, 'index.ts');
+    await writeGenerated(indexPath, emitWidgetIndex([...UI_WIDGET_KINDS]), written);
+    const uikitPath = path.join(projectRoot, 'src', 'ui', 'uikit.css');
+    if (await exists(uikitPath)) {
+        skippedHandwritten.push(uikitPath);
+    } else {
+        await writeGenerated(uikitPath, emitUikitCss(), written);
+    }
+
+    const formsDir = path.join(projectRoot, 'src', 'ui', 'forms');
+    const slotsDir = path.join(projectRoot, 'src', 'ui', 'generated', 'forms');
+    await mkdir(formsDir, { recursive: true });
+    await mkdir(slotsDir, { recursive: true });
+    for (const control of collectControls(model.file.nodes)) {
+        if (!isUiForm(control)) {
+            continue;
+        }
+        const slotsRel = path.join('src', 'ui', 'generated', 'forms', `${control.name}Slots.ts`);
+        const slotsPath = path.join(projectRoot, slotsRel);
+        await writeGenerated(slotsPath, emitter.emitFormSlots(control, slotsRel), written);
+        const layoutRel = path.join('src', 'ui', 'forms', `${control.name}.ts`);
+        const layoutPath = path.join(projectRoot, layoutRel);
+        if (await exists(layoutPath)) {
+            skippedHandwritten.push(layoutPath);
+        } else {
+            await writeGenerated(
+                layoutPath,
+                emitter.emitFormLayout(control, layoutRel, slotsRel),
+                written
+            );
+        }
+    }
+
+    if (controlsRel) {
+        await writeUiArtifact({
+            projectRoot,
+            rel: controlsRel,
+            label: `uiControls path '${controlsRel}'`,
+            content: emitter.emitControls(model, controlsRel),
+            written
+        });
+    }
+    if (bindRel) {
+        await writeUiArtifact({
+            projectRoot,
+            rel: bindRel,
+            label: `uiBind path '${bindRel}'`,
+            content: emitter.emitBind(model, modules, bindRel),
+            written
+        });
+    }
+    await writeUiArtifact({
+        projectRoot,
+        rel: DEFAULT_UI_VIEW,
+        label: `uiView path '${DEFAULT_UI_VIEW}'`,
+        content: emitter.emitView(model, modules, DEFAULT_UI_VIEW),
+        written
+    });
+    if (previewRel) {
+        await writeUiArtifact({
+            projectRoot,
+            rel: previewRel,
+            label: `uiPreview path '${previewRel}'`,
+            content: emitter.emitPreview(model, previewRel, {
+                controlsPath: controlsRel,
+                bindPath: bindRel
+            }),
+            written
+        });
+    }
+}
+
+async function writeUiArtifact(options: {
+    projectRoot: string;
+    rel: string;
+    label: string;
+    content: string;
+    written: string[];
+}): Promise<void> {
+    const out = path.resolve(options.projectRoot, options.rel);
+    await requireExistingParent(out, options.label);
+    if (!(await isBrowserProject(path.dirname(out)))) {
+        throw new Error(
+            `${options.label} is not inside a browser project (tsconfig lib must include DOM).`
+        );
+    }
+    await writeExisting(out, options.content, options.written);
 }
 
 async function maybeEmitMcpCatalogs(options: {

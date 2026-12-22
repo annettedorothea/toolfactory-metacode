@@ -1,0 +1,452 @@
+import type { Reference } from 'langium';
+import {
+    type Command,
+    type Field,
+    type MetacodeFile,
+    type Query,
+    type UiFile,
+    type UiForm,
+    type UiFormField,
+    type UiLeafControl,
+    type UiList,
+    type UiLiteral,
+    type UiNode,
+    type UiPath,
+    type UiSource,
+    isCommand,
+    isNamedType,
+    isPrimitive,
+    isQuery,
+    isTypeDecl,
+    isUiControlSource,
+    isUiEventSource,
+    isUiForm,
+    isUiFormSource,
+    isUiIf,
+    isUiLeafControl,
+    isUiList,
+    isUiLiteral,
+    isUiPath
+} from './generated/ast.js';
+import { unquoteApiString } from './api-text.js';
+import { indexModules } from './api-model.js';
+
+export type UiValueType = 'String' | 'Integer' | 'Boolean';
+
+export type DomainCommand = {
+    name: string;
+    params: Field[];
+    module: MetacodeFile;
+    ast: Command;
+};
+
+export type UiHost =
+    | { kind: 'leaf'; control: UiLeafControl }
+    | { kind: 'form'; form: UiForm }
+    | { kind: 'field'; form: UiForm; field: UiFormField };
+
+export type UiQueryRef = {
+    module: string;
+    name: string;
+};
+
+export type UiModel = {
+    file: UiFile;
+    flavour: string;
+    imports: string[];
+    nodes: UiNode[];
+    controls: Array<UiForm | UiLeafControl>;
+    queries: UiQueryRef[];
+};
+
+export type UiListScope = {
+    name: string;
+    query: string;
+    field: string;
+};
+
+export function uiModuleName(module: Reference<MetacodeFile> | undefined): string {
+    return module?.ref?.name ?? module?.$refText ?? '';
+}
+
+export function findCommand(module: MetacodeFile, name: string): DomainCommand | undefined {
+    for (const member of module.members) {
+        if (isCommand(member) && member.name === name) {
+            return { name, params: member.params, module, ast: member };
+        }
+    }
+    return undefined;
+}
+
+export function moduleHasQuery(module: MetacodeFile, name: string): boolean {
+    return module.members.some((member) => isQuery(member) && member.name === name);
+}
+
+export function moduleHasName(module: MetacodeFile, name: string): boolean {
+    return module.members.some((member) => 'name' in member && member.name === name);
+}
+
+export function findQuery(
+    modules: MetacodeFile[],
+    imported: string[],
+    queryName: string
+): { module: MetacodeFile; query: Query } | undefined {
+    const byName = indexModules(modules);
+    const matches: Array<{ module: MetacodeFile; query: Query }> = [];
+    for (const name of imported) {
+        const module = byName.get(name);
+        if (!module) {
+            continue;
+        }
+        for (const member of module.members) {
+            if (isQuery(member) && member.name === queryName) {
+                matches.push({ module, query: member });
+            }
+        }
+    }
+    return matches.length === 1 ? matches[0] : undefined;
+}
+
+export function queryField(query: Query, fieldName: string): Field | undefined {
+    return query.returnType.fields.find((field) => field.name === fieldName);
+}
+
+export function fieldIsArray(field: Field): boolean {
+    return field.type.arrays.length > 0;
+}
+
+export function itemFields(modules: MetacodeFile[], field: Field): Field[] {
+    if (field.type.arrays.length === 0) {
+        return [];
+    }
+    const primary = field.type.primary;
+    if (isNamedType(primary)) {
+        const typeName = primary.decl.ref?.name ?? primary.decl.$refText;
+        const ref = primary.decl.ref;
+        if (ref && isTypeDecl(ref)) {
+            return ref.fields;
+        }
+        for (const module of modules) {
+            for (const member of module.members) {
+                if (isTypeDecl(member) && member.name === typeName) {
+                    return member.fields;
+                }
+            }
+        }
+    }
+    if (primary && typeof primary === 'object' && 'fields' in primary) {
+        return (primary as { fields: Field[] }).fields;
+    }
+    return [];
+}
+
+export function primitiveUiType(field: Field): UiValueType | undefined {
+    if (field.type.arrays.length > 0) {
+        return undefined;
+    }
+    const primary = field.type.primary;
+    if (!isPrimitive(primary)) {
+        return undefined;
+    }
+    switch (primary.kind) {
+        case 'String':
+        case 'DateTime':
+            return 'String';
+        case 'Integer':
+        case 'Float':
+            return 'Integer';
+        case 'Boolean':
+            return 'Boolean';
+        default:
+            return undefined;
+    }
+}
+
+export function hostOfEvent(event: { $container: UiForm | UiFormField | UiLeafControl }): UiHost {
+    const container = event.$container;
+    if (isUiLeafControl(container)) {
+        return { kind: 'leaf', control: container };
+    }
+    if (isUiForm(container)) {
+        return { kind: 'form', form: container };
+    }
+    return { kind: 'field', form: container.$container, field: container };
+}
+
+export function hostKind(host: UiHost): string {
+    if (host.kind === 'leaf') {
+        return host.control.kind;
+    }
+    if (host.kind === 'form') {
+        return 'form';
+    }
+    return host.field.kind;
+}
+
+export function isTextLikeKind(kind: string): boolean {
+    return kind === 'textField' || kind === 'datePicker';
+}
+
+export function isValueFieldKind(kind: string): boolean {
+    return isTextLikeKind(kind) || kind === 'checkbox';
+}
+
+export function hostUiId(host: UiHost): string {
+    if (host.kind === 'leaf') {
+        return host.control.name;
+    }
+    if (host.kind === 'form') {
+        return host.form.name;
+    }
+    return `${host.form.name}.${host.field.name}`;
+}
+
+export function instanceParams(host: UiHost): UiLeafControl['params'] {
+    if (host.kind === 'leaf') {
+        return host.control.params;
+    }
+    if (host.kind === 'form') {
+        return host.form.params;
+    }
+    return host.form.params;
+}
+
+export function formOf(host: UiHost): UiForm | undefined {
+    if (host.kind === 'form') {
+        return host.form;
+    }
+    if (host.kind === 'field') {
+        return host.form;
+    }
+    return undefined;
+}
+
+export function allowedEvents(kind: string): Set<string> {
+    switch (kind) {
+        case 'button':
+        case 'custom':
+            return new Set(['click', 'dblclick']);
+        case 'textField':
+        case 'datePicker':
+            return new Set(['input', 'change', 'keydown']);
+        case 'checkbox':
+            return new Set(['change', 'click']);
+        case 'form':
+            return new Set(['submit']);
+        default:
+            return new Set();
+    }
+}
+
+export function eventSourceType(field: string): UiValueType | undefined {
+    if (field === 'value') {
+        return 'String';
+    }
+    if (field === 'keyCode') {
+        return 'Integer';
+    }
+    if (field === 'checked') {
+        return 'Boolean';
+    }
+    return undefined;
+}
+
+export function formFieldType(form: UiForm, fieldName: string): UiValueType | undefined {
+    const field = form.fields.find((entry) => entry.name === fieldName);
+    if (!field) {
+        return undefined;
+    }
+    if (field.kind === 'checkbox') {
+        return 'Boolean';
+    }
+    if (isTextLikeKind(field.kind)) {
+        return 'String';
+    }
+    return undefined;
+}
+
+export function literalType(literal: UiLiteral): UiValueType | undefined {
+    if (literal.string !== undefined) {
+        return 'String';
+    }
+    if (literal.int !== undefined) {
+        return 'Integer';
+    }
+    if (literal.bool !== undefined) {
+        return 'Boolean';
+    }
+    return undefined;
+}
+
+export function pathType(
+    path: UiPath,
+    modules: MetacodeFile[],
+    imported: string[],
+    lists: UiListScope[]
+): UiValueType | undefined {
+    const list = [...lists].reverse().find((entry) => entry.name === path.head);
+    if (list) {
+        const found = findQuery(modules, imported, list.query);
+        const arrayField = found ? queryField(found.query, list.field) : undefined;
+        if (!found || !arrayField) {
+            return undefined;
+        }
+        const itemField = itemFields(modules, arrayField).find(
+            (field) => field.name === path.field
+        );
+        return itemField ? primitiveUiType(itemField) : undefined;
+    }
+    const found = findQuery(modules, imported, path.head);
+    const field = found ? queryField(found.query, path.field) : undefined;
+    return field ? primitiveUiType(field) : undefined;
+}
+
+export function sourceType(
+    source: UiSource,
+    host: UiHost,
+    modules: MetacodeFile[] = [],
+    imported: string[] = [],
+    lists: UiListScope[] = []
+): UiValueType | undefined {
+    if (isUiEventSource(source)) {
+        return eventSourceType(source.field);
+    }
+    if (isUiFormSource(source)) {
+        const form = formOf(host);
+        return form ? formFieldType(form, source.field) : undefined;
+    }
+    if (isUiControlSource(source)) {
+        return instanceParams(host).find((param) => param.name === source.field)?.type as
+            UiValueType | undefined;
+    }
+    if (isUiPath(source)) {
+        return pathType(source, modules, imported, lists);
+    }
+    if (isUiLiteral(source)) {
+        return literalType(source);
+    }
+    return undefined;
+}
+
+export function literalJs(literal: UiLiteral): string {
+    if (literal.string !== undefined) {
+        return JSON.stringify(unquoteApiString(literal.string));
+    }
+    if (literal.int !== undefined) {
+        return literal.int;
+    }
+    if (literal.bool !== undefined) {
+        return literal.bool;
+    }
+    return 'undefined';
+}
+
+export function previewQueries(modules: MetacodeFile[], imported: string[]): UiQueryRef[] {
+    const byName = indexModules(modules);
+    const queries: UiQueryRef[] = [];
+    for (const name of imported) {
+        const module = byName.get(name);
+        if (!module) {
+            continue;
+        }
+        for (const member of module.members) {
+            if (isQuery(member) && member.params.every((param) => param.optional)) {
+                queries.push({ module: name, name: member.name });
+            }
+        }
+    }
+    return queries;
+}
+
+export function walkNodes(nodes: UiNode[], visit: (node: UiNode) => void): void {
+    for (const node of nodes) {
+        visit(node);
+        if (isUiList(node) || isUiIf(node)) {
+            walkNodes(node.nodes, visit);
+        }
+    }
+}
+
+export function collectControls(nodes: UiNode[]): Array<UiForm | UiLeafControl> {
+    const controls: Array<UiForm | UiLeafControl> = [];
+    walkNodes(nodes, (node) => {
+        if (isUiForm(node) || isUiLeafControl(node)) {
+            controls.push(node);
+        }
+    });
+    return controls;
+}
+
+export function resolveUiModel(file: UiFile, modules: MetacodeFile[]): UiModel {
+    const imports = file.imports.map((entry) => uiModuleName(entry.module));
+    return {
+        file,
+        flavour: file.flavour ?? 'vanilla',
+        imports,
+        nodes: file.nodes,
+        controls: collectControls(file.nodes),
+        queries: previewQueries(modules, imports)
+    };
+}
+
+export function allEvents(file: UiFile): Array<{
+    event: import('./generated/ast.js').UiEvent;
+    host: UiHost;
+    lists: UiListScope[];
+}> {
+    const events: Array<{
+        event: import('./generated/ast.js').UiEvent;
+        host: UiHost;
+        lists: UiListScope[];
+    }> = [];
+    const walk = (nodes: UiNode[], lists: UiListScope[]) => {
+        for (const node of nodes) {
+            if (isUiLeafControl(node)) {
+                for (const event of node.events) {
+                    events.push({ event, host: { kind: 'leaf', control: node }, lists });
+                }
+                continue;
+            }
+            if (isUiForm(node)) {
+                for (const field of node.fields) {
+                    for (const event of field.events) {
+                        events.push({
+                            event,
+                            host: { kind: 'field', form: node, field },
+                            lists
+                        });
+                    }
+                }
+                for (const event of node.events) {
+                    events.push({ event, host: { kind: 'form', form: node }, lists });
+                }
+                continue;
+            }
+            if (isUiList(node)) {
+                walk(node.nodes, [
+                    ...lists,
+                    { name: node.name, query: node.query, field: node.field }
+                ]);
+                continue;
+            }
+            if (isUiIf(node)) {
+                walk(node.nodes, lists);
+            }
+        }
+    };
+    walk(file.nodes, []);
+    return events;
+}
+
+export function listsOf(node: { $container?: unknown }): UiListScope[] {
+    const lists: UiListScope[] = [];
+    let current: { $container?: unknown } | undefined = node;
+    while (current) {
+        if (isUiList(current as UiList)) {
+            const list = current as UiList;
+            lists.unshift({ name: list.name, query: list.query, field: list.field });
+        }
+        current = current.$container as { $container?: unknown } | undefined;
+    }
+    return lists;
+}

@@ -11,7 +11,8 @@ import {
 import {
     MetacodeApiGeneratedModule,
     MetacodeGeneratedModule,
-    MetacodeGeneratedSharedModule
+    MetacodeGeneratedSharedModule,
+    MetacodeUiGeneratedModule
 } from './generated/module.js';
 import { MetacodeExecuteCommandHandler } from './lsp/execute-command-handler.js';
 import { MetacodeScopeComputation, MetacodeScopeProvider } from './metacode-scope.js';
@@ -20,6 +21,10 @@ import { ApiCompletionProvider } from './api-completion.js';
 import { ApiDefinitionProvider } from './api-definition.js';
 import { ApiScopeProvider } from './api-scope.js';
 import { ApiValidator, registerApiValidationChecks } from './api-validator.js';
+import { UiCompletionProvider } from './ui-completion.js';
+import { UiDefinitionProvider } from './ui-definition.js';
+import { UiScopeProvider } from './ui-scope.js';
+import { UiValidator, registerUiValidationChecks } from './ui-validator.js';
 
 export type MetacodeAddedServices = {
     validation: {
@@ -33,8 +38,15 @@ export type MetacodeApiAddedServices = {
     };
 };
 
+export type MetacodeUiAddedServices = {
+    validation: {
+        UiValidator: UiValidator;
+    };
+};
+
 export type MetacodeServices = LangiumServices & MetacodeAddedServices;
 export type MetacodeApiServices = LangiumServices & MetacodeApiAddedServices;
+export type MetacodeUiServices = LangiumServices & MetacodeUiAddedServices;
 
 export const MetacodeSharedModule: Module<LangiumSharedServices, PartialLangiumSharedServices> = {
     lsp: {
@@ -71,10 +83,27 @@ export const MetacodeApiModule: Module<
     }
 };
 
+export const MetacodeUiModule: Module<
+    MetacodeUiServices,
+    PartialLangiumServices & MetacodeUiAddedServices
+> = {
+    references: {
+        ScopeProvider: (services) => new UiScopeProvider(services)
+    },
+    lsp: {
+        CompletionProvider: (services) => new UiCompletionProvider(services),
+        DefinitionProvider: (services) => new UiDefinitionProvider(services)
+    },
+    validation: {
+        UiValidator: (services) => new UiValidator(services)
+    }
+};
+
 export function createMetacodeServices(context: DefaultSharedModuleContext): {
     shared: LangiumSharedServices;
     Metacode: MetacodeServices;
     MetacodeApi: MetacodeApiServices;
+    MetacodeUi: MetacodeUiServices;
 } {
     const shared = inject(
         createDefaultSharedModule(context),
@@ -91,12 +120,19 @@ export function createMetacodeServices(context: DefaultSharedModuleContext): {
         MetacodeApiGeneratedModule,
         MetacodeApiModule
     );
+    const MetacodeUi = inject(
+        createDefaultModule({ shared }),
+        MetacodeUiGeneratedModule,
+        MetacodeUiModule
+    );
     shared.ServiceRegistry.register(Metacode);
     shared.ServiceRegistry.register(MetacodeApi);
+    shared.ServiceRegistry.register(MetacodeUi);
     registerValidationChecks(Metacode);
     registerApiValidationChecks(MetacodeApi);
+    registerUiValidationChecks(MetacodeUi);
     if (!context.connection) {
         shared.workspace.ConfigurationProvider.initialized({});
     }
-    return { shared, Metacode, MetacodeApi };
+    return { shared, Metacode, MetacodeApi, MetacodeUi };
 }

@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>Todo · UI preview</title>
+        <link rel="stylesheet" href="/src/ui/uikit.css" />
+        <style>
+            html,
+            body,
+            #preview {
+                height: 100%;
+                margin: 0;
+            }
+            .ui-preview {
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                gap: 1rem;
+                height: 100%;
+                padding: 1rem;
+                box-sizing: border-box;
+            }
+            .ui-preview-view,
+            .ui-preview-queries {
+                overflow: auto;
+                margin: 0;
+                min-height: 0;
+                padding: 1rem;
+                box-sizing: border-box;
+            }
+            .ui-preview-view [data-ui-view] {
+                display: flex;
+                flex-direction: column;
+                gap: 0.85rem;
+            }
+            .ui-preview-view [data-ui-view] > *,
+            .ui-preview-view [data-list-item] {
+                padding: 0.65rem 0;
+                border-bottom: 1px solid #ddd;
+            }
+            .ui-preview-view [data-list] {
+                margin: 0;
+                padding: 0;
+            }
+            .ui-preview-view form,
+            .ui-preview-view [data-list-item] {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 0.5rem;
+                align-items: center;
+            }
+            .ui-preview-queries {
+                white-space: pre-wrap;
+            }
+        </style>
+    </head>
+    <body>
+        <div id="preview"></div>
+        <script type="module" src="/src/previewMain.ts"></script>
+    </body>
+</html>

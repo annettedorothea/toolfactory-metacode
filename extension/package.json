@@ -37,6 +37,17 @@
                     ".api"
                 ],
                 "configuration": "./language-configuration.json"
+            },
+            {
+                "id": "metacode-ui",
+                "aliases": [
+                    "Metacode UI",
+                    "metacode-ui"
+                ],
+                "extensions": [
+                    ".ui"
+                ],
+                "configuration": "./language-configuration.json"
             }
         ],
         "grammars": [
@@ -49,6 +60,11 @@
                 "language": "metacode-api",
                 "scopeName": "source.metacode-api",
                 "path": "syntaxes/metacode-api.tmLanguage.json"
+            },
+            {
+                "language": "metacode-ui",
+                "scopeName": "source.metacode-ui",
+                "path": "syntaxes/metacode-ui.tmLanguage.json"
             }
         ],
         "commands": [
@@ -70,7 +86,7 @@
     "scripts": {
         "clean": "shx rm -fr *.tsbuildinfo out syntaxes examples LICENSE",
         "vscode:prepublish": "npm run build",
-        "build:prepare": "shx cp -f ../LICENSE ./LICENSE && shx mkdir -p ./syntaxes && shx cp -f ../language/syntaxes/metacode.tmLanguage.json ./syntaxes/metacode.tmLanguage.json && shx cp -f ../language/syntaxes/metacode-api.tmLanguage.json ./syntaxes/metacode-api.tmLanguage.json && shx rm -rf ./examples && shx mkdir -p ./examples && shx cp -R ../examples/. ./examples/ && node ./scripts/strip-examples.mjs",
+        "build:prepare": "shx cp -f ../LICENSE ./LICENSE && shx mkdir -p ./syntaxes && shx cp -f ../language/syntaxes/metacode.tmLanguage.json ./syntaxes/metacode.tmLanguage.json && shx cp -f ../language/syntaxes/metacode-api.tmLanguage.json ./syntaxes/metacode-api.tmLanguage.json && shx cp -f ../language/syntaxes/metacode-ui.tmLanguage.json ./syntaxes/metacode-ui.tmLanguage.json && shx rm -rf ./examples && shx mkdir -p ./examples && shx cp -R ../examples/. ./examples/ && node ./scripts/strip-examples.mjs",
         "build": "npm run build:prepare && tsc -b tsconfig.json && node esbuild.mjs",
         "package": "vsce package --allow-missing-repository",
         "audit": "npm audit",

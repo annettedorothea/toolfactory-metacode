@@ -39,7 +39,8 @@ async function startLanguageClient(context: vscode.ExtensionContext): Promise<La
     const clientOptions: LanguageClientOptions = {
         documentSelector: [
             { scheme: 'file', language: 'metacode' },
-            { scheme: 'file', language: 'metacode-api' }
+            { scheme: 'file', language: 'metacode-api' },
+            { scheme: 'file', language: 'metacode-ui' }
         ]
     };
 

@@ -61,25 +61,17 @@ async function runNewCategoryKeyPressed(
         await journal('start');
         await journal('pinned');
 
-        bag.name = await deps.lookups.categoryDraft();
-        bag.filter = await deps.lookups.filter();
 
         outcome = await newCategoryKeyPressedFunctions.resolveOutcome(bag);
         await journal('resolved', { outcome });
         await applyNewCategoryKeyPressedEffects(outcome, bag, deps.effects);
         await journal('done', { outcome });
-        if (outcome === 'enter') {
-            await deps.modules.categories.createCategory({}, { timestamp: bag.timestamp, credential: bag.credential });
-        }
     } catch (error) {
         try {
             await journal('failed', { error });
         } catch {
         }
         throw error;
-    }
-    if (outcome === 'enter') {
-            return;
     }
     if (outcome === 'esc') {
             return;
@@ -92,9 +84,6 @@ async function runNewCategoryKeyPressed(
 }
 
 export async function applyNewCategoryKeyPressedEffects(outcome: NewCategoryKeyPressedOutcome, _bag: NewCategoryKeyPressedBag, effects: CategoriesEffects): Promise<void> {
-    if (outcome === 'enter') {
-        return;
-    }
     if (outcome === 'esc') {
         await effects.clearCategoryDraft();
         return;

@@ -1,0 +1,5 @@
+{
+    "uiControls": "src/ui/generated/controls.ts",
+    "uiBind": "src/ui/generated/bindUi.ts",
+    "uiPreview": "src/ui/generated/preview.ts"
+}

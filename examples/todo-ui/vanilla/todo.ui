@@ -1,0 +1,149 @@
+import commons
+import categories
+import todos
+
+flavour vanilla
+
+list category from categoryView.categories {
+  if categoryView.editingCategoryId == category.categoryId {
+    textField editedCategory {
+      value from categoryView.editedCategoryName
+      on input -> categories.editedCategoryChanged {
+        name from event.value
+      }
+      on keydown -> categories.editedCategoryKeyPressed {
+        keyCode from event.keyCode
+      }
+    }
+  }
+  if categoryView.editingCategoryId != category.categoryId {
+    custom categoryItem {
+      on click -> commons.selectCategory {
+        categoryId from category.categoryId
+      }
+      on dblclick -> categories.editCategory {
+        categoryId from category.categoryId
+      }
+    }
+    button deleteCategory {
+      on click -> categories.removeCategory {
+        targetCategoryId from category.categoryId
+      }
+    }
+  }
+}
+
+form newCategory {
+  textField name {
+    value from categoryView.categoryDraft
+    on input -> categories.newCategoryChanged {
+      value from event.value
+    }
+    on keydown -> categories.newCategoryKeyPressed {
+      keyCode from event.keyCode
+    }
+  }
+  on submit -> categories.createCategory
+}
+
+form newTodo {
+  textField description {
+    value from todoView.draft
+    on input -> todos.newTodoChanged {
+      value from event.value
+    }
+    on keydown -> todos.newTodoKeyPressed {
+      keyCode from event.keyCode
+    }
+  }
+  datePicker dueDate {
+    value from todoView.draftDueDate
+    on input -> todos.newTodoDueDateChanged {
+      value from event.value
+    }
+    on keydown -> todos.newTodoKeyPressed {
+      keyCode from event.keyCode
+    }
+  }
+  textField assignee {
+    value from todoView.draftAssignee
+    on input -> todos.newTodoAssigneeChanged {
+      value from event.value
+    }
+    on keydown -> todos.newTodoKeyPressed {
+      keyCode from event.keyCode
+    }
+  }
+  on submit -> todos.createTodo
+}
+
+checkbox toggleAll {
+  checked from todoView.allDone
+  on change -> todos.toggleAll
+}
+
+list todo from todoView.visibleTodos {
+  checkbox toggleTodo {
+    checked from todo.done
+    on change -> todos.toggleTodo {
+      todoId from todo.id
+    }
+  }
+  if todoView.editingId == todo.id {
+    form editTodo {
+      textField description {
+        value from todoView.editedDescription
+        on input -> todos.editedTodoChanged {
+          description from event.value
+        }
+        on keydown -> todos.editedTodoKeyPressed {
+          keyCode from event.keyCode
+        }
+      }
+      datePicker dueDate {
+        value from todoView.editedDueDate
+        on input -> todos.editedTodoDueDateChanged {
+          dueDate from event.value
+        }
+        on keydown -> todos.editedTodoKeyPressed {
+          keyCode from event.keyCode
+        }
+      }
+      on submit -> todos.updateTodo
+    }
+  }
+  if todoView.editingId != todo.id {
+    custom todoItem {
+      on dblclick -> todos.editTodo {
+        todoId from todo.id
+      }
+    }
+  }
+  button deleteTodo {
+    on click -> todos.deleteTodo {
+      todoId from todo.id
+    }
+  }
+}
+
+form filters {
+  button all {
+    on click -> commons.changeFilter {
+      filter from "all"
+    }
+  }
+  button open {
+    on click -> commons.changeFilter {
+      filter from "open"
+    }
+  }
+  button done {
+    on click -> commons.changeFilter {
+      filter from "done"
+    }
+  }
+}
+
+button clearDone {
+  on click -> todos.clearDone
+}

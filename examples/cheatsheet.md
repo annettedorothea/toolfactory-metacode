@@ -149,10 +149,54 @@ Each **command** runs in `deps.transaction.run('<module>.<op>', …)` (includes 
 - Effects → UI state (drafts, lists, route, edit mode). Lookups read that store; implement `*Lookups` in `src/adapters/lookups.ts`.
 - Queries assemble view DTOs (`routeView`, `categoryView`, `todoView`). Derived labels (`visibleTodos`, `itemsLeftLabel`, `allDone`) belong in query `compute*`, not in the HTML.
 - HTML calls queries to render and commands to mutate. `src/ui/*` does not read the store. `mount` subscribes only as the redraw signal.
+- `.ui` maps controls onto those commands and paints from query DTOs. The app puts that generated view into the handwritten layout. Preview (`/preview.html`) shows the same view with `uikit.css` primitive styles (no app chrome), plus query JSON on the right.
 - Command params are event or instance values (`value`, `keyCode`, `todoId`, chosen `filter`). Route, drafts, and edit buffers come from lookups. `call` targets look up store values themselves.
 - Gateways → call into the HTTP API (`field: T = gateways.fn`). Implement `*Gateways` in `src/adapters/gateways.ts`; call the generated HTTP client, then map onto the UI-port (`Boolean`, unwrap, 400/`found`, 409/`conflict`).
 - Prefer `call` chains via `modules.commons|categories|todos.…`: UI event → local command → `submit*` (gateway) → `reload*`.
 - Multiple `on` branches for keys/validation (`enter` / `esc` / `empty` / `conflict`).
+
+### `.ui` (controls)
+
+Header: `import` modules, optional `flavour vanilla`, then nodes. Widget kinds: `textField`, `datePicker`, `checkbox`, `button`, `custom`. Structure: `form`, `list … from query.field`, `if path` / `if path == path`.
+
+```text
+import todos
+
+form newTodo {
+  textField description {
+    value from todoView.draft
+    on input -> todos.newTodoChanged {
+      value from event.value
+    }
+  }
+  on submit -> todos.createTodo
+}
+
+list todo from todoView.visibleTodos {
+  checkbox toggleTodo {
+    checked from todo.done
+    on change -> todos.toggleTodo {
+      todoId from todo.id
+    }
+  }
+  if todoView.editingId == todo.id {
+    form editTodo { … }
+  }
+  if todoView.editingId != todo.id {
+    custom todoItem {
+      on dblclick -> todos.editTodo {
+        todoId from todo.id
+      }
+    }
+  }
+}
+```
+
+- Maps **commands** only. Queries are the read API: `value from` / `checked from` / `list from` / `if` read query fields (and list-item fields). Preview still calls every paramless query of the imported modules.
+- Param sources: `event.value` / `event.keyCode` / `event.checked`, `form.<field>`, `control.<param>`, query or list-item paths (`todo.id`), literals. Store lookups stay on the server.
+- `custom` is a generic hand widget: branch on `data-ui` (or item shape) and emit whatever markup the row needs. The Todo demo uses `todoItem` and `categoryItem`. `if` is a small conditional for edit vs view.
+- Generate: always `src/ui/generated/{controls,bindUi,preview,view}.ts` + form slots; once (hand-editable) `src/ui/widgets/*`, `src/ui/forms/*`, and `src/ui/uikit.css`. Override generated paths with `uiControls` / `uiBind` / `uiPreview` in local `metacode.config.json`.
+- Preview host (`preview.html` + `previewMain.ts`) stays handwritten: it wires this app’s store, `history: false`, and bootstrap. Generate writes `preview.ts` / `view.ts`. Preview loads `uikit.css` only. The app loads `uikit.css` then `styles.css`. Route commands run, `setRoute` skips `pushState`, address stays `/preview.html`.
 
 ### `.api` (HTTP)
 

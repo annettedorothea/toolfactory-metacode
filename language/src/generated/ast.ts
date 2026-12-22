@@ -178,21 +178,130 @@ export namespace MetacodeApi {
 
 }
 
+/** Contains the reachable terminals & keywords and all available types of the 'MetacodeUi' language. */
+export namespace MetacodeUi {
+
+    export const Terminals = {
+        WS: /\s+/,
+        ID: /[_a-zA-Z][\w_]*/,
+        INT: /[-+]?\d+/,
+        STRING: /"([^"\\]|\\.)*"/,
+        ML_COMMENT: /\/\*[\s\S]*?\*\//,
+        SL_COMMENT: /\/\/[^\n\r]*/,
+    };
+
+    export type TerminalNames = keyof typeof Terminals;
+
+    export type KeywordNames =
+        | "!="
+        | "("
+        | ")"
+        | ","
+        | "->"
+        | "."
+        | ":"
+        | "=="
+        | "Boolean"
+        | "Integer"
+        | "String"
+        | "button"
+        | "change"
+        | "checkbox"
+        | "checked"
+        | "click"
+        | "control"
+        | "custom"
+        | "datePicker"
+        | "dblclick"
+        | "event"
+        | "false"
+        | "flavour"
+        | "form"
+        | "from"
+        | "if"
+        | "import"
+        | "input"
+        | "keyCode"
+        | "keydown"
+        | "list"
+        | "on"
+        | "submit"
+        | "textField"
+        | "true"
+        | "value"
+        | "{"
+        | "}";
+
+    export type TokenNames = TerminalNames | KeywordNames;
+
+    export type AstType = {
+        AssignStep: AssignStep
+        Call: Call
+        Command: Command
+        EffectBinding: EffectBinding
+        EffectFunction: EffectFunction
+        Effects: Effects
+        EnsureStep: EnsureStep
+        Field: Field
+        FollowTarget: FollowTarget
+        GatewayFunction: GatewayFunction
+        Gateways: Gateways
+        Import: Import
+        Literal: Literal
+        LookupFunction: LookupFunction
+        Lookups: Lookups
+        Member: Member
+        MetacodeFile: MetacodeFile
+        NamedType: NamedType
+        On: On
+        Pin: Pin
+        PrimaryType: PrimaryType
+        Primitive: Primitive
+        Query: Query
+        Spawn: Spawn
+        TypeBody: TypeBody
+        TypeDecl: TypeDecl
+        TypeExpr: TypeExpr
+        UiBinding: UiBinding
+        UiBindings: UiBindings
+        UiCompareValue: UiCompareValue
+        UiControlSource: UiControlSource
+        UiDisplay: UiDisplay
+        UiEvent: UiEvent
+        UiEventSource: UiEventSource
+        UiFile: UiFile
+        UiForm: UiForm
+        UiFormField: UiFormField
+        UiFormSource: UiFormSource
+        UiIf: UiIf
+        UiImport: UiImport
+        UiLeafControl: UiLeafControl
+        UiList: UiList
+        UiLiteral: UiLiteral
+        UiNode: UiNode
+        UiParam: UiParam
+        UiPath: UiPath
+        UiSource: UiSource
+    }
+
+}
+
 
 // the terminals, keywords and types of the whole 'Metacode' project
 
 export const MetacodeTerminals = {
     ...Metacode.Terminals,
     ...MetacodeApi.Terminals,
+    ...MetacodeUi.Terminals,
 };
 
 export type MetacodeTerminalNames = keyof typeof MetacodeTerminals;
 
-export type MetacodeKeywordNames = Metacode.KeywordNames | MetacodeApi.KeywordNames;
+export type MetacodeKeywordNames = Metacode.KeywordNames | MetacodeApi.KeywordNames | MetacodeUi.KeywordNames;
 
 export type MetacodeTokenNames = MetacodeTerminalNames | MetacodeKeywordNames;
 
-export type MetacodeAstType = Metacode.AstType & MetacodeApi.AstType
+export type MetacodeAstType = Metacode.AstType & MetacodeApi.AstType & MetacodeUi.AstType
 
 
 // all type definitions of the the whole 'Metacode' project
@@ -908,6 +1017,398 @@ export function isTypeExpr(item: unknown): item is TypeExpr {
     return reflection.isInstance(item, TypeExpr.$type);
 }
 
+export interface UiBinding extends langium.AstNode {
+    readonly $container: UiBindings;
+    readonly $type: 'UiBinding';
+    param: UiIdent;
+    source: UiSource;
+}
+
+export const UiBinding = {
+    $type: 'UiBinding',
+    param: 'param',
+    source: 'source'
+} as const;
+
+export function isUiBinding(item: unknown): item is UiBinding {
+    return reflection.isInstance(item, UiBinding.$type);
+}
+
+export interface UiBindings extends langium.AstNode {
+    readonly $container: UiEvent;
+    readonly $type: 'UiBindings';
+    bindings: Array<UiBinding>;
+}
+
+export const UiBindings = {
+    $type: 'UiBindings',
+    bindings: 'bindings'
+} as const;
+
+export function isUiBindings(item: unknown): item is UiBindings {
+    return reflection.isInstance(item, UiBindings.$type);
+}
+
+export type UiBoolean = 'false' | 'true';
+
+export function isUiBoolean(item: unknown): item is UiBoolean {
+    return item === 'true' || item === 'false';
+}
+
+export type UiCompareOp = '!=' | '==';
+
+export function isUiCompareOp(item: unknown): item is UiCompareOp {
+    return item === '==' || item === '!=';
+}
+
+export type UiCompareValue = UiLiteral | UiPath;
+
+export const UiCompareValue = {
+    $type: 'UiCompareValue'
+} as const;
+
+export function isUiCompareValue(item: unknown): item is UiCompareValue {
+    return reflection.isInstance(item, UiCompareValue.$type);
+}
+
+export interface UiControlSource extends langium.AstNode {
+    readonly $container: UiBinding;
+    readonly $type: 'UiControlSource';
+    field: UiIdent;
+}
+
+export const UiControlSource = {
+    $type: 'UiControlSource',
+    field: 'field'
+} as const;
+
+export function isUiControlSource(item: unknown): item is UiControlSource {
+    return reflection.isInstance(item, UiControlSource.$type);
+}
+
+export interface UiDisplay extends langium.AstNode {
+    readonly $container: UiFormField | UiLeafControl;
+    readonly $type: 'UiDisplay';
+    attr: UiDisplayAttr;
+    source: UiPath;
+}
+
+export const UiDisplay = {
+    $type: 'UiDisplay',
+    attr: 'attr',
+    source: 'source'
+} as const;
+
+export function isUiDisplay(item: unknown): item is UiDisplay {
+    return reflection.isInstance(item, UiDisplay.$type);
+}
+
+export type UiDisplayAttr = 'checked' | 'value';
+
+export function isUiDisplayAttr(item: unknown): item is UiDisplayAttr {
+    return item === 'value' || item === 'checked';
+}
+
+export interface UiEvent extends langium.AstNode {
+    readonly $container: UiForm | UiFormField | UiLeafControl;
+    readonly $type: 'UiEvent';
+    bindings?: UiBindings;
+    command: string;
+    event: UiEventKind;
+    module: langium.Reference<MetacodeFile>;
+}
+
+export const UiEvent = {
+    $type: 'UiEvent',
+    bindings: 'bindings',
+    command: 'command',
+    event: 'event',
+    module: 'module'
+} as const;
+
+export function isUiEvent(item: unknown): item is UiEvent {
+    return reflection.isInstance(item, UiEvent.$type);
+}
+
+export type UiEventField = 'checked' | 'keyCode' | 'value';
+
+export function isUiEventField(item: unknown): item is UiEventField {
+    return item === 'value' || item === 'keyCode' || item === 'checked';
+}
+
+export type UiEventKind = 'change' | 'click' | 'dblclick' | 'input' | 'keydown' | 'submit';
+
+export function isUiEventKind(item: unknown): item is UiEventKind {
+    return item === 'click' || item === 'dblclick' || item === 'input' || item === 'change' || item === 'keydown' || item === 'submit';
+}
+
+export interface UiEventSource extends langium.AstNode {
+    readonly $container: UiBinding;
+    readonly $type: 'UiEventSource';
+    field: UiEventField;
+}
+
+export const UiEventSource = {
+    $type: 'UiEventSource',
+    field: 'field'
+} as const;
+
+export function isUiEventSource(item: unknown): item is UiEventSource {
+    return reflection.isInstance(item, UiEventSource.$type);
+}
+
+export interface UiFile extends langium.AstNode {
+    readonly $type: 'UiFile';
+    flavour?: string;
+    imports: Array<UiImport>;
+    nodes: Array<UiNode>;
+}
+
+export const UiFile = {
+    $type: 'UiFile',
+    flavour: 'flavour',
+    imports: 'imports',
+    nodes: 'nodes'
+} as const;
+
+export function isUiFile(item: unknown): item is UiFile {
+    return reflection.isInstance(item, UiFile.$type);
+}
+
+export interface UiForm extends langium.AstNode {
+    readonly $container: UiFile | UiIf | UiList;
+    readonly $type: 'UiForm';
+    events: Array<UiEvent>;
+    fields: Array<UiFormField>;
+    name: UiIdent;
+    params: Array<UiParam>;
+}
+
+export const UiForm = {
+    $type: 'UiForm',
+    events: 'events',
+    fields: 'fields',
+    name: 'name',
+    params: 'params'
+} as const;
+
+export function isUiForm(item: unknown): item is UiForm {
+    return reflection.isInstance(item, UiForm.$type);
+}
+
+export interface UiFormField extends langium.AstNode {
+    readonly $container: UiForm;
+    readonly $type: 'UiFormField';
+    displays: Array<UiDisplay>;
+    events: Array<UiEvent>;
+    kind: WidgetKind;
+    name: UiIdent;
+}
+
+export const UiFormField = {
+    $type: 'UiFormField',
+    displays: 'displays',
+    events: 'events',
+    kind: 'kind',
+    name: 'name'
+} as const;
+
+export function isUiFormField(item: unknown): item is UiFormField {
+    return reflection.isInstance(item, UiFormField.$type);
+}
+
+export interface UiFormSource extends langium.AstNode {
+    readonly $container: UiBinding;
+    readonly $type: 'UiFormSource';
+    field: UiIdent;
+}
+
+export const UiFormSource = {
+    $type: 'UiFormSource',
+    field: 'field'
+} as const;
+
+export function isUiFormSource(item: unknown): item is UiFormSource {
+    return reflection.isInstance(item, UiFormSource.$type);
+}
+
+export type UiIdent = UiKeyword | string;
+
+export function isUiIdent(item: unknown): item is UiIdent {
+    return isUiKeyword(item) || (typeof item === 'string' && (/[_a-zA-Z][\w_]*/.test(item)));
+}
+
+export interface UiIf extends langium.AstNode {
+    readonly $container: UiFile | UiIf | UiList;
+    readonly $type: 'UiIf';
+    left: UiPath;
+    nodes: Array<UiNode>;
+    op?: UiCompareOp;
+    right?: UiCompareValue;
+}
+
+export const UiIf = {
+    $type: 'UiIf',
+    left: 'left',
+    nodes: 'nodes',
+    op: 'op',
+    right: 'right'
+} as const;
+
+export function isUiIf(item: unknown): item is UiIf {
+    return reflection.isInstance(item, UiIf.$type);
+}
+
+export interface UiImport extends langium.AstNode {
+    readonly $container: UiFile;
+    readonly $type: 'UiImport';
+    module: langium.Reference<MetacodeFile>;
+}
+
+export const UiImport = {
+    $type: 'UiImport',
+    module: 'module'
+} as const;
+
+export function isUiImport(item: unknown): item is UiImport {
+    return reflection.isInstance(item, UiImport.$type);
+}
+
+export type UiKeyword = 'Boolean' | 'Integer' | 'String' | 'button' | 'change' | 'checkbox' | 'checked' | 'click' | 'control' | 'custom' | 'datePicker' | 'dblclick' | 'event' | 'false' | 'flavour' | 'form' | 'from' | 'if' | 'import' | 'input' | 'keyCode' | 'keydown' | 'list' | 'on' | 'submit' | 'textField' | 'true' | 'value';
+
+export function isUiKeyword(item: unknown): item is UiKeyword {
+    return item === 'checkbox' || item === 'dblclick' || item === 'Boolean' || item === 'checked' || item === 'control' || item === 'flavour' || item === 'Integer' || item === 'keyCode' || item === 'keydown' || item === 'button' || item === 'change' || item === 'import' || item === 'String' || item === 'submit' || item === 'click' || item === 'event' || item === 'false' || item === 'input' || item === 'value' || item === 'form' || item === 'from' || item === 'true' || item === 'on' || item === 'textField' || item === 'datePicker' || item === 'custom' || item === 'list' || item === 'if';
+}
+
+export interface UiLeafControl extends langium.AstNode {
+    readonly $container: UiFile | UiIf | UiList;
+    readonly $type: 'UiLeafControl';
+    displays: Array<UiDisplay>;
+    events: Array<UiEvent>;
+    kind: WidgetKind;
+    name: UiIdent;
+    params: Array<UiParam>;
+}
+
+export const UiLeafControl = {
+    $type: 'UiLeafControl',
+    displays: 'displays',
+    events: 'events',
+    kind: 'kind',
+    name: 'name',
+    params: 'params'
+} as const;
+
+export function isUiLeafControl(item: unknown): item is UiLeafControl {
+    return reflection.isInstance(item, UiLeafControl.$type);
+}
+
+export interface UiList extends langium.AstNode {
+    readonly $container: UiFile | UiIf | UiList;
+    readonly $type: 'UiList';
+    field: UiIdent;
+    name: UiIdent;
+    nodes: Array<UiNode>;
+    query: string;
+}
+
+export const UiList = {
+    $type: 'UiList',
+    field: 'field',
+    name: 'name',
+    nodes: 'nodes',
+    query: 'query'
+} as const;
+
+export function isUiList(item: unknown): item is UiList {
+    return reflection.isInstance(item, UiList.$type);
+}
+
+export interface UiLiteral extends langium.AstNode {
+    readonly $container: UiBinding | UiIf;
+    readonly $type: 'UiLiteral';
+    bool?: UiBoolean;
+    int?: string;
+    string?: string;
+}
+
+export const UiLiteral = {
+    $type: 'UiLiteral',
+    bool: 'bool',
+    int: 'int',
+    string: 'string'
+} as const;
+
+export function isUiLiteral(item: unknown): item is UiLiteral {
+    return reflection.isInstance(item, UiLiteral.$type);
+}
+
+export type UiNode = UiForm | UiIf | UiLeafControl | UiList;
+
+export const UiNode = {
+    $type: 'UiNode'
+} as const;
+
+export function isUiNode(item: unknown): item is UiNode {
+    return reflection.isInstance(item, UiNode.$type);
+}
+
+export interface UiParam extends langium.AstNode {
+    readonly $container: UiForm | UiLeafControl;
+    readonly $type: 'UiParam';
+    name: UiIdent;
+    type: UiType;
+}
+
+export const UiParam = {
+    $type: 'UiParam',
+    name: 'name',
+    type: 'type'
+} as const;
+
+export function isUiParam(item: unknown): item is UiParam {
+    return reflection.isInstance(item, UiParam.$type);
+}
+
+export interface UiPath extends langium.AstNode {
+    readonly $container: UiBinding | UiDisplay | UiIf;
+    readonly $type: 'UiPath';
+    field: UiIdent;
+    head: string;
+}
+
+export const UiPath = {
+    $type: 'UiPath',
+    field: 'field',
+    head: 'head'
+} as const;
+
+export function isUiPath(item: unknown): item is UiPath {
+    return reflection.isInstance(item, UiPath.$type);
+}
+
+export type UiSource = UiControlSource | UiEventSource | UiFormSource | UiLiteral | UiPath;
+
+export const UiSource = {
+    $type: 'UiSource'
+} as const;
+
+export function isUiSource(item: unknown): item is UiSource {
+    return reflection.isInstance(item, UiSource.$type);
+}
+
+export type UiType = 'Boolean' | 'Integer' | 'String';
+
+export function isUiType(item: unknown): item is UiType {
+    return item === 'String' || item === 'Integer' || item === 'Boolean';
+}
+
+export type WidgetKind = 'button' | 'checkbox' | 'custom' | 'datePicker' | 'textField';
+
+export function isWidgetKind(item: unknown): item is WidgetKind {
+    return item === 'textField' || item === 'datePicker' || item === 'checkbox' || item === 'button' || item === 'custom';
+}
+
 export class MetacodeAstReflection extends langium.AbstractAstReflection {
     override readonly types = {
         ApiFile: {
@@ -1492,6 +1993,293 @@ export class MetacodeAstReflection extends langium.AbstractAstReflection {
                 primary: {
                     name: TypeExpr.primary
                 }
+            },
+            superTypes: []
+        },
+        UiBinding: {
+            name: UiBinding.$type,
+            properties: {
+                param: {
+                    name: UiBinding.param
+                },
+                source: {
+                    name: UiBinding.source
+                }
+            },
+            superTypes: []
+        },
+        UiBindings: {
+            name: UiBindings.$type,
+            properties: {
+                bindings: {
+                    name: UiBindings.bindings,
+                    defaultValue: [],
+                    optional: true
+                }
+            },
+            superTypes: []
+        },
+        UiCompareValue: {
+            name: UiCompareValue.$type,
+            properties: {
+            },
+            superTypes: []
+        },
+        UiControlSource: {
+            name: UiControlSource.$type,
+            properties: {
+                field: {
+                    name: UiControlSource.field
+                }
+            },
+            superTypes: [UiSource.$type]
+        },
+        UiDisplay: {
+            name: UiDisplay.$type,
+            properties: {
+                attr: {
+                    name: UiDisplay.attr
+                },
+                source: {
+                    name: UiDisplay.source
+                }
+            },
+            superTypes: []
+        },
+        UiEvent: {
+            name: UiEvent.$type,
+            properties: {
+                bindings: {
+                    name: UiEvent.bindings,
+                    optional: true
+                },
+                command: {
+                    name: UiEvent.command
+                },
+                event: {
+                    name: UiEvent.event
+                },
+                module: {
+                    name: UiEvent.module,
+                    referenceType: MetacodeFile.$type
+                }
+            },
+            superTypes: []
+        },
+        UiEventSource: {
+            name: UiEventSource.$type,
+            properties: {
+                field: {
+                    name: UiEventSource.field
+                }
+            },
+            superTypes: [UiSource.$type]
+        },
+        UiFile: {
+            name: UiFile.$type,
+            properties: {
+                flavour: {
+                    name: UiFile.flavour,
+                    optional: true
+                },
+                imports: {
+                    name: UiFile.imports,
+                    defaultValue: [],
+                    optional: true
+                },
+                nodes: {
+                    name: UiFile.nodes,
+                    defaultValue: [],
+                    optional: true
+                }
+            },
+            superTypes: []
+        },
+        UiForm: {
+            name: UiForm.$type,
+            properties: {
+                events: {
+                    name: UiForm.events,
+                    defaultValue: [],
+                    optional: true
+                },
+                fields: {
+                    name: UiForm.fields,
+                    defaultValue: [],
+                    optional: true
+                },
+                name: {
+                    name: UiForm.name
+                },
+                params: {
+                    name: UiForm.params,
+                    defaultValue: [],
+                    optional: true
+                }
+            },
+            superTypes: [UiNode.$type]
+        },
+        UiFormField: {
+            name: UiFormField.$type,
+            properties: {
+                displays: {
+                    name: UiFormField.displays,
+                    defaultValue: [],
+                    optional: true
+                },
+                events: {
+                    name: UiFormField.events,
+                    defaultValue: [],
+                    optional: true
+                },
+                kind: {
+                    name: UiFormField.kind
+                },
+                name: {
+                    name: UiFormField.name
+                }
+            },
+            superTypes: []
+        },
+        UiFormSource: {
+            name: UiFormSource.$type,
+            properties: {
+                field: {
+                    name: UiFormSource.field
+                }
+            },
+            superTypes: [UiSource.$type]
+        },
+        UiIf: {
+            name: UiIf.$type,
+            properties: {
+                left: {
+                    name: UiIf.left
+                },
+                nodes: {
+                    name: UiIf.nodes,
+                    defaultValue: [],
+                    optional: true
+                },
+                op: {
+                    name: UiIf.op,
+                    optional: true
+                },
+                right: {
+                    name: UiIf.right,
+                    optional: true
+                }
+            },
+            superTypes: [UiNode.$type]
+        },
+        UiImport: {
+            name: UiImport.$type,
+            properties: {
+                module: {
+                    name: UiImport.module,
+                    referenceType: MetacodeFile.$type
+                }
+            },
+            superTypes: []
+        },
+        UiLeafControl: {
+            name: UiLeafControl.$type,
+            properties: {
+                displays: {
+                    name: UiLeafControl.displays,
+                    defaultValue: [],
+                    optional: true
+                },
+                events: {
+                    name: UiLeafControl.events,
+                    defaultValue: [],
+                    optional: true
+                },
+                kind: {
+                    name: UiLeafControl.kind
+                },
+                name: {
+                    name: UiLeafControl.name
+                },
+                params: {
+                    name: UiLeafControl.params,
+                    defaultValue: [],
+                    optional: true
+                }
+            },
+            superTypes: [UiNode.$type]
+        },
+        UiList: {
+            name: UiList.$type,
+            properties: {
+                field: {
+                    name: UiList.field
+                },
+                name: {
+                    name: UiList.name
+                },
+                nodes: {
+                    name: UiList.nodes,
+                    defaultValue: [],
+                    optional: true
+                },
+                query: {
+                    name: UiList.query
+                }
+            },
+            superTypes: [UiNode.$type]
+        },
+        UiLiteral: {
+            name: UiLiteral.$type,
+            properties: {
+                bool: {
+                    name: UiLiteral.bool,
+                    optional: true
+                },
+                int: {
+                    name: UiLiteral.int,
+                    optional: true
+                },
+                string: {
+                    name: UiLiteral.string,
+                    optional: true
+                }
+            },
+            superTypes: [UiCompareValue.$type, UiSource.$type]
+        },
+        UiNode: {
+            name: UiNode.$type,
+            properties: {
+            },
+            superTypes: []
+        },
+        UiParam: {
+            name: UiParam.$type,
+            properties: {
+                name: {
+                    name: UiParam.name
+                },
+                type: {
+                    name: UiParam.type
+                }
+            },
+            superTypes: []
+        },
+        UiPath: {
+            name: UiPath.$type,
+            properties: {
+                field: {
+                    name: UiPath.field
+                },
+                head: {
+                    name: UiPath.head
+                }
+            },
+            superTypes: [UiCompareValue.$type, UiSource.$type]
+        },
+        UiSource: {
+            name: UiSource.$type,
+            properties: {
             },
             superTypes: []
         }

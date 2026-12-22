@@ -31,7 +31,6 @@ export type EditCategoryCallOptions = {
 
 export async function editCategory(
     categoryId: string,
-    name: string,
     deps: EditCategoryDeps,
     options?: EditCategoryCallOptions
 ): Promise<void> {
@@ -41,7 +40,6 @@ export async function editCategory(
         bagVersion: BAG_VERSION,
         credential: options?.credential,
         categoryId,
-        name,
     };
     return executeEditCategory(bag, deps);
 }
@@ -63,6 +61,8 @@ async function runEditCategory(
         await journal('start');
         await journal('pinned');
 
+        bag.category = await deps.lookups.categoryById(bag.categoryId!);
+        bag.name = bag.category!.name;
 
         outcome = 'success';
         await journal('resolved', { outcome });

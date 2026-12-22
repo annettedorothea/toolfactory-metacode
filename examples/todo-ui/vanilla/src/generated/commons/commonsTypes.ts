@@ -1,3 +1,5 @@
+import type { Category as CategoriesCategory } from '../categories/categoriesTypes.js';
+
 export type BagAuto = {
     id: string
     timestamp: string
@@ -46,7 +48,8 @@ export type SelectCategoryBag = {
     bagVersion: string
     credential?: string
     categoryId: string
-    categoryName: string
+    category?: CategoriesCategory
+    categoryName?: string
     filter?: string
 };
 

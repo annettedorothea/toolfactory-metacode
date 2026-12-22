@@ -1,0 +1,131 @@
+import assert from 'node:assert/strict';
+import { mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import { describe, it } from 'node:test';
+import { loadMetacodePaths, hasErrors } from '../cli/load.js';
+import { generateProject } from './generate.js';
+
+describe('ui generate', () => {
+    it('writes vanilla controls, binder, and preview', async () => {
+        const root = await mkdtemp(path.join(os.tmpdir(), 'metacode-ui-gen-'));
+        await writeFile(
+            path.join(root, 'package.json'),
+            JSON.stringify({ name: 'ui-fixture', version: '0.0.1' })
+        );
+        await writeFile(
+            path.join(root, 'tsconfig.json'),
+            JSON.stringify({
+                compilerOptions: { lib: ['ES2022', 'DOM'] }
+            })
+        );
+        await mkdir(path.join(root, 'src', 'ui', 'generated'), { recursive: true });
+        await writeFile(
+            path.join(root, 'todos.mcode'),
+            `module todos
+version v1
+command deleteTodo(todoId: String) {
+  on success {
+  }
+}
+command clearDone() {
+  on success {
+  }
+}
+type TodoItem {
+  id: String
+  done: Boolean
+}
+lookups {
+  visibleTodos(): TodoItem[]
+}
+query todoView(): {
+  draft: String
+  visibleTodos: TodoItem[]
+} {
+  draft: String = "x"
+  visibleTodos: TodoItem[] = lookups.visibleTodos
+}
+`
+        );
+        await writeFile(
+            path.join(root, 'todo.ui'),
+            `import todos
+button deleteTodo(todoId: String) {
+  on click -> todos.deleteTodo {
+    todoId from control.todoId
+  }
+}
+button clearDone {
+  on click -> todos.clearDone
+}
+custom todoItem {
+  on click -> todos.clearDone
+  on dblclick -> todos.clearDone
+}
+list todo from todoView.visibleTodos {
+  checkbox toggleTodo {
+    checked from todo.done
+    on change -> todos.deleteTodo {
+      todoId from todo.id
+    }
+  }
+}
+form newTodo {
+  textField description {
+    value from todoView.draft
+    on input -> todos.clearDone
+  }
+  on submit -> todos.clearDone
+}
+`
+        );
+
+        const loaded = await loadMetacodePaths([root]);
+        assert.equal(
+            hasErrors(loaded.diagnostics),
+            false,
+            loaded.diagnostics.map((d) => d.message).join('\n')
+        );
+        await generateProject({
+            projectRoot: root,
+            modules: loaded.modules,
+            ui: loaded.ui
+        });
+
+        const controls = await readFile(path.join(root, 'src/ui/generated/controls.ts'), 'utf8');
+        const bind = await readFile(path.join(root, 'src/ui/generated/bindUi.ts'), 'utf8');
+        const preview = await readFile(path.join(root, 'src/ui/generated/preview.ts'), 'utf8');
+        const view = await readFile(path.join(root, 'src/ui/generated/view.ts'), 'utf8');
+        assert.match(controls, /export function htmlDeleteTodo/);
+        assert.match(controls, /data-param-todo-id/);
+        assert.match(controls, /renderNewTodo/);
+        assert.match(controls, /custom\(/);
+        assert.match(bind, /modules.todos.deleteTodo/);
+        assert.match(bind, /modules.todos.clearDone\(\{\}\)/);
+        assert.match(bind, /itemField/);
+        assert.match(bind, /scheduleClick/);
+        assert.match(preview, /todos.todoView/);
+        assert.match(preview, /ui-preview-queries/);
+        assert.match(preview, /renderUiView/);
+        assert.match(preview, /renderPreviewView/);
+        assert.match(view, /export function renderUiView/);
+        assert.match(view, /data-list="todo"/);
+        assert.match(view, /todoView.visibleTodos/);
+        const textField = await readFile(path.join(root, 'src/ui/widgets/textField.ts'), 'utf8');
+        assert.match(textField, /export function textField/);
+        assert.match(textField, /data-widget/);
+        const custom = await readFile(path.join(root, 'src/ui/widgets/custom.ts'), 'utf8');
+        assert.match(custom, /export function custom/);
+        const uikit = await readFile(path.join(root, 'src/ui/uikit.css'), 'utf8');
+        assert.match(uikit, /data-widget='button'/);
+        const slots = await readFile(
+            path.join(root, 'src/ui/generated/forms/newTodoSlots.ts'),
+            'utf8'
+        );
+        assert.match(slots, /descriptionSlot/);
+        assert.match(slots, /data-widget="button"/);
+        const layout = await readFile(path.join(root, 'src/ui/forms/newTodo.ts'), 'utf8');
+        assert.match(layout, /renderNewTodo/);
+    });
+});

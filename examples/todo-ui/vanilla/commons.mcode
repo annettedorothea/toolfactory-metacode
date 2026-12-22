@@ -9,6 +9,7 @@ lookups {
   categoryName(): String
   filter(): String
   loading(): Boolean
+  categoryById(categoryId: String): categories.Category
 }
 
 effects {
@@ -47,7 +48,9 @@ command changeFilter(filter: String) {
   }
 }
 
-command selectCategory(categoryId: String, categoryName: String) {
+command selectCategory(categoryId: String) {
+  category: categories.Category = lookups.categoryById
+  categoryName: String = category.name
   filter: String = lookups.filter
   on success {
     setRoute

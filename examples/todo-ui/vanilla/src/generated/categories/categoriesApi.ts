@@ -20,7 +20,7 @@ export type CategoriesApi = {
     newCategoryKeyPressed(params: { keyCode: number }, options?: NewCategoryKeyPressedCallOptions): Promise<void>
     createCategory(params: Record<string, never>, options?: CreateCategoryCallOptions): Promise<void>
     submitCreateCategory(params: Record<string, never>, options?: SubmitCreateCategoryCallOptions): Promise<void>
-    editCategory(params: { categoryId: string; name: string }, options?: EditCategoryCallOptions): Promise<void>
+    editCategory(params: { categoryId: string }, options?: EditCategoryCallOptions): Promise<void>
     editedCategoryChanged(params: { name: string }, options?: EditedCategoryChangedCallOptions): Promise<void>
     editedCategoryKeyPressed(params: { keyCode: number }, options?: EditedCategoryKeyPressedCallOptions): Promise<void>
     renameCategory(params: Record<string, never>, options?: RenameCategoryCallOptions): Promise<void>
@@ -41,7 +41,7 @@ export function createCategoriesApi(deps: CategoriesDispatchDeps): CategoriesApi
         newCategoryKeyPressed: (params, options) => newCategoryKeyPressed(params.keyCode, deps, options),
         createCategory: (_params, options) => createCategory(deps, options),
         submitCreateCategory: (_params, options) => submitCreateCategory(deps, options),
-        editCategory: (params, options) => editCategory(params.categoryId, params.name, deps, options),
+        editCategory: (params, options) => editCategory(params.categoryId, deps, options),
         editedCategoryChanged: (params, options) => editedCategoryChanged(params.name, deps, options),
         editedCategoryKeyPressed: (params, options) => editedCategoryKeyPressed(params.keyCode, deps, options),
         renameCategory: (_params, options) => renameCategory(deps, options),

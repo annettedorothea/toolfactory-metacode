@@ -31,7 +31,6 @@ export type SelectCategoryCallOptions = {
 
 export async function selectCategory(
     categoryId: string,
-    categoryName: string,
     deps: SelectCategoryDeps,
     options?: SelectCategoryCallOptions
 ): Promise<void> {
@@ -41,7 +40,6 @@ export async function selectCategory(
         bagVersion: BAG_VERSION,
         credential: options?.credential,
         categoryId,
-        categoryName,
     };
     return executeSelectCategory(bag, deps);
 }
@@ -63,6 +61,8 @@ async function runSelectCategory(
         await journal('start');
         await journal('pinned');
 
+        bag.category = await deps.lookups.categoryById(bag.categoryId!);
+        bag.categoryName = bag.category!.name;
         bag.filter = await deps.lookups.filter();
 
         outcome = 'success';

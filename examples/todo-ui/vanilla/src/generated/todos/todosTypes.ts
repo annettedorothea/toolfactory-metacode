@@ -86,15 +86,9 @@ export type NewTodoKeyPressedBag = {
     bagVersion: string
     credential?: string
     keyCode: number
-    description?: string
-    dueDate?: string
-    assignee?: string
-    categoryId?: string
-    categoryName?: string
-    filter?: string
 };
 
-export type NewTodoKeyPressedOutcome = 'enter' | 'esc' | 'other';
+export type NewTodoKeyPressedOutcome = 'esc' | 'other';
 
 export type CreateTodoBag = {
     id: string
@@ -193,15 +187,9 @@ export type EditedTodoKeyPressedBag = {
     bagVersion: string
     credential?: string
     keyCode: number
-    todoId?: string
-    description?: string
-    dueDate?: string
-    categoryId?: string
-    categoryName?: string
-    filter?: string
 };
 
-export type EditedTodoKeyPressedOutcome = 'enter' | 'esc' | 'other';
+export type EditedTodoKeyPressedOutcome = 'esc' | 'other';
 
 export type UpdateTodoBag = {
     id: string

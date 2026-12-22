@@ -32,7 +32,8 @@ export function registerGenerateCommand(
 
         const mcodeFiles = await vscode.workspace.findFiles('**/*.mcode', '**/node_modules/**');
         const apiFiles = await vscode.workspace.findFiles('**/*.api', '**/node_modules/**');
-        const files = [...mcodeFiles, ...apiFiles];
+        const uiFiles = await vscode.workspace.findFiles('**/*.ui', '**/node_modules/**');
+        const files = [...mcodeFiles, ...apiFiles, ...uiFiles];
         if (files.length === 0) {
             void vscode.window.showInformationMessage(
                 'Metacode: No .mcode files in this workspace.'

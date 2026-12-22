@@ -11,7 +11,7 @@ export type CommonsApi = {
     init(params: { categoryName: string; filter: string }, options?: InitCallOptions): Promise<void>
     loadApp(params: { categoryName: string; filter: string }, options?: LoadAppCallOptions): Promise<void>
     changeFilter(params: { filter: string }, options?: ChangeFilterCallOptions): Promise<void>
-    selectCategory(params: { categoryId: string; categoryName: string }, options?: SelectCategoryCallOptions): Promise<void>
+    selectCategory(params: { categoryId: string }, options?: SelectCategoryCallOptions): Promise<void>
     routeView(params: Record<string, never>, options?: RouteViewCallOptions): Promise<{ categoryId: string; categoryName: string; filter: string; loading: boolean }>
 };
 
@@ -26,7 +26,7 @@ export function createCommonsApi(deps: CommonsDispatchDeps): CommonsApi {
         init: (params, options) => init(params.categoryName, params.filter, deps, options),
         loadApp: (params, options) => loadApp(params.categoryName, params.filter, deps, options),
         changeFilter: (params, options) => changeFilter(params.filter, deps, options),
-        selectCategory: (params, options) => selectCategory(params.categoryId, params.categoryName, deps, options),
+        selectCategory: (params, options) => selectCategory(params.categoryId, deps, options),
         routeView: (_params, options) => routeView(deps, options),
     };
 }

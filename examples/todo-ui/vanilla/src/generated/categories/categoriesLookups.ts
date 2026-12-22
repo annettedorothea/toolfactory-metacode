@@ -5,6 +5,7 @@ export interface CategoriesLookups {
     categoryName(): Promise<string>
     filter(): Promise<string>
     categories(): Promise<Category[]>
+    categoryById(categoryId: string): Promise<Category>
     categoryDraft(): Promise<string>
     editingCategoryId(): Promise<string>
     editedCategoryName(): Promise<string>

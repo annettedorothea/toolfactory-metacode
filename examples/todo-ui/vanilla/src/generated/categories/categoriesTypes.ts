@@ -51,11 +51,9 @@ export type NewCategoryKeyPressedBag = {
     bagVersion: string
     credential?: string
     keyCode: number
-    name?: string
-    filter?: string
 };
 
-export type NewCategoryKeyPressedOutcome = 'enter' | 'esc' | 'other';
+export type NewCategoryKeyPressedOutcome = 'esc' | 'other';
 
 export type CreateCategoryBag = {
     id: string
@@ -90,7 +88,8 @@ export type EditCategoryBag = {
     bagVersion: string
     credential?: string
     categoryId: string
-    name: string
+    category?: Category
+    name?: string
 };
 
 export type EditCategoryOutcome = 'success';

@@ -11,21 +11,26 @@ export function writeRouteState(categoryId: string, categoryName: string, filter
     state.filter = normalized;
 }
 
-const setRoute: CommonsEffects['setRoute'] = async ({ categoryId, categoryName, filter }) => {
-    writeRouteState(categoryId, categoryName, filter);
-    const normalized = filter === 'open' || filter === 'done' ? filter : 'all';
-    const next = `/${encodeURIComponent(categoryName)}/${normalized}`;
-    if (`${window.location.pathname}${window.location.search}` !== next) {
-        window.history.pushState(null, '', next);
-    }
-    notify();
-};
-
-export function createCommonsEffects(): CommonsEffects {
-    return { setRoute };
+function createSetRoute(history: boolean): CommonsEffects['setRoute'] {
+    return async ({ categoryId, categoryName, filter }) => {
+        writeRouteState(categoryId, categoryName, filter);
+        if (history) {
+            const normalized = filter === 'open' || filter === 'done' ? filter : 'all';
+            const next = `/${encodeURIComponent(categoryName)}/${normalized}`;
+            if (`${window.location.pathname}${window.location.search}` !== next) {
+                window.history.pushState(null, '', next);
+            }
+        }
+        notify();
+    };
 }
 
-export function createCategoriesEffects(): CategoriesEffects {
+export function createCommonsEffects(history = true): CommonsEffects {
+    return { setRoute: createSetRoute(history) };
+}
+
+export function createCategoriesEffects(history = true): CategoriesEffects {
+    const setRoute = createSetRoute(history);
     return {
         setRoute,
         async setCategories({ categories }) {
@@ -59,7 +64,8 @@ export function createCategoriesEffects(): CategoriesEffects {
     };
 }
 
-export function createTodosEffects(): TodosEffects {
+export function createTodosEffects(history = true): TodosEffects {
+    const setRoute = createSetRoute(history);
     return {
         setRoute,
         async setTodos({ todoList }) {

@@ -55,8 +55,8 @@ npm test          # language only
 npm run qa        # local generate + format/lint/tc/test (language, extension, examples)
 ```
 
-`npm run generate` rebuilds the language CLI and regenerates all demo `.mcode`
-trees via `language/bin/metacode.js` (not the pinned examples npm package).
+`npm run generate` rebuilds the language CLI and regenerates all demo `.mcode`,
+`.api`, and `.ui` trees via `language/bin/metacode.js` (not the pinned examples npm package).
 
 Demo after copy / in `examples/` (published/extension workflow — uses installed
 `@toolfactory.dev/metacode`):

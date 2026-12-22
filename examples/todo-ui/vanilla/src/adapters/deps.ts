@@ -26,6 +26,7 @@ export type AppDeps = {
 
 export type AppDepsOptions = {
     devExecute?: boolean;
+    history?: boolean;
 };
 
 export function createAppDeps(options: AppDepsOptions = {}): AppDeps {
@@ -89,7 +90,7 @@ export function createAppDeps(options: AppDepsOptions = {}): AppDeps {
     const commonsDeps: CommonsDispatchDeps = {
         ...shared,
         lookups: createCommonsLookups(),
-        effects: createCommonsEffects(),
+        effects: createCommonsEffects(options.history ?? true),
         gateways: {} as CommonsGateways,
         modules
     };
@@ -98,7 +99,7 @@ export function createAppDeps(options: AppDepsOptions = {}): AppDeps {
     const categoriesDeps: CategoriesDispatchDeps = {
         ...shared,
         lookups: createCategoriesLookups(),
-        effects: createCategoriesEffects(),
+        effects: createCategoriesEffects(options.history ?? true),
         gateways: createCategoriesGateways(),
         modules: modules as unknown as CategoriesModules
     };
@@ -107,7 +108,7 @@ export function createAppDeps(options: AppDepsOptions = {}): AppDeps {
     const todosDeps: TodosDispatchDeps = {
         ...shared,
         lookups: createTodosLookups(),
-        effects: createTodosEffects(),
+        effects: createTodosEffects(options.history ?? true),
         gateways: createTodosGateways(),
         modules: modules as unknown as TodosModules
     };
