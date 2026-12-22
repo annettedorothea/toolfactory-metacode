@@ -56,6 +56,19 @@ export function custom(attrs: CustomAttrs): string {
             'data-widget': 'custom'
         })}>${escapeAttr(text)}</div>`;
     }
+    if (attrs['data-ui'] === 'itemsLeft') {
+        const rest = { ...attrs };
+        delete rest.item;
+        const label = rest.label;
+        delete rest.label;
+        const cls = rest.class ?? 'todo-count';
+        delete rest.class;
+        return `${openTag('span', {
+            ...(rest as Record<string, string | boolean | undefined>),
+            class: cls,
+            'data-widget': 'custom'
+        })}>${escapeAttr(label != null ? String(label) : '')}</span>`;
+    }
     const rest = { ...attrs };
     delete rest.item;
     const label = rest.label;

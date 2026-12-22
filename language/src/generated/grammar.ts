@@ -5246,6 +5246,10 @@ export const MetacodeUiGrammar = (): Grammar => loadedMetacodeUiGrammar ?? (load
           {
             "$type": "Keyword",
             "value": "checked"
+          },
+          {
+            "$type": "Keyword",
+            "value": "label"
           }
         ]
       },
@@ -5477,7 +5481,7 @@ export const MetacodeUiGrammar = (): Grammar => loadedMetacodeUiGrammar ?? (load
         "elements": [
           {
             "$type": "Keyword",
-            "value": "{"
+            "value": "("
           },
           {
             "$type": "Assignment",
@@ -5489,12 +5493,33 @@ export const MetacodeUiGrammar = (): Grammar => loadedMetacodeUiGrammar ?? (load
                 "$ref": "#/rules@19"
               },
               "arguments": []
-            },
+            }
+          },
+          {
+            "$type": "Group",
+            "elements": [
+              {
+                "$type": "Keyword",
+                "value": ","
+              },
+              {
+                "$type": "Assignment",
+                "feature": "bindings",
+                "operator": "+=",
+                "terminal": {
+                  "$type": "RuleCall",
+                  "rule": {
+                    "$ref": "#/rules@19"
+                  },
+                  "arguments": []
+                }
+              }
+            ],
             "cardinality": "*"
           },
           {
             "$type": "Keyword",
-            "value": "}"
+            "value": ")"
           }
         ]
       },
@@ -5855,6 +5880,10 @@ export const MetacodeUiGrammar = (): Grammar => loadedMetacodeUiGrammar ?? (load
           {
             "$type": "Keyword",
             "value": "if"
+          },
+          {
+            "$type": "Keyword",
+            "value": "label"
           }
         ]
       },

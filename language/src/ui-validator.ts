@@ -207,6 +207,12 @@ export class UiValidator {
                 property: 'attr'
             });
         }
+        if (display.attr === 'label' && kind !== 'custom' && kind !== 'button') {
+            accept('error', `label is only valid on button or custom.`, {
+                node: display,
+                property: 'attr'
+            });
+        }
         const file = uiFileOf(display);
         const modules = [...(await loadUiSiblingModules(file, this.services.shared)).values()];
         const imported = file.imports.map((entry) => uiModuleName(entry.module));
@@ -242,7 +248,10 @@ export class UiValidator {
             }
             seen.add(param.name);
         }
-        if (control.events.length === 0) {
+        if (
+            control.events.length === 0 &&
+            !(control.kind === 'custom' && control.displays.length > 0)
+        ) {
             accept('error', `Control '${control.name}' must declare at least one event.`, {
                 node: control
             });

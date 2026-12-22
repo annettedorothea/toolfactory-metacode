@@ -61,39 +61,27 @@ describe('ui validator', () => {
 import todos
 flavour vanilla
 textField draft {
-  on input -> todos.newTodoChanged {
-    value from event.value
-  }
-  on keydown -> todos.newTodoKeyPressed {
-    keyCode from event.keyCode
-  }
+  on input -> todos.newTodoChanged(value from event.value)
+  on keydown -> todos.newTodoKeyPressed(keyCode from event.keyCode)
 }
 button deleteTodo(todoId: String) {
-  on click -> todos.deleteTodo {
-    todoId from control.todoId
-  }
+  on click -> todos.deleteTodo(todoId from control.todoId)
 }
 button clearDone {
   on click -> todos.clearDone
 }
 form newTodo {
   textField description {
-    on input -> todos.newTodoChanged {
-      value from event.value
-    }
+    on input -> todos.newTodoChanged(value from event.value)
   }
   datePicker dueDate {
-    on input -> todos.newTodoChanged {
-      value from event.value
-    }
+    on input -> todos.newTodoChanged(value from event.value)
   }
   on submit -> todos.createTodo
 }
 form editTodo(todoId: String) {
   textField description {
-    on input -> todos.newTodoChanged {
-      value from event.value
-    }
+    on input -> todos.newTodoChanged(value from event.value)
   }
 }
 `);
@@ -133,9 +121,7 @@ button deleteTodo(todoId: String) {
         const loaded = await loadUi(`
 import todos
 button save {
-  on click -> todos.newTodoChanged {
-    value from form.description
-  }
+  on click -> todos.newTodoChanged(value from form.description)
 }
 `);
         assert.equal(hasErrors(loaded.diagnostics), true);
@@ -153,32 +139,24 @@ flavour vanilla
 form newTodo {
   textField description {
     value from todoView.draft
-    on input -> todos.newTodoChanged {
-      value from event.value
-    }
+    on input -> todos.newTodoChanged(value from event.value)
   }
   on submit -> todos.createTodo
 }
 list todo from todoView.visibleTodos {
   checkbox toggleTodo {
     checked from todo.done
-    on change -> todos.deleteTodo {
-      todoId from todo.id
-    }
+    on change -> todos.deleteTodo(todoId from todo.id)
   }
   if todoView.editingId == todo.id {
     textField edited {
       value from todoView.draft
-      on input -> todos.newTodoChanged {
-        value from event.value
-      }
+      on input -> todos.newTodoChanged(value from event.value)
     }
   }
   if todoView.editingId != todo.id {
     custom todoItem {
-      on dblclick -> todos.deleteTodo {
-        todoId from todo.id
-      }
+      on dblclick -> todos.deleteTodo(todoId from todo.id)
     }
   }
 }
@@ -203,14 +181,26 @@ list todo from todoView.draft {
         assert.ok(loaded.diagnostics.some((d) => d.message.includes('is not an array')));
     });
 
+    it('accepts a custom label from a query field', async () => {
+        const loaded = await loadUi(`
+import todos
+custom itemsLeft {
+  label from todoView.draft
+}
+`);
+        assert.equal(
+            hasErrors(loaded.diagnostics),
+            false,
+            loaded.diagnostics.map((d) => d.message).join('\n')
+        );
+    });
+
     it('rejects an unknown display path', async () => {
         const loaded = await loadUi(`
 import todos
 textField draft {
   value from todoView.missing
-  on input -> todos.newTodoChanged {
-    value from event.value
-  }
+  on input -> todos.newTodoChanged(value from event.value)
 }
 `);
         assert.equal(hasErrors(loaded.diagnostics), true);

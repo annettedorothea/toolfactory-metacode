@@ -1,59 +1,61 @@
 {
-    "name": "metacode",
-    "scopeName": "source.metacode",
-    "fileTypes": [".mcode"],
-    "patterns": [
+  "name": "metacode",
+  "scopeName": "source.metacode",
+  "fileTypes": [
+    ".mcode"
+  ],
+  "patterns": [
+    {
+      "include": "#comments"
+    },
+    {
+      "name": "keyword.control.metacode",
+      "match": "\\b(DateTime|gateways|Boolean|command|compute|effects|Integer|lookups|version|ensure|import|module|String|false|Float|query|spawn|call|true|type|Uuid|Any|pin|on)\\b"
+    },
+    {
+      "name": "string.quoted.double.metacode",
+      "begin": "\"",
+      "end": "\"",
+      "patterns": [
         {
-            "include": "#comments"
-        },
-        {
-            "name": "keyword.control.metacode",
-            "match": "\\b(DateTime|gateways|Boolean|command|compute|effects|Integer|lookups|version|ensure|import|module|String|false|Float|query|spawn|call|true|type|Uuid|Any|pin|on)\\b"
-        },
-        {
-            "name": "string.quoted.double.metacode",
-            "begin": "\"",
-            "end": "\"",
-            "patterns": [
-                {
-                    "include": "#string-character-escape"
-                }
-            ]
+          "include": "#string-character-escape"
         }
-    ],
-    "repository": {
-        "comments": {
-            "patterns": [
-                {
-                    "name": "comment.block.metacode",
-                    "begin": "/\\*",
-                    "beginCaptures": {
-                        "0": {
-                            "name": "punctuation.definition.comment.metacode"
-                        }
-                    },
-                    "end": "\\*/",
-                    "endCaptures": {
-                        "0": {
-                            "name": "punctuation.definition.comment.metacode"
-                        }
-                    }
-                },
-                {
-                    "begin": "//",
-                    "beginCaptures": {
-                        "1": {
-                            "name": "punctuation.whitespace.comment.leading.metacode"
-                        }
-                    },
-                    "end": "(?=$)",
-                    "name": "comment.line.metacode"
-                }
-            ]
-        },
-        "string-character-escape": {
-            "name": "constant.character.escape.metacode",
-            "match": "\\\\(x[0-9A-Fa-f]{2}|u[0-9A-Fa-f]{4}|u\\{[0-9A-Fa-f]+\\}|[0-2][0-7]{0,2}|3[0-6][0-7]?|37[0-7]?|[4-7][0-7]?|.|$)"
-        }
+      ]
     }
+  ],
+  "repository": {
+    "comments": {
+      "patterns": [
+        {
+          "name": "comment.block.metacode",
+          "begin": "/\\*",
+          "beginCaptures": {
+            "0": {
+              "name": "punctuation.definition.comment.metacode"
+            }
+          },
+          "end": "\\*/",
+          "endCaptures": {
+            "0": {
+              "name": "punctuation.definition.comment.metacode"
+            }
+          }
+        },
+        {
+          "begin": "//",
+          "beginCaptures": {
+            "1": {
+              "name": "punctuation.whitespace.comment.leading.metacode"
+            }
+          },
+          "end": "(?=$)",
+          "name": "comment.line.metacode"
+        }
+      ]
+    },
+    "string-character-escape": {
+      "name": "constant.character.escape.metacode",
+      "match": "\\\\(x[0-9A-Fa-f]{2}|u[0-9A-Fa-f]{4}|u\\{[0-9A-Fa-f]+\\}|[0-2][0-7]{0,2}|3[0-6][0-7]?|37[0-7]?|[4-7][0-7]?|.|$)"
+    }
+  }
 }

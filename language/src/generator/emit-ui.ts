@@ -966,6 +966,8 @@ function leafCall(control: UiLeafControl, lists: import('../ui-model.js').UiList
         const expr = pathExpr(display.source, lists);
         if (display.attr === 'checked') {
             parts.push(`checked: Boolean(${expr})`);
+        } else if (display.attr === 'label') {
+            parts.push(`label: String(${expr} ?? '')`);
         } else {
             parts.push(`value: String(${expr} ?? '')`);
         }

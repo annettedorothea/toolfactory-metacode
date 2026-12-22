@@ -86,7 +86,7 @@ export function renderApp(views: AppViews): string {
               ${outer(view, '[data-list="todo"]')}
             </section>
             <footer class="footer">
-              <span class="todo-count">${escapeHtml(String(views.todos.itemsLeftLabel ?? ''))}</span>
+              ${outer(view, '[data-ui="itemsLeft"]')}
               ${outer(view, 'form[data-ui="filters"]')}
               ${outer(view, '[data-ui="clearDone"]')}
             </footer>

@@ -41,9 +41,11 @@ lookups {
 }
 query todoView(): {
   draft: String
+  itemsLeftLabel: String
   visibleTodos: TodoItem[]
 } {
   draft: String = "x"
+  itemsLeftLabel: String = "1 item left"
   visibleTodos: TodoItem[] = lookups.visibleTodos
 }
 `
@@ -52,12 +54,13 @@ query todoView(): {
             path.join(root, 'todo.ui'),
             `import todos
 button deleteTodo(todoId: String) {
-  on click -> todos.deleteTodo {
-    todoId from control.todoId
-  }
+  on click -> todos.deleteTodo(todoId from control.todoId)
 }
 button clearDone {
   on click -> todos.clearDone
+}
+custom itemsLeft {
+  label from todoView.itemsLeftLabel
 }
 custom todoItem {
   on click -> todos.clearDone
@@ -66,9 +69,7 @@ custom todoItem {
 list todo from todoView.visibleTodos {
   checkbox toggleTodo {
     checked from todo.done
-    on change -> todos.deleteTodo {
-      todoId from todo.id
-    }
+    on change -> todos.deleteTodo(todoId from todo.id)
   }
 }
 form newTodo {
@@ -101,6 +102,7 @@ form newTodo {
         assert.match(controls, /data-param-todo-id/);
         assert.match(controls, /renderNewTodo/);
         assert.match(controls, /custom\(/);
+        assert.match(controls, /export function htmlItemsLeft/);
         assert.match(bind, /modules.todos.deleteTodo/);
         assert.match(bind, /modules.todos.clearDone\(\{\}\)/);
         assert.match(bind, /itemField/);
@@ -112,6 +114,8 @@ form newTodo {
         assert.match(view, /export function renderUiView/);
         assert.match(view, /data-list="todo"/);
         assert.match(view, /todoView.visibleTodos/);
+        assert.match(view, /todoView.itemsLeftLabel/);
+        assert.match(view, /htmlItemsLeft/);
         const textField = await readFile(path.join(root, 'src/ui/widgets/textField.ts'), 'utf8');
         assert.match(textField, /export function textField/);
         assert.match(textField, /data-widget/);

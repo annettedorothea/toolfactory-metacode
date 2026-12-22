@@ -54,7 +54,7 @@ UiDisplay:
     attr=UiDisplayAttr 'from' source=UiPath;
 
 UiDisplayAttr returns string:
-    'value' | 'checked';
+    'value' | 'checked' | 'label';
 
 WidgetKind returns string:
     'textField' | 'datePicker' | 'checkbox' | 'button' | 'custom';
@@ -72,7 +72,7 @@ UiEventKind returns string:
     'click' | 'dblclick' | 'input' | 'change' | 'keydown' | 'submit';
 
 UiBindings:
-    '{' bindings+=UiBinding* '}';
+    '(' bindings+=UiBinding (',' bindings+=UiBinding)* ')';
 
 UiBinding:
     param=UiIdent 'from' source=UiSource;
@@ -99,7 +99,7 @@ UiKeyword returns string:
     'checkbox' | 'dblclick' | 'Boolean' | 'checked' | 'control' | 'flavour' | 'Integer'
     | 'keyCode' | 'keydown' | 'button' | 'change' | 'import' | 'String' | 'submit'
     | 'click' | 'event' | 'false' | 'input' | 'value' | 'form' | 'from' | 'true' | 'on'
-    | 'textField' | 'datePicker' | 'custom' | 'list' | 'if';
+    | 'textField' | 'datePicker' | 'custom' | 'list' | 'if' | 'label';
 
 UiLiteral:
     string=STRING | int=INT | bool=UiBoolean;

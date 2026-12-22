@@ -8,7 +8,7 @@
         },
         {
             "name": "keyword.control.metacode-ui",
-            "match": "\\b(datePicker|textField|checkbox|dblclick|Boolean|checked|control|flavour|Integer|keyCode|keydown|button|change|custom|import|String|submit|click|event|false|input|value|form|from|list|true|if|on)\\b"
+            "match": "\\b(datePicker|textField|checkbox|dblclick|Boolean|checked|control|flavour|Integer|keyCode|keydown|button|change|custom|import|String|submit|click|event|false|input|label|value|form|from|list|true|if|on)\\b"
         },
         {
             "name": "string.quoted.double.metacode-ui",

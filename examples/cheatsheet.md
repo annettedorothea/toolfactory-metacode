@@ -165,9 +165,7 @@ import todos
 form newTodo {
   textField description {
     value from todoView.draft
-    on input -> todos.newTodoChanged {
-      value from event.value
-    }
+    on input -> todos.newTodoChanged(value from event.value)
   }
   on submit -> todos.createTodo
 }
@@ -175,26 +173,22 @@ form newTodo {
 list todo from todoView.visibleTodos {
   checkbox toggleTodo {
     checked from todo.done
-    on change -> todos.toggleTodo {
-      todoId from todo.id
-    }
+    on change -> todos.toggleTodo(todoId from todo.id)
   }
   if todoView.editingId == todo.id {
     form editTodo { … }
   }
   if todoView.editingId != todo.id {
     custom todoItem {
-      on dblclick -> todos.editTodo {
-        todoId from todo.id
-      }
+      on dblclick -> todos.editTodo(todoId from todo.id)
     }
   }
 }
 ```
 
-- Maps **commands** only. Queries are the read API: `value from` / `checked from` / `list from` / `if` read query fields (and list-item fields). Preview still calls every paramless query of the imported modules.
-- Param sources: `event.value` / `event.keyCode` / `event.checked`, `form.<field>`, `control.<param>`, query or list-item paths (`todo.id`), literals. Store lookups stay on the server.
-- `custom` is a generic hand widget: branch on `data-ui` (or item shape) and emit whatever markup the row needs. The Todo demo uses `todoItem` and `categoryItem`. `if` is a small conditional for edit vs view.
+- Maps **commands** only. Queries are the read API: `value from` / `checked from` / `label from` / `list from` / `if` read query fields (and list-item fields). Preview still calls every paramless query of the imported modules.
+- Command params: `(param from source)`. Sources: `event.value` / `event.keyCode` / `event.checked`, `form.<field>`, `control.<param>`, query or list-item paths (`todo.id`), literals. Store lookups stay on the server.
+- `custom` is a generic hand widget: branch on `data-ui` (or item shape) and emit whatever markup the row needs. Display-only customs may omit events when they declare `label from`. The Todo demo uses `todoItem`, `categoryItem`, and `itemsLeft`. `if` is a small conditional for edit vs view.
 - Generate: always `src/ui/generated/{controls,bindUi,preview,view}.ts` + form slots; once (hand-editable) `src/ui/widgets/*`, `src/ui/forms/*`, and `src/ui/uikit.css`. Override generated paths with `uiControls` / `uiBind` / `uiPreview` in local `metacode.config.json`.
 - Preview host (`preview.html` + `previewMain.ts`) stays handwritten: it wires this app’s store, `history: false`, and bootstrap. Generate writes `preview.ts` / `view.ts`. Preview loads `uikit.css` only. The app loads `uikit.css` then `styles.css`. Route commands run, `setRoute` skips `pushState`, address stays `/preview.html`.
 

@@ -223,6 +223,7 @@ export namespace MetacodeUi {
         | "input"
         | "keyCode"
         | "keydown"
+        | "label"
         | "list"
         | "on"
         | "submit"
@@ -1103,10 +1104,10 @@ export function isUiDisplay(item: unknown): item is UiDisplay {
     return reflection.isInstance(item, UiDisplay.$type);
 }
 
-export type UiDisplayAttr = 'checked' | 'value';
+export type UiDisplayAttr = 'checked' | 'label' | 'value';
 
 export function isUiDisplayAttr(item: unknown): item is UiDisplayAttr {
-    return item === 'value' || item === 'checked';
+    return item === 'value' || item === 'checked' || item === 'label';
 }
 
 export interface UiEvent extends langium.AstNode {
@@ -1274,10 +1275,10 @@ export function isUiImport(item: unknown): item is UiImport {
     return reflection.isInstance(item, UiImport.$type);
 }
 
-export type UiKeyword = 'Boolean' | 'Integer' | 'String' | 'button' | 'change' | 'checkbox' | 'checked' | 'click' | 'control' | 'custom' | 'datePicker' | 'dblclick' | 'event' | 'false' | 'flavour' | 'form' | 'from' | 'if' | 'import' | 'input' | 'keyCode' | 'keydown' | 'list' | 'on' | 'submit' | 'textField' | 'true' | 'value';
+export type UiKeyword = 'Boolean' | 'Integer' | 'String' | 'button' | 'change' | 'checkbox' | 'checked' | 'click' | 'control' | 'custom' | 'datePicker' | 'dblclick' | 'event' | 'false' | 'flavour' | 'form' | 'from' | 'if' | 'import' | 'input' | 'keyCode' | 'keydown' | 'label' | 'list' | 'on' | 'submit' | 'textField' | 'true' | 'value';
 
 export function isUiKeyword(item: unknown): item is UiKeyword {
-    return item === 'checkbox' || item === 'dblclick' || item === 'Boolean' || item === 'checked' || item === 'control' || item === 'flavour' || item === 'Integer' || item === 'keyCode' || item === 'keydown' || item === 'button' || item === 'change' || item === 'import' || item === 'String' || item === 'submit' || item === 'click' || item === 'event' || item === 'false' || item === 'input' || item === 'value' || item === 'form' || item === 'from' || item === 'true' || item === 'on' || item === 'textField' || item === 'datePicker' || item === 'custom' || item === 'list' || item === 'if';
+    return item === 'checkbox' || item === 'dblclick' || item === 'Boolean' || item === 'checked' || item === 'control' || item === 'flavour' || item === 'Integer' || item === 'keyCode' || item === 'keydown' || item === 'button' || item === 'change' || item === 'import' || item === 'String' || item === 'submit' || item === 'click' || item === 'event' || item === 'false' || item === 'input' || item === 'value' || item === 'form' || item === 'from' || item === 'true' || item === 'on' || item === 'textField' || item === 'datePicker' || item === 'custom' || item === 'list' || item === 'if' || item === 'label';
 }
 
 export interface UiLeafControl extends langium.AstNode {
@@ -2013,8 +2014,7 @@ export class MetacodeAstReflection extends langium.AbstractAstReflection {
             properties: {
                 bindings: {
                     name: UiBindings.bindings,
-                    defaultValue: [],
-                    optional: true
+                    defaultValue: []
                 }
             },
             superTypes: []

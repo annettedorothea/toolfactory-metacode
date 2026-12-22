@@ -1,4 +1,4 @@
-import { htmlEditedCategory, htmlCategoryItem, htmlDeleteCategory, htmlNewCategory, htmlNewTodo, htmlToggleAll, htmlToggleTodo, htmlEditTodo, htmlTodoItem, htmlDeleteTodo, htmlFilters, htmlClearDone } from './controls.js';
+import { htmlEditedCategory, htmlCategoryItem, htmlDeleteCategory, htmlNewCategory, htmlNewTodo, htmlToggleAll, htmlToggleTodo, htmlEditTodo, htmlTodoItem, htmlDeleteTodo, htmlItemsLeft, htmlFilters, htmlClearDone } from './controls.js';
 
 function escapeAttr(value: string): string {
     return value
@@ -38,6 +38,7 @@ export function renderUiView(views: UiViews): string {
       ` : ''}
       ${htmlDeleteTodo({ item: todo, label: String(todo.name ?? todo.description ?? "deleteTodo") })}
       </li>`).join('')}</ul>
+      ${htmlItemsLeft({ label: String(views.todoView.itemsLeftLabel ?? '') })}
       ${htmlFilters({ filter: String(views.routeView.filter ?? "all") })}
       ${htmlClearDone()}
     </div>`;

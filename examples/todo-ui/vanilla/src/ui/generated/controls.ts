@@ -81,6 +81,16 @@ export function htmlDeleteTodo(args: { value?: string; checked?: boolean; item?:
     });
 }
 
+export function htmlItemsLeft(args: { value?: string; checked?: boolean; item?: Record<string, unknown>; class?: string; label?: string } = {}): string {
+    return custom({
+        'data-ui': "itemsLeft",
+        item: args.item,
+        class: args.class,
+        label: args.label,
+
+    });
+}
+
 export function htmlFilters(args: Record<string, unknown> = {}): string {
     return renderFilters(args as never);
 }
