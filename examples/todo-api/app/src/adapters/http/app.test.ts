@@ -535,6 +535,17 @@ describe('todo http api', () => {
             assert.equal(missingCreate.status, 400);
             assert.equal(missingCreate.text, 'description is required.');
 
+            const invalidDue = await call(baseUrl, '/api/todos/create', {
+                method: 'POST',
+                ...jsonBody({
+                    description: 'bad due',
+                    categoryId: catWork,
+                    dueDate: 'xxx'
+                })
+            });
+            assert.equal(invalidDue.status, 400);
+            assert.equal(invalidDue.text, 'dueDate is invalid.');
+
             const missingToggleId = await call(baseUrl, '/api/todos/toggle', { method: 'PUT' });
             assert.equal(missingToggleId.status, 400);
             assert.equal(missingToggleId.text, 'todoId is required.');

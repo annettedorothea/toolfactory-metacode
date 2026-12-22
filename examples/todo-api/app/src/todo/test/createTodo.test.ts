@@ -61,6 +61,23 @@ describe('createTodo', () => {
         assert.deepEqual(drainLogs(), [{ description: 'buy milk' }]);
     });
 
+    it('invalid dueDate rejects before a row is written', async () => {
+        const sqlite = openTestTodoDb();
+        const deps = baseDeps(sqlite);
+
+        await createCategory('work', deps, { id: 'cat-work', credential: DEMO_API_KEY });
+        await assert.rejects(
+            () => createTodo('bad due', 'cat-work', 'xxx', undefined, deps),
+            (err: unknown) => {
+                assert.ok(err instanceof DomainError);
+                assert.equal(err.kind, 'invalid');
+                assert.equal(err.message, 'dueDate is invalid.');
+                return true;
+            }
+        );
+        assert.equal((await sqlite.lookups.itemsByCategory('cat-work')).length, 0);
+    });
+
     it('unknown category rejects before a row is written', async () => {
         const sqlite = openTestTodoDb();
         const deps = baseDeps(sqlite);

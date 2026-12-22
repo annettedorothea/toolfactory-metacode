@@ -97,6 +97,7 @@ command notifyTodoCreated(description: String) {
 command createTodo(description: String, categoryId: String, dueDate: DateTime?, assignee: String?): { todo: Todo } {
   categoryExists: Boolean = lookups.hasCategory
   ensure categoryPresent
+  ensure dueDateValid
   done: Boolean = false
   createdDateTime: DateTime = timestamp
   on success {
@@ -132,6 +133,7 @@ command toggleAll(categoryId: String) {
 command updateTodo(todoId: String, description: String, dueDate: DateTime?) {
   todoExists: Boolean = lookups.hasTodo
   ensure todoPresent
+  ensure dueDateValid
   updatedDateTime: DateTime = timestamp
   on success {
     updateTodo

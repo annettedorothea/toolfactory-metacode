@@ -70,6 +70,7 @@ async function runCreateTodo(
 
         bag.categoryExists = await deps.lookups.hasCategory(bag.categoryId!);
         await createTodoFunctions.ensureCategoryPresent(bag);
+        await createTodoFunctions.ensureDueDateValid(bag);
         bag.done = false;
         bag.createdDateTime = bag.timestamp;
 

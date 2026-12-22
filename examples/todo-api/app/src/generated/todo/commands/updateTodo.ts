@@ -68,6 +68,7 @@ async function runUpdateTodo(
 
         bag.todoExists = await deps.lookups.hasTodo(bag.todoId!);
         await updateTodoFunctions.ensureTodoPresent(bag);
+        await updateTodoFunctions.ensureDueDateValid(bag);
         bag.updatedDateTime = bag.timestamp;
 
         outcome = 'success';
