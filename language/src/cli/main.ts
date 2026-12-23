@@ -47,7 +47,7 @@ async function main(): Promise<void> {
             projectRoot,
             modules: loaded.modules,
             api: loaded.api,
-            ui: loaded.ui
+            uis: loaded.uis
         });
         console.log(`Generated ${result.written.length} file(s) into ${projectRoot}`);
         if (result.skippedHandwritten.length > 0) {
@@ -82,7 +82,7 @@ function printHelp(): void {
 <projectDir> must be a directory containing *.mcode files (not a single .mcode file).
 generate writes src/generated/** (always) and src/<module>/*Functions.ts (only if missing).
 If the directory contains a .api file, generate also writes the HTTP router.
-If the directory contains a .ui file, generate writes Vanilla binder, preview, and view. Paths come from metacode.config.json (uiBind, uiPreview) or default to src/ui/generated/{bindUi,preview,view}.ts. Widget defaults and form layouts are written only if missing.
+If the directory contains .ui files, generate writes Vanilla binder, preview, and view. Paths come from metacode.config.json (uiBind, uiPreview) or default to src/ui/generated/{bindUi,preview,view}.ts. Widget defaults and form layouts are written only if missing.
 OpenAPI YAML, HTTP client, and Dev MCP catalog are written only when metacode.config.json sets openapi, client, and/or devMcpCatalog. Copy metacode.config.example.json to metacode.config.json if you have a template; generate does not read the example file. Paths are relative to the project root; the parent directory must already exist. The HTTP client and UI artefacts are written only when the path sits in a browser project (tsconfig lib includes DOM).
 All artefacts are emitted from templates — nothing is copied from disk.`);
 }

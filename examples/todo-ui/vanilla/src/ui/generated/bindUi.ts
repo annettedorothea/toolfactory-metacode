@@ -1,5 +1,5 @@
-import type { CommonsApi } from '../../generated/commons/commonsApi.js';
 import type { CategoriesApi } from '../../generated/categories/categoriesApi.js';
+import type { CommonsApi } from '../../generated/commons/commonsApi.js';
 import type { TodosApi } from '../../generated/todos/todosApi.js';
 
 let pendingClick: ReturnType<typeof setTimeout> | undefined;
@@ -27,8 +27,8 @@ function itemField(el: HTMLElement, list: string, field: string): string {
 
 
 export type UiModules = {
-    commons: CommonsApi;
     categories: CategoriesApi;
+    commons: CommonsApi;
     todos: TodosApi;
 };
 
@@ -114,6 +114,24 @@ function dispatch(event: Event, modules: UiModules): void {
         event.preventDefault();
         void modules.categories.createCategory({}).catch((error) => {
             console.error("categories.createCategory failed", error);
+        });
+        return;
+    }
+    if (id === "filters.all" && event.type === "click") {
+        void modules.commons.changeFilter({ filter: "all" }).catch((error) => {
+            console.error("commons.changeFilter failed", error);
+        });
+        return;
+    }
+    if (id === "filters.open" && event.type === "click") {
+        void modules.commons.changeFilter({ filter: "open" }).catch((error) => {
+            console.error("commons.changeFilter failed", error);
+        });
+        return;
+    }
+    if (id === "filters.done" && event.type === "click") {
+        void modules.commons.changeFilter({ filter: "done" }).catch((error) => {
+            console.error("commons.changeFilter failed", error);
         });
         return;
     }
@@ -212,24 +230,6 @@ function dispatch(event: Event, modules: UiModules): void {
     if (id === "deleteTodo" && event.type === "click") {
         void modules.todos.deleteTodo({ todoId: itemField(el, "todo", "id") }).catch((error) => {
             console.error("todos.deleteTodo failed", error);
-        });
-        return;
-    }
-    if (id === "filters.all" && event.type === "click") {
-        void modules.commons.changeFilter({ filter: "all" }).catch((error) => {
-            console.error("commons.changeFilter failed", error);
-        });
-        return;
-    }
-    if (id === "filters.open" && event.type === "click") {
-        void modules.commons.changeFilter({ filter: "open" }).catch((error) => {
-            console.error("commons.changeFilter failed", error);
-        });
-        return;
-    }
-    if (id === "filters.done" && event.type === "click") {
-        void modules.commons.changeFilter({ filter: "done" }).catch((error) => {
-            console.error("commons.changeFilter failed", error);
         });
         return;
     }

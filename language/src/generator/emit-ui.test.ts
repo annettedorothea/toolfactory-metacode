@@ -91,7 +91,7 @@ form newTodo {
         await generateProject({
             projectRoot: root,
             modules: loaded.modules,
-            ui: loaded.ui
+            uis: loaded.uis
         });
 
         await assert.rejects(() => access(path.join(root, 'src/ui/generated/controls.ts')));
@@ -107,9 +107,12 @@ form newTodo {
         assert.match(bind, /scheduleClick/);
         assert.match(preview, /todos.todoView/);
         assert.match(preview, /ui-preview-queries/);
-        assert.match(preview, /renderUiView/);
-        assert.match(preview, /renderPreviewView/);
+        assert.match(preview, /renderUiCatalog/);
+        assert.match(preview, /renderPreviewCatalog/);
+        assert.match(preview, /ui-preview-journal/);
+        assert.match(preview, /uiCatalogs/);
         assert.match(view, /export function renderUiView/);
+        assert.match(view, /export function renderUiCatalog/);
         assert.match(view, /data-list="todo"/);
         assert.match(view, /todoView.visibleTodos/);
         assert.match(view, /todoView.itemsLeftLabel/);
@@ -146,5 +149,90 @@ form newTodo {
         assert.match(layout, /<button type="submit">newTodo<\/button>/);
         assert.match(layout, /views\?:/);
         assert.doesNotMatch(layout, /slots/);
+    });
+
+    it('merges sibling .ui catalogs into one binder and preview', async () => {
+        const root = await mkdtemp(path.join(os.tmpdir(), 'metacode-ui-multi-'));
+        await writeFile(
+            path.join(root, 'package.json'),
+            JSON.stringify({ name: 'ui-fixture', version: '0.0.1' })
+        );
+        await writeFile(
+            path.join(root, 'tsconfig.json'),
+            JSON.stringify({
+                compilerOptions: { lib: ['ES2022', 'DOM'] }
+            })
+        );
+        await mkdir(path.join(root, 'src', 'ui', 'generated'), { recursive: true });
+        await writeFile(
+            path.join(root, 'todos.mcode'),
+            `module todos
+version v1
+command clearDone() {
+  on success {
+  }
+}
+query todoView(): {
+  itemsLeftLabel: String
+} {
+  itemsLeftLabel: String = "1 item left"
+}
+`
+        );
+        await writeFile(
+            path.join(root, 'commons.mcode'),
+            `module commons
+version v1
+command changeFilter(filter: String) {
+  on success {
+  }
+}
+query routeView(): {
+  filter: String
+} {
+  filter: String = "all"
+}
+`
+        );
+        await writeFile(
+            path.join(root, 'todos.ui'),
+            `import todos
+button clearDone {
+  on click -> todos.clearDone
+}
+`
+        );
+        await writeFile(
+            path.join(root, 'commons.ui'),
+            `import commons
+button all {
+  on click -> commons.changeFilter(filter from "all")
+}
+`
+        );
+
+        const loaded = await loadMetacodePaths([root]);
+        assert.equal(
+            hasErrors(loaded.diagnostics),
+            false,
+            loaded.diagnostics.map((d) => d.message).join('\n')
+        );
+        assert.equal(loaded.uis.length, 2);
+        await generateProject({
+            projectRoot: root,
+            modules: loaded.modules,
+            uis: loaded.uis
+        });
+
+        const bind = await readFile(path.join(root, 'src/ui/generated/bindUi.ts'), 'utf8');
+        const preview = await readFile(path.join(root, 'src/ui/generated/preview.ts'), 'utf8');
+        const view = await readFile(path.join(root, 'src/ui/generated/view.ts'), 'utf8');
+        assert.match(bind, /modules.todos.clearDone/);
+        assert.match(bind, /modules.commons.changeFilter/);
+        assert.match(preview, /"commons", "todos"/);
+        assert.match(preview, /commons.routeView/);
+        assert.match(preview, /todos.todoView/);
+        assert.match(view, /case "commons"/);
+        assert.match(view, /case "todos"/);
     });
 });

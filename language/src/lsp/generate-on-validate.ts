@@ -89,13 +89,6 @@ export async function generateProjectIfValid(
             };
         }
         const uiFiles = await listSiblingUiFiles(projectRoot);
-        if (uiFiles.length > 1) {
-            return {
-                status: 'failed',
-                projectRoot,
-                message: 'Expected at most one .ui file in the project directory.'
-            };
-        }
 
         const documents: LangiumDocument[] = [];
         for (const file of [...mcodeFiles, ...apiFiles, ...uiFiles]) {
@@ -107,7 +100,7 @@ export async function generateProjectIfValid(
 
         const modules: MetacodeFile[] = [];
         let api: { file: ApiFile; fsPath: string } | undefined;
-        let ui: { file: UiFile; fsPath: string } | undefined;
+        const uis: Array<{ file: UiFile; fsPath: string }> = [];
         let errorCount = 0;
         for (const document of documents) {
             const errors = (document.diagnostics ?? []).filter((d) => d.severity === 1);
@@ -125,7 +118,7 @@ export async function generateProjectIfValid(
                 continue;
             }
             if (isUiFile(ast)) {
-                ui = { file: ast, fsPath: document.uri.fsPath };
+                uis.push({ file: ast, fsPath: document.uri.fsPath });
                 continue;
             }
             return { status: 'skipped', projectRoot, reason: 'invalid-ast' };
@@ -134,7 +127,7 @@ export async function generateProjectIfValid(
             return { status: 'skipped', projectRoot, reason: 'validation-errors', errorCount };
         }
 
-        const result = await generateProject({ projectRoot, modules, api, ui });
+        const result = await generateProject({ projectRoot, modules, api, uis });
         return { status: 'generated', projectRoot, written: result.written.length };
     } catch (error) {
         const message = error instanceof Error ? error.message : String(error);

@@ -2,7 +2,7 @@
 
 Vanilla + Vite client for the Metacode Todo demo. Handwritten UI; flows from `.mcode`. The UI renders query DTOs and fires commands; lookups read the store.
 
-[`todo.ui`](todo.ui) maps commands onto Vanilla controls and paints lists from query DTOs. Preview renders that generated view. The app calls the same files in [`src/ui/controls/`](src/ui/controls/) and [`src/ui/forms/`](src/ui/forms/) and builds only the surrounding layout. Primitive widgets live in [`src/ui/widgets/`](src/ui/widgets/); each `.ui` control has a hand-editable file for label, class, and placeholder. Look and layout live in [`src/styles.css`](src/styles.css). [Preview](http://127.0.0.1:5183/preview.html) shows the generated view with those styles, plus query JSON on the right. Filter or category clicks update `routeView` and keep the preview URL.
+[`categories.ui`](categories.ui), [`commons.ui`](commons.ui), and [`todos.ui`](todos.ui) map commands onto Vanilla controls and paint lists from query DTOs. Control names are unique across those files. Preview renders one catalog at a time. The app calls the same files in [`src/ui/controls/`](src/ui/controls/) and [`src/ui/forms/`](src/ui/forms/) and builds only the surrounding layout. Primitive widgets live in [`src/ui/widgets/`](src/ui/widgets/); each `.ui` control has a hand-editable file for label, class, and placeholder. Look and layout live in [`src/styles.css`](src/styles.css). [Preview](http://127.0.0.1:5183/preview.html) is a small IDE: catalog tabs on top, the selected catalog on the left, query DTOs and the command journal on the right. Click a journal row to show its bag. Filter or category clicks update `routeView` and keep the preview URL.
 
 Prefer starting from the `examples/` workspace root:
 

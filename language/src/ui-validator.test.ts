@@ -90,7 +90,7 @@ form editTodo(todoId: String) {
             false,
             loaded.diagnostics.map((d) => d.message).join('\n')
         );
-        assert.equal(loaded.ui?.file.nodes.length, 5);
+        assert.equal(loaded.uis[0]?.file.nodes.length, 5);
     });
 
     it('rejects a mapping onto a query', async () => {
@@ -208,6 +208,32 @@ textField draft {
             loaded.diagnostics.some((d) =>
                 d.message.includes("Unknown or unsupported path 'todoView.missing'")
             )
+        );
+    });
+
+    it('rejects a control name that is already declared in a sibling .ui file', async () => {
+        const root = await mkdtemp(path.join(os.tmpdir(), 'metacode-ui-dup-'));
+        await writeFile(path.join(root, 'todos.mcode'), MCODE);
+        await writeFile(
+            path.join(root, 'todos.ui'),
+            `import todos
+button clearDone {
+  on click -> todos.clearDone
+}
+`
+        );
+        await writeFile(
+            path.join(root, 'commons.ui'),
+            `import todos
+button clearDone {
+  on click -> todos.clearDone
+}
+`
+        );
+        const loaded = await loadMetacodePaths([root]);
+        assert.equal(hasErrors(loaded.diagnostics), true);
+        assert.ok(
+            loaded.diagnostics.some((d) => d.message.includes("Duplicate control 'clearDone' in '"))
         );
     });
 

@@ -1,29 +1,37 @@
-import { renderUiView, type UiViews } from './view.js';
+import { renderUiCatalog, type UiViews } from './view.js';
 import type { UiModules } from './bindUi.js';
+
+export const uiCatalogs = ["categories", "commons", "todos"] as const;
 
 export function previewMarkup(): string {
     return `<div class="ui-preview">
-  <section class="ui-preview-view" id="ui-preview-view"></section>
-  <pre class="ui-preview-queries" id="ui-preview-queries"></pre>
+  <nav class="ui-preview-tabs" id="ui-preview-tabs"></nav>
+  <div class="ui-preview-body">
+    <section class="ui-preview-view" id="ui-preview-view"></section>
+    <aside class="ui-preview-side">
+      <pre class="ui-preview-queries" id="ui-preview-queries"></pre>
+      <div class="ui-preview-journal" id="ui-preview-journal"></div>
+    </aside>
+  </div>
 </div>`;
 }
 
 export function previewViews(raw: Record<string, unknown>): UiViews {
     return {
-        routeView: (raw["commons.routeView"] as Record<string, unknown>) ?? {},
         categoryView: (raw["categories.categoryView"] as Record<string, unknown>) ?? {},
+        routeView: (raw["commons.routeView"] as Record<string, unknown>) ?? {},
         todoView: (raw["todos.todoView"] as Record<string, unknown>) ?? {}
     };
 }
 
-export function renderPreviewView(raw: Record<string, unknown>): string {
-    return renderUiView(previewViews(raw));
+export function renderPreviewCatalog(catalog: string, raw: Record<string, unknown>): string {
+    return renderUiCatalog(catalog, previewViews(raw));
 }
 
 export async function readPreviewQueries(modules: UiModules): Promise<Record<string, unknown>> {
     return {
-        "commons.routeView": await modules.commons.routeView({}),
         "categories.categoryView": await modules.categories.categoryView({}),
+        "commons.routeView": await modules.commons.routeView({}),
         "todos.todoView": await modules.todos.todoView({})
     };
 }

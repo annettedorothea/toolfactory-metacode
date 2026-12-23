@@ -1,0 +1,15 @@
+import commons
+
+flavour vanilla
+
+form filters {
+  button all {
+    on click -> commons.changeFilter(filter from "all")
+  }
+  button open {
+    on click -> commons.changeFilter(filter from "open")
+  }
+  button done {
+    on click -> commons.changeFilter(filter from "done")
+  }
+}

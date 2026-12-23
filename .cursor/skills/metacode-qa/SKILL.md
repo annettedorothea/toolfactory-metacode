@@ -108,7 +108,7 @@ Manual. Do not claim this passed without **weiter**.
    the user reloads the Preview window.
 2. Manual DSL checks in the Preview editor:
     - Open `todo-api/app/todo.mcode` and `todo-api/app/todo.api` (and optionally
-      FE `commons.mcode` / `categories.mcode` / `todos.mcode` / `todo.ui`).
+      FE `commons.mcode` / `categories.mcode` / `todos.mcode` / `commons.ui` / `categories.ui` / `todos.ui`).
     - **Validator:** introduce a small error → diagnostics; fix → clean.
     - **Generator:** save a valid change → `src/generated/**` updates (and
       OpenAPI YAML and HTTP client when saving `.api` if local `metacode.config.json` sets those paths; copy from `metacode.config.example.json` first). Saving `.ui` updates `src/ui/generated/**`. Output channel **Metacode** if errors.

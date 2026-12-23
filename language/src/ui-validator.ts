@@ -40,7 +40,7 @@ import {
     sourceType,
     uiModuleName
 } from './ui-model.js';
-import { loadUiSiblingModules } from './ui-workspace.js';
+import { loadUiSiblingFiles, loadUiSiblingModules } from './ui-workspace.js';
 
 const FLAVOURS = new Set(['vanilla']);
 
@@ -106,6 +106,24 @@ export class UiValidator {
                 });
             } else if (isUiForm(control) || isUiLeafControl(control)) {
                 seen.set(name, control);
+            }
+        }
+
+        const siblings = await loadUiSiblingFiles(file, this.services.shared);
+        for (const sibling of siblings) {
+            if (sibling.file === file) {
+                continue;
+            }
+            const otherNames = new Set(
+                collectControls(sibling.file.nodes).map((control) => control.name)
+            );
+            for (const control of collectControls(file.nodes)) {
+                if (otherNames.has(control.name)) {
+                    accept('error', `Duplicate control '${control.name}' in '${sibling.id}.ui'.`, {
+                        node: control,
+                        property: 'name'
+                    });
+                }
             }
         }
     };

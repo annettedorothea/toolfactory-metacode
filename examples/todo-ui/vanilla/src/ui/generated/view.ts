@@ -2,6 +2,7 @@ import { editedCategory } from '../controls/editedCategory.js';
 import { categoryItem } from '../controls/categoryItem.js';
 import { deleteCategory } from '../controls/deleteCategory.js';
 import { renderNewCategory } from '../forms/newCategory.js';
+import { renderFilters } from '../forms/filters.js';
 import { renderNewTodo } from '../forms/newTodo.js';
 import { toggleAll } from '../controls/toggleAll.js';
 import { toggleTodo } from '../controls/toggleTodo.js';
@@ -9,7 +10,6 @@ import { renderEditTodo } from '../forms/editTodo.js';
 import { todoItem } from '../controls/todoItem.js';
 import { deleteTodo } from '../controls/deleteTodo.js';
 import { itemsLeft } from '../controls/itemsLeft.js';
-import { renderFilters } from '../forms/filters.js';
 import { clearDone } from '../controls/clearDone.js';
 
 function escapeAttr(value: string): string {
@@ -21,14 +21,18 @@ function escapeAttr(value: string): string {
 }
 
 export type UiViews = {
-    routeView: Record<string, unknown>;
     categoryView: Record<string, unknown>;
+    routeView: Record<string, unknown>;
     todoView: Record<string, unknown>;
 };
 
-export function renderUiView(views: UiViews): string {
-    return `<div data-ui-view>
-      <ul data-list="category">${((views.categoryView.categories as Array<Record<string, unknown>>) ?? []).map((category) => `<li data-list-item="category" data-item-category-id="${escapeAttr(String(category.categoryId ?? ''))}">
+export const uiCatalogs = ["categories", "commons", "todos"] as const;
+
+export function renderUiCatalog(catalog: string, views: UiViews): string {
+    let body = '';
+    switch (catalog) {
+        case "categories":
+            body = `      <ul data-list="category">${((views.categoryView.categories as Array<Record<string, unknown>>) ?? []).map((category) => `<li data-list-item="category" data-item-category-id="${escapeAttr(String(category.categoryId ?? ''))}">
       ${(views.categoryView.editingCategoryId === category.categoryId) ? `
       ${editedCategory({ views, value: String(views.categoryView.editedCategoryName ?? ''), item: category })}
       ` : ''}
@@ -39,8 +43,14 @@ export function renderUiView(views: UiViews): string {
       </li>`).join('')}</ul>
       <hr>
       ${renderNewCategory({ views, name: String(views.categoryView.categoryDraft ?? '') })}
-      <hr>
-      ${renderNewTodo({ views, description: String(views.todoView.draft ?? ''), dueDate: String(views.todoView.draftDueDate ?? ''), assignee: String(views.todoView.draftAssignee ?? '') })}
+      <hr>`;
+            break;
+        case "commons":
+            body = `      ${renderFilters({ views })}
+      <hr>`;
+            break;
+        case "todos":
+            body = `      ${renderNewTodo({ views, description: String(views.todoView.draft ?? ''), dueDate: String(views.todoView.draftDueDate ?? ''), assignee: String(views.todoView.draftAssignee ?? '') })}
       <hr>
       ${toggleAll({ views, checked: Boolean(views.todoView.allDone) })}
       <hr>
@@ -57,9 +67,15 @@ export function renderUiView(views: UiViews): string {
       <hr>
       ${itemsLeft({ views, label: String(views.todoView.itemsLeftLabel ?? '') })}
       <hr>
-      ${renderFilters({ views })}
-      <hr>
       ${clearDone({ views })}
-      <hr>
-    </div>`;
+      <hr>`;
+            break;
+        default:
+            return renderUiCatalog("categories", views);
+    }
+    return `<div data-ui-view>${body}</div>`;
+}
+
+export function renderUiView(views: UiViews): string {
+    return renderUiCatalog("categories", views);
 }

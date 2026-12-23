@@ -1,36 +1,6 @@
-import commons
-import categories
 import todos
 
 flavour vanilla
-
-list category from categoryView.categories {
-  if categoryView.editingCategoryId == category.categoryId {
-    textField editedCategory {
-      value from categoryView.editedCategoryName
-      on input -> categories.editedCategoryChanged(name from event.value)
-      on keydown -> categories.editedCategoryKeyPressed(keyCode from event.keyCode)
-    }
-  }
-  if categoryView.editingCategoryId != category.categoryId {
-    custom categoryItem {
-      on click -> commons.selectCategory(categoryId from category.categoryId)
-      on dblclick -> categories.editCategory(categoryId from category.categoryId)
-    }
-    button deleteCategory {
-      on click -> categories.removeCategory(targetCategoryId from category.categoryId)
-    }
-  }
-}
-
-form newCategory {
-  textField name {
-    value from categoryView.categoryDraft
-    on input -> categories.newCategoryChanged(value from event.value)
-    on keydown -> categories.newCategoryKeyPressed(keyCode from event.keyCode)
-  }
-  on submit -> categories.createCategory
-}
 
 form newTodo {
   textField description {
@@ -88,18 +58,6 @@ list todo from todoView.visibleTodos {
 
 custom itemsLeft {
   label from todoView.itemsLeftLabel
-}
-
-form filters {
-  button all {
-    on click -> commons.changeFilter(filter from "all")
-  }
-  button open {
-    on click -> commons.changeFilter(filter from "open")
-  }
-  button done {
-    on click -> commons.changeFilter(filter from "done")
-  }
 }
 
 button clearDone {

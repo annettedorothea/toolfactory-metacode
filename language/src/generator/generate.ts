@@ -3,10 +3,9 @@ import path from 'node:path';
 import type { ApiFile, MetacodeFile, UiFile } from '../generated/ast.js';
 import { isMetacodeFile } from '../generated/ast.js';
 import { resolveApiModel } from '../api-model.js';
-import { resolveUiModel } from '../ui-model.js';
+import { resolveUiProject } from '../ui-model.js';
 import { emitterFor, emitWidgetAttrsHelper, UI_FILE_WIDGETS } from './emit-ui.js';
 import { isUiForm, isUiLeafControl } from '../generated/ast.js';
-import { collectControls } from '../ui-model.js';
 import { emitProductHttp } from './emit-http.js';
 import { emitProductClient } from './emit-http-client.js';
 import { isBrowserProject } from './browser-project.js';
@@ -52,9 +51,9 @@ export async function generateProject(options: {
     projectRoot: string;
     modules: MetacodeFile[];
     api?: { file: ApiFile; fsPath: string };
-    ui?: { file: UiFile; fsPath: string };
+    uis?: Array<{ file: UiFile; fsPath: string }>;
 }): Promise<GenerateResult> {
-    const { projectRoot, modules, api, ui } = options;
+    const { projectRoot, modules, api, uis } = options;
     const written: string[] = [];
     const skippedHandwritten: string[] = [];
 
@@ -193,8 +192,8 @@ export async function generateProject(options: {
         await emitApiArtifacts({ projectRoot, modules, api, written });
     }
 
-    if (ui) {
-        await emitUiArtifacts({ projectRoot, modules, ui, written, skippedHandwritten });
+    if (uis && uis.length > 0) {
+        await emitUiArtifacts({ projectRoot, modules, uis, written, skippedHandwritten });
     }
 
     return { written, skippedHandwritten };
@@ -238,16 +237,22 @@ const DEFAULT_UI_VIEW = 'src/ui/generated/view.ts';
 async function emitUiArtifacts(options: {
     projectRoot: string;
     modules: MetacodeFile[];
-    ui: { file: UiFile; fsPath: string };
+    uis: Array<{ file: UiFile; fsPath: string }>;
     written: string[];
     skippedHandwritten: string[];
 }): Promise<void> {
-    const { projectRoot, modules, ui, written, skippedHandwritten } = options;
+    const { projectRoot, modules, uis, written, skippedHandwritten } = options;
     const config = await loadProjectConfig(projectRoot);
     const configured = Boolean(config.uiBind || config.uiPreview);
     const bindRel = configured ? config.uiBind : DEFAULT_UI_BIND;
     const previewRel = configured ? config.uiPreview : DEFAULT_UI_PREVIEW;
-    const model = resolveUiModel(ui.file, modules);
+    const catalogs = [...uis]
+        .sort((left, right) => left.fsPath.localeCompare(right.fsPath))
+        .map((ui) => ({
+            id: path.basename(ui.fsPath, '.ui'),
+            file: ui.file
+        }));
+    const model = resolveUiProject(catalogs, modules);
     const emitter = emitterFor(model.flavour);
 
     const widgetsDir = path.join(projectRoot, 'src', 'ui', 'widgets');
@@ -278,7 +283,7 @@ async function emitUiArtifacts(options: {
         recursive: true,
         force: true
     });
-    for (const control of collectControls(model.file.nodes)) {
+    for (const control of model.controls) {
         if (isUiLeafControl(control)) {
             const rel = path.join('src', 'ui', 'controls', `${control.name}.ts`);
             const filePath = path.join(projectRoot, rel);

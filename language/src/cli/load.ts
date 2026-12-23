@@ -15,7 +15,7 @@ export type LoadedWorkspace = {
     documents: LangiumDocument[];
     modules: MetacodeFile[];
     api?: { file: ApiFile; fsPath: string };
-    ui?: { file: UiFile; fsPath: string };
+    uis: Array<{ file: UiFile; fsPath: string }>;
     diagnostics: Array<{ uri: string; message: string; severity?: number }>;
     projectRoots: string[];
 };
@@ -36,10 +36,6 @@ export async function loadMetacodePaths(inputPaths: string[]): Promise<LoadedWor
     if (apiFiles.length > 1 && projectRoots.length === 1) {
         throw new Error('Expected at most one .api file in the project directory.');
     }
-    if (uiFiles.length > 1 && projectRoots.length === 1) {
-        throw new Error('Expected at most one .ui file in the project directory.');
-    }
-
     const { shared } = createMetacodeServices(NodeFileSystem);
     const documents: LangiumDocument[] = [];
     for (const file of [...mcodeFiles, ...apiFiles, ...uiFiles]) {
@@ -51,7 +47,7 @@ export async function loadMetacodePaths(inputPaths: string[]): Promise<LoadedWor
     const diagnostics: LoadedWorkspace['diagnostics'] = [];
     const modules: MetacodeFile[] = [];
     let api: LoadedWorkspace['api'];
-    let ui: LoadedWorkspace['ui'];
+    const uis: LoadedWorkspace['uis'] = [];
     for (const document of documents) {
         for (const d of document.diagnostics ?? []) {
             diagnostics.push({
@@ -71,14 +67,11 @@ export async function loadMetacodePaths(inputPaths: string[]): Promise<LoadedWor
             api = { file: value, fsPath: document.uri.fsPath };
         }
         if (isUiFile(value)) {
-            if (ui) {
-                throw new Error('Expected at most one .ui file in the project directory.');
-            }
-            ui = { file: value, fsPath: document.uri.fsPath };
+            uis.push({ file: value, fsPath: document.uri.fsPath });
         }
     }
 
-    return { documents, modules, api, ui, diagnostics, projectRoots };
+    return { documents, modules, api, uis, diagnostics, projectRoots };
 }
 
 export function hasErrors(diagnostics: LoadedWorkspace['diagnostics']): boolean {

@@ -149,7 +149,7 @@ Each **command** runs in `deps.transaction.run('<module>.<op>', …)` (includes 
 - Effects → UI state (drafts, lists, route, edit mode). Lookups read that store; implement `*Lookups` in `src/adapters/lookups.ts`.
 - Queries assemble view DTOs (`routeView`, `categoryView`, `todoView`). Derived labels (`visibleTodos`, `itemsLeftLabel`, `allDone`) belong in query `compute*`, not in the HTML.
 - HTML calls queries to render and commands to mutate. `src/ui/*` does not read the store. `mount` subscribes only as the redraw signal.
-- `.ui` maps controls onto those commands and paints from query DTOs. Preview (`/preview.html`) renders that generated view with `styles.css`, plus query JSON on the right. The app calls the same control and form files and builds only the surrounding layout.
+- `.ui` maps controls onto those commands and paints from query DTOs. Several `.ui` files in one project are catalogs; control names stay unique across files. Preview (`/preview.html`) shows one catalog with `styles.css`, plus query JSON and the command journal. The app calls the same control and form files and builds only the surrounding layout.
 - Command params are event or instance values (`value`, `keyCode`, `todoId`, chosen `filter`). Route, drafts, and edit buffers come from lookups. `call` targets look up store values themselves.
 - Gateways → call into the HTTP API (`field: T = gateways.fn`). Implement `*Gateways` in `src/adapters/gateways.ts`; call the generated HTTP client, then map onto the UI-port (`Boolean`, unwrap, 400/`found`, 409/`conflict`).
 - Prefer `call` chains via `modules.commons|categories|todos.…`: UI event → local command → `submit*` (gateway) → `reload*`.
@@ -186,12 +186,12 @@ list todo from todoView.visibleTodos {
 }
 ```
 
-- Maps **commands** only. Queries are the read API: `value from` / `checked from` / `label from` / `list from` / `if` read query fields (and list-item fields). Preview still calls every paramless query of the imported modules.
+- Maps **commands** only. Queries are the read API: `value from` / `checked from` / `label from` / `list from` / `if` read query fields (and list-item fields). Preview calls every paramless query of every `.mcode` module in the project.
 - Command params: `(param from source)`. Sources: `event.value` / `event.keyCode` / `event.checked`, `form.<field>`, `control.<param>`, query or list-item paths (`todo.id`), literals. Store lookups stay on the server.
 - `custom` is a per-control hand file under `src/ui/controls/` (Todo: `todoItem`, `categoryItem`, `itemsLeft`). Display-only customs may omit events when they declare `label from`. `if` is a small conditional for edit vs view.
 - Basic widgets (`button`, `textField`, `datePicker`, `checkbox`, `custom`) emit HTML from passed attrs. Label, class, placeholder live in the control file, not in `.ui`.
 - Generate: always `src/ui/generated/{bindUi,preview,view}.ts`; once (hand-editable) `src/ui/widgets/{attrs,textField,datePicker,checkbox,button}.ts`, `src/ui/controls/*`, and `src/ui/forms/*`. Form layouts and the preview view import the control files. Preview passes `views` (and `item` in lists) into each control and form. Override generated paths with `uiBind` / `uiPreview` in local `metacode.config.json`.
-- Preview host (`preview.html` + `previewMain.ts`) stays handwritten: it wires this app’s store, `history: false`, and bootstrap. Generate writes `preview.ts` / `view.ts`. App and preview load `styles.css`. Route commands run, `setRoute` skips `pushState`, address stays `/preview.html`.
+- Preview host (`preview.html` + `previewMain.ts`) stays handwritten: it wires this app’s store, `history: false`, catalog tabs, and bootstrap. Generate writes `preview.ts` / `view.ts`. App and preview load `styles.css`. Route commands run, `setRoute` skips `pushState`, address stays `/preview.html`. The journal pane lists commands and `failed` records. Click a row to show that record’s bag as JSON.
 
 ### `.api` (HTTP)
 

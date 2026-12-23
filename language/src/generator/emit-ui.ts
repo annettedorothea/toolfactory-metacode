@@ -20,7 +20,6 @@ import {
     type UiPath
 } from '../generated/ast.js';
 import {
-    allEvents,
     findCommand,
     findQuery,
     hostUiId,
@@ -28,6 +27,7 @@ import {
     queryField,
     isTextLikeKind,
     literalJs,
+    modelEvents,
     primitiveUiType,
     resolveUiModel,
     uiModuleName,
@@ -71,13 +71,14 @@ export function emitterFor(flavour: string): UiEmitter {
 }
 
 export function emitBind(model: UiModel, modules: MetacodeFile[], bindPath: string): string {
-    const imports = moduleApiImports(model.imports, bindPath);
-    const typeFields = model.imports.map((name) => `    ${name}: ${pascal(name)}Api;`).join('\n');
+    const moduleNames = modules.map((module) => module.name);
+    const imports = moduleApiImports(moduleNames, bindPath);
+    const typeFields = moduleNames.map((name) => `    ${name}: ${pascal(name)}Api;`).join('\n');
     const dualClick = dualClickIds(model);
-    const handlers = allEvents(model.file)
+    const handlers = modelEvents(model)
         .map(({ event, host, lists }) => emitHandler(event, host, modules, lists, dualClick))
         .join('\n');
-    const kinds = [...new Set(allEvents(model.file).map(({ event }) => event.event))];
+    const kinds = [...new Set(modelEvents(model).map(({ event }) => event.event))];
     const listeners = kinds
         .map(
             (kind) => `    root.addEventListener(${JSON.stringify(kind)}, (event) => {
@@ -134,21 +135,34 @@ export function emitPreview(
                 `        ${query.name}: (raw[${JSON.stringify(`${query.module}.${query.name}`)}] as Record<string, unknown>) ?? {}`
         )
         .join(',\n');
-    const viewImport = `import { renderUiView, type UiViews } from '${relativeJs(
+    const catalogIds = model.catalogs.map((catalog) => catalog.id);
+    const viewImport = `import { renderUiCatalog, type UiViews } from '${relativeJs(
         previewPath,
         path.join('src', 'ui', 'generated', 'view.ts')
     )}';\n`;
+    const moduleNames = model.queries
+        .map((query) => query.module)
+        .filter((name, index, all) => all.indexOf(name) === index);
+    const previewModules = moduleNames.length > 0 ? moduleNames : model.imports;
     const modulesImport = options.bindPath
         ? `import type { UiModules } from '${relativeJs(previewPath, options.bindPath)}';\n`
-        : `${moduleApiImports(model.imports, previewPath)}\n\nexport type UiModules = {\n${model.imports
+        : `${moduleApiImports(previewModules, previewPath)}\n\nexport type UiModules = {\n${previewModules
               .map((name) => `    ${name}: ${pascal(name)}Api;`)
               .join('\n')}\n};\n`;
 
     return `${viewImport}${modulesImport}
+export const uiCatalogs = [${catalogIds.map((id) => JSON.stringify(id)).join(', ')}] as const;
+
 export function previewMarkup(): string {
     return \`<div class="ui-preview">
-  <section class="ui-preview-view" id="ui-preview-view"></section>
-  <pre class="ui-preview-queries" id="ui-preview-queries"></pre>
+  <nav class="ui-preview-tabs" id="ui-preview-tabs"></nav>
+  <div class="ui-preview-body">
+    <section class="ui-preview-view" id="ui-preview-view"></section>
+    <aside class="ui-preview-side">
+      <pre class="ui-preview-queries" id="ui-preview-queries"></pre>
+      <div class="ui-preview-journal" id="ui-preview-journal"></div>
+    </aside>
+  </div>
 </div>\`;
 }
 
@@ -158,8 +172,8 @@ ${viewMap}
     };
 }
 
-export function renderPreviewView(raw: Record<string, unknown>): string {
-    return renderUiView(previewViews(raw));
+export function renderPreviewCatalog(catalog: string, raw: Record<string, unknown>): string {
+    return renderUiCatalog(catalog, previewViews(raw));
 }
 
 export async function readPreviewQueries(modules: UiModules): Promise<Record<string, unknown>> {
@@ -466,7 +480,7 @@ ${paramAttrs}
 
 function dualClickIds(model: UiModel): Set<string> {
     const eventsById = new Map<string, Set<string>>();
-    for (const { event, host } of allEvents(model.file)) {
+    for (const { event, host } of modelEvents(model)) {
         const id = hostUiId(host);
         const kinds = eventsById.get(id) ?? new Set<string>();
         kinds.add(event.event);
@@ -613,13 +627,13 @@ function escapeHelper(): string {
 }
 
 function runtimeHelpers(model: UiModel): string {
-    const sources = allEvents(model.file).flatMap(({ event }) => event.bindings?.bindings ?? []);
+    const sources = modelEvents(model).flatMap(({ event }) => event.bindings?.bindings ?? []);
     const needClickDelay = dualClickIds(model).size > 0;
     const needKeys = sources.some(
         (binding) => isUiEventSource(binding.source) && binding.source.field === 'keyCode'
     );
     const needParams = sources.some((binding) => isUiControlSource(binding.source));
-    const pathBindings = allEvents(model.file).flatMap(({ event, lists }) =>
+    const pathBindings = modelEvents(model).flatMap(({ event, lists }) =>
         (event.bindings?.bindings ?? [])
             .filter((binding) => isUiPath(binding.source))
             .map((binding) => ({ source: binding.source, lists }))
@@ -636,7 +650,7 @@ function runtimeHelpers(model: UiModel): string {
         if (!isUiFormSource(source)) {
             return false;
         }
-        return allEvents(model.file).some(({ host }) => {
+        return modelEvents(model).some(({ host }) => {
             const form =
                 host.kind === 'form' ? host.form : host.kind === 'field' ? host.form : undefined;
             const field = form?.fields.find((entry) => entry.name === source.field);
@@ -648,7 +662,7 @@ function runtimeHelpers(model: UiModel): string {
         if (!isUiFormSource(source)) {
             return false;
         }
-        return allEvents(model.file).some(({ host }) => {
+        return modelEvents(model).some(({ host }) => {
             const form =
                 host.kind === 'form' ? host.form : host.kind === 'field' ? host.form : undefined;
             return form?.fields.find((entry) => entry.name === source.field)?.kind === 'checkbox';
@@ -749,9 +763,6 @@ export function emitView(model: UiModel, modules: MetacodeFile[], viewPath: stri
     const queryLoads = model.queries
         .map((query) => `    ${query.name}: Record<string, unknown>;`)
         .join('\n');
-    const body = model.nodes
-        .map((node) => `${emitNode(node, model, modules, [])}\n      <hr>`)
-        .join('\n');
     const queryAttrs = modelUsesQueryEventPaths(model)
         ? model.queries
               .flatMap((query) => {
@@ -768,6 +779,18 @@ export function emitView(model: UiModel, modules: MetacodeFile[], viewPath: stri
               })
               .join('')
         : '';
+    const catalogIds = model.catalogs.map((catalog) => JSON.stringify(catalog.id)).join(', ');
+    const cases = model.catalogs
+        .map((catalog) => {
+            const body = catalog.nodes
+                .map((node) => `${emitNode(node, model, modules, [])}\n      <hr>`)
+                .join('\n');
+            return `        case ${JSON.stringify(catalog.id)}:
+            body = \`${body}\`;
+            break;`;
+        })
+        .join('\n');
+    const fallback = JSON.stringify(model.catalogs[0]?.id ?? '');
     return `${controlsImport}
 
 ${escapeHelper()}
@@ -776,10 +799,20 @@ export type UiViews = {
 ${queryLoads}
 };
 
+export const uiCatalogs = [${catalogIds}] as const;
+
+export function renderUiCatalog(catalog: string, views: UiViews): string {
+    let body = '';
+    switch (catalog) {
+${cases}
+        default:
+            return renderUiCatalog(${fallback}, views);
+    }
+    return \`<div data-ui-view${queryAttrs}>\${body}</div>\`;
+}
+
 export function renderUiView(views: UiViews): string {
-    return \`<div data-ui-view${queryAttrs}>
-${body}
-    </div>\`;
+    return renderUiCatalog(${fallback}, views);
 }
 `;
 }
@@ -895,7 +928,7 @@ function viewImports(model: UiModel, viewPath: string): string {
 }
 
 function modelUsesQueryEventPaths(model: UiModel): boolean {
-    return allEvents(model.file).some(({ event, lists }) =>
+    return modelEvents(model).some(({ event, lists }) =>
         (event.bindings?.bindings ?? []).some((binding) => {
             const source = binding.source;
             return isUiPath(source) && !lists.some((list) => list.name === source.head);

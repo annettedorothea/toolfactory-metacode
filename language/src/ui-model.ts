@@ -50,8 +50,18 @@ export type UiQueryRef = {
     name: string;
 };
 
+export type UiCatalog = {
+    id: string;
+    file: UiFile;
+    imports: string[];
+    nodes: UiNode[];
+    controls: Array<UiForm | UiLeafControl>;
+};
+
 export type UiModel = {
     file: UiFile;
+    files: UiFile[];
+    catalogs: UiCatalog[];
     flavour: string;
     imports: string[];
     nodes: UiNode[];
@@ -358,6 +368,13 @@ export function previewQueries(modules: MetacodeFile[], imported: string[]): UiQ
     return queries;
 }
 
+export function previewQueriesAll(modules: MetacodeFile[]): UiQueryRef[] {
+    return previewQueries(
+        modules,
+        modules.map((module) => module.name)
+    );
+}
+
 export function walkNodes(nodes: UiNode[], visit: (node: UiNode) => void): void {
     for (const node of nodes) {
         visit(node);
@@ -377,16 +394,55 @@ export function collectControls(nodes: UiNode[]): Array<UiForm | UiLeafControl> 
     return controls;
 }
 
-export function resolveUiModel(file: UiFile, modules: MetacodeFile[]): UiModel {
-    const imports = file.imports.map((entry) => uiModuleName(entry.module));
-    return {
+export function resolveUiModel(file: UiFile, modules: MetacodeFile[], id = 'ui'): UiModel {
+    return resolveUiProject([{ id, file }], modules);
+}
+
+export function resolveUiProject(
+    files: Array<{ id: string; file: UiFile }>,
+    modules: MetacodeFile[]
+): UiModel {
+    if (files.length === 0) {
+        throw new Error('Expected at least one .ui file.');
+    }
+    const catalogs: UiCatalog[] = files.map(({ id, file }) => ({
+        id,
         file,
-        flavour: file.flavour ?? 'vanilla',
-        imports,
+        imports: file.imports.map((entry) => uiModuleName(entry.module)),
         nodes: file.nodes,
-        controls: collectControls(file.nodes),
-        queries: previewQueries(modules, imports)
+        controls: collectControls(file.nodes)
+    }));
+    const flavour = catalogs[0]!.file.flavour ?? 'vanilla';
+    for (const catalog of catalogs) {
+        const next = catalog.file.flavour ?? 'vanilla';
+        if (next !== flavour) {
+            throw new Error(
+                `UI flavour '${next}' in '${catalog.id}.ui' does not match '${flavour}'.`
+            );
+        }
+    }
+    const imports: string[] = [];
+    for (const catalog of catalogs) {
+        for (const name of catalog.imports) {
+            if (!imports.includes(name)) {
+                imports.push(name);
+            }
+        }
+    }
+    return {
+        file: catalogs[0]!.file,
+        files: catalogs.map((catalog) => catalog.file),
+        catalogs,
+        flavour,
+        imports,
+        nodes: catalogs.flatMap((catalog) => catalog.nodes),
+        controls: catalogs.flatMap((catalog) => catalog.controls),
+        queries: previewQueriesAll(modules)
     };
+}
+
+export function modelEvents(model: UiModel): ReturnType<typeof allEvents> {
+    return model.files.flatMap((file) => allEvents(file));
 }
 
 export function allEvents(file: UiFile): Array<{

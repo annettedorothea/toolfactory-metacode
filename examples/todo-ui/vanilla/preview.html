@@ -20,28 +20,79 @@
             }
             .ui-preview {
                 display: grid;
+                grid-template-rows: auto 1fr;
+                height: 100%;
+                box-sizing: border-box;
+            }
+            .ui-preview-tabs {
+                display: flex;
+                gap: 0.5rem;
+                padding: 0.75rem 1rem 0;
+            }
+            .ui-preview-tabs:empty {
+                display: none;
+            }
+            .ui-preview-tabs button {
+                border: 1px solid #c5d5cc;
+                background: #fff;
+                padding: 0.35rem 0.75rem;
+                cursor: pointer;
+            }
+            .ui-preview-tabs button[aria-pressed='true'] {
+                background: #e7f0ea;
+            }
+            .ui-preview-body {
+                display: grid;
                 grid-template-columns: minmax(36rem, 1.5fr) minmax(18rem, 1fr);
                 gap: 1rem;
-                height: 100%;
+                min-height: 0;
                 padding: 1rem;
                 box-sizing: border-box;
             }
+            .ui-preview-side {
+                display: grid;
+                grid-template-rows: 1fr 1fr;
+                gap: 1rem;
+                min-height: 0;
+            }
             @media (max-width: 900px) {
-                .ui-preview {
+                .ui-preview-body {
                     grid-template-columns: 1fr;
                     height: auto;
                 }
+                .ui-preview-side {
+                    grid-template-rows: auto auto;
+                }
             }
             .ui-preview-view,
-            .ui-preview-queries {
+            .ui-preview-queries,
+            .ui-preview-journal {
                 overflow: auto;
                 margin: 0;
                 min-height: 0;
                 padding: 1rem;
                 box-sizing: border-box;
             }
-            .ui-preview-queries {
+            .ui-preview-queries,
+            .ui-preview-journal-bag {
                 white-space: pre-wrap;
+            }
+            .ui-preview-journal-item {
+                display: block;
+                width: 100%;
+                margin: 0;
+                padding: 0.15rem 0;
+                border: 0;
+                background: transparent;
+                text-align: left;
+                font: inherit;
+                cursor: pointer;
+            }
+            .ui-preview-journal-item[aria-expanded='true'] {
+                font-weight: 600;
+            }
+            .ui-preview-journal-bag {
+                margin: 0 0 0.5rem;
             }
             .ui-preview-view hr {
                 margin: 0.75rem 0;
