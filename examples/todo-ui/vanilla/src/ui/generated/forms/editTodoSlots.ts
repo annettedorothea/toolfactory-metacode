@@ -1,4 +1,5 @@
-import { textField, datePicker } from '../../widgets/index.js';
+import { editTodoDescription } from '../../controls/editTodo.description.js';
+import { editTodoDueDate } from '../../controls/editTodo.dueDate.js';
 
 export function descriptionSlot(attrs: {
     value?: string;
@@ -9,7 +10,7 @@ export function descriptionSlot(attrs: {
     list?: string;
     'aria-label'?: string;
 } = {}): string {
-    return textField({ 'data-ui': "editTodo.description", ...attrs });
+    return editTodoDescription(attrs);
 }
 
 export function dueDateSlot(attrs: {
@@ -18,7 +19,7 @@ export function dueDateSlot(attrs: {
     id?: string;
     'aria-label'?: string;
 } = {}): string {
-    return datePicker({ 'data-ui': "editTodo.dueDate", ...attrs });
+    return editTodoDueDate(attrs);
 }
 
 function escapeAttr(value: string): string {
@@ -32,5 +33,5 @@ function escapeAttr(value: string): string {
 export function submitSlot(attrs: { label?: string; class?: string } = {}): string {
     const label = escapeAttr(attrs.label ?? "editTodo");
     const cls = attrs.class ? ` class="${escapeAttr(attrs.class)}"` : '';
-    return `<button type="submit" data-widget="button"${cls}>${label}</button>`;
+    return `<button type="submit"${cls}>${label}</button>`;
 }

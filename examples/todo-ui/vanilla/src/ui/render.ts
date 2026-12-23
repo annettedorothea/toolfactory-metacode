@@ -1,5 +1,17 @@
 import { escapeHtml } from './escape.js';
-import { renderUiView, type UiViews } from './generated/view.js';
+import { editedCategory } from './controls/editedCategory.js';
+import { categoryItem } from './controls/categoryItem.js';
+import { deleteCategory } from './controls/deleteCategory.js';
+import { toggleAll } from './controls/toggleAll.js';
+import { toggleTodo } from './controls/toggleTodo.js';
+import { todoItem } from './controls/todoItem.js';
+import { deleteTodo } from './controls/deleteTodo.js';
+import { itemsLeft } from './controls/itemsLeft.js';
+import { clearDone } from './controls/clearDone.js';
+import { renderNewCategory } from './forms/newCategory.js';
+import { renderNewTodo } from './forms/newTodo.js';
+import { renderEditTodo } from './forms/editTodo.js';
+import { renderFilters } from './forms/filters.js';
 
 export type AppViews = {
     route: Record<string, unknown>;
@@ -7,7 +19,13 @@ export type AppViews = {
     todos: Record<string, unknown>;
 };
 
-function uiViewsOf(views: AppViews): UiViews {
+type ViewBag = {
+    routeView: Record<string, unknown>;
+    categoryView: Record<string, unknown>;
+    todoView: Record<string, unknown>;
+};
+
+function viewBag(views: AppViews): ViewBag {
     return {
         routeView: views.route,
         categoryView: views.categories,
@@ -15,49 +33,48 @@ function uiViewsOf(views: AppViews): UiViews {
     };
 }
 
-function generatedView(views: AppViews): HTMLElement {
-    const host = document.createElement('div');
-    host.innerHTML = renderUiView(uiViewsOf(views));
-    const root = host.querySelector<HTMLElement>('[data-ui-view]');
-    if (!root) {
-        throw new Error('generated UI view missing');
-    }
-    stampChrome(root, views);
-    return root;
+function categoryList(views: AppViews, bag: ViewBag): string {
+    const categories = (views.categories.categories as Array<Record<string, unknown>>) ?? [];
+    const editingId = views.categories.editingCategoryId;
+    const editedName = String(views.categories.editedCategoryName ?? '');
+    const rows = categories
+        .map((category) => {
+            const id = escapeHtml(String(category.categoryId ?? ''));
+            const body =
+                editingId === category.categoryId
+                    ? editedCategory({ value: editedName })
+                    : `${categoryItem({ item: category, views: bag })}${deleteCategory()}`;
+            return `<li data-list-item="category" data-item-category-id="${id}">${body}</li>`;
+        })
+        .join('');
+    return `<ul data-list="category">${rows}</ul>`;
 }
 
-function stampChrome(root: HTMLElement, views: AppViews): void {
-    const categoryId = String(views.categories.categoryId ?? views.route.categoryId ?? '');
-    root.querySelector('[data-list="category"]')?.classList.add('category-list');
-    root.querySelector('[data-list="todo"]')?.classList.add('todo-list');
-    for (const row of root.querySelectorAll<HTMLElement>('[data-list-item="category"]')) {
-        if (row.dataset.itemCategoryId === categoryId) {
-            row.classList.add('selected');
-        }
-        if (row.querySelector('[data-ui="editedCategory"]')) {
-            row.classList.add('editing');
-        }
-    }
-    for (const row of root.querySelectorAll<HTMLElement>('[data-list-item="todo"]')) {
-        if (row.dataset.itemDone === 'true') {
-            row.classList.add('completed');
-        }
-        const due = row.dataset.itemDueStatus;
-        if (due) {
-            row.classList.add(`due-${due}`);
-        }
-        if (row.querySelector('[data-ui="editTodo"]')) {
-            row.classList.add('editing');
-        }
-    }
-}
-
-function outer(root: HTMLElement, selector: string): string {
-    return root.querySelector(selector)?.outerHTML ?? '';
+function todoList(views: AppViews): string {
+    const todos = (views.todos.visibleTodos as Array<Record<string, unknown>>) ?? [];
+    const editingId = views.todos.editingId;
+    const rows = todos
+        .map((todo) => {
+            const id = escapeHtml(String(todo.id ?? ''));
+            const done = escapeHtml(String(todo.done ?? ''));
+            const editing = editingId === todo.id;
+            const body = `${toggleTodo({ checked: Boolean(todo.done) })}${
+                editing
+                    ? renderEditTodo({
+                          description: String(views.todos.editedDescription ?? ''),
+                          dueDate: String(views.todos.editedDueDate ?? ''),
+                          item: todo
+                      })
+                    : todoItem({ item: todo })
+            }${deleteTodo()}`;
+            return `<li data-list-item="todo" data-item-id="${id}" data-item-done="${done}">${body}</li>`;
+        })
+        .join('');
+    return `<ul data-list="todo">${rows}</ul>`;
 }
 
 export function renderApp(views: AppViews): string {
-    const view = generatedView(views);
+    const bag = viewBag(views);
     const loading = Boolean(views.route.loading);
     const categoryName = String(views.route.categoryName ?? '');
     return `
@@ -73,22 +90,27 @@ export function renderApp(views: AppViews): string {
         <div class="layout${loading ? ' is-loading' : ''}">
           <aside class="sidebar">
             <p class="sidebar-title">Categories</p>
-            ${outer(view, '[data-list="category"]')}
-            ${outer(view, 'form[data-ui="newCategory"]')}
+            ${categoryList(views, bag)}
+            ${renderNewCategory({ name: String(views.categories.categoryDraft ?? '') })}
           </aside>
           <section class="todoapp">
             <header class="header">
               <h1>todos</h1>
-              ${outer(view, '[data-ui="toggleAll"]')}
-              ${outer(view, 'form[data-ui="newTodo"]')}
+              ${toggleAll({ checked: Boolean(views.todos.allDone) })}
+              ${renderNewTodo({
+                  description: String(views.todos.draft ?? ''),
+                  dueDate: String(views.todos.draftDueDate ?? ''),
+                  assignee: String(views.todos.draftAssignee ?? ''),
+                  views: bag
+              })}
             </header>
             <section class="main">
-              ${outer(view, '[data-list="todo"]')}
+              ${todoList(views)}
             </section>
             <footer class="footer">
-              ${outer(view, '[data-ui="itemsLeft"]')}
-              ${outer(view, 'form[data-ui="filters"]')}
-              ${outer(view, '[data-ui="clearDone"]')}
+              ${itemsLeft({ label: String(views.todos.itemsLeftLabel ?? '') })}
+              ${renderFilters({ views: bag })}
+              ${clearDone()}
             </footer>
           </section>
         </div>

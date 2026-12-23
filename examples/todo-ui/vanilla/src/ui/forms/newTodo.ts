@@ -6,35 +6,17 @@ export function renderNewTodo(
         description?: string;
         dueDate?: string;
         assignee?: string;
-        userNames?: string[];
+        views?: Record<string, Record<string, unknown>>;
     } = {}
 ): string {
-    const userNames = args.userNames ?? [];
+    const userNames = (args.views?.todoView?.userNames as string[] | undefined) ?? [];
     return `<form data-ui="newTodo" class="new-row">
-      ${slots.descriptionSlot({
-          value: args.description,
-          class: 'new-todo',
-          id: 'newTodoInput',
-          placeholder: 'What needs to be done?',
-          autofocus: true
-      })}
-      ${slots.assigneeSlot({
-          value: args.assignee,
-          class: 'assignee',
-          id: 'newTodoAssignee',
-          placeholder: 'Assignee',
-          list: 'assigneeSuggestions',
-          'aria-label': 'Assignee'
-      })}
+      ${slots.descriptionSlot({ value: args.description })}
+      ${slots.assigneeSlot({ value: args.assignee })}
       <datalist id="assigneeSuggestions">
         ${userNames.map((name) => `<option value="${escapeAttr(name)}"></option>`).join('')}
       </datalist>
-      ${slots.dueDateSlot({
-          value: args.dueDate,
-          class: 'due-date',
-          id: 'newTodoDueDate',
-          'aria-label': 'Due date'
-      })}
+      ${slots.dueDateSlot({ value: args.dueDate })}
       ${slots.submitSlot({ label: 'Add', class: 'submit-hidden' })}
     </form>`;
 }

@@ -1,4 +1,6 @@
-import { button } from '../../widgets/index.js';
+import { filtersAll } from '../../controls/filters.all.js';
+import { filtersOpen } from '../../controls/filters.open.js';
+import { filtersDone } from '../../controls/filters.done.js';
 
 export function allSlot(attrs: {
     label?: string;
@@ -7,7 +9,7 @@ export function allSlot(attrs: {
     type?: 'button' | 'submit';
     'aria-label'?: string;
 } = {}): string {
-    return button({ 'data-ui': "filters.all", label: attrs.label ?? "all", ...attrs });
+    return filtersAll(attrs);
 }
 
 export function openSlot(attrs: {
@@ -17,7 +19,7 @@ export function openSlot(attrs: {
     type?: 'button' | 'submit';
     'aria-label'?: string;
 } = {}): string {
-    return button({ 'data-ui': "filters.open", label: attrs.label ?? "open", ...attrs });
+    return filtersOpen(attrs);
 }
 
 export function doneSlot(attrs: {
@@ -27,5 +29,5 @@ export function doneSlot(attrs: {
     type?: 'button' | 'submit';
     'aria-label'?: string;
 } = {}): string {
-    return button({ 'data-ui': "filters.done", label: attrs.label ?? "done", ...attrs });
+    return filtersDone(attrs);
 }

@@ -11,23 +11,6 @@ export type ButtonAttrs = {
 };
 
 export function button(attrs: ButtonAttrs): string {
-    const ui = attrs['data-ui'];
-    let label = attrs.label ?? '';
-    let cls = attrs.class;
-    if (ui === 'deleteTodo') {
-        label = '×';
-        cls = cls ?? 'destroy';
-    } else if (ui === 'deleteCategory') {
-        label = '×';
-        cls = cls ?? 'category-delete';
-    } else if (ui === 'clearDone') {
-        label = 'Clear completed';
-        cls = cls ?? 'clear-completed';
-    }
-    const rest = { ...attrs };
-    delete rest.label;
-    delete rest.class;
-    const type = rest.type ?? 'button';
-    delete rest.type;
-    return `${openTag('button', { type, class: cls, ...rest, 'data-widget': 'button' })}>${escapeAttr(label)}</button>`;
+    const { label = '', type = 'button', ...rest } = attrs;
+    return `${openTag('button', { type, ...rest })}>${escapeAttr(String(label))}</button>`;
 }

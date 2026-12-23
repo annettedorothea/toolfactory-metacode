@@ -13,7 +13,5 @@ export type TextFieldAttrs = {
 };
 
 export function textField(attrs: TextFieldAttrs): string {
-    const cls =
-        attrs.class ?? (attrs['data-ui'] === 'editedCategory' ? 'category-edit' : undefined);
-    return `${openTag('input', { ...attrs, class: cls, 'data-widget': 'textField' })} />`;
+    return `${openTag('input', { ...attrs })} />`;
 }

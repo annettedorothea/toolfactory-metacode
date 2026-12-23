@@ -69,13 +69,13 @@ body {
     color: var(--muted);
 }
 
-.category-list {
+[data-list='category'] {
     list-style: none;
     margin: 0 0 0.75rem;
     padding: 0;
 }
 
-.category-list li {
+[data-list='category'] > li {
     display: grid;
     grid-template-columns: 1fr auto;
     gap: 0.25rem;
@@ -100,8 +100,8 @@ body {
     background: transparent;
 }
 
-.category-list li.selected .category-link,
-.category-list li.selected .category-link:hover {
+.category-link.selected,
+.category-link.selected:hover {
     background: color-mix(in srgb, var(--mint) 14%, white);
     color: var(--mint-deep);
     font-weight: 600;
@@ -119,8 +119,8 @@ body {
     padding: 0.2rem 0.35rem;
 }
 
-.category-list li:hover .category-delete,
-.category-list li:focus-within .category-delete {
+[data-list='category'] > li:hover .category-delete,
+[data-list='category'] > li:focus-within .category-delete {
     opacity: 1;
 }
 
@@ -289,11 +289,13 @@ body {
     background: color-mix(in srgb, var(--due-today) 14%, white);
 }
 
-.todo-list li.due-overdue:not(.completed):not(.editing) {
+[data-list='todo']
+    > li:has(.due-overdue):not([data-item-done='true']):not(:has([data-ui='editTodo'])) {
     background: color-mix(in srgb, var(--danger) 6%, transparent);
 }
 
-.todo-list li.due-today:not(.completed):not(.editing) {
+[data-list='todo']
+    > li:has(.due-today):not([data-item-done='true']):not(:has([data-ui='editTodo'])) {
     background: color-mix(in srgb, var(--due-today) 8%, transparent);
 }
 
@@ -343,13 +345,13 @@ body {
     box-shadow: inset 0 0 0 2px white;
 }
 
-.todo-list {
+[data-list='todo'] {
     list-style: none;
     margin: 0;
     padding: 0;
 }
 
-.todo-list li {
+[data-list='todo'] > li {
     display: grid;
     grid-template-columns: auto 1fr auto;
     gap: 0.75rem;
@@ -358,17 +360,12 @@ body {
     border-bottom: 1px solid var(--line);
 }
 
-.todo-list li.editing {
+[data-list='todo'] > li:has([data-ui='editTodo']) {
     grid-template-columns: 1fr;
     background: #eef8f2;
 }
 
-.todo-list li .view {
-    display: contents;
-}
-
-.todo-list li.editing .view,
-.todo-list li.editing > :not(form) {
+[data-list='todo'] > li:has([data-ui='editTodo']) > :not(form) {
     display: none;
 }
 
@@ -387,12 +384,12 @@ body {
     border-color: var(--mint-deep);
 }
 
-.todo-list li label {
+[data-list='todo'] > li label {
     font-size: 1.05rem;
     cursor: text;
 }
 
-.todo-list li.completed label {
+[data-list='todo'] > li[data-item-done='true'] label {
     color: var(--muted);
     text-decoration: line-through;
     text-decoration-thickness: 1.5px;
@@ -410,8 +407,8 @@ body {
     padding: 0.2rem 0.35rem;
 }
 
-.todo-list li:hover .destroy,
-.todo-list li:focus-within .destroy {
+[data-list='todo'] > li:hover .destroy,
+[data-list='todo'] > li:focus-within .destroy {
     opacity: 1;
 }
 

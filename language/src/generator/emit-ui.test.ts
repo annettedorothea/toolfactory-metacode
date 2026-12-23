@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises';
+import { access, mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { describe, it } from 'node:test';
@@ -99,9 +99,8 @@ form newTodo {
         const preview = await readFile(path.join(root, 'src/ui/generated/preview.ts'), 'utf8');
         const view = await readFile(path.join(root, 'src/ui/generated/view.ts'), 'utf8');
         assert.match(controls, /export function htmlDeleteTodo/);
-        assert.match(controls, /data-param-todo-id/);
         assert.match(controls, /renderNewTodo/);
-        assert.match(controls, /custom\(/);
+        assert.match(controls, /from '\.\.\/controls\/deleteTodo\.js'/);
         assert.match(controls, /export function htmlItemsLeft/);
         assert.match(bind, /modules.todos.deleteTodo/);
         assert.match(bind, /modules.todos.clearDone\(\{\}\)/);
@@ -116,20 +115,39 @@ form newTodo {
         assert.match(view, /todoView.visibleTodos/);
         assert.match(view, /todoView.itemsLeftLabel/);
         assert.match(view, /htmlItemsLeft/);
+        assert.match(view, /<hr>/);
         const textField = await readFile(path.join(root, 'src/ui/widgets/textField.ts'), 'utf8');
         assert.match(textField, /export function textField/);
-        assert.match(textField, /data-widget/);
-        const custom = await readFile(path.join(root, 'src/ui/widgets/custom.ts'), 'utf8');
-        assert.match(custom, /export function custom/);
-        const uikit = await readFile(path.join(root, 'src/ui/uikit.css'), 'utf8');
-        assert.match(uikit, /data-widget='button'/);
+        assert.doesNotMatch(textField, /data-widget/);
+        await assert.rejects(() => access(path.join(root, 'src/ui/widgets/custom.ts')));
+        await assert.rejects(() => access(path.join(root, 'src/ui/widgets/index.ts')));
+        const deleteTodo = await readFile(path.join(root, 'src/ui/controls/deleteTodo.ts'), 'utf8');
+        assert.match(deleteTodo, /export function deleteTodo/);
+        assert.match(deleteTodo, /data-param-todo-id/);
+        const todoItem = await readFile(path.join(root, 'src/ui/controls/todoItem.ts'), 'utf8');
+        assert.match(todoItem, /from '\.\.\/widgets\/attrs\.js'/);
+        assert.doesNotMatch(todoItem, /widgets\/custom/);
+        const description = await readFile(
+            path.join(root, 'src/ui/controls/newTodo.description.ts'),
+            'utf8'
+        );
+        assert.match(description, /export function newTodoDescription/);
+        await assert.rejects(() => access(path.join(root, 'src/ui/uikit.css')));
         const slots = await readFile(
             path.join(root, 'src/ui/generated/forms/newTodoSlots.ts'),
             'utf8'
         );
         assert.match(slots, /descriptionSlot/);
-        assert.match(slots, /data-widget="button"/);
+        assert.match(slots, /newTodoDescription/);
+        assert.match(slots, /submitSlot/);
+        assert.doesNotMatch(slots, /data-widget/);
+        assert.match(view, /htmlToggleTodo\(\{ views, checked:/);
+        assert.match(view, /data-item-id=/);
+        assert.match(view, /data-item-done=/);
+        assert.doesNotMatch(view, /data-query-/);
+        assert.doesNotMatch(view, /categoryItem/);
         const layout = await readFile(path.join(root, 'src/ui/forms/newTodo.ts'), 'utf8');
         assert.match(layout, /renderNewTodo/);
+        assert.match(layout, /views\?:/);
     });
 });

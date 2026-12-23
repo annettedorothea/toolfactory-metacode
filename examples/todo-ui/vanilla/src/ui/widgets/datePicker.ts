@@ -11,5 +11,5 @@ export type DatePickerAttrs = {
 
 export function datePicker(attrs: DatePickerAttrs): string {
     const value = attrs.value && attrs.value.length >= 10 ? attrs.value.slice(0, 10) : attrs.value;
-    return `${openTag('input', { type: 'date', ...attrs, value, 'data-widget': 'datePicker' })} />`;
+    return `${openTag('input', { type: 'date', ...attrs, value })} />`;
 }

@@ -39,7 +39,9 @@ import { indexModules } from '../api-model.js';
 import { pascal } from './ts-type.js';
 import type { MetacodeFile } from '../generated/ast.js';
 
-export const UI_WIDGET_KINDS = ['textField', 'datePicker', 'checkbox', 'button', 'custom'] as const;
+export const UI_FILE_WIDGETS = ['textField', 'datePicker', 'checkbox', 'button'] as const;
+
+const VIEWS_ARG = 'views?: Record<string, Record<string, unknown>>';
 
 export type UiEmitter = {
     emitControls: (model: UiModel, controlsPath: string) => string;
@@ -51,6 +53,12 @@ export type UiEmitter = {
     ) => string;
     emitView: (model: UiModel, modules: MetacodeFile[], viewPath: string) => string;
     emitWidgetDefault: (kind: WidgetKind) => string;
+    emitControlDefault: (
+        kind: WidgetKind,
+        uiId: string,
+        params: UiLeafControl['params'],
+        controlPath: string
+    ) => string;
     emitFormSlots: (form: UiForm, slotsPath: string) => string;
     emitFormLayout: (form: UiForm, layoutPath: string, slotsPath: string) => string;
 };
@@ -65,20 +73,24 @@ export function emitterFor(flavour: string): UiEmitter {
         emitPreview,
         emitView,
         emitWidgetDefault,
+        emitControlDefault,
         emitFormSlots,
         emitFormLayout
     };
 }
 
 export function emitControls(model: UiModel, controlsPath: string): string {
-    const widgetKinds = usedWidgetKinds(model);
-    const widgetImports =
-        widgetKinds.length > 0
-            ? `import { ${widgetKinds.join(', ')} } from '${relativeJs(
-                  controlsPath,
-                  path.join('src', 'ui', 'widgets', 'index.ts')
-              )}';\n`
-            : '';
+    const leafImports = model.controls
+        .filter(isUiLeafControl)
+        .map((control) => {
+            const fn = controlExportName(control.name);
+            const rel = relativeJs(
+                controlsPath,
+                path.join('src', 'ui', 'controls', `${control.name}.ts`)
+            );
+            return `import { ${fn} } from '${rel}';`;
+        })
+        .join('\n');
     const formImports = model.controls
         .filter(isUiForm)
         .map((form) => {
@@ -90,7 +102,8 @@ export function emitControls(model: UiModel, controlsPath: string): string {
         })
         .join('\n');
     const factories = model.controls.map((control) => emitFactory(control)).join('\n\n');
-    return `${widgetImports}${formImports ? `${formImports}\n` : ''}
+    const imports = [leafImports, formImports].filter((block) => block.length > 0).join('\n');
+    return `${imports}${imports.length > 0 ? '\n' : ''}
 ${factories}
 `;
 }
@@ -213,7 +226,7 @@ export type TextFieldAttrs = {
 };
 
 export function textField(attrs: TextFieldAttrs): string {
-    return \`\${openTag('input', { ...attrs, 'data-widget': 'textField' })} />\`;
+    return \`\${openTag('input', attrs)} />\`;
 }
 `;
         case 'datePicker':
@@ -229,7 +242,8 @@ export type DatePickerAttrs = {
 };
 
 export function datePicker(attrs: DatePickerAttrs): string {
-    return \`\${openTag('input', { type: 'date', ...attrs, 'data-widget': 'datePicker' })} />\`;
+    const value = attrs.value && attrs.value.length >= 10 ? attrs.value.slice(0, 10) : attrs.value;
+    return \`\${openTag('input', { type: 'date', ...attrs, value })} />\`;
 }
 `;
         case 'checkbox':
@@ -245,7 +259,7 @@ export type CheckboxAttrs = {
 };
 
 export function checkbox(attrs: CheckboxAttrs): string {
-    return \`\${openTag('input', { type: 'checkbox', ...attrs, 'data-widget': 'checkbox' })} />\`;
+    return \`\${openTag('input', { type: 'checkbox', ...attrs })} />\`;
 }
 `;
         case 'custom':
@@ -262,7 +276,7 @@ export type CustomAttrs = {
 export function custom(attrs: CustomAttrs): string {
     const { item, label, ...rest } = attrs;
     const text = label != null ? String(label) : item ? String((item as { description?: string; name?: string }).description ?? (item as { name?: string }).name ?? '') : '';
-    return \`\${openTag('div', { ...(rest as Record<string, string | boolean | undefined>), 'data-widget': 'custom' })}>\${escapeAttr(text)}</div>\`;
+    return \`\${openTag('div', rest as Record<string, string | boolean | undefined>)}>\${escapeAttr(text)}</div>\`;
 }
 `;
         case 'button':
@@ -280,7 +294,7 @@ export type ButtonAttrs = {
 
 export function button(attrs: ButtonAttrs): string {
     const { label = '', type = 'button', ...rest } = attrs;
-    return \`\${openTag('button', { type, ...rest, 'data-widget': 'button' })}>\${escapeAttr(String(label))}</button>\`;
+    return \`\${openTag('button', { type, ...rest })}>\${escapeAttr(String(label))}</button>\`;
 }
 `;
         default: {
@@ -319,68 +333,75 @@ export function openTag(
 `;
 }
 
-export function emitWidgetIndex(kinds: readonly WidgetKind[]): string {
-    return `${kinds.map((kind) => `export { ${kind} } from './${kind}.js';`).join('\n')}
+export function controlExportName(uiId: string): string {
+    return uiId
+        .split('.')
+        .map((part, index) =>
+            index === 0 ? part : `${part.charAt(0).toUpperCase()}${part.slice(1)}`
+        )
+        .join('');
+}
+
+export function emitControlDefault(
+    kind: WidgetKind,
+    uiId: string,
+    params: UiLeafControl['params'],
+    controlPath: string
+): string {
+    const fn = controlExportName(uiId);
+    const widgetImport = relativeJs(controlPath, path.join('src', 'ui', 'widgets', `${kind}.ts`));
+    const paramAttrs = params
+        .map(
+            (param) =>
+                `        'data-param-${kebab(param.name)}': args.${param.name} != null ? String(args.${param.name}) : undefined,`
+        )
+        .join('\n');
+    const extra = [
+        ...params.map((param) => `${param.name}?: ${tsOf(param.type)}`),
+        'value?: string',
+        'checked?: boolean',
+        'item?: Record<string, unknown>',
+        VIEWS_ARG,
+        'class?: string',
+        'label?: string',
+        'id?: string',
+        'placeholder?: string',
+        'autofocus?: boolean',
+        'list?: string',
+        `'aria-label'?: string`
+    ];
+    if (kind === 'custom') {
+        const attrsImport = relativeJs(controlPath, path.join('src', 'ui', 'widgets', 'attrs.ts'));
+        return `import { escapeAttr, openTag } from '${attrsImport}';
+
+export function ${fn}(args: { ${extra.join('; ')} } = {}): string {
+    const item = args.item ?? {};
+    const text = args.label != null ? String(args.label) : String(item.description ?? item.name ?? '');
+    return \`\${openTag('div', {
+        'data-ui': ${JSON.stringify(uiId)},
+        class: args.class
+    })}>\${escapeAttr(text)}</div>\`;
+}
 `;
-}
+    }
+    const call = controlWidgetCall(kind, uiId, paramAttrs);
+    return `import { ${kind} } from '${widgetImport}';
 
-export function emitUikitCss(): string {
-    return `:where([data-widget='button']) {
-    font: inherit;
-    font-size: 0.95rem;
-    line-height: 1.2;
-    padding: 0.35rem 0.7rem;
-    border: 1px solid #c8c8c8;
-    border-radius: 6px;
-    background: #f6f6f6;
-    color: #222;
-    cursor: pointer;
-}
-
-:where([data-widget='button']):hover {
-    background: #ececec;
-}
-
-:where([data-widget='textField']),
-:where([data-widget='datePicker']) {
-    font: inherit;
-    font-size: 0.95rem;
-    padding: 0.35rem 0.5rem;
-    border: 1px solid #c8c8c8;
-    border-radius: 6px;
-    background: #fff;
-    color: #222;
-}
-
-:where([data-widget='textField']):focus,
-:where([data-widget='datePicker']):focus {
-    outline: 2px solid #8aa;
-    outline-offset: 1px;
-}
-
-:where([data-widget='checkbox']) {
-    width: 1rem;
-    height: 1rem;
-    margin: 0;
-    accent-color: #444;
-}
-
-:where([data-widget='custom']) {
-    font: inherit;
-    color: #222;
+export function ${fn}(args: { ${extra.join('; ')} } = {}): string {
+    return ${call};
 }
 `;
 }
 
 export function emitFormSlots(form: UiForm, slotsPath: string): string {
-    const kinds = [...new Set(form.fields.map((field) => field.kind))];
-    const imports =
-        kinds.length > 0
-            ? `import { ${kinds.join(', ')} } from '${relativeJs(
-                  slotsPath,
-                  path.join('src', 'ui', 'widgets', 'index.ts')
-              )}';\n`
-            : '';
+    const imports = form.fields
+        .map((field) => {
+            const uiId = `${form.name}.${field.name}`;
+            const fn = controlExportName(uiId);
+            const rel = relativeJs(slotsPath, path.join('src', 'ui', 'controls', `${uiId}.ts`));
+            return `import { ${fn} } from '${rel}';`;
+        })
+        .join('\n');
     const slots = form.fields.map((field) => emitFieldSlot(form, field)).join('\n\n');
     const submit = form.events.some((event) => event.event === 'submit')
         ? `
@@ -390,10 +411,10 @@ ${escapeHelper()}
 export function submitSlot(attrs: { label?: string; class?: string } = {}): string {
     const label = escapeAttr(attrs.label ?? ${JSON.stringify(form.name)});
     const cls = attrs.class ? \` class="\${escapeAttr(attrs.class)}"\` : '';
-    return \`<button type="submit" data-widget="button"\${cls}>\${label}</button>\`;
+    return \`<button type="submit"\${cls}>\${label}</button>\`;
 }`
         : '';
-    return `${imports}
+    return `${imports}${imports.length > 0 ? '\n' : ''}
 ${slots}${submit}
 `;
 }
@@ -405,7 +426,9 @@ export function emitFormLayout(form: UiForm, layoutPath: string, slotsPath: stri
             .filter((field) => isTextLikeKind(field.kind) || field.kind === 'checkbox')
             .map((field) =>
                 field.kind === 'checkbox' ? `${field.name}?: boolean` : `${field.name}?: string`
-            )
+            ),
+        'item?: Record<string, unknown>',
+        VIEWS_ARG
     ];
     const required = form.params.length > 0;
     const argsType = parts.length > 0 ? `{ ${parts.join('; ')} }` : 'Record<string, never>';
@@ -444,7 +467,7 @@ ${fieldCalls}${submit}
 }
 
 function emitFieldSlot(form: UiForm, field: UiFormField): string {
-    const id = `${form.name}.${field.name}`;
+    const fn = controlExportName(`${form.name}.${field.name}`);
     if (field.kind === 'textField') {
         return `export function ${field.name}Slot(attrs: {
     value?: string;
@@ -455,7 +478,7 @@ function emitFieldSlot(form: UiForm, field: UiFormField): string {
     list?: string;
     'aria-label'?: string;
 } = {}): string {
-    return textField({ 'data-ui': ${JSON.stringify(id)}, ...attrs });
+    return ${fn}(attrs);
 }`;
     }
     if (field.kind === 'datePicker') {
@@ -465,7 +488,7 @@ function emitFieldSlot(form: UiForm, field: UiFormField): string {
     id?: string;
     'aria-label'?: string;
 } = {}): string {
-    return datePicker({ 'data-ui': ${JSON.stringify(id)}, ...attrs });
+    return ${fn}(attrs);
 }`;
     }
     if (field.kind === 'checkbox') {
@@ -475,7 +498,7 @@ function emitFieldSlot(form: UiForm, field: UiFormField): string {
     id?: string;
     'aria-label'?: string;
 } = {}): string {
-    return checkbox({ 'data-ui': ${JSON.stringify(id)}, ...attrs });
+    return ${fn}(attrs);
 }`;
     }
     return `export function ${field.name}Slot(attrs: {
@@ -485,7 +508,7 @@ function emitFieldSlot(form: UiForm, field: UiFormField): string {
     type?: 'button' | 'submit';
     'aria-label'?: string;
 } = {}): string {
-    return button({ 'data-ui': ${JSON.stringify(id)}, label: attrs.label ?? ${JSON.stringify(field.name)}, ...attrs });
+    return ${fn}(attrs);
 }`;
 }
 
@@ -506,29 +529,25 @@ function emitLeafFactory(control: UiLeafControl): string {
         'value?: string',
         'checked?: boolean',
         'item?: Record<string, unknown>',
+        VIEWS_ARG,
         'class?: string',
         'label?: string'
     ];
     const argsParam = `args: { ${extra.join('; ')} } = {}`;
-    const paramAttrs = control.params
-        .map(
-            (param) =>
-                `        'data-param-${kebab(param.name)}': args.${param.name} != null ? String(args.${param.name}) : undefined,`
-        )
-        .join('\n');
-    const call = widgetCall(control.kind, control.name, paramAttrs);
     return `export function ${fn}(${argsParam}): string {
-    return ${call};
+    return ${controlExportName(control.name)}(args);
 }`;
 }
 
-function widgetCall(kind: WidgetKind, name: string, paramAttrs: string): string {
-    const dataUi = JSON.stringify(name);
+function controlWidgetCall(kind: WidgetKind, uiId: string, paramAttrs: string): string {
+    const dataUi = JSON.stringify(uiId);
     if (kind === 'checkbox') {
         return `checkbox({
         'data-ui': ${dataUi},
         checked: args.checked,
         class: args.class,
+        id: args.id,
+        'aria-label': args['aria-label'],
 ${paramAttrs}
     })`;
     }
@@ -537,6 +556,11 @@ ${paramAttrs}
         'data-ui': ${dataUi},
         value: args.value,
         class: args.class,
+        id: args.id,
+        placeholder: args.placeholder,
+        autofocus: args.autofocus,
+        list: args.list,
+        'aria-label': args['aria-label'],
 ${paramAttrs}
     })`;
     }
@@ -545,6 +569,8 @@ ${paramAttrs}
         'data-ui': ${dataUi},
         value: args.value,
         class: args.class,
+        id: args.id,
+        'aria-label': args['aria-label'],
 ${paramAttrs}
     })`;
     }
@@ -554,13 +580,17 @@ ${paramAttrs}
         item: args.item,
         class: args.class,
         label: args.label,
+        id: args.id,
 ${paramAttrs}
     })`;
     }
+    const fallback = uiId.includes('.') ? uiId.slice(uiId.lastIndexOf('.') + 1) : uiId;
     return `button({
         'data-ui': ${dataUi},
-        label: args.label ?? ${JSON.stringify(name)},
+        label: args.label ?? ${JSON.stringify(fallback)},
         class: args.class,
+        id: args.id,
+        'aria-label': args['aria-label'],
 ${paramAttrs}
     })`;
 }
@@ -712,16 +742,6 @@ function factoryName(name: string): string {
 
 function factoryImports(controls: Array<UiForm | UiLeafControl>): string {
     return controls.map((control) => factoryName(control.name)).join(', ');
-}
-
-function usedWidgetKinds(model: UiModel): WidgetKind[] {
-    const kinds = new Set<WidgetKind>();
-    for (const control of model.controls) {
-        if (isUiLeafControl(control)) {
-            kinds.add(control.kind);
-        }
-    }
-    return UI_WIDGET_KINDS.filter((kind) => kinds.has(kind));
 }
 
 function kebab(name: string): string {
@@ -878,21 +898,25 @@ export function emitView(model: UiModel, modules: MetacodeFile[], viewPath: stri
     const queryLoads = model.queries
         .map((query) => `    ${query.name}: Record<string, unknown>;`)
         .join('\n');
-    const body = emitNodes(model.nodes, model, modules, []);
-    const queryAttrs = model.queries
-        .flatMap((query) => {
-            const found = findQuery(modules, model.imports, query.name);
-            if (!found) {
-                return [];
-            }
-            return found.query.returnType.fields
-                .filter((field) => primitiveUiType(field))
-                .map(
-                    (field) =>
-                        ` data-query-${query.name}-${field.name}="\${escapeAttr(String(views.${query.name}.${field.name} ?? ''))}"`
-                );
-        })
-        .join('');
+    const body = model.nodes
+        .map((node) => `${emitNode(node, model, modules, [])}\n      <hr>`)
+        .join('\n');
+    const queryAttrs = modelUsesQueryEventPaths(model)
+        ? model.queries
+              .flatMap((query) => {
+                  const found = findQuery(modules, model.imports, query.name);
+                  if (!found) {
+                      return [];
+                  }
+                  return found.query.returnType.fields
+                      .filter((field) => primitiveUiType(field))
+                      .map(
+                          (field) =>
+                              ` data-query-${query.name}-${field.name}="\${escapeAttr(String(views.${query.name}.${field.name} ?? ''))}"`
+                      );
+              })
+              .join('')
+        : '';
     return `${controlsImport}
 
 ${escapeHelper()}
@@ -936,8 +960,9 @@ function emitNode(
         const found = findQuery(modules, model.imports, node.query);
         const arrayField = found ? queryField(found.query, node.field) : undefined;
         const fields = arrayField ? itemFields(modules, arrayField) : [];
+        const used = listItemFields(node.nodes, node.name);
         const itemAttrs = fields
-            .filter((field) => primitiveUiType(field))
+            .filter((field) => primitiveUiType(field) && used.has(field.name))
             .map(
                 (field) =>
                     ` data-item-${kebab(field.name)}="\${escapeAttr(String(${node.name}.${field.name} ?? ''))}"`
@@ -958,7 +983,7 @@ ${inner}
 }
 
 function leafCall(control: UiLeafControl, lists: import('../ui-model.js').UiListScope[]): string {
-    const parts: string[] = [];
+    const parts: string[] = ['views'];
     for (const param of control.params) {
         parts.push(`${param.name}: ${JSON.stringify('')}`);
     }
@@ -975,18 +1000,12 @@ function leafCall(control: UiLeafControl, lists: import('../ui-model.js').UiList
     const list = lists[lists.length - 1];
     if (list) {
         parts.push(`item: ${list.name}`);
-        if (control.kind === 'button') {
-            parts.push(
-                `label: String(${list.name}.name ?? ${list.name}.description ?? ${JSON.stringify(control.name)})`
-            );
-        }
     }
-    const args = parts.length > 0 ? `{ ${parts.join(', ')} }` : '';
-    return `${factoryName(control.name)}(${args})`;
+    return `${factoryName(control.name)}({ ${parts.join(', ')} })`;
 }
 
 function formCall(form: UiForm, lists: import('../ui-model.js').UiListScope[]): string {
-    const parts: string[] = [];
+    const parts: string[] = ['views'];
     for (const param of form.params) {
         parts.push(`${param.name}: ${JSON.stringify('')}`);
     }
@@ -1002,17 +1021,79 @@ function formCall(form: UiForm, lists: import('../ui-model.js').UiListScope[]): 
     }
     const list = lists[lists.length - 1];
     if (list) {
-        parts.push(`todoId: String(${list.name}.id ?? '')`);
-        parts.push(`categoryId: String(${list.name}.categoryId ?? '')`);
+        parts.push(`item: ${list.name}`);
     }
-    if (form.name === 'filters') {
-        parts.push('filter: String(views.routeView.filter ?? "all")');
-    }
-    if (form.name === 'newTodo') {
-        parts.push('userNames: (views.todoView.userNames as string[]) ?? []');
-    }
-    const args = parts.length > 0 ? `{ ${parts.join(', ')} }` : '';
-    return `${factoryName(form.name)}(${args})`;
+    return `${factoryName(form.name)}({ ${parts.join(', ')} })`;
+}
+
+function modelUsesQueryEventPaths(model: UiModel): boolean {
+    return allEvents(model.file).some(({ event, lists }) =>
+        (event.bindings?.bindings ?? []).some((binding) => {
+            const source = binding.source;
+            return isUiPath(source) && !lists.some((list) => list.name === source.head);
+        })
+    );
+}
+
+function listItemFields(nodes: UiNode[], listName: string): Set<string> {
+    const names = new Set<string>();
+    const take = (path: UiPath) => {
+        if (path.head === listName) {
+            names.add(path.field);
+        }
+    };
+    const walk = (entries: UiNode[]) => {
+        for (const node of entries) {
+            if (isUiLeafControl(node)) {
+                for (const display of node.displays) {
+                    take(display.source);
+                }
+                for (const event of node.events) {
+                    for (const binding of event.bindings?.bindings ?? []) {
+                        if (isUiPath(binding.source)) {
+                            take(binding.source);
+                        }
+                    }
+                }
+                continue;
+            }
+            if (isUiForm(node)) {
+                for (const field of node.fields) {
+                    for (const display of field.displays) {
+                        take(display.source);
+                    }
+                    for (const event of field.events) {
+                        for (const binding of event.bindings?.bindings ?? []) {
+                            if (isUiPath(binding.source)) {
+                                take(binding.source);
+                            }
+                        }
+                    }
+                }
+                for (const event of node.events) {
+                    for (const binding of event.bindings?.bindings ?? []) {
+                        if (isUiPath(binding.source)) {
+                            take(binding.source);
+                        }
+                    }
+                }
+                continue;
+            }
+            if (isUiIf(node)) {
+                take(node.left);
+                if (node.right && isUiPath(node.right)) {
+                    take(node.right);
+                }
+                walk(node.nodes);
+                continue;
+            }
+            if (isUiList(node)) {
+                walk(node.nodes);
+            }
+        }
+    };
+    walk(nodes);
+    return names;
 }
 
 function pathExpr(path: UiPath, lists: import('../ui-model.js').UiListScope[]): string {

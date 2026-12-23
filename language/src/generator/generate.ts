@@ -4,14 +4,8 @@ import type { ApiFile, MetacodeFile, UiFile } from '../generated/ast.js';
 import { isMetacodeFile } from '../generated/ast.js';
 import { resolveApiModel } from '../api-model.js';
 import { resolveUiModel } from '../ui-model.js';
-import {
-    emitterFor,
-    emitUikitCss,
-    emitWidgetAttrsHelper,
-    emitWidgetIndex,
-    UI_WIDGET_KINDS
-} from './emit-ui.js';
-import { isUiForm } from '../generated/ast.js';
+import { emitterFor, emitWidgetAttrsHelper, UI_FILE_WIDGETS } from './emit-ui.js';
+import { isUiForm, isUiLeafControl } from '../generated/ast.js';
 import { collectControls } from '../ui-model.js';
 import { emitProductHttp } from './emit-http.js';
 import { emitProductClient } from './emit-http-client.js';
@@ -266,7 +260,7 @@ async function emitUiArtifacts(options: {
     } else {
         await writeGenerated(attrsPath, emitWidgetAttrsHelper(), written);
     }
-    for (const kind of UI_WIDGET_KINDS) {
+    for (const kind of UI_FILE_WIDGETS) {
         const widgetPath = path.join(widgetsDir, `${kind}.ts`);
         if (await exists(widgetPath)) {
             skippedHandwritten.push(widgetPath);
@@ -274,22 +268,46 @@ async function emitUiArtifacts(options: {
             await writeGenerated(widgetPath, emitter.emitWidgetDefault(kind), written);
         }
     }
-    const indexPath = path.join(widgetsDir, 'index.ts');
-    await writeGenerated(indexPath, emitWidgetIndex([...UI_WIDGET_KINDS]), written);
-    const uikitPath = path.join(projectRoot, 'src', 'ui', 'uikit.css');
-    if (await exists(uikitPath)) {
-        skippedHandwritten.push(uikitPath);
-    } else {
-        await writeGenerated(uikitPath, emitUikitCss(), written);
-    }
+    await rm(path.join(widgetsDir, 'index.ts'), { force: true });
+    await rm(path.join(widgetsDir, 'custom.ts'), { force: true });
 
     const formsDir = path.join(projectRoot, 'src', 'ui', 'forms');
     const slotsDir = path.join(projectRoot, 'src', 'ui', 'generated', 'forms');
+    const controlDir = path.join(projectRoot, 'src', 'ui', 'controls');
     await mkdir(formsDir, { recursive: true });
     await mkdir(slotsDir, { recursive: true });
+    await mkdir(controlDir, { recursive: true });
     for (const control of collectControls(model.file.nodes)) {
+        if (isUiLeafControl(control)) {
+            const rel = path.join('src', 'ui', 'controls', `${control.name}.ts`);
+            const filePath = path.join(projectRoot, rel);
+            if (await exists(filePath)) {
+                skippedHandwritten.push(filePath);
+            } else {
+                await writeGenerated(
+                    filePath,
+                    emitter.emitControlDefault(control.kind, control.name, control.params, rel),
+                    written
+                );
+            }
+            continue;
+        }
         if (!isUiForm(control)) {
             continue;
+        }
+        for (const field of control.fields) {
+            const uiId = `${control.name}.${field.name}`;
+            const rel = path.join('src', 'ui', 'controls', `${uiId}.ts`);
+            const filePath = path.join(projectRoot, rel);
+            if (await exists(filePath)) {
+                skippedHandwritten.push(filePath);
+            } else {
+                await writeGenerated(
+                    filePath,
+                    emitter.emitControlDefault(field.kind, uiId, [], rel),
+                    written
+                );
+            }
         }
         const slotsRel = path.join('src', 'ui', 'generated', 'forms', `${control.name}Slots.ts`);
         const slotsPath = path.join(projectRoot, slotsRel);

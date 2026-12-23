@@ -1,4 +1,6 @@
-import { textField, datePicker } from '../../widgets/index.js';
+import { newTodoDescription } from '../../controls/newTodo.description.js';
+import { newTodoDueDate } from '../../controls/newTodo.dueDate.js';
+import { newTodoAssignee } from '../../controls/newTodo.assignee.js';
 
 export function descriptionSlot(attrs: {
     value?: string;
@@ -9,7 +11,7 @@ export function descriptionSlot(attrs: {
     list?: string;
     'aria-label'?: string;
 } = {}): string {
-    return textField({ 'data-ui': "newTodo.description", ...attrs });
+    return newTodoDescription(attrs);
 }
 
 export function dueDateSlot(attrs: {
@@ -18,7 +20,7 @@ export function dueDateSlot(attrs: {
     id?: string;
     'aria-label'?: string;
 } = {}): string {
-    return datePicker({ 'data-ui': "newTodo.dueDate", ...attrs });
+    return newTodoDueDate(attrs);
 }
 
 export function assigneeSlot(attrs: {
@@ -30,7 +32,7 @@ export function assigneeSlot(attrs: {
     list?: string;
     'aria-label'?: string;
 } = {}): string {
-    return textField({ 'data-ui': "newTodo.assignee", ...attrs });
+    return newTodoAssignee(attrs);
 }
 
 function escapeAttr(value: string): string {
@@ -44,5 +46,5 @@ function escapeAttr(value: string): string {
 export function submitSlot(attrs: { label?: string; class?: string } = {}): string {
     const label = escapeAttr(attrs.label ?? "newTodo");
     const cls = attrs.class ? ` class="${escapeAttr(attrs.class)}"` : '';
-    return `<button type="submit" data-widget="button"${cls}>${label}</button>`;
+    return `<button type="submit"${cls}>${label}</button>`;
 }

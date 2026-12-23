@@ -15,31 +15,39 @@ export type UiViews = {
 };
 
 export function renderUiView(views: UiViews): string {
-    return `<div data-ui-view data-query-routeView-categoryId="${escapeAttr(String(views.routeView.categoryId ?? ''))}" data-query-routeView-categoryName="${escapeAttr(String(views.routeView.categoryName ?? ''))}" data-query-routeView-filter="${escapeAttr(String(views.routeView.filter ?? ''))}" data-query-routeView-loading="${escapeAttr(String(views.routeView.loading ?? ''))}" data-query-categoryView-categoryId="${escapeAttr(String(views.categoryView.categoryId ?? ''))}" data-query-categoryView-categoryDraft="${escapeAttr(String(views.categoryView.categoryDraft ?? ''))}" data-query-categoryView-editingCategoryId="${escapeAttr(String(views.categoryView.editingCategoryId ?? ''))}" data-query-categoryView-editedCategoryName="${escapeAttr(String(views.categoryView.editedCategoryName ?? ''))}" data-query-todoView-categoryId="${escapeAttr(String(views.todoView.categoryId ?? ''))}" data-query-todoView-categoryName="${escapeAttr(String(views.todoView.categoryName ?? ''))}" data-query-todoView-filter="${escapeAttr(String(views.todoView.filter ?? ''))}" data-query-todoView-draft="${escapeAttr(String(views.todoView.draft ?? ''))}" data-query-todoView-draftDueDate="${escapeAttr(String(views.todoView.draftDueDate ?? ''))}" data-query-todoView-draftAssignee="${escapeAttr(String(views.todoView.draftAssignee ?? ''))}" data-query-todoView-editingId="${escapeAttr(String(views.todoView.editingId ?? ''))}" data-query-todoView-editedDescription="${escapeAttr(String(views.todoView.editedDescription ?? ''))}" data-query-todoView-editedDueDate="${escapeAttr(String(views.todoView.editedDueDate ?? ''))}" data-query-todoView-itemsLeftLabel="${escapeAttr(String(views.todoView.itemsLeftLabel ?? ''))}" data-query-todoView-allDone="${escapeAttr(String(views.todoView.allDone ?? ''))}" data-query-todoView-loading="${escapeAttr(String(views.todoView.loading ?? ''))}">
-      <ul data-list="category">${((views.categoryView.categories as Array<Record<string, unknown>>) ?? []).map((category) => `<li data-list-item="category" data-item-category-id="${escapeAttr(String(category.categoryId ?? ''))}" data-item-name="${escapeAttr(String(category.name ?? ''))}">
+    return `<div data-ui-view>
+      <ul data-list="category">${((views.categoryView.categories as Array<Record<string, unknown>>) ?? []).map((category) => `<li data-list-item="category" data-item-category-id="${escapeAttr(String(category.categoryId ?? ''))}">
       ${(views.categoryView.editingCategoryId === category.categoryId) ? `
-      ${htmlEditedCategory({ value: String(views.categoryView.editedCategoryName ?? ''), item: category })}
+      ${htmlEditedCategory({ views, value: String(views.categoryView.editedCategoryName ?? ''), item: category })}
       ` : ''}
       ${(views.categoryView.editingCategoryId !== category.categoryId) ? `
-      ${htmlCategoryItem({ item: category })}
-      ${htmlDeleteCategory({ item: category, label: String(category.name ?? category.description ?? "deleteCategory") })}
+      ${htmlCategoryItem({ views, item: category })}
+      ${htmlDeleteCategory({ views, item: category })}
       ` : ''}
       </li>`).join('')}</ul>
-      ${htmlNewCategory({ name: String(views.categoryView.categoryDraft ?? '') })}
-      ${htmlNewTodo({ description: String(views.todoView.draft ?? ''), dueDate: String(views.todoView.draftDueDate ?? ''), assignee: String(views.todoView.draftAssignee ?? ''), userNames: (views.todoView.userNames as string[]) ?? [] })}
-      ${htmlToggleAll({ checked: Boolean(views.todoView.allDone) })}
-      <ul data-list="todo">${((views.todoView.visibleTodos as Array<Record<string, unknown>>) ?? []).map((todo) => `<li data-list-item="todo" data-item-id="${escapeAttr(String(todo.id ?? ''))}" data-item-description="${escapeAttr(String(todo.description ?? ''))}" data-item-done="${escapeAttr(String(todo.done ?? ''))}" data-item-created-date-time="${escapeAttr(String(todo.createdDateTime ?? ''))}" data-item-due-date="${escapeAttr(String(todo.dueDate ?? ''))}" data-item-assignee="${escapeAttr(String(todo.assignee ?? ''))}" data-item-due-status="${escapeAttr(String(todo.dueStatus ?? ''))}">
-      ${htmlToggleTodo({ checked: Boolean(todo.done), item: todo })}
+      <hr>
+      ${htmlNewCategory({ views, name: String(views.categoryView.categoryDraft ?? '') })}
+      <hr>
+      ${htmlNewTodo({ views, description: String(views.todoView.draft ?? ''), dueDate: String(views.todoView.draftDueDate ?? ''), assignee: String(views.todoView.draftAssignee ?? '') })}
+      <hr>
+      ${htmlToggleAll({ views, checked: Boolean(views.todoView.allDone) })}
+      <hr>
+      <ul data-list="todo">${((views.todoView.visibleTodos as Array<Record<string, unknown>>) ?? []).map((todo) => `<li data-list-item="todo" data-item-id="${escapeAttr(String(todo.id ?? ''))}" data-item-done="${escapeAttr(String(todo.done ?? ''))}">
+      ${htmlToggleTodo({ views, checked: Boolean(todo.done), item: todo })}
       ${(views.todoView.editingId === todo.id) ? `
-      ${htmlEditTodo({ description: String(views.todoView.editedDescription ?? ''), dueDate: String(views.todoView.editedDueDate ?? ''), todoId: String(todo.id ?? ''), categoryId: String(todo.categoryId ?? '') })}
+      ${htmlEditTodo({ views, description: String(views.todoView.editedDescription ?? ''), dueDate: String(views.todoView.editedDueDate ?? ''), item: todo })}
       ` : ''}
       ${(views.todoView.editingId !== todo.id) ? `
-      ${htmlTodoItem({ item: todo })}
+      ${htmlTodoItem({ views, item: todo })}
       ` : ''}
-      ${htmlDeleteTodo({ item: todo, label: String(todo.name ?? todo.description ?? "deleteTodo") })}
+      ${htmlDeleteTodo({ views, item: todo })}
       </li>`).join('')}</ul>
-      ${htmlItemsLeft({ label: String(views.todoView.itemsLeftLabel ?? '') })}
-      ${htmlFilters({ filter: String(views.routeView.filter ?? "all") })}
-      ${htmlClearDone()}
+      <hr>
+      ${htmlItemsLeft({ views, label: String(views.todoView.itemsLeftLabel ?? '') })}
+      <hr>
+      ${htmlFilters({ views })}
+      <hr>
+      ${htmlClearDone({ views })}
+      <hr>
     </div>`;
 }
