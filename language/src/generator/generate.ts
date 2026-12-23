@@ -231,7 +231,6 @@ async function emitApiArtifacts(options: {
     }
 }
 
-const DEFAULT_UI_CONTROLS = 'src/ui/generated/controls.ts';
 const DEFAULT_UI_BIND = 'src/ui/generated/bindUi.ts';
 const DEFAULT_UI_PREVIEW = 'src/ui/generated/preview.ts';
 const DEFAULT_UI_VIEW = 'src/ui/generated/view.ts';
@@ -245,8 +244,7 @@ async function emitUiArtifacts(options: {
 }): Promise<void> {
     const { projectRoot, modules, ui, written, skippedHandwritten } = options;
     const config = await loadProjectConfig(projectRoot);
-    const configured = Boolean(config.uiControls || config.uiBind || config.uiPreview);
-    const controlsRel = configured ? config.uiControls : DEFAULT_UI_CONTROLS;
+    const configured = Boolean(config.uiBind || config.uiPreview);
     const bindRel = configured ? config.uiBind : DEFAULT_UI_BIND;
     const previewRel = configured ? config.uiPreview : DEFAULT_UI_PREVIEW;
     const model = resolveUiModel(ui.file, modules);
@@ -272,11 +270,14 @@ async function emitUiArtifacts(options: {
     await rm(path.join(widgetsDir, 'custom.ts'), { force: true });
 
     const formsDir = path.join(projectRoot, 'src', 'ui', 'forms');
-    const slotsDir = path.join(projectRoot, 'src', 'ui', 'generated', 'forms');
     const controlDir = path.join(projectRoot, 'src', 'ui', 'controls');
     await mkdir(formsDir, { recursive: true });
-    await mkdir(slotsDir, { recursive: true });
     await mkdir(controlDir, { recursive: true });
+    await rm(path.join(projectRoot, 'src', 'ui', 'generated', 'controls.ts'), { force: true });
+    await rm(path.join(projectRoot, 'src', 'ui', 'generated', 'forms'), {
+        recursive: true,
+        force: true
+    });
     for (const control of collectControls(model.file.nodes)) {
         if (isUiLeafControl(control)) {
             const rel = path.join('src', 'ui', 'controls', `${control.name}.ts`);
@@ -309,31 +310,15 @@ async function emitUiArtifacts(options: {
                 );
             }
         }
-        const slotsRel = path.join('src', 'ui', 'generated', 'forms', `${control.name}Slots.ts`);
-        const slotsPath = path.join(projectRoot, slotsRel);
-        await writeGenerated(slotsPath, emitter.emitFormSlots(control, slotsRel), written);
         const layoutRel = path.join('src', 'ui', 'forms', `${control.name}.ts`);
         const layoutPath = path.join(projectRoot, layoutRel);
         if (await exists(layoutPath)) {
             skippedHandwritten.push(layoutPath);
         } else {
-            await writeGenerated(
-                layoutPath,
-                emitter.emitFormLayout(control, layoutRel, slotsRel),
-                written
-            );
+            await writeGenerated(layoutPath, emitter.emitFormLayout(control, layoutRel), written);
         }
     }
 
-    if (controlsRel) {
-        await writeUiArtifact({
-            projectRoot,
-            rel: controlsRel,
-            label: `uiControls path '${controlsRel}'`,
-            content: emitter.emitControls(model, controlsRel),
-            written
-        });
-    }
     if (bindRel) {
         await writeUiArtifact({
             projectRoot,
@@ -356,7 +341,6 @@ async function emitUiArtifacts(options: {
             rel: previewRel,
             label: `uiPreview path '${previewRel}'`,
             content: emitter.emitPreview(model, previewRel, {
-                controlsPath: controlsRel,
                 bindPath: bindRel
             }),
             written

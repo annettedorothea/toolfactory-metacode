@@ -4,7 +4,12 @@ function dueDayKey(dueDate: string): string {
     return dueDate.length >= 10 ? dueDate.slice(0, 10) : dueDate;
 }
 
-export function todoItem(args: { item?: Record<string, unknown> } = {}): string {
+export function todoItem(
+    args: {
+        item?: Record<string, unknown>;
+        views?: Record<string, Record<string, unknown>>;
+    } = {}
+): string {
     const item = args.item ?? {};
     const created = String(item.createdDateTime ?? '');
     const createdMeta = `<span class="created-meta">${escapeAttr(

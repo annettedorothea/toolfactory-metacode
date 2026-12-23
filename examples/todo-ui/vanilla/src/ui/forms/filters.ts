@@ -1,4 +1,6 @@
-import * as slots from '../generated/forms/filtersSlots.js';
+import { filtersAll } from '../controls/filters.all.js';
+import { filtersOpen } from '../controls/filters.open.js';
+import { filtersDone } from '../controls/filters.done.js';
 
 export function renderFilters(
     args: {
@@ -8,9 +10,9 @@ export function renderFilters(
     const filter = String(args.views?.routeView?.filter ?? 'all');
     return `<form data-ui="filters">
       <ul class="filters">
-        <li>${slots.allSlot({ class: filter === 'all' ? 'selected' : '' })}</li>
-        <li>${slots.openSlot({ class: filter === 'open' ? 'selected' : '' })}</li>
-        <li>${slots.doneSlot({ class: filter === 'done' ? 'selected' : '' })}</li>
+        <li>${filtersAll({ class: filter === 'all' ? 'selected' : '' })}</li>
+        <li>${filtersOpen({ class: filter === 'open' ? 'selected' : '' })}</li>
+        <li>${filtersDone({ class: filter === 'done' ? 'selected' : '' })}</li>
       </ul>
     </form>`;
 }

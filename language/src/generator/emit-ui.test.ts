@@ -94,14 +94,13 @@ form newTodo {
             ui: loaded.ui
         });
 
-        const controls = await readFile(path.join(root, 'src/ui/generated/controls.ts'), 'utf8');
+        await assert.rejects(() => access(path.join(root, 'src/ui/generated/controls.ts')));
+        await assert.rejects(() =>
+            access(path.join(root, 'src/ui/generated/forms/newTodoSlots.ts'))
+        );
         const bind = await readFile(path.join(root, 'src/ui/generated/bindUi.ts'), 'utf8');
         const preview = await readFile(path.join(root, 'src/ui/generated/preview.ts'), 'utf8');
         const view = await readFile(path.join(root, 'src/ui/generated/view.ts'), 'utf8');
-        assert.match(controls, /export function htmlDeleteTodo/);
-        assert.match(controls, /renderNewTodo/);
-        assert.match(controls, /from '\.\.\/controls\/deleteTodo\.js'/);
-        assert.match(controls, /export function htmlItemsLeft/);
         assert.match(bind, /modules.todos.deleteTodo/);
         assert.match(bind, /modules.todos.clearDone\(\{\}\)/);
         assert.match(bind, /itemField/);
@@ -114,7 +113,8 @@ form newTodo {
         assert.match(view, /data-list="todo"/);
         assert.match(view, /todoView.visibleTodos/);
         assert.match(view, /todoView.itemsLeftLabel/);
-        assert.match(view, /htmlItemsLeft/);
+        assert.match(view, /from '\.\.\/controls\/itemsLeft\.js'/);
+        assert.match(view, /itemsLeft\(\{ views,/);
         assert.match(view, /<hr>/);
         const textField = await readFile(path.join(root, 'src/ui/widgets/textField.ts'), 'utf8');
         assert.match(textField, /export function textField/);
@@ -133,21 +133,18 @@ form newTodo {
         );
         assert.match(description, /export function newTodoDescription/);
         await assert.rejects(() => access(path.join(root, 'src/ui/uikit.css')));
-        const slots = await readFile(
-            path.join(root, 'src/ui/generated/forms/newTodoSlots.ts'),
-            'utf8'
-        );
-        assert.match(slots, /descriptionSlot/);
-        assert.match(slots, /newTodoDescription/);
-        assert.match(slots, /submitSlot/);
-        assert.doesNotMatch(slots, /data-widget/);
-        assert.match(view, /htmlToggleTodo\(\{ views, checked:/);
+        assert.match(view, /toggleTodo\(\{ views, checked:/);
+        assert.match(view, /renderNewTodo\(/);
         assert.match(view, /data-item-id=/);
         assert.match(view, /data-item-done=/);
         assert.doesNotMatch(view, /data-query-/);
         assert.doesNotMatch(view, /categoryItem/);
+        assert.doesNotMatch(view, /htmlToggleTodo/);
         const layout = await readFile(path.join(root, 'src/ui/forms/newTodo.ts'), 'utf8');
         assert.match(layout, /renderNewTodo/);
+        assert.match(layout, /newTodoDescription\(\{ value: args.description \}\)/);
+        assert.match(layout, /<button type="submit">newTodo<\/button>/);
         assert.match(layout, /views\?:/);
+        assert.doesNotMatch(layout, /slots/);
     });
 });

@@ -190,7 +190,7 @@ list todo from todoView.visibleTodos {
 - Command params: `(param from source)`. Sources: `event.value` / `event.keyCode` / `event.checked`, `form.<field>`, `control.<param>`, query or list-item paths (`todo.id`), literals. Store lookups stay on the server.
 - `custom` is a per-control hand file under `src/ui/controls/` (Todo: `todoItem`, `categoryItem`, `itemsLeft`). Display-only customs may omit events when they declare `label from`. `if` is a small conditional for edit vs view.
 - Basic widgets (`button`, `textField`, `datePicker`, `checkbox`, `custom`) emit HTML from passed attrs. Label, class, placeholder live in the control file, not in `.ui`.
-- Generate: always `src/ui/generated/{controls,bindUi,preview,view}.ts` + form slots; once (hand-editable) `src/ui/widgets/{attrs,textField,datePicker,checkbox,button}.ts`, `src/ui/controls/*`, and `src/ui/forms/*`. Override generated paths with `uiControls` / `uiBind` / `uiPreview` in local `metacode.config.json`.
+- Generate: always `src/ui/generated/{bindUi,preview,view}.ts`; once (hand-editable) `src/ui/widgets/{attrs,textField,datePicker,checkbox,button}.ts`, `src/ui/controls/*`, and `src/ui/forms/*`. Form layouts and the preview view import the control files. Preview passes `views` (and `item` in lists) into each control and form. Override generated paths with `uiBind` / `uiPreview` in local `metacode.config.json`.
 - Preview host (`preview.html` + `previewMain.ts`) stays handwritten: it wires this app’s store, `history: false`, and bootstrap. Generate writes `preview.ts` / `view.ts`. App and preview load `styles.css`. Route commands run, `setRoute` skips `pushState`, address stays `/preview.html`.
 
 ### `.api` (HTTP)

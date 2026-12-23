@@ -1,4 +1,5 @@
-import * as slots from '../generated/forms/editTodoSlots.js';
+import { editTodoDescription } from '../controls/editTodo.description.js';
+import { editTodoDueDate } from '../controls/editTodo.dueDate.js';
 import { escapeAttr } from '../escape.js';
 
 export function renderEditTodo(
@@ -6,13 +7,14 @@ export function renderEditTodo(
         description?: string;
         dueDate?: string;
         item?: Record<string, unknown>;
+        views?: Record<string, Record<string, unknown>>;
     } = {}
 ): string {
     const todoId = args.item?.id != null ? String(args.item.id) : '';
     const param = todoId.length > 0 ? ` data-param-todo-id="${escapeAttr(todoId)}"` : '';
     return `<form data-ui="editTodo" class="edit-row"${param}>
-      ${slots.descriptionSlot({ value: args.description })}
-      ${slots.dueDateSlot({ value: args.dueDate })}
-      ${slots.submitSlot({ label: 'Save', class: 'submit-hidden' })}
+      ${editTodoDescription({ value: args.description })}
+      ${editTodoDueDate({ value: args.dueDate })}
+      <button type="submit" class="submit-hidden">Save</button>
     </form>`;
 }

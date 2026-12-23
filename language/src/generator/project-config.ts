@@ -5,7 +5,6 @@ import { parseDevMcpCatalogConfig, type DevMcpCatalogConfig } from './emit-dev-m
 export type ProjectConfig = {
     openapi?: string;
     client?: string;
-    uiControls?: string;
     uiBind?: string;
     uiPreview?: string;
     devMcpCatalog?: DevMcpCatalogConfig;
@@ -29,7 +28,6 @@ export async function loadProjectConfig(projectRoot: string): Promise<ProjectCon
     return {
         openapi: optionalPath(cfg.openapi, 'openapi'),
         client: optionalPath(cfg.client, 'client'),
-        uiControls: optionalPath(cfg.uiControls, 'uiControls'),
         uiBind: optionalPath(cfg.uiBind, 'uiBind'),
         uiPreview: optionalPath(cfg.uiPreview, 'uiPreview'),
         devMcpCatalog: parseDevMcpCatalogConfig(raw)

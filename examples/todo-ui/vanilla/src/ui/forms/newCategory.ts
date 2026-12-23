@@ -1,8 +1,10 @@
-import * as slots from '../generated/forms/newCategorySlots.js';
+import { newCategoryName } from '../controls/newCategory.name.js';
 
-export function renderNewCategory(args: { name?: string } = {}): string {
+export function renderNewCategory(
+    args: { name?: string; views?: Record<string, Record<string, unknown>> } = {}
+): string {
     return `<form data-ui="newCategory">
-      ${slots.nameSlot({ value: args.name })}
-      ${slots.submitSlot({ label: 'Add', class: 'submit-hidden' })}
+      ${newCategoryName({ value: args.name })}
+      <button type="submit" class="submit-hidden">Add</button>
     </form>`;
 }

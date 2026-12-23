@@ -3,7 +3,6 @@ import {
     type Field,
     type UiEvent,
     type UiForm,
-    type UiFormField,
     type UiLeafControl,
     type UiLiteral,
     type UiSource,
@@ -44,13 +43,8 @@ export const UI_FILE_WIDGETS = ['textField', 'datePicker', 'checkbox', 'button']
 const VIEWS_ARG = 'views?: Record<string, Record<string, unknown>>';
 
 export type UiEmitter = {
-    emitControls: (model: UiModel, controlsPath: string) => string;
     emitBind: (model: UiModel, modules: MetacodeFile[], bindPath: string) => string;
-    emitPreview: (
-        model: UiModel,
-        previewPath: string,
-        options?: { controlsPath?: string; bindPath?: string }
-    ) => string;
+    emitPreview: (model: UiModel, previewPath: string, options?: { bindPath?: string }) => string;
     emitView: (model: UiModel, modules: MetacodeFile[], viewPath: string) => string;
     emitWidgetDefault: (kind: WidgetKind) => string;
     emitControlDefault: (
@@ -59,8 +53,7 @@ export type UiEmitter = {
         params: UiLeafControl['params'],
         controlPath: string
     ) => string;
-    emitFormSlots: (form: UiForm, slotsPath: string) => string;
-    emitFormLayout: (form: UiForm, layoutPath: string, slotsPath: string) => string;
+    emitFormLayout: (form: UiForm, layoutPath: string) => string;
 };
 
 export function emitterFor(flavour: string): UiEmitter {
@@ -68,44 +61,13 @@ export function emitterFor(flavour: string): UiEmitter {
         throw new Error(`Unsupported UI flavour '${flavour}'.`);
     }
     return {
-        emitControls,
         emitBind,
         emitPreview,
         emitView,
         emitWidgetDefault,
         emitControlDefault,
-        emitFormSlots,
         emitFormLayout
     };
-}
-
-export function emitControls(model: UiModel, controlsPath: string): string {
-    const leafImports = model.controls
-        .filter(isUiLeafControl)
-        .map((control) => {
-            const fn = controlExportName(control.name);
-            const rel = relativeJs(
-                controlsPath,
-                path.join('src', 'ui', 'controls', `${control.name}.ts`)
-            );
-            return `import { ${fn} } from '${rel}';`;
-        })
-        .join('\n');
-    const formImports = model.controls
-        .filter(isUiForm)
-        .map((form) => {
-            const layoutRel = relativeJs(
-                controlsPath,
-                path.join('src', 'ui', 'forms', `${form.name}.ts`)
-            );
-            return `import { render${pascal(form.name)} } from '${layoutRel}';`;
-        })
-        .join('\n');
-    const factories = model.controls.map((control) => emitFactory(control)).join('\n\n');
-    const imports = [leafImports, formImports].filter((block) => block.length > 0).join('\n');
-    return `${imports}${imports.length > 0 ? '\n' : ''}
-${factories}
-`;
 }
 
 export function emitBind(model: UiModel, modules: MetacodeFile[], bindPath: string): string {
@@ -158,7 +120,7 @@ ${handlers}
 export function emitPreview(
     model: UiModel,
     previewPath: string,
-    options: { controlsPath?: string; bindPath?: string } = {}
+    options: { bindPath?: string } = {}
 ): string {
     const queryLoads = model.queries
         .map(
@@ -393,33 +355,7 @@ export function ${fn}(args: { ${extra.join('; ')} } = {}): string {
 `;
 }
 
-export function emitFormSlots(form: UiForm, slotsPath: string): string {
-    const imports = form.fields
-        .map((field) => {
-            const uiId = `${form.name}.${field.name}`;
-            const fn = controlExportName(uiId);
-            const rel = relativeJs(slotsPath, path.join('src', 'ui', 'controls', `${uiId}.ts`));
-            return `import { ${fn} } from '${rel}';`;
-        })
-        .join('\n');
-    const slots = form.fields.map((field) => emitFieldSlot(form, field)).join('\n\n');
-    const submit = form.events.some((event) => event.event === 'submit')
-        ? `
-
-${escapeHelper()}
-
-export function submitSlot(attrs: { label?: string; class?: string } = {}): string {
-    const label = escapeAttr(attrs.label ?? ${JSON.stringify(form.name)});
-    const cls = attrs.class ? \` class="\${escapeAttr(attrs.class)}"\` : '';
-    return \`<button type="submit"\${cls}>\${label}</button>\`;
-}`
-        : '';
-    return `${imports}${imports.length > 0 ? '\n' : ''}
-${slots}${submit}
-`;
-}
-
-export function emitFormLayout(form: UiForm, layoutPath: string, slotsPath: string): string {
+export function emitFormLayout(form: UiForm, layoutPath: string): string {
     const parts = [
         ...form.params.map((param) => `${param.name}: ${tsOf(param.type)}`),
         ...form.fields
@@ -433,7 +369,14 @@ export function emitFormLayout(form: UiForm, layoutPath: string, slotsPath: stri
     const required = form.params.length > 0;
     const argsType = parts.length > 0 ? `{ ${parts.join('; ')} }` : 'Record<string, never>';
     const argsParam = required ? `args: ${argsType}` : `args: ${argsType} = {}`;
-    const slotsImport = `import * as slots from '${relativeJs(layoutPath, slotsPath)}';`;
+    const fieldImports = form.fields
+        .map((field) => {
+            const uiId = `${form.name}.${field.name}`;
+            const fn = controlExportName(uiId);
+            const rel = relativeJs(layoutPath, path.join('src', 'ui', 'controls', `${uiId}.ts`));
+            return `import { ${fn} } from '${rel}';`;
+        })
+        .join('\n');
     const paramAttrs = form.params
         .map(
             (param) =>
@@ -442,101 +385,27 @@ export function emitFormLayout(form: UiForm, layoutPath: string, slotsPath: stri
         .join('');
     const fieldCalls = form.fields
         .map((field) => {
+            const fn = controlExportName(`${form.name}.${field.name}`);
             if (isTextLikeKind(field.kind)) {
-                return `      \${slots.${field.name}Slot({ value: args.${field.name} })}`;
+                return `      \${${fn}({ value: args.${field.name} })}`;
             }
             if (field.kind === 'checkbox') {
-                return `      \${slots.${field.name}Slot({ checked: args.${field.name} })}`;
+                return `      \${${fn}({ checked: args.${field.name} })}`;
             }
-            return `      \${slots.${field.name}Slot({})}`;
+            return `      \${${fn}({})}`;
         })
         .join('\n');
     const submit = form.events.some((event) => event.event === 'submit')
-        ? `\n      \${slots.submitSlot({})}`
+        ? `\n      <button type="submit">${form.name}</button>`
         : '';
-    return `${slotsImport}
-
-${escapeHelper()}
-
+    const helper = form.params.length > 0 ? `\n${escapeHelper()}\n` : '';
+    return `${fieldImports}${fieldImports.length > 0 ? '\n' : ''}${helper}
 export function render${pascal(form.name)}(${argsParam}): string {
     return \`<form data-ui="${form.name}"${paramAttrs}>
 ${fieldCalls}${submit}
     </form>\`;
 }
 `;
-}
-
-function emitFieldSlot(form: UiForm, field: UiFormField): string {
-    const fn = controlExportName(`${form.name}.${field.name}`);
-    if (field.kind === 'textField') {
-        return `export function ${field.name}Slot(attrs: {
-    value?: string;
-    class?: string;
-    id?: string;
-    placeholder?: string;
-    autofocus?: boolean;
-    list?: string;
-    'aria-label'?: string;
-} = {}): string {
-    return ${fn}(attrs);
-}`;
-    }
-    if (field.kind === 'datePicker') {
-        return `export function ${field.name}Slot(attrs: {
-    value?: string;
-    class?: string;
-    id?: string;
-    'aria-label'?: string;
-} = {}): string {
-    return ${fn}(attrs);
-}`;
-    }
-    if (field.kind === 'checkbox') {
-        return `export function ${field.name}Slot(attrs: {
-    checked?: boolean;
-    class?: string;
-    id?: string;
-    'aria-label'?: string;
-} = {}): string {
-    return ${fn}(attrs);
-}`;
-    }
-    return `export function ${field.name}Slot(attrs: {
-    label?: string;
-    class?: string;
-    id?: string;
-    type?: 'button' | 'submit';
-    'aria-label'?: string;
-} = {}): string {
-    return ${fn}(attrs);
-}`;
-}
-
-function emitFactory(control: UiForm | UiLeafControl): string {
-    if (isUiLeafControl(control)) {
-        return emitLeafFactory(control);
-    }
-    if (isUiForm(control)) {
-        return emitFormFactory(control);
-    }
-    return '';
-}
-
-function emitLeafFactory(control: UiLeafControl): string {
-    const fn = factoryName(control.name);
-    const extra = [
-        ...control.params.map((param) => `${param.name}?: ${tsOf(param.type)}`),
-        'value?: string',
-        'checked?: boolean',
-        'item?: Record<string, unknown>',
-        VIEWS_ARG,
-        'class?: string',
-        'label?: string'
-    ];
-    const argsParam = `args: { ${extra.join('; ')} } = {}`;
-    return `export function ${fn}(${argsParam}): string {
-    return ${controlExportName(control.name)}(args);
-}`;
 }
 
 function controlWidgetCall(kind: WidgetKind, uiId: string, paramAttrs: string): string {
@@ -593,13 +462,6 @@ ${paramAttrs}
         'aria-label': args['aria-label'],
 ${paramAttrs}
     })`;
-}
-
-function emitFormFactory(form: UiForm): string {
-    const fn = factoryName(form.name);
-    return `export function ${fn}(args: Record<string, unknown> = {}): string {
-    return render${pascal(form.name)}(args as never);
-}`;
 }
 
 function dualClickIds(model: UiModel): Set<string> {
@@ -734,14 +596,6 @@ function tsOf(type: string): string {
         return 'boolean';
     }
     return 'string';
-}
-
-function factoryName(name: string): string {
-    return `html${pascal(name)}`;
-}
-
-function factoryImports(controls: Array<UiForm | UiLeafControl>): string {
-    return controls.map((control) => factoryName(control.name)).join(', ');
 }
 
 function kebab(name: string): string {
@@ -891,10 +745,7 @@ function relativeJs(fromFile: string, toFile: string): string {
 }
 
 export function emitView(model: UiModel, modules: MetacodeFile[], viewPath: string): string {
-    const controlsImport = `import { ${factoryImports(model.controls)} } from '${relativeJs(
-        viewPath,
-        path.join('src', 'ui', 'generated', 'controls.ts')
-    )}';`;
+    const controlsImport = viewImports(model, viewPath);
     const queryLoads = model.queries
         .map((query) => `    ${query.name}: Record<string, unknown>;`)
         .join('\n');
@@ -1001,7 +852,7 @@ function leafCall(control: UiLeafControl, lists: import('../ui-model.js').UiList
     if (list) {
         parts.push(`item: ${list.name}`);
     }
-    return `${factoryName(control.name)}({ ${parts.join(', ')} })`;
+    return `${controlExportName(control.name)}({ ${parts.join(', ')} })`;
 }
 
 function formCall(form: UiForm, lists: import('../ui-model.js').UiListScope[]): string {
@@ -1023,7 +874,24 @@ function formCall(form: UiForm, lists: import('../ui-model.js').UiListScope[]): 
     if (list) {
         parts.push(`item: ${list.name}`);
     }
-    return `${factoryName(form.name)}({ ${parts.join(', ')} })`;
+    return `render${pascal(form.name)}({ ${parts.join(', ')} })`;
+}
+
+function viewImports(model: UiModel, viewPath: string): string {
+    return model.controls
+        .map((control) => {
+            if (isUiLeafControl(control)) {
+                const fn = controlExportName(control.name);
+                const rel = relativeJs(
+                    viewPath,
+                    path.join('src', 'ui', 'controls', `${control.name}.ts`)
+                );
+                return `import { ${fn} } from '${rel}';`;
+            }
+            const rel = relativeJs(viewPath, path.join('src', 'ui', 'forms', `${control.name}.ts`));
+            return `import { render${pascal(control.name)} } from '${rel}';`;
+        })
+        .join('\n');
 }
 
 function modelUsesQueryEventPaths(model: UiModel): boolean {

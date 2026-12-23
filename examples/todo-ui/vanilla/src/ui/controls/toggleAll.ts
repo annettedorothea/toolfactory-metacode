@@ -1,6 +1,12 @@
 import { checkbox } from '../widgets/checkbox.js';
 
-export function toggleAll(args: { checked?: boolean; class?: string } = {}): string {
+export function toggleAll(
+    args: {
+        checked?: boolean;
+        class?: string;
+        views?: Record<string, Record<string, unknown>>;
+    } = {}
+): string {
     return checkbox({
         'data-ui': 'toggleAll',
         checked: args.checked,

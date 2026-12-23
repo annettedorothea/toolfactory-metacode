@@ -1,4 +1,6 @@
-import * as slots from '../generated/forms/newTodoSlots.js';
+import { newTodoDescription } from '../controls/newTodo.description.js';
+import { newTodoAssignee } from '../controls/newTodo.assignee.js';
+import { newTodoDueDate } from '../controls/newTodo.dueDate.js';
 import { escapeAttr } from '../escape.js';
 
 export function renderNewTodo(
@@ -11,12 +13,12 @@ export function renderNewTodo(
 ): string {
     const userNames = (args.views?.todoView?.userNames as string[] | undefined) ?? [];
     return `<form data-ui="newTodo" class="new-row">
-      ${slots.descriptionSlot({ value: args.description })}
-      ${slots.assigneeSlot({ value: args.assignee })}
+      ${newTodoDescription({ value: args.description })}
+      ${newTodoAssignee({ value: args.assignee })}
       <datalist id="assigneeSuggestions">
         ${userNames.map((name) => `<option value="${escapeAttr(name)}"></option>`).join('')}
       </datalist>
-      ${slots.dueDateSlot({ value: args.dueDate })}
-      ${slots.submitSlot({ label: 'Add', class: 'submit-hidden' })}
+      ${newTodoDueDate({ value: args.dueDate })}
+      <button type="submit" class="submit-hidden">Add</button>
     </form>`;
 }
