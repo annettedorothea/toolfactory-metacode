@@ -9,7 +9,7 @@ export function mount(root: HTMLElement, modules: CommonsModules): () => void {
         const id = ++paintId;
         const snap = snapshotFocus(root);
         void (async () => {
-            const [route, categories, todos] = await Promise.all([
+            const [routeView, categoryView, todoView] = await Promise.all([
                 modules.commons.routeView({}),
                 modules.categories.categoryView({}),
                 modules.todos.todoView({})
@@ -17,7 +17,7 @@ export function mount(root: HTMLElement, modules: CommonsModules): () => void {
             if (id !== paintId) {
                 return;
             }
-            root.innerHTML = renderApp({ route, categories, todos });
+            root.innerHTML = renderApp({ routeView, categoryView, todoView });
             restoreFocus(root, snap);
         })().catch((error) => {
             console.error('paint failed', error);

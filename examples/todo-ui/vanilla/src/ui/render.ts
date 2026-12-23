@@ -14,36 +14,22 @@ import { renderEditTodo } from './forms/editTodo.js';
 import { renderFilters } from './forms/filters.js';
 
 export type AppViews = {
-    route: Record<string, unknown>;
-    categories: Record<string, unknown>;
-    todos: Record<string, unknown>;
-};
-
-type ViewBag = {
     routeView: Record<string, unknown>;
     categoryView: Record<string, unknown>;
     todoView: Record<string, unknown>;
 };
 
-function viewBag(views: AppViews): ViewBag {
-    return {
-        routeView: views.route,
-        categoryView: views.categories,
-        todoView: views.todos
-    };
-}
-
-function categoryList(views: AppViews, bag: ViewBag): string {
-    const categories = (views.categories.categories as Array<Record<string, unknown>>) ?? [];
-    const editingId = views.categories.editingCategoryId;
-    const editedName = String(views.categories.editedCategoryName ?? '');
+function categoryList(views: AppViews): string {
+    const categories = (views.categoryView.categories as Array<Record<string, unknown>>) ?? [];
+    const editingId = views.categoryView.editingCategoryId;
+    const editedName = String(views.categoryView.editedCategoryName ?? '');
     const rows = categories
         .map((category) => {
             const id = escapeHtml(String(category.categoryId ?? ''));
             const body =
                 editingId === category.categoryId
                     ? editedCategory({ value: editedName })
-                    : `${categoryItem({ item: category, views: bag })}${deleteCategory()}`;
+                    : `${categoryItem({ item: category, views })}${deleteCategory()}`;
             return `<li data-list-item="category" data-item-category-id="${id}">${body}</li>`;
         })
         .join('');
@@ -51,8 +37,8 @@ function categoryList(views: AppViews, bag: ViewBag): string {
 }
 
 function todoList(views: AppViews): string {
-    const todos = (views.todos.visibleTodos as Array<Record<string, unknown>>) ?? [];
-    const editingId = views.todos.editingId;
+    const todos = (views.todoView.visibleTodos as Array<Record<string, unknown>>) ?? [];
+    const editingId = views.todoView.editingId;
     const rows = todos
         .map((todo) => {
             const id = escapeHtml(String(todo.id ?? ''));
@@ -61,8 +47,8 @@ function todoList(views: AppViews): string {
             const body = `${toggleTodo({ checked: Boolean(todo.done) })}${
                 editing
                     ? renderEditTodo({
-                          description: String(views.todos.editedDescription ?? ''),
-                          dueDate: String(views.todos.editedDueDate ?? ''),
+                          description: String(views.todoView.editedDescription ?? ''),
+                          dueDate: String(views.todoView.editedDueDate ?? ''),
                           item: todo
                       })
                     : todoItem({ item: todo })
@@ -74,9 +60,8 @@ function todoList(views: AppViews): string {
 }
 
 export function renderApp(views: AppViews): string {
-    const bag = viewBag(views);
-    const loading = Boolean(views.route.loading);
-    const categoryName = String(views.route.categoryName ?? '');
+    const loading = Boolean(views.routeView.loading);
+    const categoryName = String(views.routeView.categoryName ?? '');
     return `
       <div class="shell" aria-busy="${loading ? 'true' : 'false'}">
         <p class="brand">
@@ -90,26 +75,26 @@ export function renderApp(views: AppViews): string {
         <div class="layout${loading ? ' is-loading' : ''}">
           <aside class="sidebar">
             <p class="sidebar-title">Categories</p>
-            ${categoryList(views, bag)}
-            ${renderNewCategory({ name: String(views.categories.categoryDraft ?? '') })}
+            ${categoryList(views)}
+            ${renderNewCategory({ name: String(views.categoryView.categoryDraft ?? '') })}
           </aside>
           <section class="todoapp">
             <header class="header">
               <h1>todos</h1>
-              ${toggleAll({ checked: Boolean(views.todos.allDone) })}
+              ${toggleAll({ checked: Boolean(views.todoView.allDone) })}
               ${renderNewTodo({
-                  description: String(views.todos.draft ?? ''),
-                  dueDate: String(views.todos.draftDueDate ?? ''),
-                  assignee: String(views.todos.draftAssignee ?? ''),
-                  views: bag
+                  description: String(views.todoView.draft ?? ''),
+                  dueDate: String(views.todoView.draftDueDate ?? ''),
+                  assignee: String(views.todoView.draftAssignee ?? ''),
+                  views
               })}
             </header>
             <section class="main">
               ${todoList(views)}
             </section>
             <footer class="footer">
-              ${itemsLeft({ label: String(views.todos.itemsLeftLabel ?? '') })}
-              ${renderFilters({ views: bag })}
+              ${itemsLeft({ label: String(views.todoView.itemsLeftLabel ?? '') })}
+              ${renderFilters({ views })}
               ${clearDone()}
             </footer>
           </section>
