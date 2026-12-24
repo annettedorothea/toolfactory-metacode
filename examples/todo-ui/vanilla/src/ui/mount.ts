@@ -1,11 +1,12 @@
 import type { CommonsModules } from '../generated/commons/commonsApi.js';
 import { subscribe } from '../adapters/todoStore.js';
+import { scheduleDatePickerPaint } from './datePaint.js';
 import { restoreFocus, snapshotFocus } from './focus.js';
 import { renderApp } from './render.js';
 
 export function mount(root: HTMLElement, modules: CommonsModules): () => void {
     let paintId = 0;
-    const paint = () => {
+    const paintNow = () => {
         const id = ++paintId;
         const snap = snapshotFocus(root);
         void (async () => {
@@ -23,6 +24,7 @@ export function mount(root: HTMLElement, modules: CommonsModules): () => void {
             console.error('paint failed', error);
         });
     };
+    const paint = scheduleDatePickerPaint(root, paintNow);
     paint();
     return subscribe(paint);
 }

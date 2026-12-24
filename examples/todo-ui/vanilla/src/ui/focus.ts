@@ -47,11 +47,7 @@ export function restoreFocus(root: HTMLElement, snap: FocusSnapshot | null): voi
         return;
     }
     match.focus();
-    if (snap.selectionStart != null && snap.selectionEnd != null) {
-        try {
-            match.setSelectionRange(snap.selectionStart, snap.selectionEnd);
-        } catch {
-            /* date inputs reject selection range */
-        }
+    if (match.type !== 'date' && snap.selectionStart != null && snap.selectionEnd != null) {
+        match.setSelectionRange(snap.selectionStart, snap.selectionEnd);
     }
 }

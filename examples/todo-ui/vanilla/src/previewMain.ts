@@ -8,6 +8,7 @@ import {
     uiCatalogs
 } from './ui/generated/preview.js';
 import { escapeHtml } from './ui/escape.js';
+import { scheduleDatePickerPaint } from './ui/datePaint.js';
 import { restoreFocus, snapshotFocus } from './ui/focus.js';
 
 const found = document.querySelector<HTMLElement>('#preview');
@@ -120,7 +121,7 @@ function renderJournal(): void {
         .join('');
 }
 
-async function paint(): Promise<void> {
+async function paintNow(): Promise<void> {
     const id = ++paintId;
     const snap = snapshotFocus(appRoot);
     const catalog = selectedCatalog();
@@ -138,13 +139,17 @@ async function paint(): Promise<void> {
     restoreFocus(appRoot, snap);
 }
 
+const paint = scheduleDatePickerPaint(appRoot, () => {
+    void paintNow();
+});
+
 subscribe(() => {
-    void paint();
+    paint();
 });
 
 async function bootstrap(): Promise<void> {
     await deps.modules.commons.init({ categoryName: 'defaultCategory', filter: 'all' });
-    await paint();
+    await paintNow();
 }
 
 void bootstrap();
