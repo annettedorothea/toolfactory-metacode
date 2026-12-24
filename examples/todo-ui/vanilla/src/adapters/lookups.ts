@@ -17,6 +17,10 @@ export function createCommonsLookups(): CommonsLookups {
         async loading() {
             return appLoading();
         },
+        async error() {
+            const error = getState().error;
+            return error ? { error } : {};
+        },
         async categoryById(categoryId) {
             const category = getState().categories.find((item) => item.categoryId === categoryId);
             if (!category) {

@@ -2,6 +2,8 @@ import { editedCategory } from '../controls/editedCategory.js';
 import { categoryItem } from '../controls/categoryItem.js';
 import { deleteCategory } from '../controls/deleteCategory.js';
 import { renderNewCategory } from '../forms/newCategory.js';
+import { loadingBadge } from '../controls/loadingBadge.js';
+import { errorBanner } from '../controls/errorBanner.js';
 import { renderFilters } from '../forms/filters.js';
 import { renderNewTodo } from '../forms/newTodo.js';
 import { toggleAll } from '../controls/toggleAll.js';
@@ -23,6 +25,7 @@ function escapeAttr(value: string): string {
 export type UiViews = {
     categoryView: Record<string, unknown>;
     routeView: Record<string, unknown>;
+    shellView: Record<string, unknown>;
     todoView: Record<string, unknown>;
 };
 
@@ -46,7 +49,15 @@ export function renderUiCatalog(catalog: string, views: UiViews): string {
       <hr>`;
             break;
         case "commons":
-            body = `      ${renderFilters({ views })}
+            body = `      ${(Boolean(views.shellView.loading)) ? `
+      ${loadingBadge({ views })}
+      ` : ''}
+      <hr>
+      ${(Boolean(views.shellView.error)) ? `
+      ${errorBanner({ views, label: String((views.shellView.error as Record<string, unknown> | null | undefined)?.message ?? '') })}
+      ` : ''}
+      <hr>
+      ${renderFilters({ views })}
       <hr>`;
             break;
         case "todos":

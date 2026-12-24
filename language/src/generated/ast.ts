@@ -31,6 +31,7 @@ export namespace Metacode {
         | "?"
         | "Any"
         | "Boolean"
+        | "CatchError"
         | "DateTime"
         | "Float"
         | "Integer"
@@ -40,6 +41,7 @@ export namespace Metacode {
         | "[]"
         | "]"
         | "call"
+        | "catch"
         | "command"
         | "compute"
         | "effects"
@@ -64,6 +66,7 @@ export namespace Metacode {
     export type AstType = {
         AssignStep: AssignStep
         Call: Call
+        Catch: Catch
         Command: Command
         EffectBinding: EffectBinding
         EffectFunction: EffectFunction
@@ -141,6 +144,7 @@ export namespace MetacodeApi {
         AssignStep: AssignStep
         AuthClause: AuthClause
         Call: Call
+        Catch: Catch
         Command: Command
         DescriptionClause: DescriptionClause
         EffectBinding: EffectBinding
@@ -239,6 +243,7 @@ export namespace MetacodeUi {
     export type AstType = {
         AssignStep: AssignStep
         Call: Call
+        Catch: Catch
         Command: Command
         EffectBinding: EffectBinding
         EffectFunction: EffectFunction
@@ -413,7 +418,7 @@ export function isAuthClause(item: unknown): item is AuthClause {
 }
 
 export interface Call extends langium.AstNode {
-    readonly $container: On;
+    readonly $container: Catch | On;
     readonly $type: 'Call';
     targets: Array<FollowTarget>;
 }
@@ -427,9 +432,29 @@ export function isCall(item: unknown): item is Call {
     return reflection.isInstance(item, Call.$type);
 }
 
+export interface Catch extends langium.AstNode {
+    readonly $container: Command;
+    readonly $type: 'Catch';
+    call?: Call;
+    effects: Array<EffectBinding>;
+    spawn?: Spawn;
+}
+
+export const Catch = {
+    $type: 'Catch',
+    call: 'call',
+    effects: 'effects',
+    spawn: 'spawn'
+} as const;
+
+export function isCatch(item: unknown): item is Catch {
+    return reflection.isInstance(item, Catch.$type);
+}
+
 export interface Command extends langium.AstNode {
     readonly $container: MetacodeFile;
     readonly $type: 'Command';
+    catch?: Catch;
     name: string;
     outcomes: Array<On>;
     params: Array<Field>;
@@ -440,6 +465,7 @@ export interface Command extends langium.AstNode {
 
 export const Command = {
     $type: 'Command',
+    catch: 'catch',
     name: 'name',
     outcomes: 'outcomes',
     params: 'params',
@@ -468,7 +494,7 @@ export function isDescriptionClause(item: unknown): item is DescriptionClause {
 }
 
 export interface EffectBinding extends langium.AstNode {
-    readonly $container: On;
+    readonly $container: Catch | On;
     readonly $type: 'EffectBinding';
     bagName?: string;
     bagType?: TypeExpr;
@@ -905,7 +931,7 @@ export function isPrimaryType(item: unknown): item is PrimaryType {
 export interface Primitive extends langium.AstNode {
     readonly $container: TypeExpr;
     readonly $type: 'Primitive';
-    kind: 'Any' | 'Boolean' | 'DateTime' | 'Float' | 'Integer' | 'String';
+    kind: 'Any' | 'Boolean' | 'CatchError' | 'DateTime' | 'Float' | 'Integer' | 'String';
 }
 
 export const Primitive = {
@@ -941,7 +967,7 @@ export function isQuery(item: unknown): item is Query {
 }
 
 export interface Spawn extends langium.AstNode {
-    readonly $container: On;
+    readonly $container: Catch | On;
     readonly $type: 'Spawn';
     targets: Array<FollowTarget>;
 }
@@ -989,7 +1015,7 @@ export interface TypeDecl extends langium.AstNode {
     readonly $container: MetacodeFile;
     readonly $type: 'TypeDecl';
     fields: Array<Field>;
-    name: string;
+    name: TypeName;
 }
 
 export const TypeDecl = {
@@ -1017,6 +1043,12 @@ export const TypeExpr = {
 
 export function isTypeExpr(item: unknown): item is TypeExpr {
     return reflection.isInstance(item, TypeExpr.$type);
+}
+
+export type TypeName = 'Any' | 'Boolean' | 'CatchError' | 'DateTime' | 'Float' | 'Integer' | 'String' | string;
+
+export function isTypeName(item: unknown): item is TypeName {
+    return item === 'String' || item === 'Boolean' || item === 'Integer' || item === 'Float' || item === 'DateTime' || item === 'Any' || item === 'CatchError' || (typeof item === 'string' && (/[_a-zA-Z][\w_]*/.test(item)));
 }
 
 export interface UiBinding extends langium.AstNode {
@@ -1375,13 +1407,13 @@ export function isUiParam(item: unknown): item is UiParam {
 export interface UiPath extends langium.AstNode {
     readonly $container: UiBinding | UiDisplay | UiIf;
     readonly $type: 'UiPath';
-    field: UiIdent;
+    fields: Array<UiIdent>;
     head: string;
 }
 
 export const UiPath = {
     $type: 'UiPath',
-    field: 'field',
+    fields: 'fields',
     head: 'head'
 } as const;
 
@@ -1512,9 +1544,32 @@ export class MetacodeAstReflection extends langium.AbstractAstReflection {
             },
             superTypes: []
         },
+        Catch: {
+            name: Catch.$type,
+            properties: {
+                call: {
+                    name: Catch.call,
+                    optional: true
+                },
+                effects: {
+                    name: Catch.effects,
+                    defaultValue: [],
+                    optional: true
+                },
+                spawn: {
+                    name: Catch.spawn,
+                    optional: true
+                }
+            },
+            superTypes: []
+        },
         Command: {
             name: Command.$type,
             properties: {
+                catch: {
+                    name: Command.catch,
+                    optional: true
+                },
                 name: {
                     name: Command.name
                 },
@@ -2269,8 +2324,9 @@ export class MetacodeAstReflection extends langium.AbstractAstReflection {
         UiPath: {
             name: UiPath.$type,
             properties: {
-                field: {
-                    name: UiPath.field
+                fields: {
+                    name: UiPath.fields,
+                    defaultValue: []
                 },
                 head: {
                     name: UiPath.head

@@ -146,4 +146,60 @@ query names(): { names: String[] } {
             /\} catch \(error\) \{\n {8}try \{\n {12}await journal\('failed', \{ error \}\);\n {8}\} catch \{\n {8}\}\n {8}throw error;/
         );
     });
+
+    it('runs catch after failed journal, fills error bag fields, then rethrows', async () => {
+        const projectRoot = await mkdtemp(path.join(os.tmpdir(), 'metacode-command-catch-'));
+        await writeFile(
+            path.join(projectRoot, 'package.json'),
+            JSON.stringify({ name: 'command-catch-fixture', version: '0.0.1' })
+        );
+        await writeFile(
+            path.join(projectRoot, 'demo.mcode'),
+            `module demo
+version v1
+command showError(error: CatchError) {
+  on success {
+  }
+}
+command start() {
+  on success {
+  }
+  catch {
+    call [showError]
+  }
+}
+`
+        );
+        const loaded = await loadMetacodePaths([projectRoot]);
+        assert.equal(loaded.modules.length, 1);
+        await generateProject({ projectRoot, modules: loaded.modules });
+        const start = await readFile(
+            path.join(projectRoot, 'src/generated/demo/commands/start.ts'),
+            'utf8'
+        );
+        const failedIdx = start.indexOf("await journal('failed', { error });");
+        const messageIdx = start.indexOf(
+            'message: error instanceof Error ? error.message : String(error)'
+        );
+        const callIdx = start.indexOf(
+            'await deps.modules.demo.showError({ error: bag.error! }, { timestamp: bag.timestamp, credential: bag.credential });'
+        );
+        const throwIdx = start.lastIndexOf('throw error;');
+        assert.ok(failedIdx >= 0);
+        assert.ok(messageIdx > failedIdx);
+        const assignIdx = start.indexOf('bag.error = caught;');
+        assert.ok(assignIdx > messageIdx);
+        assert.ok(callIdx > assignIdx);
+        assert.ok(throwIdx > callIdx);
+        assert.match(start, /const caught: CatchError = \{/);
+        assert.match(start, /typeof caughtError\.status === 'number'/);
+        assert.match(start, /typeof caughtError\.kind === 'string'/);
+        assert.match(start, /caught\.code = String\(caughtError\.code\)/);
+        const types = await readFile(
+            path.join(projectRoot, 'src/generated/demo/demoTypes.ts'),
+            'utf8'
+        );
+        assert.match(types, /export type CatchError = \{/);
+        assert.match(types, /error\?: CatchError/);
+    });
 });

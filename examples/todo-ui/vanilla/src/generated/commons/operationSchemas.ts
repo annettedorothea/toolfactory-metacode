@@ -1,5 +1,31 @@
 export const namedSchemas = 
-{} as const;
+{
+    "ErrorLookup": {
+        "type": "object",
+        "properties": {
+            "error": {
+                "type": "object",
+                "properties": {
+                    "message": {
+                        "type": "string"
+                    },
+                    "status": {
+                        "type": "integer"
+                    },
+                    "kind": {
+                        "type": "string"
+                    },
+                    "code": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "message"
+                ]
+            }
+        }
+    }
+} as const;
 
 export const operationSchemas = 
 {
@@ -63,6 +89,42 @@ export const operationSchemas =
             ]
         }
     },
+    "showError": {
+        "input": {
+            "type": "object",
+            "properties": {
+                "error": {
+                    "type": "object",
+                    "properties": {
+                        "message": {
+                            "type": "string"
+                        },
+                        "status": {
+                            "type": "integer"
+                        },
+                        "kind": {
+                            "type": "string"
+                        },
+                        "code": {
+                            "type": "string"
+                        }
+                    },
+                    "required": [
+                        "message"
+                    ]
+                }
+            },
+            "required": [
+                "error"
+            ]
+        }
+    },
+    "clearError": {
+        "input": {
+            "type": "object",
+            "properties": {}
+        }
+    },
     "routeView": {
         "input": {
             "type": "object",
@@ -79,15 +141,48 @@ export const operationSchemas =
                 },
                 "filter": {
                     "type": "string"
-                },
-                "loading": {
-                    "type": "boolean"
                 }
             },
             "required": [
                 "categoryId",
                 "categoryName",
-                "filter",
+                "filter"
+            ]
+        }
+    },
+    "shellView": {
+        "input": {
+            "type": "object",
+            "properties": {}
+        },
+        "output": {
+            "type": "object",
+            "properties": {
+                "loading": {
+                    "type": "boolean"
+                },
+                "error": {
+                    "type": "object",
+                    "properties": {
+                        "message": {
+                            "type": "string"
+                        },
+                        "status": {
+                            "type": "integer"
+                        },
+                        "kind": {
+                            "type": "string"
+                        },
+                        "code": {
+                            "type": "string"
+                        }
+                    },
+                    "required": [
+                        "message"
+                    ]
+                }
+            },
+            "required": [
                 "loading"
             ]
         }

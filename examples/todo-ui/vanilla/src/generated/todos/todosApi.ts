@@ -1,3 +1,4 @@
+import type { CommonsApi } from '../commons/commonsApi.js';
 import { reloadTodos, type ReloadTodosCallOptions } from './commands/reloadTodos.js';
 import { loadUserNames, type LoadUserNamesCallOptions } from './commands/loadUserNames.js';
 import { newTodoChanged, type NewTodoChangedCallOptions } from './commands/newTodoChanged.js';
@@ -44,6 +45,7 @@ export type TodosApi = {
 
 export type TodosModules = {
     todos: TodosApi
+    commons: CommonsApi
 };
 
 export function createTodosApi(deps: TodosDispatchDeps): TodosApi {

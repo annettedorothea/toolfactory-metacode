@@ -11,6 +11,7 @@ import {
     type Call,
     type Spawn,
     type Command,
+    type Catch,
     type LookupFunction,
     type On,
     type Pin,
@@ -33,6 +34,7 @@ import {
     isNamedType,
     isPrimitive
 } from './generated/ast.js';
+import { CATCH_BAG_FIELDS, CATCH_ERROR_SIGNATURE, catchErrorField } from './catch-bag.js';
 import { matchCommandReturn } from './return-bag.js';
 import { pinSignature, typeSignature } from './type-signature.js';
 
@@ -44,6 +46,7 @@ export function registerValidationChecks(services: MetacodeServices) {
         Command: validator.checkCommand,
         Query: validator.checkQuery,
         On: validator.checkOn,
+        Catch: validator.checkCatch,
         TypeDecl: validator.checkTypeDecl,
         TypeBody: validator.checkTypeBody,
         EffectFunction: validator.checkEffectFunction,
@@ -71,7 +74,8 @@ const RESERVED_TYPE_NAMES = new Set([
     'Journal',
     'JournalStage',
     'Runtime',
-    'Transaction'
+    'Transaction',
+    'CatchError'
 ]);
 
 export class MetacodeValidator {
@@ -182,6 +186,7 @@ export class MetacodeValidator {
         this.reportDuplicateBagNames(base, accept);
         this.checkAssignSteps(command.steps, base, accept);
         this.checkEffectBagBindings(command, base, accept);
+        this.checkCatchBagFields(command, base, accept);
 
         const outcomeNames = new Map<string, On>();
         for (const outcome of command.outcomes) {
@@ -247,6 +252,26 @@ export class MetacodeValidator {
 
         this.checkFollowTargets(outcome.call, command, bag, 'Call', accept);
         this.checkFollowTargets(outcome.spawn, command, bag, 'Spawn', accept);
+    };
+
+    checkCatch = (caught: Catch, accept: ValidationAcceptor): void => {
+        const command = caught.$container;
+        const bag = this.catchBag(command);
+
+        for (const binding of caught.effects) {
+            this.checkEffectBinding(binding, bag, accept);
+            if (binding.bagName && binding.bagType) {
+                bag.set(binding.bagName, {
+                    name: binding.bagName,
+                    signature: typeSignature(binding.bagType),
+                    optional: true,
+                    node: binding
+                });
+            }
+        }
+
+        this.checkFollowTargets(caught.call, command, bag, 'Call', accept);
+        this.checkFollowTargets(caught.spawn, command, bag, 'Spawn', accept);
     };
 
     private checkFollowTargets(
@@ -323,8 +348,8 @@ export class MetacodeValidator {
     }
 
     private checkCallCycles(command: Command, accept: ValidationAcceptor): void {
-        for (const outcome of command.outcomes) {
-            const call = outcome.call;
+        const calls = [...command.outcomes.map((outcome) => outcome.call), command.catch?.call];
+        for (const call of calls) {
             if (!call) {
                 continue;
             }
@@ -361,6 +386,12 @@ export class MetacodeValidator {
                 }
             }
         }
+        for (const followTarget of current.catch?.call?.targets ?? []) {
+            const target = followTarget.command.ref;
+            if (target && this.reachesCommand(target, goal, stack)) {
+                return true;
+            }
+        }
         stack.delete(current);
         return false;
     }
@@ -371,43 +402,117 @@ export class MetacodeValidator {
         accept: ValidationAcceptor
     ): void {
         const occupied = new Map(base.map((entry) => [entry.name, entry]));
-        const bindings = new Map<string, { signature: string; node: AstNode }>();
-
-        for (const outcome of command.outcomes) {
-            for (const binding of outcome.effects) {
-                if (!binding.bagName || !binding.bagType) {
-                    continue;
-                }
-                if (RESERVED_BAG_NAMES.has(binding.bagName)) {
-                    accept(
-                        'error',
-                        `'${binding.bagName}' is reserved for the automatic bag and cannot be an effect return.`,
-                        { node: binding, property: 'bagName' }
-                    );
-                }
-                const signature = typeSignature(binding.bagType);
-                const previous = bindings.get(binding.bagName);
-                if (previous) {
-                    if (previous.signature !== signature) {
-                        accept(
-                            'error',
-                            `Effect bag field '${binding.bagName}' has conflicting types ${previous.signature} and ${signature}.`,
-                            { node: binding, property: 'bagName' }
-                        );
-                    }
-                } else {
-                    const collision = occupied.get(binding.bagName);
-                    if (collision) {
-                        accept(
-                            'error',
-                            `Effect bag field '${binding.bagName}' collides with an existing bag field.`,
-                            { node: binding, property: 'bagName' }
-                        );
-                    }
-                    bindings.set(binding.bagName, { signature, node: binding });
+        if (command.catch) {
+            for (const field of CATCH_BAG_FIELDS) {
+                if (!occupied.has(field.name)) {
+                    occupied.set(field.name, {
+                        name: field.name,
+                        signature: field.signature,
+                        optional: true,
+                        node: command.catch
+                    });
                 }
             }
         }
+        const bindings = new Map<string, { signature: string; node: AstNode }>();
+
+        const effectBindings = [
+            ...command.outcomes.flatMap((outcome) => outcome.effects),
+            ...(command.catch?.effects ?? [])
+        ];
+        for (const binding of effectBindings) {
+            if (!binding.bagName || !binding.bagType) {
+                continue;
+            }
+            if (RESERVED_BAG_NAMES.has(binding.bagName)) {
+                accept(
+                    'error',
+                    `'${binding.bagName}' is reserved for the automatic bag and cannot be an effect return.`,
+                    { node: binding, property: 'bagName' }
+                );
+            }
+            const signature = typeSignature(binding.bagType);
+            const previous = bindings.get(binding.bagName);
+            if (previous) {
+                if (previous.signature !== signature) {
+                    accept(
+                        'error',
+                        `Effect bag field '${binding.bagName}' has conflicting types ${previous.signature} and ${signature}.`,
+                        { node: binding, property: 'bagName' }
+                    );
+                }
+            } else {
+                const collision = occupied.get(binding.bagName);
+                if (collision) {
+                    accept(
+                        'error',
+                        `Effect bag field '${binding.bagName}' collides with an existing bag field.`,
+                        { node: binding, property: 'bagName' }
+                    );
+                }
+                bindings.set(binding.bagName, { signature, node: binding });
+            }
+        }
+    }
+
+    private checkCatchBagFields(
+        command: Command,
+        base: BagEntry[],
+        accept: ValidationAcceptor
+    ): void {
+        if (!command.catch) {
+            return;
+        }
+        const occupied = this.occupiedBag(command, base);
+        for (const field of CATCH_BAG_FIELDS) {
+            const existing = occupied.get(field.name);
+            if (existing && existing.signature !== field.signature) {
+                accept(
+                    'error',
+                    `Catch bag field '${field.name}' expects ${field.signature}, bag has ${existing.signature}.`,
+                    { node: command.catch }
+                );
+            }
+        }
+    }
+
+    private occupiedBag(command: Command, base: BagEntry[]): Map<string, BagEntry> {
+        const occupied = new Map(base.map((entry) => [entry.name, entry]));
+        const bindings = [
+            ...command.outcomes.flatMap((outcome) => outcome.effects),
+            ...(command.catch?.effects ?? [])
+        ];
+        for (const binding of bindings) {
+            if (!binding.bagName || !binding.bagType) {
+                continue;
+            }
+            occupied.set(binding.bagName, {
+                name: binding.bagName,
+                signature: typeSignature(binding.bagType),
+                optional: true,
+                node: binding
+            });
+        }
+        return occupied;
+    }
+
+    private catchBag(command: Command): Map<string, BagEntry> {
+        const base = this.baseBag(command.params, command.pins, command.steps, command);
+        const bag = this.occupiedBag(command, base);
+        if (!command.catch) {
+            return bag;
+        }
+        for (const field of CATCH_BAG_FIELDS) {
+            if (!bag.has(field.name)) {
+                bag.set(field.name, {
+                    name: field.name,
+                    signature: field.signature,
+                    optional: true,
+                    node: command.catch
+                });
+            }
+        }
+        return bag;
     }
 
     private checkEffectBinding(
@@ -756,7 +861,7 @@ export class MetacodeValidator {
             }
             return;
         }
-        if (!root.type) {
+        if (!root.type && root.signature !== CATCH_ERROR_SIGNATURE) {
             accept('error', `Bag field '${path[0]}' has no navigable type.`, {
                 node: step,
                 property: 'path'
@@ -764,8 +869,29 @@ export class MetacodeValidator {
             return;
         }
         let current: TypeExpr | undefined = root.type;
+        let currentSig = root.signature;
         for (let i = 1; i < path.length; i++) {
             const seg = path[i]!;
+            if (currentSig === CATCH_ERROR_SIGNATURE) {
+                const field = catchErrorField(seg);
+                if (!field) {
+                    accept('error', `Unknown field '${seg}' on ${CATCH_ERROR_SIGNATURE}.`, {
+                        node: step,
+                        property: 'path'
+                    });
+                    return;
+                }
+                current = undefined;
+                currentSig = field.signature;
+                continue;
+            }
+            if (!current) {
+                accept('error', `Cannot navigate '.${seg}' on non-object type ${currentSig}.`, {
+                    node: step,
+                    property: 'path'
+                });
+                return;
+            }
             const fields = this.typeFields(current);
             if (!fields) {
                 accept(
@@ -784,11 +910,12 @@ export class MetacodeValidator {
                 return;
             }
             current = field.type;
+            currentSig = typeSignature(field.type);
         }
-        if (current && typeSignature(current) !== typeSignature(step.bagType)) {
+        if (currentSig !== typeSignature(step.bagType)) {
             accept(
                 'error',
-                `Bag path yields ${typeSignature(current)}, bag binding declares ${typeSignature(step.bagType)}.`,
+                `Bag path yields ${currentSig}, bag binding declares ${typeSignature(step.bagType)}.`,
                 { node: step, property: 'bagType' }
             );
         }

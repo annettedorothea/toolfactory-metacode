@@ -4,28 +4,42 @@ version v1
 import categories
 import todos
 
+type ErrorLookup {
+  error: CatchError?
+}
+
 lookups {
   categoryId(): String
   categoryName(): String
   filter(): String
   loading(): Boolean
+  error(): ErrorLookup
   categoryById(categoryId: String): categories.Category
 }
 
 effects {
   setRoute(categoryId: String, categoryName: String, filter: String)
+  setError(error: CatchError)
+  unsetError()
 }
 
 query routeView(): {
   categoryId: String
   categoryName: String
   filter: String
-  loading: Boolean
 } {
   categoryId: String = lookups.categoryId
   categoryName: String = lookups.categoryName
   filter: String = lookups.filter
+}
+
+query shellView(): {
+  loading: Boolean
+  error: CatchError?
+} {
   loading: Boolean = lookups.loading
+  found: ErrorLookup = lookups.error
+  error: CatchError = found.error
 }
 
 command init(categoryName: String, filter: String) {
@@ -55,5 +69,17 @@ command selectCategory(categoryId: String) {
   on success {
     setRoute
     call [todos.reloadTodos]
+  }
+}
+
+command showError(error: CatchError) {
+  on success {
+    setError
+  }
+}
+
+command clearError() {
+  on success {
+    unsetError
   }
 }

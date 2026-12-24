@@ -1,6 +1,8 @@
 module todos
 version v1
 
+import commons
+
 type TodoItem {
   id: String
   description: String
@@ -104,6 +106,10 @@ command reloadTodos() {
   on ok {
     setRoute
     setTodos
+    call [commons.clearError]
+  }
+  catch {
+    call [commons.showError]
   }
 }
 
@@ -112,6 +118,10 @@ command loadUserNames() {
   names: String[] = userNamesResult.names
   on ok {
     setUserNames
+    call [commons.clearError]
+  }
+  catch {
+    call [commons.showError]
   }
 }
 
@@ -165,7 +175,10 @@ command submitCreateTodo() {
   created: Boolean = gateways.apiCreateTodo
   on success {
     clearDraft
-    call [reloadTodos]
+    call [reloadTodos, commons.clearError]
+  }
+  catch {
+    call [commons.showError]
   }
 }
 
@@ -175,7 +188,10 @@ command toggleTodo(todoId: String) {
   filter: String = lookups.filter
   toggled: Boolean = gateways.apiToggleTodo
   on success {
-    call [reloadTodos]
+    call [reloadTodos, commons.clearError]
+  }
+  catch {
+    call [commons.showError]
   }
 }
 
@@ -185,7 +201,10 @@ command toggleAll() {
   filter: String = lookups.filter
   toggled: Boolean = gateways.apiToggleAll
   on success {
-    call [reloadTodos]
+    call [reloadTodos, commons.clearError]
+  }
+  catch {
+    call [commons.showError]
   }
 }
 
@@ -243,7 +262,10 @@ command submitUpdateTodo() {
   updated: Boolean = gateways.apiUpdateTodo
   on success {
     endEdit
-    call [reloadTodos]
+    call [reloadTodos, commons.clearError]
+  }
+  catch {
+    call [commons.showError]
   }
 }
 
@@ -253,7 +275,10 @@ command deleteTodo(todoId: String) {
   filter: String = lookups.filter
   deleted: Boolean = gateways.apiDeleteTodo
   on success {
-    call [reloadTodos]
+    call [reloadTodos, commons.clearError]
+  }
+  catch {
+    call [commons.showError]
   }
 }
 
@@ -263,6 +288,9 @@ command clearDone() {
   filter: String = lookups.filter
   cleared: Boolean = gateways.apiClearDone
   on success {
-    call [reloadTodos]
+    call [reloadTodos, commons.clearError]
+  }
+  catch {
+    call [commons.showError]
   }
 }

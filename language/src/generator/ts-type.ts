@@ -31,6 +31,8 @@ function primaryTs(primary: TypeExpr['primary'], homeModule?: string): string {
                 return 'number';
             case 'Any':
                 return 'unknown';
+            case 'CatchError':
+                return 'CatchError';
             default:
                 return 'unknown';
         }
@@ -64,6 +66,17 @@ export function collectNamedTypeRefs(type: TypeExpr, homeModule: string): NamedT
     const found: NamedTypeRef[] = [];
     walkType(type, homeModule, found);
     return found;
+}
+
+export function usesCatchError(type: TypeExpr): boolean {
+    const primary = type.primary;
+    if (isPrimitive(primary)) {
+        return primary.kind === 'CatchError';
+    }
+    if (isTypeBody(primary)) {
+        return primary.fields.some((field) => usesCatchError(field.type));
+    }
+    return false;
 }
 
 function walkType(type: TypeExpr, homeModule: string, found: NamedTypeRef[]): void {

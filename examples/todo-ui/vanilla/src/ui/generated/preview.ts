@@ -20,6 +20,7 @@ export function previewViews(raw: Record<string, unknown>): UiViews {
     return {
         categoryView: (raw["categories.categoryView"] as Record<string, unknown>) ?? {},
         routeView: (raw["commons.routeView"] as Record<string, unknown>) ?? {},
+        shellView: (raw["commons.shellView"] as Record<string, unknown>) ?? {},
         todoView: (raw["todos.todoView"] as Record<string, unknown>) ?? {}
     };
 }
@@ -32,6 +33,7 @@ export async function readPreviewQueries(modules: UiModules): Promise<Record<str
     return {
         "categories.categoryView": await modules.categories.categoryView({}),
         "commons.routeView": await modules.commons.routeView({}),
+        "commons.shellView": await modules.commons.shellView({}),
         "todos.todoView": await modules.todos.todoView({})
     };
 }

@@ -383,6 +383,43 @@
             "lists": [],
             "controls": [
                 {
+                    "id": "loadingBadge",
+                    "name": "loadingBadge",
+                    "kind": "custom",
+                    "allowedEvents": ["click", "dblclick", "change", "input"],
+                    "display": [],
+                    "events": [],
+                    "locator": {
+                        "dataUi": "loadingBadge"
+                    },
+                    "if": [
+                        {
+                            "left": "shellView.loading"
+                        }
+                    ]
+                },
+                {
+                    "id": "errorBanner",
+                    "name": "errorBanner",
+                    "kind": "custom",
+                    "allowedEvents": ["click", "dblclick", "change", "input"],
+                    "display": [
+                        {
+                            "attr": "label",
+                            "from": "shellView.error.message"
+                        }
+                    ],
+                    "events": [],
+                    "locator": {
+                        "dataUi": "errorBanner"
+                    },
+                    "if": [
+                        {
+                            "left": "shellView.error"
+                        }
+                    ]
+                },
+                {
                     "id": "filters",
                     "name": "filters",
                     "kind": "form",
@@ -1611,6 +1648,21 @@
                 {
                     "name": "editedCategoryName",
                     "type": "String"
+                }
+            ]
+        },
+        {
+            "name": "shellView",
+            "module": "commons",
+            "fields": [
+                {
+                    "name": "loading",
+                    "type": "Boolean"
+                },
+                {
+                    "name": "error",
+                    "type": "CatchError",
+                    "optional": true
                 }
             ]
         },

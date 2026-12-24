@@ -17,6 +17,13 @@ export type TodoListResult = {
     todoList: TodoItem[]
 };
 
+export type CatchError = {
+    message: string
+    status?: number
+    kind?: string
+    code?: string
+};
+
 export type BagAuto = {
     id: string
     timestamp: string
@@ -35,6 +42,7 @@ export type ReloadTodosBag = {
     filter?: string
     todosResult?: TodoListResult
     todoList?: TodoItem[]
+    error?: CatchError
 };
 
 export type ReloadTodosOutcome = 'ok';
@@ -46,6 +54,7 @@ export type LoadUserNamesBag = {
     credential?: string
     userNamesResult?: UserNamesResult
     names?: string[]
+    error?: CatchError
 };
 
 export type LoadUserNamesOutcome = 'ok';
@@ -117,6 +126,7 @@ export type SubmitCreateTodoBag = {
     categoryName?: string
     filter?: string
     created?: boolean
+    error?: CatchError
 };
 
 export type SubmitCreateTodoOutcome = 'success';
@@ -131,6 +141,7 @@ export type ToggleTodoBag = {
     categoryName?: string
     filter?: string
     toggled?: boolean
+    error?: CatchError
 };
 
 export type ToggleTodoOutcome = 'success';
@@ -144,6 +155,7 @@ export type ToggleAllBag = {
     categoryName?: string
     filter?: string
     toggled?: boolean
+    error?: CatchError
 };
 
 export type ToggleAllOutcome = 'success';
@@ -218,6 +230,7 @@ export type SubmitUpdateTodoBag = {
     categoryName?: string
     filter?: string
     updated?: boolean
+    error?: CatchError
 };
 
 export type SubmitUpdateTodoOutcome = 'success';
@@ -232,6 +245,7 @@ export type DeleteTodoBag = {
     categoryName?: string
     filter?: string
     deleted?: boolean
+    error?: CatchError
 };
 
 export type DeleteTodoOutcome = 'success';
@@ -245,6 +259,7 @@ export type ClearDoneBag = {
     categoryName?: string
     filter?: string
     cleared?: boolean
+    error?: CatchError
 };
 
 export type ClearDoneOutcome = 'success';

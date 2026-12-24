@@ -1,4 +1,5 @@
 import type { TodosApi } from '../todos/todosApi.js';
+import type { CommonsApi } from '../commons/commonsApi.js';
 import { loadForRoute, type LoadForRouteCallOptions } from './commands/loadForRoute.js';
 import { newCategoryChanged, type NewCategoryChangedCallOptions } from './commands/newCategoryChanged.js';
 import { newCategoryKeyPressed, type NewCategoryKeyPressedCallOptions } from './commands/newCategoryKeyPressed.js';
@@ -32,6 +33,7 @@ export type CategoriesApi = {
 export type CategoriesModules = {
     categories: CategoriesApi
     todos: TodosApi
+    commons: CommonsApi
 };
 
 export function createCategoriesApi(deps: CategoriesDispatchDeps): CategoriesApi {

@@ -13,7 +13,10 @@ Member:
     TypeDecl | Lookups | Effects | Gateways | Command | Query;
 
 TypeDecl:
-    'type' name=ID '{' fields+=Field* '}';
+    'type' name=TypeName '{' fields+=Field* '}';
+
+TypeName returns string:
+    ID | 'String' | 'Boolean' | 'Integer' | 'Float' | 'DateTime' | 'Any' | 'CatchError';
 
 Lookups:
     'lookups' '{' functions+=LookupFunction* '}';
@@ -38,6 +41,7 @@ Command:
         pins+=Pin*
         steps+=(AssignStep | EnsureStep)*
         outcomes+=On+
+        (catch=Catch)?
     '}';
 
 Query:
@@ -75,6 +79,13 @@ On:
         (spawn=Spawn)?
     '}';
 
+Catch:
+    'catch' '{'
+        effects+=EffectBinding*
+        (call=Call)?
+        (spawn=Spawn)?
+    '}';
+
 Call:
     'call' '[' targets+=FollowTarget (',' targets+=FollowTarget)* ']';
 
@@ -97,7 +108,7 @@ PrimaryType:
     Primitive | TypeBody | NamedType;
 
 Primitive:
-    kind=('String' | 'Boolean' | 'Integer' | 'Float' | 'DateTime' | 'Any');
+    kind=('String' | 'Boolean' | 'Integer' | 'Float' | 'DateTime' | 'Any' | 'CatchError');
 
 TypeBody:
     '{' fields+=Field* '}';

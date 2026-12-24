@@ -2,6 +2,16 @@ import commons
 
 flavour vanilla
 
+if shellView.loading {
+  custom loadingBadge {
+  }
+}
+if shellView.error {
+  custom errorBanner {
+    label from shellView.error.message
+  }
+}
+
 form filters {
   button all {
     on click -> commons.changeFilter(filter from "all")

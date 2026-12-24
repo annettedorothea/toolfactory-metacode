@@ -6,7 +6,7 @@ import type { TodosModules } from '../todosApi.js';
 import type { TodosLookups } from '../todosLookups.js';
 import type { TodosEffects } from '../todosEffects.js';
 import type { TodosGateways } from '../todosGateways.js';
-import type { SubmitCreateTodoBag, SubmitCreateTodoOutcome } from '../todosTypes.js';
+import type { SubmitCreateTodoBag, SubmitCreateTodoOutcome, CatchError } from '../todosTypes.js';
 import { BAG_VERSION } from '../todosTypes.js';
 
 const MODULE = 'todos';
@@ -78,12 +78,30 @@ async function runSubmitCreateTodo(
         await journal('done', { outcome });
         if (outcome === 'success') {
             await deps.modules.todos.reloadTodos({}, { timestamp: bag.timestamp, credential: bag.credential });
+            await deps.modules.commons.clearError({}, { timestamp: bag.timestamp, credential: bag.credential });
         }
     } catch (error) {
         try {
             await journal('failed', { error });
         } catch {
         }
+        const caught: CatchError = {
+            message: error instanceof Error ? error.message : String(error)
+        };
+        if (typeof error === 'object' && error !== null) {
+            const caughtError = error as { status?: unknown; kind?: unknown; code?: unknown };
+            if (typeof caughtError.status === 'number') {
+                caught.status = caughtError.status;
+            }
+            if (typeof caughtError.kind === 'string') {
+                caught.kind = caughtError.kind;
+            }
+            if (typeof caughtError.code === 'string' || typeof caughtError.code === 'number') {
+                caught.code = String(caughtError.code);
+            }
+        }
+        bag.error = caught;
+        await deps.modules.commons.showError({ error: bag.error! }, { timestamp: bag.timestamp, credential: bag.credential });
         throw error;
     }
     if (outcome === 'success') {

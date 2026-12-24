@@ -195,6 +195,19 @@ custom unitSelect {
         );
     });
 
+    it('accepts a display-only custom without events or label', async () => {
+        const loaded = await loadUi(`
+import todos
+custom loadingBadge {
+}
+`);
+        assert.equal(
+            hasErrors(loaded.diagnostics),
+            false,
+            loaded.diagnostics.map((d) => d.message).join('\n')
+        );
+    });
+
     it('accepts a custom label from a query field', async () => {
         const loaded = await loadUi(`
 import todos
@@ -248,6 +261,51 @@ button clearDone {
         assert.equal(hasErrors(loaded.diagnostics), true);
         assert.ok(
             loaded.diagnostics.some((d) => d.message.includes("Duplicate control 'clearDone' in '"))
+        );
+    });
+
+    it('accepts nested object paths and truthy object if', async () => {
+        const root = await mkdtemp(path.join(os.tmpdir(), 'metacode-ui-nested-'));
+        await writeFile(
+            path.join(root, 'commons.mcode'),
+            `module commons
+version v1
+type ErrorLookup {
+  error: CatchError?
+}
+lookups {
+  loading(): Boolean
+  error(): ErrorLookup
+}
+query shellView(): {
+  loading: Boolean
+  error: CatchError?
+} {
+  loading: Boolean = lookups.loading
+  found: ErrorLookup = lookups.error
+  error: CatchError = found.error
+}
+`
+        );
+        await writeFile(
+            path.join(root, 'commons.ui'),
+            `import commons
+if shellView.loading {
+  custom loadingBadge {
+  }
+}
+if shellView.error {
+  custom errorBanner {
+    label from shellView.error.message
+  }
+}
+`
+        );
+        const loaded = await loadMetacodePaths([root]);
+        assert.equal(
+            hasErrors(loaded.diagnostics),
+            false,
+            loaded.diagnostics.map((d) => d.message).join('\n')
         );
     });
 

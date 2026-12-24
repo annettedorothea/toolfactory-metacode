@@ -26,7 +26,17 @@ function createSetRoute(history: boolean): CommonsEffects['setRoute'] {
 }
 
 export function createCommonsEffects(history = true): CommonsEffects {
-    return { setRoute: createSetRoute(history) };
+    return {
+        setRoute: createSetRoute(history),
+        async setError({ error }) {
+            getState().error = error;
+            notify();
+        },
+        async unsetError() {
+            getState().error = undefined;
+            notify();
+        }
+    };
 }
 
 export function createCategoriesEffects(history = true): CategoriesEffects {

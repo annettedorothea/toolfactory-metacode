@@ -13,6 +13,13 @@ export type UpdateCategoryResult = {
     category?: Category
 };
 
+export type CatchError = {
+    message: string
+    status?: number
+    kind?: string
+    code?: string
+};
+
 export type BagAuto = {
     id: string
     timestamp: string
@@ -31,6 +38,7 @@ export type LoadForRouteBag = {
     categoriesResult?: CategoriesResult
     categories?: Category[]
     categoryId?: string
+    error?: CatchError
 };
 
 export type LoadForRouteOutcome = 'ok';
@@ -78,6 +86,7 @@ export type SubmitCreateCategoryBag = {
     categoryName?: string
     categoriesResult?: CategoriesResult
     categories?: Category[]
+    error?: CatchError
 };
 
 export type SubmitCreateCategoryOutcome = 'success';
@@ -145,6 +154,7 @@ export type SubmitRenameCategoryBag = {
     categoriesResult?: CategoriesResult
     categories?: Category[]
     categoryName?: string
+    error?: CatchError
 };
 
 export type SubmitRenameCategoryOutcome = 'conflict' | 'success';
@@ -162,6 +172,7 @@ export type RemoveCategoryBag = {
     categories?: Category[]
     categoryName?: string
     categoryId?: string
+    error?: CatchError
 };
 
 export type RemoveCategoryOutcome = 'success';

@@ -34,6 +34,7 @@ import {
     itemFields,
     itemTypeDecl,
     listsOf,
+    pathLast,
     queryField,
     uiModuleName
 } from './ui-model.js';
@@ -138,7 +139,7 @@ export class UiDefinitionProvider extends DefaultDefinitionProvider {
                 return typeDecl ? this.linkTo(typeDecl, part.node) : undefined;
             }
             const itemField = itemFields(modules, arrayField).find(
-                (field) => field.name === path.field
+                (field) => field.name === (path.fields[0] ?? pathLast(path))
             );
             return itemField ? this.linkTo(itemField, part.node) : undefined;
         }
@@ -150,7 +151,7 @@ export class UiDefinitionProvider extends DefaultDefinitionProvider {
         if (part.kind === 'head') {
             return this.linkTo(found.query, part.node);
         }
-        const field = queryField(found.query, path.field);
+        const field = queryField(found.query, path.fields[0] ?? '');
         return field ? this.linkTo(field, part.node) : undefined;
     }
 
@@ -326,12 +327,14 @@ function pathPartAt(
         return undefined;
     }
     const head = firstLeaf(path.$cstNode, path.head);
-    const field = lastLeaf(path.$cstNode, path.field);
     if (head && offset >= head.offset && offset <= head.end) {
         return { kind: 'head', node: head };
     }
-    if (field && offset >= field.offset && offset <= field.end) {
-        return { kind: 'field', node: field };
+    for (const field of path.fields) {
+        const leaf = lastLeaf(path.$cstNode, field);
+        if (leaf && offset >= leaf.offset && offset <= leaf.end) {
+            return { kind: 'field', node: leaf };
+        }
     }
     return undefined;
 }

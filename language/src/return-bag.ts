@@ -4,6 +4,7 @@ import {
     type EffectFunction,
     isTypeBody
 } from './generated/ast.js';
+import { CATCH_BAG_FIELDS } from './catch-bag.js';
 import { typeSignature } from './type-signature.js';
 
 export type ReturnProblem = {
@@ -25,20 +26,22 @@ export type EffectBagField = {
 
 export function effectBagFields(command: Command): EffectBagField[] {
     const byName = new Map<string, EffectBagField>();
-    for (const outcome of command.outcomes) {
-        for (const binding of outcome.effects) {
-            const effect = binding.effect.ref;
-            if (!effect || !binding.bagName || !binding.bagType) {
-                continue;
-            }
-            if (!byName.has(binding.bagName)) {
-                byName.set(binding.bagName, {
-                    bagName: binding.bagName,
-                    signature: typeSignature(binding.bagType),
-                    effect,
-                    binding
-                });
-            }
+    const bindings = [
+        ...command.outcomes.flatMap((outcome) => outcome.effects),
+        ...(command.catch?.effects ?? [])
+    ];
+    for (const binding of bindings) {
+        const effect = binding.effect.ref;
+        if (!effect || !binding.bagName || !binding.bagType) {
+            continue;
+        }
+        if (!byName.has(binding.bagName)) {
+            byName.set(binding.bagName, {
+                bagName: binding.bagName,
+                signature: typeSignature(binding.bagType),
+                effect,
+                binding
+            });
         }
     }
     return [...byName.values()];
@@ -70,6 +73,14 @@ export function commandBagSignatures(command: Command): BagFieldSig[] {
     }
     for (const field of effectBagFields(command)) {
         fields.push({ name: field.bagName, signature: field.signature });
+    }
+    if (command.catch) {
+        const names = new Set(fields.map((field) => field.name));
+        for (const field of CATCH_BAG_FIELDS) {
+            if (!names.has(field.name)) {
+                fields.push({ name: field.name, signature: field.signature });
+            }
+        }
     }
     return fields;
 }

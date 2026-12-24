@@ -18,6 +18,7 @@ import {
     isNamedType,
     isPrimitive,
     isQuery,
+    isTypeBody,
     isTypeDecl,
     isUiControlSource,
     isUiEventSource,
@@ -31,8 +32,10 @@ import {
 } from './generated/ast.js';
 import { unquoteApiString } from './api-text.js';
 import { indexModules } from './api-model.js';
+import { CATCH_ERROR_FIELDS } from './catch-bag.js';
 
 export type UiValueType = 'String' | 'Integer' | 'Boolean';
+export type UiPathKind = UiValueType | 'Object';
 
 export type DomainCommand = {
     name: string;
@@ -303,27 +306,72 @@ export function literalType(literal: UiLiteral): UiValueType | undefined {
     return undefined;
 }
 
+export function pathText(path: UiPath): string {
+    return [path.head, ...path.fields].join('.');
+}
+
+export function pathLast(path: UiPath): string {
+    return path.fields[path.fields.length - 1] ?? '';
+}
+
 export function pathType(
     path: UiPath,
     modules: MetacodeFile[],
     imported: string[],
     lists: UiListScope[]
 ): UiValueType | undefined {
-    const list = [...lists].reverse().find((entry) => entry.name === path.head);
-    if (list) {
-        const found = findQuery(modules, imported, list.query);
-        const arrayField = found ? queryField(found.query, list.field) : undefined;
-        if (!found || !arrayField) {
+    const kind = pathKind(path, modules, imported, lists);
+    return kind === 'Object' ? undefined : kind;
+}
+
+export function pathKind(
+    path: UiPath,
+    modules: MetacodeFile[],
+    imported: string[],
+    lists: UiListScope[]
+): UiPathKind | undefined {
+    const start = pathStartField(path, modules, imported, lists);
+    if (!start) {
+        return undefined;
+    }
+    let current: PathCursor = start;
+    for (let i = 1; i < path.fields.length; i++) {
+        const next = objectField(current, path.fields[i]!, modules);
+        if (!next) {
             return undefined;
         }
-        const itemField = itemFields(modules, arrayField).find(
-            (field) => field.name === path.field
-        );
-        return itemField ? primitiveUiType(itemField) : undefined;
+        current = next;
     }
-    const found = findQuery(modules, imported, path.head);
-    const field = found ? queryField(found.query, path.field) : undefined;
-    return field ? primitiveUiType(field) : undefined;
+    return cursorKind(current);
+}
+
+export function pathObjectFields(
+    path: Pick<UiPath, 'head' | 'fields'>,
+    modules: MetacodeFile[],
+    imported: string[],
+    lists: UiListScope[]
+): Array<{ name: string; detail: string }> {
+    if (path.fields.length === 0) {
+        return pathHeadFields(path.head, modules, imported, lists);
+    }
+    const start = pathStartField(
+        { head: path.head, fields: path.fields } as UiPath,
+        modules,
+        imported,
+        lists
+    );
+    if (!start) {
+        return [];
+    }
+    let current: PathCursor = start;
+    for (let i = 1; i < path.fields.length; i++) {
+        const next = objectField(current, path.fields[i]!, modules);
+        if (!next) {
+            return [];
+        }
+        current = next;
+    }
+    return cursorFields(current, modules);
 }
 
 export function sourceType(
@@ -520,4 +568,164 @@ export function listsOf(node: { $container?: unknown }): UiListScope[] {
         current = current.$container as { $container?: unknown } | undefined;
     }
     return lists;
+}
+
+type PathCursor =
+    | { kind: 'field'; field: Field }
+    | { kind: 'catch'; name: string; signature: string; optional: boolean };
+
+function pathStartField(
+    path: UiPath,
+    modules: MetacodeFile[],
+    imported: string[],
+    lists: UiListScope[]
+): PathCursor | undefined {
+    const first = path.fields[0];
+    if (!first) {
+        return undefined;
+    }
+    const list = [...lists].reverse().find((entry) => entry.name === path.head);
+    if (list) {
+        const found = findQuery(modules, imported, list.query);
+        const arrayField = found ? queryField(found.query, list.field) : undefined;
+        if (!found || !arrayField) {
+            return undefined;
+        }
+        const itemField = itemFields(modules, arrayField).find((field) => field.name === first);
+        return itemField ? { kind: 'field', field: itemField } : undefined;
+    }
+    const found = findQuery(modules, imported, path.head);
+    const field = found ? queryField(found.query, first) : undefined;
+    return field ? { kind: 'field', field } : undefined;
+}
+
+function objectField(
+    current: PathCursor,
+    name: string,
+    modules: MetacodeFile[]
+): PathCursor | undefined {
+    if (current.kind === 'catch') {
+        return undefined;
+    }
+    if (fieldIsArray(current.field)) {
+        return undefined;
+    }
+    const primary = current.field.type.primary;
+    if (isPrimitive(primary) && primary.kind === 'CatchError') {
+        const field = CATCH_ERROR_FIELDS.find((entry) => entry.name === name);
+        return field
+            ? {
+                  kind: 'catch',
+                  name: field.name,
+                  signature: field.signature,
+                  optional: field.optional
+              }
+            : undefined;
+    }
+    const fields = objectFields(current.field, modules);
+    const field = fields.find((entry) => entry.name === name);
+    return field ? { kind: 'field', field } : undefined;
+}
+
+function objectFields(field: Field, modules: MetacodeFile[]): Field[] {
+    if (field.type.arrays.length > 0) {
+        return [];
+    }
+    const primary = field.type.primary;
+    if (isTypeBody(primary)) {
+        return primary.fields;
+    }
+    if (isNamedType(primary)) {
+        const ref = primary.decl.ref;
+        if (ref && isTypeDecl(ref)) {
+            return ref.fields;
+        }
+        const typeName = primary.decl.ref?.name ?? primary.decl.$refText;
+        for (const module of modules) {
+            for (const member of module.members) {
+                if (isTypeDecl(member) && member.name === typeName) {
+                    return member.fields;
+                }
+            }
+        }
+    }
+    return [];
+}
+
+function cursorKind(current: PathCursor): UiPathKind | undefined {
+    if (current.kind === 'catch') {
+        if (current.signature === 'String') {
+            return 'String';
+        }
+        if (current.signature === 'Integer') {
+            return 'Integer';
+        }
+        return undefined;
+    }
+    const primitive = primitiveUiType(current.field);
+    if (primitive) {
+        return primitive;
+    }
+    if (fieldIsArray(current.field)) {
+        return undefined;
+    }
+    const primary = current.field.type.primary;
+    if (isPrimitive(primary) && primary.kind === 'CatchError') {
+        return 'Object';
+    }
+    if (isNamedType(primary) || isTypeBody(primary)) {
+        return 'Object';
+    }
+    return undefined;
+}
+
+function cursorFields(
+    current: PathCursor,
+    modules: MetacodeFile[]
+): Array<{ name: string; detail: string }> {
+    if (current.kind === 'catch') {
+        return [];
+    }
+    if (fieldIsArray(current.field)) {
+        return [];
+    }
+    const primary = current.field.type.primary;
+    if (isPrimitive(primary) && primary.kind === 'CatchError') {
+        return CATCH_ERROR_FIELDS.map((field) => ({
+            name: field.name,
+            detail: field.signature
+        }));
+    }
+    return objectFields(current.field, modules).map((field) => ({
+        name: field.name,
+        detail: primitiveUiType(field) ?? (fieldIsArray(field) ? 'array' : 'field')
+    }));
+}
+
+function pathHeadFields(
+    head: string,
+    modules: MetacodeFile[],
+    imported: string[],
+    lists: UiListScope[]
+): Array<{ name: string; detail: string }> {
+    const list = [...lists].reverse().find((entry) => entry.name === head);
+    if (list) {
+        const found = findQuery(modules, imported, list.query);
+        const arrayField = found ? queryField(found.query, list.field) : undefined;
+        if (!found || !arrayField) {
+            return [];
+        }
+        return itemFields(modules, arrayField).map((field) => ({
+            name: field.name,
+            detail: primitiveUiType(field) ?? (fieldIsArray(field) ? 'array' : 'field')
+        }));
+    }
+    const found = findQuery(modules, imported, head);
+    if (!found) {
+        return [];
+    }
+    return found.query.returnType.fields.map((field) => ({
+        name: field.name,
+        detail: primitiveUiType(field) ?? (fieldIsArray(field) ? 'array' : 'field')
+    }));
 }

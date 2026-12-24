@@ -17,6 +17,7 @@ import {
     isAssignStep,
     isEnsureStep
 } from '../generated/ast.js';
+import { CATCH_BAG_FIELDS } from '../catch-bag.js';
 import { effectBagFields } from '../return-bag.js';
 import {
     pascal,
@@ -168,6 +169,14 @@ export function bagFieldsForCommand(command: Command): BagFieldShape[] {
             ts: tsTypeFromExpr(field.binding.bagType!, home),
             optional: true
         });
+    }
+    if (command.catch) {
+        const names = new Set(fields.map((field) => field.name));
+        for (const field of CATCH_BAG_FIELDS) {
+            if (!names.has(field.name)) {
+                fields.push({ name: field.name, ts: field.ts, optional: true });
+            }
+        }
     }
     return fields;
 }

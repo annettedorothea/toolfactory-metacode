@@ -8,7 +8,7 @@ import type { CategoriesModules } from '../categoriesApi.js';
 import type { CategoriesLookups } from '../categoriesLookups.js';
 import type { CategoriesEffects } from '../categoriesEffects.js';
 import type { CategoriesGateways } from '../categoriesGateways.js';
-import type { LoadForRouteBag, LoadForRouteOutcome } from '../categoriesTypes.js';
+import type { LoadForRouteBag, LoadForRouteOutcome, CatchError } from '../categoriesTypes.js';
 import { BAG_VERSION } from '../categoriesTypes.js';
 
 const MODULE = 'categories';
@@ -81,12 +81,30 @@ async function runLoadForRoute(
         if (outcome === 'ok') {
             await deps.modules.todos.reloadTodos({}, { timestamp: bag.timestamp, credential: bag.credential });
             await deps.modules.todos.loadUserNames({}, { timestamp: bag.timestamp, credential: bag.credential });
+            await deps.modules.commons.clearError({}, { timestamp: bag.timestamp, credential: bag.credential });
         }
     } catch (error) {
         try {
             await journal('failed', { error });
         } catch {
         }
+        const caught: CatchError = {
+            message: error instanceof Error ? error.message : String(error)
+        };
+        if (typeof error === 'object' && error !== null) {
+            const caughtError = error as { status?: unknown; kind?: unknown; code?: unknown };
+            if (typeof caughtError.status === 'number') {
+                caught.status = caughtError.status;
+            }
+            if (typeof caughtError.kind === 'string') {
+                caught.kind = caughtError.kind;
+            }
+            if (typeof caughtError.code === 'string' || typeof caughtError.code === 'number') {
+                caught.code = String(caughtError.code);
+            }
+        }
+        bag.error = caught;
+        await deps.modules.commons.showError({ error: bag.error! }, { timestamp: bag.timestamp, credential: bag.credential });
         throw error;
     }
     if (outcome === 'ok') {

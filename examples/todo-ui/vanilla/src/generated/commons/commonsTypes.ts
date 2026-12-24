@@ -1,5 +1,16 @@
 import type { Category as CategoriesCategory } from '../categories/categoriesTypes.js';
 
+export type ErrorLookup = {
+    error?: CatchError
+};
+
+export type CatchError = {
+    message: string
+    status?: number
+    kind?: string
+    code?: string
+};
+
 export type BagAuto = {
     id: string
     timestamp: string
@@ -55,6 +66,25 @@ export type SelectCategoryBag = {
 
 export type SelectCategoryOutcome = 'success';
 
+export type ShowErrorBag = {
+    id: string
+    timestamp: string
+    bagVersion: string
+    credential?: string
+    error: CatchError
+};
+
+export type ShowErrorOutcome = 'success';
+
+export type ClearErrorBag = {
+    id: string
+    timestamp: string
+    bagVersion: string
+    credential?: string
+};
+
+export type ClearErrorOutcome = 'success';
+
 export type RouteViewBag = {
     id: string
     timestamp: string
@@ -63,5 +93,14 @@ export type RouteViewBag = {
     categoryId?: string
     categoryName?: string
     filter?: string
+};
+
+export type ShellViewBag = {
+    id: string
+    timestamp: string
+    bagVersion: string
+    credential?: string
     loading?: boolean
+    found?: ErrorLookup
+    error?: CatchError
 };

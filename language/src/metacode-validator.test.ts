@@ -414,6 +414,115 @@ command start() {
     });
 });
 
+describe('catch', () => {
+    it('accepts catch calling a command whose params come from catch bag fields', async () => {
+        const { diagnostics, dispose } = await validate(`
+module m
+command showError(error: CatchError) {
+  on success {
+  }
+}
+command start() {
+  on success {
+  }
+  catch {
+    call [showError]
+  }
+}
+`);
+        try {
+            assert.deepEqual(errorMessages(diagnostics), []);
+        } finally {
+            await dispose();
+        }
+    });
+
+    it('rejects call of showError without catch bag fields', async () => {
+        const { diagnostics, dispose } = await validate(`
+module m
+command showError(error: CatchError) {
+  on success {
+  }
+}
+command start() {
+  on success {
+    call [showError]
+  }
+}
+`);
+        try {
+            assert.ok(
+                errorMessages(diagnostics).some((m) => m.includes("needs bag field 'error'"))
+            );
+        } finally {
+            await dispose();
+        }
+    });
+
+    it('rejects catch when error already has a different type', async () => {
+        const { diagnostics, dispose } = await validate(`
+module m
+command start() {
+  error: String = "x"
+  on success {
+  }
+  catch {
+  }
+}
+`);
+        try {
+            assert.ok(
+                errorMessages(diagnostics).some((m) =>
+                    m.includes("Catch bag field 'error' expects CatchError")
+                )
+            );
+        } finally {
+            await dispose();
+        }
+    });
+
+    it('rejects declaring type CatchError', async () => {
+        const { diagnostics, dispose } = await validate(`
+module m
+type CatchError {
+  message: String
+}
+`);
+        try {
+            assert.ok(
+                errorMessages(diagnostics).some((m) =>
+                    m.includes("Type name 'CatchError' is reserved")
+                )
+            );
+        } finally {
+            await dispose();
+        }
+    });
+
+    it('rejects a call cycle through catch', async () => {
+        const { diagnostics, dispose } = await validate(`
+module m
+command a() {
+  on success {
+    call [b]
+  }
+}
+command b() {
+  on success {
+  }
+  catch {
+    call [a]
+  }
+}
+`);
+        try {
+            assert.ok(errorMessages(diagnostics).some((m) => m.includes('Call cycle')));
+        } finally {
+            await dispose();
+        }
+    });
+});
+
 describe('Any primitive', () => {
     it('accepts Any in gateway, query param, set, and return', async () => {
         const { diagnostics, dispose } = await validate(`

@@ -8,6 +8,8 @@ import { todoItem } from './controls/todoItem.js';
 import { deleteTodo } from './controls/deleteTodo.js';
 import { itemsLeft } from './controls/itemsLeft.js';
 import { clearDone } from './controls/clearDone.js';
+import { loadingBadge } from './controls/loadingBadge.js';
+import { errorBanner } from './controls/errorBanner.js';
 import { renderNewCategory } from './forms/newCategory.js';
 import { renderNewTodo } from './forms/newTodo.js';
 import { renderEditTodo } from './forms/editTodo.js';
@@ -15,6 +17,7 @@ import { renderFilters } from './forms/filters.js';
 
 export type AppViews = {
     routeView: Record<string, unknown>;
+    shellView: Record<string, unknown>;
     categoryView: Record<string, unknown>;
     todoView: Record<string, unknown>;
 };
@@ -60,15 +63,17 @@ function todoList(views: AppViews): string {
 }
 
 export function renderApp(views: AppViews): string {
-    const loading = Boolean(views.routeView.loading);
+    const loading = Boolean(views.shellView.loading);
     const categoryName = String(views.routeView.categoryName ?? '');
+    const error = views.shellView.error as { message?: unknown } | undefined;
     return `
       <div class="shell" aria-busy="${loading ? 'true' : 'false'}">
         <p class="brand">
           todos
           <span class="client-badge">vanilla</span>
-          ${loading ? '<span class="loading-badge">Loading…</span>' : ''}
+          ${loading ? loadingBadge({ views }) : ''}
         </p>
+        ${error ? errorBanner({ views, label: String(error.message ?? '') }) : ''}
         <p class="lede">
           MetaCode client — mini-store holds state, vanilla JS renders and fires commands.
         </p>

@@ -28,6 +28,7 @@ import {
     isTextLikeKind,
     literalJs,
     modelEvents,
+    pathLast,
     primitiveUiType,
     resolveUiModel,
     uiModuleName,
@@ -566,12 +567,12 @@ function sourceExpr(
         const list = [...lists].reverse().find((entry) => entry.name === source.head);
         if (list) {
             return coerce(
-                `itemField(el, ${JSON.stringify(source.head)}, ${JSON.stringify(source.field)})`,
+                `itemField(el, ${JSON.stringify(source.head)}, ${JSON.stringify(pathLast(source))})`,
                 want
             );
         }
         return coerce(
-            `queryField(el, ${JSON.stringify(source.head)}, ${JSON.stringify(source.field)})`,
+            `queryField(el, ${JSON.stringify(source.head)}, ${JSON.stringify(source.fields.join('.'))})`,
             want
         );
     }
@@ -940,7 +941,7 @@ function listItemFields(nodes: UiNode[], listName: string): Set<string> {
     const names = new Set<string>();
     const take = (path: UiPath) => {
         if (path.head === listName) {
-            names.add(path.field);
+            names.add(path.fields[0] ?? '');
         }
     };
     const walk = (entries: UiNode[]) => {
@@ -1000,9 +1001,17 @@ function listItemFields(nodes: UiNode[], listName: string): Set<string> {
 function pathExpr(path: UiPath, lists: import('../ui-model.js').UiListScope[]): string {
     const list = [...lists].reverse().find((entry) => entry.name === path.head);
     if (list) {
-        return `${path.head}.${path.field}`;
+        return `${path.head}.${path.fields.join('.')}`;
     }
-    return `views.${path.head}.${path.field}`;
+    let expr = `views.${path.head}`;
+    for (let i = 0; i < path.fields.length; i++) {
+        const field = path.fields[i]!;
+        expr =
+            i === 0
+                ? `${expr}.${field}`
+                : `(${expr} as Record<string, unknown> | null | undefined)?.${field}`;
+    }
+    return expr;
 }
 
 function ifExpr(

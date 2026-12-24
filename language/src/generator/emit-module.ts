@@ -6,6 +6,7 @@ import type {
     GatewayFunction,
     LookupFunction,
     On,
+    Catch,
     Query,
     TypeExpr
 } from '../generated/ast.js';
@@ -30,7 +31,7 @@ import {
     tsTypeBody,
     tsTypeFromExpr
 } from './module-model.js';
-import { collectNamedTypeRefs, type NamedTypeRef } from './ts-type.js';
+import { collectNamedTypeRefs, usesCatchError, type NamedTypeRef } from './ts-type.js';
 
 export function emitModuleTypes(model: ModuleModel): string {
     const foreignImports = uniqueForeignTypeImports(collectModuleNamedTypes(model));
@@ -52,6 +53,13 @@ export function emitModuleTypes(model: ModuleModel): string {
         }
         lines.push(`};`, ``);
     }
+
+    lines.push(`export type CatchError = {`);
+    lines.push(`    message: string`);
+    lines.push(`    status?: number`);
+    lines.push(`    kind?: string`);
+    lines.push(`    code?: string`);
+    lines.push(`};`, ``);
 
     lines.push(`export type BagAuto = {`);
     lines.push(`    id: string`);
@@ -104,6 +112,12 @@ function typesImportLine(
         if (ref.local && model.types.some((t) => t.name === ref.typeName)) {
             local.add(ref.typeName);
         }
+    }
+    const usesCatch =
+        fields.some((field) => usesCatchError(field.type)) ||
+        returnTypes.some((type) => type !== undefined && usesCatchError(type));
+    if (usesCatch) {
+        local.add('CatchError');
     }
     const lines: string[] = [];
     for (const ref of foreign) {
@@ -278,12 +292,14 @@ export function emitCommandOrchestration(model: ModuleModel, command: Command): 
 
     let needsRequireBagFields = false;
     const returnMatch = matchCommandReturn(command);
-    for (const outcome of command.outcomes) {
-        for (const binding of outcome.effects) {
-            const required = (binding.effect.ref?.params ?? []).filter((p) => !p.optional);
-            if (required.length > 0) {
-                needsRequireBagFields = true;
-            }
+    const allEffectBindings = [
+        ...command.outcomes.flatMap((outcome) => outcome.effects),
+        ...(command.catch?.effects ?? [])
+    ];
+    for (const binding of allEffectBindings) {
+        const required = (binding.effect.ref?.params ?? []).filter((p) => !p.optional);
+        if (required.length > 0) {
+            needsRequireBagFields = true;
         }
     }
 
@@ -293,6 +309,13 @@ export function emitCommandOrchestration(model: ModuleModel, command: Command): 
         if (ref.local) {
             localTypeNames.add(ref.typeName);
         }
+    }
+    if (
+        command.params.some((param) => usesCatchError(param.type)) ||
+        (command.returnType !== undefined && usesCatchError(command.returnType)) ||
+        command.catch
+    ) {
+        localTypeNames.add('CatchError');
     }
 
     const modulesTypeName = `${model.pascalName}Modules`;
@@ -428,6 +451,9 @@ export function emitCommandOrchestration(model: ModuleModel, command: Command): 
     lines.push(emitJournalCall('failed', 'error', '            '));
     lines.push(`        } catch {`);
     lines.push(`        }`);
+    if (command.catch) {
+        lines.push(...emitCatchBody(command.catch, applyCatchName(cmdPascal), '        '));
+    }
     lines.push(`        throw error;`, `    }`);
 
     for (const outcomeNode of command.outcomes) {
@@ -443,8 +469,17 @@ export function emitCommandOrchestration(model: ModuleModel, command: Command): 
     );
 
     lines.push(...emitApplyEffects(command, applyName, effectsName, bagName, outcomeName));
+    if (command.catch && command.catch.effects.length > 0) {
+        lines.push(
+            ...emitApplyCatchEffects(command.catch, applyCatchName(cmdPascal), effectsName, bagName)
+        );
+    }
 
     return lines.join('\n');
+}
+
+function applyCatchName(cmdPascal: string): string {
+    return `apply${cmdPascal}CatchEffects`;
 }
 
 function emitCallOptionsType(
@@ -642,14 +677,15 @@ function emitCommandReturn(match: ReturnType<typeof matchCommandReturn>): string
 
 function collectCallTargets(command: Command): Command[] {
     const byKey = new Map<string, Command>();
-    for (const outcome of command.outcomes) {
-        for (const followTarget of outcome.call?.targets ?? []) {
+    const bodies = [...command.outcomes, ...(command.catch ? [command.catch] : [])];
+    for (const body of bodies) {
+        for (const followTarget of body.call?.targets ?? []) {
             const target = followTarget.command.ref;
             if (target) {
                 byKey.set(`${target.$container.name}.${target.name}`, target);
             }
         }
-        for (const followTarget of outcome.spawn?.targets ?? []) {
+        for (const followTarget of body.spawn?.targets ?? []) {
             const target = followTarget.command.ref;
             if (target) {
                 byKey.set(`${target.$container.name}.${target.name}`, target);
@@ -677,7 +713,7 @@ function emitFollowArgs(target: Command): string {
     return `${params}, { timestamp: bag.timestamp, credential: bag.credential }`;
 }
 
-function emitOutcomeCalls(outcome: On, indent: string): string[] {
+function emitOutcomeCalls(outcome: On | Catch, indent: string): string[] {
     const lines: string[] = [];
     for (const followTarget of outcome.call?.targets ?? []) {
         const target = followTarget.command.ref;
@@ -690,7 +726,7 @@ function emitOutcomeCalls(outcome: On, indent: string): string[] {
     return lines;
 }
 
-function emitOutcomeSpawns(outcome: On, indent: string): string[] {
+function emitOutcomeSpawns(outcome: On | Catch, indent: string): string[] {
     const lines: string[] = [];
     for (const followTarget of outcome.spawn?.targets ?? []) {
         const target = followTarget.command.ref;
@@ -703,6 +739,51 @@ function emitOutcomeSpawns(outcome: On, indent: string): string[] {
         );
     }
     return lines;
+}
+
+function emitCatchBody(caught: Catch, applyName: string, indent: string): string[] {
+    const lines: string[] = [
+        `${indent}const caught: CatchError = {`,
+        `${indent}    message: error instanceof Error ? error.message : String(error)`,
+        `${indent}};`,
+        `${indent}if (typeof error === 'object' && error !== null) {`,
+        `${indent}    const caughtError = error as { status?: unknown; kind?: unknown; code?: unknown };`,
+        `${indent}    if (typeof caughtError.status === 'number') {`,
+        `${indent}        caught.status = caughtError.status;`,
+        `${indent}    }`,
+        `${indent}    if (typeof caughtError.kind === 'string') {`,
+        `${indent}        caught.kind = caughtError.kind;`,
+        `${indent}    }`,
+        `${indent}    if (typeof caughtError.code === 'string' || typeof caughtError.code === 'number') {`,
+        `${indent}        caught.code = String(caughtError.code);`,
+        `${indent}    }`,
+        `${indent}}`,
+        `${indent}bag.error = caught;`
+    ];
+    if (caught.effects.length > 0) {
+        lines.push(`${indent}await ${applyName}(bag, deps.effects);`);
+    }
+    lines.push(...emitOutcomeCalls(caught, indent));
+    lines.push(...emitOutcomeSpawns(caught, indent));
+    return lines;
+}
+
+function emitApplyCatchEffects(
+    caught: Catch,
+    applyName: string,
+    effectsName: string,
+    bagName: string
+): string[] {
+    const usesBag = caught.effects.some(
+        (binding) => Boolean(binding.bagName) || (binding.effect.ref?.params.length ?? 0) > 0
+    );
+    const bagParam = usesBag ? `bag: ${bagName}` : `_bag: ${bagName}`;
+    return [
+        `export async function ${applyName}(${bagParam}, effects: ${effectsName}): Promise<void> {`,
+        ...emitEffectCalls(caught.effects, 'effects', '    '),
+        `}`,
+        ``
+    ];
 }
 
 function commandReturnTs(command: Command): string {
@@ -737,6 +818,11 @@ function collectCommandNamedTypes(command: Command, homeModule: string): NamedTy
             if (binding.bagType) {
                 refs.push(...collectNamedTypeRefs(binding.bagType, homeModule));
             }
+        }
+    }
+    for (const binding of command.catch?.effects ?? []) {
+        if (binding.bagType) {
+            refs.push(...collectNamedTypeRefs(binding.bagType, homeModule));
         }
     }
     return refs;
@@ -840,11 +926,6 @@ export function emitQueryOrchestration(model: ModuleModel, query: Query): string
             namedRefs.push(...collectNamedTypeRefs(pin.type, model.name));
         }
     }
-    for (const step of query.steps) {
-        if (isAssignStep(step)) {
-            namedRefs.push(...collectNamedTypeRefs(step.bagType, model.name));
-        }
-    }
     for (const field of query.returnType.fields) {
         namedRefs.push(...collectNamedTypeRefs(field.type, model.name));
     }
@@ -855,10 +936,18 @@ export function emitQueryOrchestration(model: ModuleModel, query: Query): string
             localTypeNames.add(ref.typeName);
         }
     }
+    if (
+        query.params.some((param) => usesCatchError(param.type)) ||
+        query.returnType.fields.some((field) => usesCatchError(field.type))
+    ) {
+        localTypeNames.add('CatchError');
+    }
 
     const needsFunctions = queryNeedsFunctions(query);
     const returnTs = `Promise<${tsTypeBody(query.returnType, model.name)}>`;
-    const retFields = query.returnType.fields.map((f) => `${f.name}: bag.${f.name}!`).join(', ');
+    const retFields = query.returnType.fields
+        .map((f) => (f.optional ? `${f.name}: bag.${f.name}` : `${f.name}: bag.${f.name}!`))
+        .join(', ');
 
     const lines: string[] = [
         `import { journalWriter, type Journal } from '../../journal/journal.js';`,
@@ -1106,6 +1195,20 @@ export function emitModuleApi(model: ModuleModel): string {
         );
     }
     const localTypes = new Set(apiTypeRefs.filter((ref) => ref.local).map((ref) => ref.typeName));
+    const apiUsesCatch =
+        model.commands.some(
+            (command) =>
+                command.params.some((param) => usesCatchError(param.type)) ||
+                (command.returnType !== undefined && usesCatchError(command.returnType))
+        ) ||
+        model.queries.some(
+            (query) =>
+                query.params.some((param) => usesCatchError(param.type)) ||
+                query.returnType.fields.some((field) => usesCatchError(field.type))
+        );
+    if (apiUsesCatch) {
+        localTypes.add('CatchError');
+    }
     if (localTypes.size > 0) {
         lines.push(`import type { ${[...localTypes].join(', ')} } from './${model.name}Types.js';`);
     }

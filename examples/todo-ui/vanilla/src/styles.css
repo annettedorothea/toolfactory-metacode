@@ -39,6 +39,14 @@ body {
     padding: 3.5rem 0 4rem;
 }
 
+.banner-error {
+    margin: 0 0 1rem;
+    padding: 0.65rem 0.85rem;
+    color: var(--danger);
+    background: color-mix(in srgb, var(--danger) 12%, white);
+    border: 1px solid color-mix(in srgb, var(--danger) 28%, white);
+}
+
 .layout {
     display: grid;
     grid-template-columns: 220px minmax(0, 1fr);

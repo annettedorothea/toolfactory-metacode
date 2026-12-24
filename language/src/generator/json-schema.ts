@@ -87,6 +87,17 @@ function jsonSchemaPrimary(
                 return { type: 'number' };
             case 'Any':
                 return {};
+            case 'CatchError':
+                return {
+                    type: 'object',
+                    properties: {
+                        message: { type: 'string' },
+                        status: { type: 'integer' },
+                        kind: { type: 'string' },
+                        code: { type: 'string' }
+                    },
+                    required: ['message']
+                };
             default:
                 return {};
         }

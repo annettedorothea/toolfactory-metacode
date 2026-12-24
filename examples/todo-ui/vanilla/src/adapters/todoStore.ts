@@ -1,4 +1,5 @@
 import type { Category } from '../generated/categories/categoriesTypes.js';
+import type { CatchError } from '../generated/commons/commonsTypes.js';
 import type { TodoItem } from '../generated/todos/todosTypes.js';
 import type { JournalRecord } from '../generated/journal/journal.js';
 
@@ -20,6 +21,7 @@ export type TodoState = {
     editedDueDate: string;
     editingCategoryId: string;
     editedCategoryName: string;
+    error: CatchError | undefined;
     loading: Record<string, number>;
     journal: JournalRecord[];
 };
@@ -42,6 +44,7 @@ const state: TodoState = {
     editedDueDate: '',
     editingCategoryId: '',
     editedCategoryName: '',
+    error: undefined,
     loading: {},
     journal: []
 };

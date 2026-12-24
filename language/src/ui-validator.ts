@@ -34,6 +34,8 @@ import {
     isTextLikeKind,
     listsOf,
     moduleHasQuery,
+    pathKind,
+    pathText,
     pathType,
     primitiveUiType,
     queryField,
@@ -164,9 +166,10 @@ export class UiValidator {
         const modules = [...(await loadUiSiblingModules(file, this.services.shared)).values()];
         const imported = file.imports.map((entry) => uiModuleName(entry.module));
         const lists = listsOf(node);
-        const leftType = pathType(node.left, modules, imported, lists);
-        if (!leftType) {
-            accept('error', `Unknown or unsupported path '${node.left.head}.${node.left.field}'.`, {
+        const leftKind = pathKind(node.left, modules, imported, lists);
+        const leftType = leftKind === 'Object' ? undefined : leftKind;
+        if (!leftKind) {
+            accept('error', `Unknown or unsupported path '${pathText(node.left)}'.`, {
                 node: node,
                 property: 'left'
             });
@@ -184,14 +187,16 @@ export class UiValidator {
                     )
                   : undefined;
             if (isUiPath(node.right) && !rightType) {
-                accept(
-                    'error',
-                    `Unknown or unsupported path '${node.right.head}.${node.right.field}'.`,
-                    {
-                        node: node,
-                        property: 'right'
-                    }
-                );
+                accept('error', `Unknown or unsupported path '${pathText(node.right)}'.`, {
+                    node: node,
+                    property: 'right'
+                });
+            }
+            if (leftKind === 'Object') {
+                accept('error', `Comparison expects a primitive path.`, {
+                    node: node,
+                    property: 'left'
+                });
             }
             if (leftType && rightType && leftType !== rightType) {
                 accept('error', `Comparison expects ${leftType}, got ${rightType}.`, {
@@ -199,8 +204,8 @@ export class UiValidator {
                     property: 'right'
                 });
             }
-        } else if (leftType && leftType !== 'Boolean') {
-            accept('error', `Truthy if requires a Boolean path.`, {
+        } else if (leftKind && leftKind !== 'Boolean' && leftKind !== 'Object') {
+            accept('error', `Truthy if requires a Boolean or object path.`, {
                 node: node,
                 property: 'left'
             });
@@ -237,14 +242,10 @@ export class UiValidator {
         const actual = pathType(display.source, modules, imported, listsOf(display));
         const want = display.attr === 'checked' ? 'Boolean' : 'String';
         if (!actual) {
-            accept(
-                'error',
-                `Unknown or unsupported path '${display.source.head}.${display.source.field}'.`,
-                {
-                    node: display,
-                    property: 'source'
-                }
-            );
+            accept('error', `Unknown or unsupported path '${pathText(display.source)}'.`, {
+                node: display,
+                property: 'source'
+            });
             return;
         }
         if (actual !== want) {
@@ -266,10 +267,7 @@ export class UiValidator {
             }
             seen.add(param.name);
         }
-        if (
-            control.events.length === 0 &&
-            !(control.kind === 'custom' && control.displays.length > 0)
-        ) {
+        if (control.events.length === 0 && control.kind !== 'custom') {
             accept('error', `Control '${control.name}' must declare at least one event.`, {
                 node: control
             });
@@ -494,7 +492,7 @@ function checkSource(
     }
     if (isUiPath(source)) {
         if (!pathType(source, [...modules.values()], imported, lists)) {
-            accept('error', `Unknown or unsupported path '${source.head}.${source.field}'.`, {
+            accept('error', `Unknown or unsupported path '${pathText(source)}'.`, {
                 node: source
             });
         }

@@ -32,6 +32,8 @@ import {
     findQuery,
     formFieldType,
     itemFields,
+    pathLast,
+    pathText,
     sourceType,
     uiModuleName,
     type UiCatalog,
@@ -409,10 +411,10 @@ function agentParams(
             }
             params.push({
                 name: binding.param,
-                from: `${source.head}.${source.field}`,
+                from: pathText(source),
                 ...(type ? { type } : {}),
                 list: list.name,
-                itemKey: source.field
+                itemKey: pathLast(source)
             });
         }
     }
@@ -435,9 +437,9 @@ function emitSource(source: UiSource, lists: UiListScope[]): UiBindingSourceJson
     if (isUiPath(source)) {
         const list = [...lists].reverse().find((entry) => entry.name === source.head);
         if (list) {
-            return { kind: 'listItem', list: source.head, field: source.field };
+            return { kind: 'listItem', list: source.head, field: pathLast(source) };
         }
-        return { kind: 'query', query: source.head, field: source.field };
+        return { kind: 'query', query: source.head, field: source.fields.join('.') };
     }
     return { kind: 'literal', value: '' };
 }
@@ -525,8 +527,9 @@ function fieldTypeLabel(field: Field): string {
 function listItemKey(nodes: UiNode[], listName: string): string | undefined {
     const fields: string[] = [];
     const take = (path: UiPath) => {
-        if (path.head === listName && !fields.includes(path.field)) {
-            fields.push(path.field);
+        const itemField = path.fields[0];
+        if (path.head === listName && itemField && !fields.includes(itemField)) {
+            fields.push(itemField);
         }
     };
     const walk = (entries: UiNode[]) => {
@@ -621,10 +624,6 @@ function locatorFor(dataUi: string, scope: WalkScope): UiLocatorJson {
         listItem: list.name,
         ...(list.itemAttr ? { itemAttr: list.itemAttr } : {})
     };
-}
-
-function pathText(path: UiPath): string {
-    return `${path.head}.${path.field}`;
 }
 
 function literalValue(literal: UiLiteral): string | number | boolean {

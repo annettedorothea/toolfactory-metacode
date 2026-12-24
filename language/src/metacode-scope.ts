@@ -48,7 +48,7 @@ export class MetacodeScopeComputation extends DefaultScopeComputation {
 
         for (const member of model.members) {
             await interruptAndCheck(cancelToken);
-            if (isTypeDecl(member) || isCommand(member) || isQuery(member)) {
+            if ((isTypeDecl(member) || isCommand(member) || isQuery(member)) && member.name) {
                 this.addExportedSymbol(member, exports, document);
             } else if (isEffects(member) || isGateways(member) || isLookups(member)) {
                 for (const fn of member.functions) {
@@ -69,7 +69,7 @@ export class MetacodeScopeComputation extends DefaultScopeComputation {
 
         for (const member of model.members) {
             await interruptAndCheck(cancelToken);
-            if (isTypeDecl(member) || isCommand(member) || isQuery(member)) {
+            if ((isTypeDecl(member) || isCommand(member) || isQuery(member)) && member.name) {
                 symbols.add(
                     model,
                     this.descriptions.createDescription(member, member.name, document)

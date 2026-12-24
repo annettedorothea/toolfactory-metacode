@@ -30,7 +30,7 @@ UiCompareValue:
     UiPath | UiLiteral;
 
 UiPath:
-    head=ID '.' field=UiIdent;
+    head=ID ('.' fields+=UiIdent)+;
 
 UiLeafControl:
     kind=WidgetKind name=UiIdent ('(' params+=UiParam (',' params+=UiParam)* ')')? '{'

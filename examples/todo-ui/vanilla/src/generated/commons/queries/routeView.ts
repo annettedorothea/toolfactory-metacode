@@ -23,7 +23,7 @@ export type RouteViewCallOptions = {
 export async function routeView(
     deps: RouteViewDeps,
     options?: RouteViewCallOptions
-): Promise<{ categoryId: string; categoryName: string; filter: string; loading: boolean }> {
+): Promise<{ categoryId: string; categoryName: string; filter: string }> {
     const bag: RouteViewBag = {
         id: options?.id ?? deps.uuid(),
         timestamp: options?.timestamp ?? deps.now(),
@@ -36,7 +36,7 @@ export async function routeView(
 export async function executeRouteView(
     bag: RouteViewBag,
     deps: RouteViewDeps
-): Promise<{ categoryId: string; categoryName: string; filter: string; loading: boolean }> {
+): Promise<{ categoryId: string; categoryName: string; filter: string }> {
     const journal = journalWriter(deps, { module: MODULE, query: QUERY }, bag);
     try {
         await journal('start');
@@ -44,10 +44,9 @@ export async function executeRouteView(
         bag.categoryId = await deps.lookups.categoryId();
         bag.categoryName = await deps.lookups.categoryName();
         bag.filter = await deps.lookups.filter();
-        bag.loading = await deps.lookups.loading();
 
         await journal('done');
-        return { categoryId: bag.categoryId!, categoryName: bag.categoryName!, filter: bag.filter!, loading: bag.loading! };
+        return { categoryId: bag.categoryId!, categoryName: bag.categoryName!, filter: bag.filter! };
     } catch (error) {
         try {
             await journal('failed', { error });

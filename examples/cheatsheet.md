@@ -54,12 +54,12 @@ query   … { … }
 
 ## Command vs query
 
-|         | `command`                              | `query`                          |
-| ------- | -------------------------------------- | -------------------------------- |
-| Purpose | Change something (or drive UI)         | Read / assemble a result         |
-| Body    | `pin` / assign / `ensure`, then `on …` | `pin` / assign / `ensure` only   |
-| Outcome | `on name { effects; call?; spawn? }`   | none — return type is the result |
-| Effects | yes                                    | no                               |
+|         | `command`                                                | `query`                          |
+| ------- | -------------------------------------------------------- | -------------------------------- |
+| Purpose | Change something (or drive UI)                           | Read / assemble a result         |
+| Body    | `pin` / assign / `ensure`, then `on …`, optional `catch` | `pin` / assign / `ensure` only   |
+| Outcome | `on name { effects; call?; spawn? }`                     | none — return type is the result |
+| Effects | yes                                                      | no                               |
 
 ---
 
@@ -67,19 +67,34 @@ query   … { … }
 
 Every run has a **bag** (params + derived fields). Built-ins on every op: `id`, `timestamp`, optional `credential` (overridable via call options / Dev MCP).
 
-| Keyword                          | Meaning                                                        |
-| -------------------------------- | -------------------------------------------------------------- |
-| `pin name: Uuid \| Type`         | Nail down a non-deterministic value so runs stay reproducible. |
-| `field: T = lookups.fn`          | Read → bag; args from lookup signature ← bag.                  |
-| `field: T = gateways.fn`         | I/O → bag; optional Dev stub on the result field.              |
-| `field: T = false` / `"…"` / `1` | Literal (Boolean / String / Integer / Float) → bag.            |
-| `field: T = other` / `a.b`       | Bare bag path (no `bag.` prefix) → copy / unwrap.              |
-| `field: T = compute`             | `computeField(bag)` hook — for real derivation only.           |
-| `ensure name`                    | `ensureName(bag): void` — throw → fail, else continue.         |
-| `on outcome { … }`               | Named path; sole `on` → auto (no hook), ≥2 → `resolveOutcome`. |
-| `call [ … ]` / `spawn [ … ]`     | Follow-up **lists** (same tx / fire-and-forget).               |
+| Keyword                          | Meaning                                                                                                   |
+| -------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `pin name: Uuid \| Type`         | Nail down a non-deterministic value so runs stay reproducible.                                            |
+| `field: T = lookups.fn`          | Read → bag; args from lookup signature ← bag.                                                             |
+| `field: T = gateways.fn`         | I/O → bag; optional Dev stub on the result field.                                                         |
+| `field: T = false` / `"…"` / `1` | Literal (Boolean / String / Integer / Float) → bag.                                                       |
+| `field: T = other` / `a.b`       | Bare bag path (no `bag.` prefix) → copy / unwrap.                                                         |
+| `field: T = compute`             | `computeField(bag)` hook — for real derivation only.                                                      |
+| `ensure name`                    | `ensureName(bag): void` — throw → fail, else continue.                                                    |
+| `on outcome { … }`               | Named path; sole `on` → auto (no hook), ≥2 → `resolveOutcome`.                                            |
+| `catch { … }`                    | After any throw in the command (steps, effects, `call`). Not an outcome; `on error` would be a name only. |
+| `call [ … ]` / `spawn [ … ]`     | Follow-up **lists** (same tx / fire-and-forget).                                                          |
 
-Effect binding in an outcome: `effectName` or `effectName bag: Type` (effects are **module-local** only).
+Effect binding in an outcome or `catch`: `effectName` or `effectName bag: Type` (effects are **module-local** only).
+
+`catch` (commands only, no `try`): journal `failed`, then bag `error: CatchError` (`message` always, plus optional `status` / `kind` / `code` when the error object has them), then the catch body, then **rethrow**. `CatchError` is a language type like `String`; do not declare it. Queries have no `catch`. Put `catch` on the command that does the failing work (e.g. gateway); a parent that only `call`s that command should not catch again, or `showError` runs twice.
+
+```text
+command submitCreateCategory() {
+  created: Category = gateways.apiCreateCategory
+  on success {
+    call [commons.clearError]
+  }
+  catch {
+    call [commons.showError]
+  }
+}
+```
 
 **Module API** — generated `createXxxApi(deps)` closes over deps; UI/HTTP and `call`/`spawn` use `modules.<mod>.createTodo({…})` (no deps argument at the call site). Follow-ups inherit `timestamp` and `credential`, with a fresh `id`.
 
@@ -147,7 +162,7 @@ Each **command** runs in `deps.transaction.run('<module>.<op>', …)` (includes 
 ### Vanilla FE (client)
 
 - Effects → UI state (drafts, lists, route, edit mode). Lookups read that store; implement `*Lookups` in `src/adapters/lookups.ts`.
-- Queries assemble view DTOs (`routeView`, `categoryView`, `todoView`). Derived labels (`visibleTodos`, `itemsLeftLabel`, `allDone`) belong in query `compute*`, not in the HTML.
+- Queries assemble view DTOs (`routeView`, `shellView`, `categoryView`, `todoView`). Derived labels (`visibleTodos`, `itemsLeftLabel`, `allDone`) belong in query `compute*`, not in the HTML.
 - HTML calls queries to render and commands to mutate. `src/ui/*` does not read the store. `mount` subscribes only as the redraw signal.
 - `.ui` maps controls onto those commands and paints from query DTOs. Several `.ui` files in one project are catalogs; control names stay unique across files. Preview (`/preview.html`) shows one catalog with `styles.css`, plus query JSON and the command journal. The app calls the same control and form files and builds only the surrounding layout.
 - Command params are event or instance values (`value`, `keyCode`, `todoId`, chosen `filter`). Route, drafts, and edit buffers come from lookups. `call` targets look up store values themselves.
@@ -188,7 +203,7 @@ list todo from todoView.visibleTodos {
 
 - Maps **commands** only. Queries are the read API: `value from` / `checked from` / `label from` / `list from` / `if` read query fields (and list-item fields). Preview calls every paramless query of every `.mcode` module in the project.
 - Command params: `(param from source)`. Sources: `event.value` / `event.keyCode` / `event.checked`, `form.<field>`, `control.<param>`, query or list-item paths (`todo.id`), literals. Store lookups stay on the server.
-- `custom` is a per-control hand file under `src/ui/controls/` (Todo: `todoItem`, `categoryItem`, `itemsLeft`). Display-only customs may omit events when they declare `label from`. `if` is a small conditional for edit vs view.
+- `custom` is a per-control hand file under `src/ui/controls/` (Todo: `todoItem`, `categoryItem`, `itemsLeft`). Display-only customs may omit events, with or without `label from`. Paths may nest (`shellView.error.message`). Truthy `if` accepts Boolean or object fields. `if` is a small conditional for edit vs view.
 - Basic widgets (`button`, `textField`, `datePicker`, `checkbox`, `custom`) emit HTML from passed attrs. Label, class, placeholder live in the control file, not in `.ui`.
 - Generate: always `src/ui/generated/{bindUi,preview,view}.ts`; once (hand-editable) `src/ui/widgets/{attrs,textField,datePicker,checkbox,button}.ts`, `src/ui/controls/*`, and `src/ui/forms/*`. Form layouts and the preview view import the control files. Preview passes `views` (and `item` in lists) into each control and form. Override generated paths with `uiBind` / `uiPreview` in local `metacode.config.json`.
 - UI catalog JSON (controls, events, bindings, referenced queries) is written only when local `metacode.config.json` sets `uiCatalog`. Demo path: [`todo-ui/vanilla/metacode.config.example.json`](todo-ui/vanilla/metacode.config.example.json) → [`todo-ui/mcp/ui/todo.ui-catalog.json`](todo-ui/mcp/ui/todo.ui-catalog.json). Same rules as OpenAPI: copy the example to `metacode.config.json`; generate does not read the example; missing key writes nothing; parent directory must exist.
@@ -238,7 +253,7 @@ Output paths live in a local `metacode.config.json` on the API project. That fil
 2. Declare lookups / effects / gateways before using them.
 3. Put I/O in `gateways`, state changes in `effects`, reads in `lookups`.
 4. Command: steps then at least one `on`; query: steps + return type, no `on`.
-5. Use `[]` for `call` / `spawn`; bare name for `ensure`.
+5. Use `[]` for `call` / `spawn`; bare name for `ensure`. Optional `catch { … }` after the `on` blocks.
 6. Name outcomes (`on …`); with ≥2, `resolveOutcome` returns those strings.
 7. Generate → fill new `*Functions` stubs → implement or extend adapters.
 8. If the FE calls Product HTTP: set `client` in `metacode.config.json` to a path in the browser project (parent dir must exist), generate, then map client methods in the gateway adapter.

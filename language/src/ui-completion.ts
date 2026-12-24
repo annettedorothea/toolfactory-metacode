@@ -22,6 +22,7 @@ import {
     fieldIsArray,
     findQuery,
     itemFields,
+    pathObjectFields,
     primitiveUiType,
     queryField,
     uiModuleName,
@@ -183,21 +184,28 @@ export class UiCompletionProvider extends DefaultCompletionProvider {
             return uniqueByLabel(items);
         }
 
-        const head = typed.slice(0, dot);
-        const prefix = typed.slice(dot + 1);
-        const fields = fieldsForHead(
-            head,
-            queries,
-            modules,
-            imported,
-            lists,
-            match.heads === 'queries'
-        );
-        return fields
-            .filter((field) => field.name.startsWith(prefix))
-            .map((field) =>
-                completionItem(field.name, CompletionItemKind.Field, fieldDetail(field))
+        const parts = typed.split('.');
+        const prefix = parts[parts.length - 1] ?? '';
+        const walked = parts.slice(0, -1);
+        const head = walked[0] ?? '';
+        if (match.heads === 'queries' || walked.length <= 1) {
+            const fields = fieldsForHead(
+                head,
+                queries,
+                modules,
+                imported,
+                lists,
+                match.heads === 'queries'
             );
+            return fields
+                .filter((field) => field.name.startsWith(prefix))
+                .map((field) =>
+                    completionItem(field.name, CompletionItemKind.Field, fieldDetail(field))
+                );
+        }
+        return pathObjectFields({ head, fields: walked.slice(1) }, modules, imported, lists)
+            .filter((field) => field.name.startsWith(prefix))
+            .map((field) => completionItem(field.name, CompletionItemKind.Field, field.detail));
     }
 
     private async importedCommands(document: LangiumDocument): Promise<CommandExport[]> {
@@ -301,7 +309,7 @@ function fieldsForHead(
     if (arraysOnly) {
         return fields.filter((field) => fieldIsArray(field));
     }
-    return fields.filter((field) => fieldIsArray(field) || primitiveUiType(field));
+    return fields;
 }
 
 function fieldDetail(field: Field): string {

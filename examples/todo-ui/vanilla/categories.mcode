@@ -2,6 +2,7 @@ module categories
 version v1
 
 import todos
+import commons
 
 type Category {
   categoryId: String
@@ -67,7 +68,10 @@ command loadForRoute(categoryName: String, filter: String) {
   on ok {
     setCategories
     setRoute
-    call [todos.reloadTodos, todos.loadUserNames]
+    call [todos.reloadTodos, todos.loadUserNames, commons.clearError]
+  }
+  catch {
+    call [commons.showError]
   }
 }
 
@@ -107,7 +111,10 @@ command submitCreateCategory() {
     clearCategoryDraft
     setCategories
     setRoute
-    call [todos.reloadTodos]
+    call [todos.reloadTodos, commons.clearError]
+  }
+  catch {
+    call [commons.showError]
   }
 }
 
@@ -169,7 +176,10 @@ command submitRenameCategory() {
     endCategoryEdit
     setCategories
     setRoute
-    call [todos.reloadTodos]
+    call [todos.reloadTodos, commons.clearError]
+  }
+  catch {
+    call [commons.showError]
   }
 }
 
@@ -184,6 +194,9 @@ command removeCategory(targetCategoryId: String) {
   on success {
     setCategories
     setRoute
-    call [todos.reloadTodos]
+    call [todos.reloadTodos, commons.clearError]
+  }
+  catch {
+    call [commons.showError]
   }
 }
