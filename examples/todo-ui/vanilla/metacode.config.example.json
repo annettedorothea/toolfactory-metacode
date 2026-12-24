@@ -1,4 +1,5 @@
 {
     "uiBind": "src/ui/generated/bindUi.ts",
-    "uiPreview": "src/ui/generated/preview.ts"
+    "uiPreview": "src/ui/generated/preview.ts",
+    "uiCatalog": "../mcp/ui/todo.ui-catalog.json"
 }

@@ -38,8 +38,8 @@ npm run rebuild:extension
   **Preview generate-on-validate**, not that CLI, until publish/bump.
 - Optional faster loop later: `tsc -b -w` on language + `node esbuild.mjs --watch`
   in `extension/`; default remains one-shot `rebuild:extension`.
-- Start Preview: `.vscode/launch.json` **preview metacode examples** or
-  **preview toolfactory-portal**, or
+- Start Preview: `.vscode/launch.json` **preview metacode examples**,
+  **preview toolfactory-portal**, or **preview toolfactory-mcp**, or
   `npm run preview:workspace` / `npm run preview:workspace -- <path>`.
   Preview disables only `toolfactory.metacode-extension` (installed VSIX vs
   Dev Host); other extensions (e.g. MCP VSIX) stay on.

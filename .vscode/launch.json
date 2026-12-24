@@ -24,6 +24,18 @@
             ],
             "outFiles": ["${workspaceFolder}/extension/out/**/*.cjs"],
             "preLaunchTask": "npm: build"
+        },
+        {
+            "name": "preview toolfactory-mcp",
+            "type": "extensionHost",
+            "request": "launch",
+            "args": [
+                "--extensionDevelopmentPath=${workspaceFolder}/extension",
+                "--disable-extension=toolfactory.metacode-extension",
+                "${workspaceFolder}/../toolfactory-mcp"
+            ],
+            "outFiles": ["${workspaceFolder}/extension/out/**/*.cjs"],
+            "preLaunchTask": "npm: build"
         }
     ]
 }

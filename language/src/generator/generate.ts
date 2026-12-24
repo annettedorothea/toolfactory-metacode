@@ -10,6 +10,7 @@ import { emitProductHttp } from './emit-http.js';
 import { emitProductClient } from './emit-http-client.js';
 import { isBrowserProject } from './browser-project.js';
 import { emitOpenApiYaml } from './emit-openapi.js';
+import { emitUiCatalogJson } from './emit-ui-catalog.js';
 import {
     emitDevMcpCatalog,
     emitDevModuleJson,
@@ -350,6 +351,11 @@ async function emitUiArtifacts(options: {
             }),
             written
         });
+    }
+    if (config.uiCatalog) {
+        const catalogOut = path.resolve(projectRoot, config.uiCatalog);
+        await requireExistingParent(catalogOut, `uiCatalog path '${config.uiCatalog}'`);
+        await writeExisting(catalogOut, emitUiCatalogJson(model, modules), written);
     }
 }
 

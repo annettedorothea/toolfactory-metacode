@@ -7,6 +7,7 @@ export type ProjectConfig = {
     client?: string;
     uiBind?: string;
     uiPreview?: string;
+    uiCatalog?: string;
     devMcpCatalog?: DevMcpCatalogConfig;
 };
 
@@ -30,6 +31,7 @@ export async function loadProjectConfig(projectRoot: string): Promise<ProjectCon
         client: optionalPath(cfg.client, 'client'),
         uiBind: optionalPath(cfg.uiBind, 'uiBind'),
         uiPreview: optionalPath(cfg.uiPreview, 'uiPreview'),
+        uiCatalog: optionalPath(cfg.uiCatalog, 'uiCatalog'),
         devMcpCatalog: parseDevMcpCatalogConfig(raw)
     };
 }
