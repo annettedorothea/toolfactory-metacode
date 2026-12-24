@@ -162,9 +162,20 @@ function emitClientImpl(operation: ResolvedHttpOperation): string {
         }
         initParts.push('body');
     }
+    const pathParams = operation.params.filter((param) => param.location === 'path');
+    let pathExpr = JSON.stringify(operation.httpPath);
+    if (pathParams.length > 0) {
+        lines.push(`            let httpPath = ${JSON.stringify(operation.httpPath)};`);
+        for (const param of pathParams) {
+            lines.push(
+                `            httpPath = httpPath.replace(${JSON.stringify(`{${param.name}}`)}, encodeURIComponent(String(params.${param.name})));`
+            );
+        }
+        pathExpr = 'httpPath';
+    }
     const requestCall = parseJson
-        ? `return request<${returnType}>(${JSON.stringify(operation.method)}, ${JSON.stringify(operation.httpPath)}, { ${initParts.join(', ')} });`
-        : `await request<void>(${JSON.stringify(operation.method)}, ${JSON.stringify(operation.httpPath)}, { ${initParts.join(', ')} });`;
+        ? `return request<${returnType}>(${JSON.stringify(operation.method)}, ${pathExpr}, { ${initParts.join(', ')} });`
+        : `await request<void>(${JSON.stringify(operation.method)}, ${pathExpr}, { ${initParts.join(', ')} });`;
     lines.push(`            ${requestCall}`);
     lines.push('        }');
     return lines.join('\n');
@@ -191,16 +202,14 @@ function httpFields(
 ): Array<{ name: string; optional: boolean; ts: string }> {
     const domainParams = operation.domain?.params ?? [];
     const home = operation.domain?.module.name;
-    return operation.params
-        .filter((param) => param.location !== 'path')
-        .map((param) => {
-            const field = domainParams.find((entry) => entry.name === param.name);
-            return {
-                name: param.name,
-                optional: param.optional || Boolean(field?.optional),
-                ts: field ? tsTypeFromExpr(field.type, home) : 'string'
-            };
-        });
+    return operation.params.map((param) => {
+        const field = domainParams.find((entry) => entry.name === param.name);
+        return {
+            name: param.name,
+            optional: param.optional || Boolean(field?.optional),
+            ts: field ? tsTypeFromExpr(field.type, home) : 'string'
+        };
+    });
 }
 
 function returnTs(operation: ResolvedHttpOperation): string {

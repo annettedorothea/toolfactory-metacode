@@ -289,4 +289,77 @@ GET "/todos/all" {
             /parent directory does not exist/
         );
     });
+
+    it('emits path templates and PATCH in the router, OpenAPI, and client', async () => {
+        const root = await mkdtemp(path.join(os.tmpdir(), 'metacode-api-path-'));
+        const clientRel = 'ui/productClient.ts';
+        await mkdir(path.join(root, 'ui'));
+        await writeFile(
+            path.join(root, 'package.json'),
+            JSON.stringify({ name: 'api-fixture', version: '0.0.1' })
+        );
+        await writeFile(
+            path.join(root, 'tsconfig.json'),
+            JSON.stringify({ compilerOptions: { lib: ['ES2022', 'DOM'] } })
+        );
+        await writeFile(
+            path.join(root, 'bookings.mcode'),
+            `module bookings
+version v1
+query listBookingsForCustomer(customerId: String): { bookings: String[] } {
+  bookings: String[] = compute
+}
+command updateBooking(bookingId: String, unitId: String?, checkIn: String?, checkOut: String?) {
+  on success {
+  }
+}
+`
+        );
+        await writeFile(
+            path.join(root, 'bookings.api'),
+            `import bookings
+GET "/bookings/{customerId}" {
+  params { path customerId }
+  maps bookings.listBookingsForCustomer
+}
+PATCH "/bookings/{bookingId}" {
+  params {
+    path bookingId
+    body unitId?, checkIn?, checkOut?
+  }
+  maps bookings.updateBooking
+}
+`
+        );
+        await writeFile(
+            path.join(root, 'metacode.config.json'),
+            JSON.stringify({ openapi: 'bookings.openapi.yaml', client: clientRel })
+        );
+
+        const loaded = await loadMetacodePaths([root]);
+        assert.equal(
+            hasErrors(loaded.diagnostics),
+            false,
+            loaded.diagnostics.map((d) => d.message).join('\n')
+        );
+        await generateProject({ projectRoot: root, modules: loaded.modules, api: loaded.api });
+
+        const router = await readFile(path.join(root, 'src/generated/http/productHttp.ts'), 'utf8');
+        assert.match(router, /matchProductPath\(ctx\.pathname, "\/bookings\/\{customerId\}"\)/);
+        assert.match(router, /customerId: pathParams\["customerId"\] \?\? ''/);
+        assert.match(router, /ctx\.method === "PATCH"/);
+        assert.match(router, /bookingId: pathParams\["bookingId"\] \?\? ''/);
+
+        const yaml = await readFile(path.join(root, 'bookings.openapi.yaml'), 'utf8');
+        assert.match(yaml, /'\/bookings\/\{customerId\}':/);
+        assert.match(yaml, /'\/bookings\/\{bookingId\}':/);
+        assert.match(yaml, /in: path/);
+        assert.match(yaml, /patch:/);
+
+        const client = await readFile(path.join(root, clientRel), 'utf8');
+        assert.match(client, /bookingsListBookingsForCustomer\(params: \{ customerId: string \}\)/);
+        assert.match(client, /encodeURIComponent\(String\(params\.customerId\)\)/);
+        assert.match(client, /encodeURIComponent\(String\(params\.bookingId\)\)/);
+        assert.match(client, /"PATCH"/);
+    });
 });

@@ -15,7 +15,9 @@ import {
     apiModuleName,
     collectHttpParams,
     findDomainOperation,
-    moduleHasName
+    moduleHasName,
+    normalizeHttpRoute,
+    parseHttpPathTemplate
 } from './api-model.js';
 import { apiString } from './api-text.js';
 import { loadSiblingModules } from './api-workspace.js';
@@ -80,10 +82,10 @@ export class ApiValidator {
         for (const operation of file.operations) {
             const method = operation.method;
             const routePath = apiString(operation.path) ?? operation.path;
-            const key = `${method} ${routePath}`;
+            const key = normalizeHttpRoute(method, routePath);
             const previous = seenRoutes.get(key);
             if (previous) {
-                accept('error', `Duplicate operation ${key}.`, {
+                accept('error', `Duplicate operation ${method} ${routePath}.`, {
                     node: operation,
                     property: 'path'
                 });
@@ -128,6 +130,9 @@ export class ApiValidator {
             accept('error', 'Operation must declare auth once.', { node: auths[1]! });
         }
 
+        const params = collectHttpParams(operation);
+        checkPathTemplate(operation, params, accept);
+
         const mapsClause = maps[0];
         if (!mapsClause) {
             return;
@@ -162,7 +167,6 @@ export class ApiValidator {
             return;
         }
 
-        const params = collectHttpParams(operation);
         const seenParams = new Set<string>();
         const declaredDomain = new Map<string, (typeof params)[number]>();
         for (const param of params) {
@@ -182,16 +186,6 @@ export class ApiValidator {
                 node: operation
             });
         }
-        if (
-            params.some((p) => p.location === 'path') ||
-            /\{[^}]+\}/.test(apiString(operation.path) ?? '')
-        ) {
-            accept('error', 'Path params are not supported yet.', {
-                node: operation,
-                property: 'path'
-            });
-        }
-
         for (const field of domain.params) {
             const declared = declaredDomain.get(field.name);
             if (!declared) {
@@ -223,4 +217,49 @@ export class ApiValidator {
             }
         }
     };
+}
+
+function checkPathTemplate(
+    operation: HttpOperation,
+    params: ReturnType<typeof collectHttpParams>,
+    accept: ValidationAcceptor
+): void {
+    const routePath = apiString(operation.path) ?? operation.path;
+    const parsed = parseHttpPathTemplate(routePath);
+    if (!parsed.ok) {
+        accept('error', `Invalid path template '${routePath}'.`, {
+            node: operation,
+            property: 'path'
+        });
+        return;
+    }
+
+    const pathParams = params.filter((param) => param.location === 'path');
+    for (const param of pathParams) {
+        if (param.optional) {
+            accept('error', `Path param '${param.name}' cannot be optional.`, {
+                node: operation,
+                property: 'path'
+            });
+        }
+    }
+
+    const declared = new Set(pathParams.map((param) => param.name));
+    const placeholders = new Set(parsed.placeholders);
+    for (const name of parsed.placeholders) {
+        if (!declared.has(name)) {
+            accept('error', `Path placeholder '{${name}}' has no matching path param.`, {
+                node: operation,
+                property: 'path'
+            });
+        }
+    }
+    for (const param of pathParams) {
+        if (!placeholders.has(param.name)) {
+            accept('error', `Path param '${param.name}' is missing from the path template.`, {
+                node: operation,
+                property: 'path'
+            });
+        }
+    }
 }

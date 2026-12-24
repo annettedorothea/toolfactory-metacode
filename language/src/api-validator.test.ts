@@ -16,10 +16,35 @@ query getAllTodos(categoryId: String): { todoList: String[] } {
 }
 `;
 
+const BOOKINGS_MCODE = `module bookings
+version v1
+query listAllBookings(): { bookings: String[] } {
+  bookings: String[] = compute
+}
+query listBookingsForCustomer(customerId: String): { bookings: String[] } {
+  bookings: String[] = compute
+}
+command updateBooking(bookingId: String, unitId: String?, checkIn: String?, checkOut: String?) {
+  on success {
+  }
+}
+command cancelBooking(bookingId: String) {
+  on success {
+  }
+}
+`;
+
 async function loadApi(api: string) {
     const root = await mkdtemp(path.join(os.tmpdir(), 'metacode-api-'));
     await writeFile(path.join(root, 'todo.mcode'), MCODE);
     await writeFile(path.join(root, 'todo.api'), api);
+    return loadMetacodePaths([root]);
+}
+
+async function loadBookingsApi(api: string) {
+    const root = await mkdtemp(path.join(os.tmpdir(), 'metacode-api-bookings-'));
+    await writeFile(path.join(root, 'bookings.mcode'), BOOKINGS_MCODE);
+    await writeFile(path.join(root, 'bookings.api'), api);
     return loadMetacodePaths([root]);
 }
 
@@ -106,20 +131,111 @@ GET "/todos/all" {
         );
     });
 
-    it('rejects path params', async () => {
-        const loaded = await loadApi(`
-import todo
-GET "/todos/{id}" {
+    it('accepts path params and PATCH', async () => {
+        const loaded = await loadBookingsApi(`
+import bookings
+GET "/bookings" {
+  maps bookings.listAllBookings
+}
+GET "/bookings/{customerId}" {
+  params { path customerId }
+  maps bookings.listBookingsForCustomer
+}
+PATCH "/bookings/{bookingId}" {
   params {
-    path id
-    query categoryId
+    path bookingId
+    body unitId?, checkIn?, checkOut?
   }
-  maps todo.getAllTodos
+  maps bookings.updateBooking
+}
+DELETE "/bookings/{bookingId}" {
+  params { path bookingId }
+  maps bookings.cancelBooking
+}
+`);
+        assert.equal(
+            hasErrors(loaded.diagnostics),
+            false,
+            loaded.diagnostics.map((d) => d.message).join('\n')
+        );
+    });
+
+    it('rejects a path placeholder without a matching path param', async () => {
+        const loaded = await loadBookingsApi(`
+import bookings
+GET "/bookings/{customerId}" {
+  maps bookings.listBookingsForCustomer
 }
 `);
         assert.equal(hasErrors(loaded.diagnostics), true);
         assert.ok(
-            loaded.diagnostics.some((d) => d.message.includes('Path params are not supported yet.'))
+            loaded.diagnostics.some((d) =>
+                d.message.includes("Path placeholder '{customerId}' has no matching path param.")
+            )
+        );
+    });
+
+    it('rejects a path param missing from the template', async () => {
+        const loaded = await loadBookingsApi(`
+import bookings
+GET "/bookings" {
+  params { path customerId }
+  maps bookings.listBookingsForCustomer
+}
+`);
+        assert.equal(hasErrors(loaded.diagnostics), true);
+        assert.ok(
+            loaded.diagnostics.some((d) =>
+                d.message.includes("Path param 'customerId' is missing from the path template.")
+            )
+        );
+    });
+
+    it('rejects an optional path param', async () => {
+        const loaded = await loadBookingsApi(`
+import bookings
+GET "/bookings/{customerId}" {
+  params { path customerId? }
+  maps bookings.listBookingsForCustomer
+}
+`);
+        assert.equal(hasErrors(loaded.diagnostics), true);
+        assert.ok(
+            loaded.diagnostics.some((d) =>
+                d.message.includes("Path param 'customerId' cannot be optional.")
+            )
+        );
+    });
+
+    it('rejects an invalid path template', async () => {
+        const loaded = await loadBookingsApi(`
+import bookings
+GET "/bookings/{customer-id}" {
+  params { path customerId }
+  maps bookings.listBookingsForCustomer
+}
+`);
+        assert.equal(hasErrors(loaded.diagnostics), true);
+        assert.ok(loaded.diagnostics.some((d) => d.message.includes('Invalid path template')));
+    });
+
+    it('rejects duplicate path templates with different placeholder names', async () => {
+        const loaded = await loadBookingsApi(`
+import bookings
+GET "/bookings/{customerId}" {
+  params { path customerId }
+  maps bookings.listBookingsForCustomer
+}
+GET "/bookings/{id}" {
+  params { path id }
+  maps bookings.listBookingsForCustomer
+}
+`);
+        assert.equal(hasErrors(loaded.diagnostics), true);
+        assert.ok(
+            loaded.diagnostics.some((d) =>
+                d.message.includes('Duplicate operation GET /bookings/{id}')
+            )
         );
     });
 

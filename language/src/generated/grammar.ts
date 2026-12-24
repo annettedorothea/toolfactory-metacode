@@ -2156,6 +2156,10 @@ export const MetacodeApiGrammar = (): Grammar => loadedMetacodeApiGrammar ?? (lo
           },
           {
             "$type": "Keyword",
+            "value": "PATCH"
+          },
+          {
+            "$type": "Keyword",
             "value": "DELETE"
           }
         ]

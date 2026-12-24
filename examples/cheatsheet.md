@@ -196,7 +196,7 @@ list todo from todoView.visibleTodos {
 
 ### `.api` (HTTP)
 
-Header order: `import`, `base`, then `info`, then operations.
+Header order: `import`, `base`, then `info`, then operations. Methods: `GET` | `POST` | `PUT` | `PATCH` | `DELETE`. Path templates use `{name}` and `params { path name }`.
 
 ```text
 import todo

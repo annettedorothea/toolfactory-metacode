@@ -23,7 +23,7 @@ HttpOperation:
     '}';
 
 HttpMethod returns string:
-    'GET' | 'POST' | 'PUT' | 'DELETE';
+    'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 
 HttpMember:
     ParamsBlock | MapsClause | AuthClause | SummaryClause | DescriptionClause;

@@ -114,6 +114,7 @@ export namespace MetacodeApi {
         | "?"
         | "DELETE"
         | "GET"
+        | "PATCH"
         | "POST"
         | "PUT"
         | "auth"
@@ -614,10 +615,10 @@ export function isHttpMember(item: unknown): item is HttpMember {
     return reflection.isInstance(item, HttpMember.$type);
 }
 
-export type HttpMethod = 'DELETE' | 'GET' | 'POST' | 'PUT';
+export type HttpMethod = 'DELETE' | 'GET' | 'PATCH' | 'POST' | 'PUT';
 
 export function isHttpMethod(item: unknown): item is HttpMethod {
-    return item === 'GET' || item === 'POST' || item === 'PUT' || item === 'DELETE';
+    return item === 'GET' || item === 'POST' || item === 'PUT' || item === 'PATCH' || item === 'DELETE';
 }
 
 export interface HttpOperation extends langium.AstNode {

@@ -175,3 +175,55 @@ export function domainParamsOf(operation: ResolvedHttpOperation): Field[] {
 export function apiModuleName(module: Reference<MetacodeFile> | undefined): string {
     return module?.ref?.name ?? module?.$refText ?? '';
 }
+
+const PATH_PLACEHOLDER = /^\{([A-Za-z_][A-Za-z0-9_]*)\}$/;
+
+export type PathTemplateParse =
+    { ok: true; placeholders: string[]; normalized: string } | { ok: false };
+
+export function httpPathSegments(path: string): string[] {
+    const trimmed = path.startsWith('/') ? path.slice(1) : path;
+    if (trimmed.length === 0) {
+        return [];
+    }
+    return trimmed.split('/');
+}
+
+export function pathHasTemplate(path: string): boolean {
+    return path.includes('{') || path.includes('}');
+}
+
+export function parseHttpPathTemplate(path: string): PathTemplateParse {
+    const placeholders: string[] = [];
+    const seen = new Set<string>();
+    const normalized: string[] = [];
+    for (const segment of httpPathSegments(path)) {
+        if (!segment.includes('{') && !segment.includes('}')) {
+            normalized.push(segment);
+            continue;
+        }
+        const match = PATH_PLACEHOLDER.exec(segment);
+        if (!match) {
+            return { ok: false };
+        }
+        const name = match[1]!;
+        if (seen.has(name)) {
+            return { ok: false };
+        }
+        seen.add(name);
+        placeholders.push(name);
+        normalized.push('{}');
+    }
+    const prefix = path.startsWith('/') ? '/' : '/';
+    return {
+        ok: true,
+        placeholders,
+        normalized: `${prefix}${normalized.join('/')}`
+    };
+}
+
+export function normalizeHttpRoute(method: string, path: string): string {
+    const parsed = parseHttpPathTemplate(path);
+    const routePath = parsed.ok ? parsed.normalized : path;
+    return `${method} ${routePath}`;
+}
