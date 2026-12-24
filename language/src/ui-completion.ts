@@ -10,13 +10,40 @@ import {
     type Position
 } from 'vscode-languageserver';
 import type { MetacodeUiServices } from './metacode-module.js';
-import { isCommand, isUiFile, type MetacodeFile } from './generated/ast.js';
-import { uiModuleName } from './ui-model.js';
+import {
+    isCommand,
+    isQuery,
+    isUiFile,
+    type Field,
+    type MetacodeFile,
+    type Query
+} from './generated/ast.js';
+import {
+    fieldIsArray,
+    findQuery,
+    itemFields,
+    primitiveUiType,
+    queryField,
+    uiModuleName,
+    type UiListScope
+} from './ui-model.js';
 import { loadUiProjectModules } from './ui-workspace.js';
 
 type CommandExport = {
     module: string;
     name: string;
+};
+
+type QueryExport = {
+    module: string;
+    query: Query;
+};
+
+type PathMatch = {
+    typed: string;
+    heads: 'queries' | 'paths';
+    compare: boolean;
+    builtins: boolean;
 };
 
 export class UiCompletionProvider extends DefaultCompletionProvider {
@@ -37,6 +64,10 @@ export class UiCompletionProvider extends DefaultCompletionProvider {
         const importItems = await this.importCompletionItems(document, params.position);
         if (importItems) {
             return CompletionList.create(importItems, false);
+        }
+        const pathItems = await this.pathCompletionItems(document, params.position);
+        if (pathItems) {
+            return CompletionList.create(pathItems, false);
         }
         return super.getCompletion(document, params);
     }
@@ -74,11 +105,103 @@ export class UiCompletionProvider extends DefaultCompletionProvider {
         return withReplace(document, position, typed, items);
     }
 
+    private async pathCompletionItems(
+        document: LangiumDocument,
+        position: Position
+    ): Promise<CompletionItem[] | undefined> {
+        const match = pathCompletionMatch(linePrefix(document, position));
+        if (!match) {
+            return undefined;
+        }
+        const typed = match.typed;
+        if (typed.includes('.')) {
+            const head = typed.slice(0, typed.indexOf('.'));
+            if (isBuiltinHead(head)) {
+                return undefined;
+            }
+        } else if (match.builtins && isBuiltinPrefix(typed)) {
+            return undefined;
+        }
+
+        const items = await this.completePath(document, position, match);
+        if (
+            match.compare &&
+            !typed.includes('.') &&
+            items.length === 0 &&
+            ('true'.startsWith(typed) || 'false'.startsWith(typed))
+        ) {
+            return undefined;
+        }
+        const replace = typed.includes('.') ? typed.slice(typed.indexOf('.') + 1) : typed;
+        return withReplace(document, position, replace, items);
+    }
+
+    private async completePath(
+        document: LangiumDocument,
+        position: Position,
+        match: PathMatch
+    ): Promise<CompletionItem[]> {
+        const typed = match.typed;
+        const queries = await this.importedQueries(document);
+        const modules = [...(await this.projectModules(document)).values()];
+        const imported = importedModuleNames(document);
+        const lists = listScopesFromText(
+            document.textDocument.getText(),
+            document.textDocument.offsetAt(position)
+        );
+        const dot = typed.indexOf('.');
+        if (dot < 0) {
+            const items: CompletionItem[] = [];
+            if (match.heads === 'paths') {
+                for (const list of lists) {
+                    if (list.name.startsWith(typed)) {
+                        items.push(completionItem(list.name, CompletionItemKind.Variable, 'list'));
+                    }
+                }
+            }
+            for (const entry of queries) {
+                if (entry.query.name.startsWith(typed)) {
+                    items.push(
+                        completionItem(entry.query.name, CompletionItemKind.Interface, 'query')
+                    );
+                }
+            }
+            if (match.compare) {
+                for (const literal of ['true', 'false']) {
+                    if (literal.startsWith(typed)) {
+                        items.push(completionItem(literal, CompletionItemKind.Keyword, 'boolean'));
+                    }
+                }
+            }
+            if (match.builtins) {
+                for (const builtin of ['event', 'form', 'control']) {
+                    if (builtin.startsWith(typed)) {
+                        items.push(completionItem(builtin, CompletionItemKind.Keyword, 'source'));
+                    }
+                }
+            }
+            return uniqueByLabel(items);
+        }
+
+        const head = typed.slice(0, dot);
+        const prefix = typed.slice(dot + 1);
+        const fields = fieldsForHead(
+            head,
+            queries,
+            modules,
+            imported,
+            lists,
+            match.heads === 'queries'
+        );
+        return fields
+            .filter((field) => field.name.startsWith(prefix))
+            .map((field) =>
+                completionItem(field.name, CompletionItemKind.Field, fieldDetail(field))
+            );
+    }
+
     private async importedCommands(document: LangiumDocument): Promise<CommandExport[]> {
-        const root = document.parseResult.value;
-        const imported = isUiFile(root)
-            ? root.imports.map((entry) => uiModuleName(entry.module))
-            : [];
+        const imported = importedModuleNames(document);
         if (imported.length === 0) {
             return [];
         }
@@ -100,9 +223,136 @@ export class UiCompletionProvider extends DefaultCompletionProvider {
         );
     }
 
+    private async importedQueries(document: LangiumDocument): Promise<QueryExport[]> {
+        const imported = importedModuleNames(document);
+        if (imported.length === 0) {
+            return [];
+        }
+        const modules = await this.projectModules(document);
+        const exports: QueryExport[] = [];
+        for (const name of imported) {
+            const module = modules.get(name);
+            if (!module) {
+                continue;
+            }
+            for (const member of module.members) {
+                if (isQuery(member)) {
+                    exports.push({ module: name, query: member });
+                }
+            }
+        }
+        return exports.sort(
+            (a, b) => a.module.localeCompare(b.module) || a.query.name.localeCompare(b.query.name)
+        );
+    }
+
     private async projectModules(document: LangiumDocument): Promise<Map<string, MetacodeFile>> {
         return loadUiProjectModules(document, this.uiServices.shared);
     }
+}
+
+function pathCompletionMatch(line: string): PathMatch | undefined {
+    const listFrom = /^\s*list\s+\S+\s+from\s+([\w.]*)$/.exec(line);
+    if (listFrom) {
+        return { typed: listFrom[1] ?? '', heads: 'queries', compare: false, builtins: false };
+    }
+    const displayFrom = /^\s*(?:value|checked|label)\s+from\s+([\w.]*)$/.exec(line);
+    if (displayFrom) {
+        return { typed: displayFrom[1] ?? '', heads: 'paths', compare: false, builtins: false };
+    }
+    const ifPath = /^\s*if\s+([\w.]*)$/.exec(line);
+    if (ifPath) {
+        return { typed: ifPath[1] ?? '', heads: 'paths', compare: false, builtins: false };
+    }
+    const compare = /(?:==|!=)\s*([\w.]*)$/.exec(line);
+    if (compare) {
+        return { typed: compare[1] ?? '', heads: 'paths', compare: true, builtins: false };
+    }
+    const bindingFrom = /\bfrom\s+([\w.]*)$/.exec(line);
+    if (bindingFrom) {
+        return { typed: bindingFrom[1] ?? '', heads: 'paths', compare: false, builtins: true };
+    }
+    return undefined;
+}
+
+function fieldsForHead(
+    head: string,
+    queries: QueryExport[],
+    modules: MetacodeFile[],
+    imported: string[],
+    lists: UiListScope[],
+    arraysOnly: boolean
+): Field[] {
+    const list = [...lists].reverse().find((entry) => entry.name === head);
+    if (list) {
+        const found = findQuery(modules, imported, list.query);
+        const arrayField = found ? queryField(found.query, list.field) : undefined;
+        if (!found || !arrayField) {
+            return [];
+        }
+        return itemFields(modules, arrayField).filter((field) => primitiveUiType(field));
+    }
+    const exported = queries.find((entry) => entry.query.name === head);
+    const found = exported ?? findQuery(modules, imported, head);
+    if (!found) {
+        return [];
+    }
+    const fields = found.query.returnType.fields;
+    if (arraysOnly) {
+        return fields.filter((field) => fieldIsArray(field));
+    }
+    return fields.filter((field) => fieldIsArray(field) || primitiveUiType(field));
+}
+
+function fieldDetail(field: Field): string {
+    if (fieldIsArray(field)) {
+        return 'array';
+    }
+    return primitiveUiType(field) ?? 'field';
+}
+
+function importedModuleNames(document: LangiumDocument): string[] {
+    const root = document.parseResult.value;
+    if (isUiFile(root)) {
+        return root.imports
+            .map((entry) => uiModuleName(entry.module))
+            .filter((name) => name !== '');
+    }
+    const names: string[] = [];
+    for (const line of document.textDocument.getText().split('\n')) {
+        const match = /^\s*import\s+(\w+)/.exec(line);
+        if (match?.[1]) {
+            names.push(match[1]);
+        }
+    }
+    return names;
+}
+
+function listScopesFromText(text: string, offset: number): UiListScope[] {
+    const before = text.slice(0, offset);
+    const stack: Array<UiListScope | undefined> = [];
+    const pattern = /list\s+([A-Za-z_]\w*)\s+from\s+([A-Za-z_]\w*)\.([A-Za-z_]\w*)\s*\{|[{}]/g;
+    let match: RegExpExecArray | null;
+    while ((match = pattern.exec(before))) {
+        if (match[0] === '{') {
+            stack.push(undefined);
+            continue;
+        }
+        if (match[0] === '}') {
+            stack.pop();
+            continue;
+        }
+        stack.push({ name: match[1]!, query: match[2]!, field: match[3]! });
+    }
+    return stack.filter((entry): entry is UiListScope => entry !== undefined);
+}
+
+function isBuiltinHead(head: string): boolean {
+    return head === 'event' || head === 'form' || head === 'control';
+}
+
+function isBuiltinPrefix(typed: string): boolean {
+    return typed.length > 0 && ['event', 'form', 'control'].some((name) => name.startsWith(typed));
 }
 
 function completeCommands(exports: CommandExport[], typed: string): CompletionItem[] {
@@ -163,6 +413,17 @@ function withReplace(
         ...item,
         textEdit: TextEdit.replace(range, item.insertText ?? item.label)
     }));
+}
+
+function uniqueByLabel(items: CompletionItem[]): CompletionItem[] {
+    const seen = new Set<string>();
+    return items.filter((item) => {
+        if (seen.has(item.label)) {
+            return false;
+        }
+        seen.add(item.label);
+        return true;
+    });
 }
 
 function linePrefix(document: LangiumDocument, position: Position): string {

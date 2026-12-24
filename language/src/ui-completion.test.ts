@@ -10,12 +10,22 @@ import { createMetacodeServices } from './metacode-module.js';
 
 const TODOS_MCODE = `module todos
 version v1
+type TodoItem {
+  id: String
+  done: Boolean
+}
 command deleteTodo(todoId: String) {
   on success {
   }
 }
-query todoView(): { draft: String } {
+query todoView(): {
+  draft: String
+  editingId: String
+  visibleTodos: TodoItem[]
+} {
   draft: String = "x"
+  editingId: String = ""
+  visibleTodos: TodoItem[] = compute
 }
 `;
 
@@ -70,6 +80,72 @@ button clear {
             disposeAfterCheck: true,
             assert: (list) => {
                 assert.deepEqual(labels(list.items), ['commons', 'todos']);
+            }
+        });
+    });
+
+    it('suggests imported queries in path positions', async () => {
+        const root = await projectDir();
+        await completion({
+            text: `
+import todos
+if <|>
+`,
+            index: 0,
+            parseOptions: { documentUri: URI.file(path.join(root, 'todo.ui')).toString() },
+            disposeAfterCheck: true,
+            assert: (list) => {
+                assert.deepEqual(labels(list.items), ['todoView']);
+            }
+        });
+    });
+
+    it('suggests query fields after a view name', async () => {
+        const root = await projectDir();
+        await completion({
+            text: `
+import todos
+if todoView.<|>
+`,
+            index: 0,
+            parseOptions: { documentUri: URI.file(path.join(root, 'todo.ui')).toString() },
+            disposeAfterCheck: true,
+            assert: (list) => {
+                assert.deepEqual(labels(list.items), ['draft', 'editingId', 'visibleTodos']);
+            }
+        });
+    });
+
+    it('suggests list item fields inside a list', async () => {
+        const root = await projectDir();
+        await completion({
+            text: `
+import todos
+list todo from todoView.visibleTodos {
+  if todo.<|>
+}
+`,
+            index: 0,
+            parseOptions: { documentUri: URI.file(path.join(root, 'todo.ui')).toString() },
+            disposeAfterCheck: true,
+            assert: (list) => {
+                assert.deepEqual(labels(list.items), ['done', 'id']);
+            }
+        });
+    });
+
+    it('suggests array fields for a list source', async () => {
+        const root = await projectDir();
+        await completion({
+            text: `
+import todos
+list todo from todoView.<|>
+`,
+            index: 0,
+            parseOptions: { documentUri: URI.file(path.join(root, 'todo.ui')).toString() },
+            disposeAfterCheck: true,
+            assert: (list) => {
+                assert.deepEqual(labels(list.items), ['visibleTodos']);
             }
         });
     });

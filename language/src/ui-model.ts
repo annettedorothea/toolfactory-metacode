@@ -4,6 +4,7 @@ import {
     type Field,
     type MetacodeFile,
     type Query,
+    type TypeDecl,
     type UiFile,
     type UiForm,
     type UiFormField,
@@ -125,25 +126,38 @@ export function fieldIsArray(field: Field): boolean {
     return field.type.arrays.length > 0;
 }
 
+export function itemTypeDecl(modules: MetacodeFile[], field: Field): TypeDecl | undefined {
+    if (field.type.arrays.length === 0) {
+        return undefined;
+    }
+    const primary = field.type.primary;
+    if (!isNamedType(primary)) {
+        return undefined;
+    }
+    const ref = primary.decl.ref;
+    if (ref && isTypeDecl(ref)) {
+        return ref;
+    }
+    const typeName = primary.decl.ref?.name ?? primary.decl.$refText;
+    for (const module of modules) {
+        for (const member of module.members) {
+            if (isTypeDecl(member) && member.name === typeName) {
+                return member;
+            }
+        }
+    }
+    return undefined;
+}
+
 export function itemFields(modules: MetacodeFile[], field: Field): Field[] {
     if (field.type.arrays.length === 0) {
         return [];
     }
-    const primary = field.type.primary;
-    if (isNamedType(primary)) {
-        const typeName = primary.decl.ref?.name ?? primary.decl.$refText;
-        const ref = primary.decl.ref;
-        if (ref && isTypeDecl(ref)) {
-            return ref.fields;
-        }
-        for (const module of modules) {
-            for (const member of module.members) {
-                if (isTypeDecl(member) && member.name === typeName) {
-                    return member.fields;
-                }
-            }
-        }
+    const declared = itemTypeDecl(modules, field);
+    if (declared) {
+        return declared.fields;
     }
+    const primary = field.type.primary;
     if (primary && typeof primary === 'object' && 'fields' in primary) {
         return (primary as { fields: Field[] }).fields;
     }
