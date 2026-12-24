@@ -181,6 +181,20 @@ list todo from todoView.draft {
         assert.ok(loaded.diagnostics.some((d) => d.message.includes('is not an array')));
     });
 
+    it('accepts change and event.value on a custom control', async () => {
+        const loaded = await loadUi(`
+import todos
+custom unitSelect {
+  on change -> todos.newTodoChanged(value from event.value)
+}
+`);
+        assert.equal(
+            hasErrors(loaded.diagnostics),
+            false,
+            loaded.diagnostics.map((d) => d.message).join('\n')
+        );
+    });
+
     it('accepts a custom label from a query field', async () => {
         const loaded = await loadUi(`
 import todos

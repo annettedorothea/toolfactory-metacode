@@ -234,8 +234,9 @@ export function formOf(host: UiHost): UiForm | undefined {
 export function allowedEvents(kind: string): Set<string> {
     switch (kind) {
         case 'button':
-        case 'custom':
             return new Set(['click', 'dblclick']);
+        case 'custom':
+            return new Set(['click', 'dblclick', 'change', 'input']);
         case 'textField':
         case 'datePicker':
             return new Set(['input', 'change', 'keydown']);
@@ -269,7 +270,7 @@ export function formFieldType(form: UiForm, fieldName: string): UiValueType | un
     if (field.kind === 'checkbox') {
         return 'Boolean';
     }
-    if (isTextLikeKind(field.kind)) {
+    if (isTextLikeKind(field.kind) || field.kind === 'custom') {
         return 'String';
     }
     return undefined;

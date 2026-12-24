@@ -448,8 +448,8 @@ function checkSource(
                 property: 'field'
             });
         }
-        if (source.field === 'value' && !isTextLikeKind(hostKind(host))) {
-            accept('error', `event.value is only valid on textField or datePicker.`, {
+        if (source.field === 'value' && !isTextLikeKind(hostKind(host)) && hostKind(host) !== 'custom') {
+            accept('error', `event.value is only valid on textField, datePicker, or custom.`, {
                 node: source,
                 property: 'field'
             });

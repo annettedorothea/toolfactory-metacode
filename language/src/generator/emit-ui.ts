@@ -406,7 +406,7 @@ export function emitFormLayout(form: UiForm, layoutPath: string): string {
             if (field.kind === 'checkbox') {
                 return `      \${${fn}({ checked: args.${field.name} })}`;
             }
-            return `      \${${fn}({})}`;
+            return `      \${${fn}({ views: args.views, item: args.item })}`;
         })
         .join('\n');
     const submit = form.events.some((event) => event.event === 'submit')
