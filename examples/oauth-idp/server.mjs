@@ -311,7 +311,6 @@ async function handleToken(req, res) {
 
     const scope = pending.scope ?? '';
     const scopeParts = scope.split(/\s+/).filter((part) => part.length > 0);
-    // bookings: MCP gets an IdP token; host exchanges it for a portal/API token.
     const needsTokenExchange = scopeParts.includes('todo');
     const issuer = issuerUrl(req);
     const tokenTtlSeconds = 30 * 24 * 60 * 60;
