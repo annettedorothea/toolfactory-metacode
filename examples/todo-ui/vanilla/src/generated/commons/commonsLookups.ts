@@ -8,4 +8,7 @@ export interface CommonsLookups {
     loading(): Promise<boolean>
     error(): Promise<ErrorLookup>
     categoryById(categoryId: string): Promise<CategoriesCategory>
+    loggedIn(): Promise<boolean>
+    customerId(): Promise<string>
+    role(): Promise<string>
 }

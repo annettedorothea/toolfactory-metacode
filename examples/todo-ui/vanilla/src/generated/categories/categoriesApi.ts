@@ -27,7 +27,7 @@ export type CategoriesApi = {
     renameCategory(params: Record<string, never>, options?: RenameCategoryCallOptions): Promise<void>
     submitRenameCategory(params: Record<string, never>, options?: SubmitRenameCategoryCallOptions): Promise<void>
     removeCategory(params: { targetCategoryId: string }, options?: RemoveCategoryCallOptions): Promise<void>
-    categoryView(params: Record<string, never>, options?: CategoryViewCallOptions): Promise<{ categoryId: string; categories: Category[]; categoryDraft: string; editingCategoryId: string; editedCategoryName: string }>
+    categoryView(params: Record<string, never>, options?: CategoryViewCallOptions): Promise<{ categoryId: string; categories: Category[]; categoryDraft: string; editingCategoryId: string; editedCategoryName: string; canManageCategories: boolean }>
 };
 
 export type CategoriesModules = {

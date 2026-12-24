@@ -5,10 +5,13 @@ import { createLoggingApi, type LoggingModules } from '../../generated/logging/l
 import { dispatch, type TodoDispatchDeps } from '../../generated/todo/dispatch.js';
 import { createTodoApi, type TodoModules } from '../../generated/todo/todoApi.js';
 import { BAG_VERSION } from '../../generated/todo/todoTypes.js';
+import { mintPortalToken } from '../auth/jwt.js';
 import { createLoggingEffects } from '../logging/effects.js';
 import { DEFAULT_CATEGORY_ID, openTodoDb, type TodoSqlite } from '../sqlite/todoDb.js';
 import { header, readJsonBody, sendEmpty, sendJson, sendText } from './httpKit.js';
 import { handleProductHttp } from '../../generated/http/productHttp.js';
+
+export const DEV_CREDENTIAL = 'todo-dev';
 
 export type TodoApp = {
     app: http.RequestListener;
@@ -26,6 +29,9 @@ function domainStatus(err: DomainError): number {
     }
     if (err.kind === 'unauthenticated') {
         return 401;
+    }
+    if (err.kind === 'denied') {
+        return 403;
     }
     return 400;
 }
@@ -120,6 +126,9 @@ export function createTodoApp(
                         }
                         if (typeof bag.bagVersion !== 'string') {
                             bag.bagVersion = BAG_VERSION;
+                        }
+                        if (bag.credential === DEV_CREDENTIAL) {
+                            bag.credential = mintPortalToken('admin', 'admin');
                         }
                         if (op === 'reset') {
                             await sqlite.reset();

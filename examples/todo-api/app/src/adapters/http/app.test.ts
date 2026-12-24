@@ -2,9 +2,9 @@ import assert from 'node:assert/strict';
 import http from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { describe, it } from 'node:test';
-import { createTodoApp } from './app.js';
+import { createTodoApp, DEV_CREDENTIAL } from './app.js';
 import { DEFAULT_CATEGORY_ID, openTestTodoDb, readJournal } from '../sqlite/todoDb.js';
-import { DEMO_API_KEY } from '../../todo/demoApiKey.js';
+import { adminCredential, aliceCredential } from '../../todo/test/testAuth.js';
 import { REDACTED_CREDENTIAL } from '../../generated/utils/bagForJournal.js';
 
 async function listen(
@@ -41,10 +41,18 @@ function jsonBody(value: unknown): RequestInit {
     };
 }
 
-function withApiKey(init?: RequestInit): RequestInit {
+function withBearer(token: string, init?: RequestInit): RequestInit {
     const headers = new Headers(init?.headers);
-    headers.set('x-api-key', DEMO_API_KEY);
+    headers.set('authorization', `Bearer ${token}`);
     return { ...init, headers };
+}
+
+function withAdmin(init?: RequestInit): RequestInit {
+    return withBearer(adminCredential, init);
+}
+
+function withAlice(init?: RequestInit): RequestInit {
+    return withBearer(aliceCredential, init);
 }
 
 function listedWithoutCreated(
@@ -127,7 +135,7 @@ describe('todo http api', () => {
         try {
             const created = await call(baseUrl, '/dev/execute/todo/createCategory', {
                 method: 'POST',
-                ...jsonBody({ id: 'cat-work', name: 'work', credential: DEMO_API_KEY })
+                ...jsonBody({ id: 'cat-work', name: 'work', credential: DEV_CREDENTIAL })
             });
             assert.equal(created.status, 200);
 
@@ -136,7 +144,7 @@ describe('todo http api', () => {
                 ...jsonBody({
                     categoryId: DEFAULT_CATEGORY_ID,
                     name: 'renamedDefault',
-                    credential: DEMO_API_KEY
+                    credential: DEV_CREDENTIAL
                 })
             });
             assert.equal(renamed.status, 200);
@@ -146,7 +154,9 @@ describe('todo http api', () => {
                 ...jsonBody({
                     id: 'todo-dirty',
                     description: 'dirty',
-                    categoryId: 'cat-work'
+                    categoryId: 'cat-work',
+                    assignee: 'admin',
+                    credential: DEV_CREDENTIAL
                 })
             });
             assert.equal(todo.status, 200);
@@ -191,7 +201,7 @@ describe('todo http api', () => {
 
             const category = await call(baseUrl, '/dev/execute/todo/createCategory', {
                 method: 'POST',
-                ...jsonBody({ id: 'cat-work', name: 'work', credential: DEMO_API_KEY })
+                ...jsonBody({ id: 'cat-work', name: 'work', credential: DEV_CREDENTIAL })
             });
             assert.equal(category.status, 200);
 
@@ -201,7 +211,9 @@ describe('todo http api', () => {
                     id: 'todo-dev',
                     timestamp: fixedCreated,
                     description: 'time travel',
-                    categoryId: 'cat-work'
+                    categoryId: 'cat-work',
+                    assignee: 'admin',
+                    credential: DEV_CREDENTIAL
                 })
             });
             assert.equal(created.status, 200);
@@ -224,6 +236,7 @@ describe('todo http api', () => {
                         description: 'time travel',
                         done: false,
                         createdDateTime: fixedCreated,
+                        assignee: 'admin',
                         dueStatus: 'none'
                     }
                 ]
@@ -252,7 +265,7 @@ describe('todo http api', () => {
             const created = await call(
                 baseUrl,
                 '/api/category/create',
-                withApiKey({
+                withAdmin({
                     method: 'POST',
                     ...jsonBody({ name: 'work' })
                 })
@@ -265,22 +278,32 @@ describe('todo http api', () => {
             assert.equal(empty.status, 200);
             assert.deepEqual(JSON.parse(empty.text), { todoList: [] });
 
-            const first = await call(baseUrl, '/api/todos/create', {
-                method: 'POST',
-                ...jsonBody({
-                    description: 'buy milk',
-                    categoryId: catWork,
-                    dueDate: '2026-01-02'
+            const first = await call(
+                baseUrl,
+                '/api/todos/create',
+                withAdmin({
+                    method: 'POST',
+                    ...jsonBody({
+                        description: 'buy milk',
+                        categoryId: catWork,
+                        dueDate: '2026-01-02',
+                        assignee: 'admin'
+                    })
                 })
-            });
-            const second = await call(baseUrl, '/api/todos/create', {
-                method: 'POST',
-                ...jsonBody({
-                    description: 'buy bread',
-                    categoryId: catWork,
-                    dueDate: '2026-01-01'
+            );
+            const second = await call(
+                baseUrl,
+                '/api/todos/create',
+                withAdmin({
+                    method: 'POST',
+                    ...jsonBody({
+                        description: 'buy bread',
+                        categoryId: catWork,
+                        dueDate: '2026-01-01',
+                        assignee: 'admin'
+                    })
                 })
-            });
+            );
             assert.equal(first.status, 200);
             const firstBody = JSON.parse(first.text) as {
                 todo: {
@@ -312,6 +335,7 @@ describe('todo http api', () => {
                     description: 'buy bread',
                     done: false,
                     dueDate: '2026-01-01',
+                    assignee: 'admin',
                     dueStatus: 'overdue'
                 },
                 {
@@ -319,14 +343,23 @@ describe('todo http api', () => {
                     description: 'buy milk',
                     done: false,
                     dueDate: '2026-01-02',
+                    assignee: 'admin',
                     dueStatus: 'overdue'
                 }
             ]);
 
-            const inbox = await call(baseUrl, '/api/todos/create', {
-                method: 'POST',
-                ...jsonBody({ description: 'inbox', categoryId: DEFAULT_CATEGORY_ID })
-            });
+            const inbox = await call(
+                baseUrl,
+                '/api/todos/create',
+                withAdmin({
+                    method: 'POST',
+                    ...jsonBody({
+                        description: 'inbox',
+                        categoryId: DEFAULT_CATEGORY_ID,
+                        assignee: 'admin'
+                    })
+                })
+            );
             assert.equal(inbox.status, 200);
             const inboxId = todoIdOf(inbox.text);
             assert.deepEqual(
@@ -336,12 +369,25 @@ describe('todo http api', () => {
                             .text
                     ).todoList
                 ),
-                [{ id: inboxId, description: 'inbox', done: false, dueStatus: 'none' }]
+                [
+                    {
+                        id: inboxId,
+                        description: 'inbox',
+                        done: false,
+                        assignee: 'admin',
+                        dueStatus: 'none'
+                    }
+                ]
             );
 
             assert.equal(
-                (await call(baseUrl, `/api/todos/toggle?todoId=${todoA}`, { method: 'PUT' }))
-                    .status,
+                (
+                    await call(
+                        baseUrl,
+                        `/api/todos/toggle?todoId=${todoA}`,
+                        withAdmin({ method: 'PUT' })
+                    )
+                ).status,
                 200
             );
             assert.equal(
@@ -351,37 +397,62 @@ describe('todo http api', () => {
                 true
             );
             assert.equal(
-                (await call(baseUrl, `/api/todos/toggle?todoId=${todoA}`, { method: 'PUT' }))
-                    .status,
+                (
+                    await call(
+                        baseUrl,
+                        `/api/todos/toggle?todoId=${todoA}`,
+                        withAdmin({ method: 'PUT' })
+                    )
+                ).status,
                 200
             );
 
             const mix = await call(
                 baseUrl,
                 '/api/category/create',
-                withApiKey({
+                withAdmin({
                     method: 'POST',
                     ...jsonBody({ name: 'mix' })
                 })
             );
             assert.equal(mix.status, 200);
             const catMix = categoryIdOf(mix.text);
-            const openTodo = await call(baseUrl, '/api/todos/create', {
-                method: 'POST',
-                ...jsonBody({ description: 'open', categoryId: catMix, dueDate: '2026-02-01' })
-            });
-            const doneTodo = await call(baseUrl, '/api/todos/create', {
-                method: 'POST',
-                ...jsonBody({ description: 'done', categoryId: catMix, dueDate: '2026-02-02' })
-            });
+            const openTodo = await call(
+                baseUrl,
+                '/api/todos/create',
+                withAdmin({
+                    method: 'POST',
+                    ...jsonBody({
+                        description: 'open',
+                        categoryId: catMix,
+                        dueDate: '2026-02-01',
+                        assignee: 'admin'
+                    })
+                })
+            );
+            const doneTodo = await call(
+                baseUrl,
+                '/api/todos/create',
+                withAdmin({
+                    method: 'POST',
+                    ...jsonBody({
+                        description: 'done',
+                        categoryId: catMix,
+                        dueDate: '2026-02-02',
+                        assignee: 'admin'
+                    })
+                })
+            );
             const m1 = todoIdOf(openTodo.text);
             const m2 = todoIdOf(doneTodo.text);
-            await call(baseUrl, `/api/todos/toggle?todoId=${m2}`, { method: 'PUT' });
+            await call(baseUrl, `/api/todos/toggle?todoId=${m2}`, withAdmin({ method: 'PUT' }));
             assert.equal(
                 (
-                    await call(baseUrl, `/api/todos/toggle-all?categoryId=${catMix}`, {
-                        method: 'PUT'
-                    })
+                    await call(
+                        baseUrl,
+                        `/api/todos/toggle-all?categoryId=${catMix}`,
+                        withAdmin({ method: 'PUT' })
+                    )
                 ).text,
                 ''
             );
@@ -396,6 +467,7 @@ describe('todo http api', () => {
                         description: 'open',
                         done: true,
                         dueDate: '2026-02-01',
+                        assignee: 'admin',
                         dueStatus: 'none'
                     },
                     {
@@ -403,11 +475,16 @@ describe('todo http api', () => {
                         description: 'done',
                         done: true,
                         dueDate: '2026-02-02',
+                        assignee: 'admin',
                         dueStatus: 'none'
                     }
                 ]
             );
-            await call(baseUrl, `/api/todos/toggle-all?categoryId=${catMix}`, { method: 'PUT' });
+            await call(
+                baseUrl,
+                `/api/todos/toggle-all?categoryId=${catMix}`,
+                withAdmin({ method: 'PUT' })
+            );
             assert.deepEqual(
                 JSON.parse(
                     (await call(baseUrl, `/api/todos/all?categoryId=${catMix}`)).text
@@ -415,10 +492,14 @@ describe('todo http api', () => {
                 [false, false]
             );
 
-            const updated = await call(baseUrl, '/api/todos/update', {
-                method: 'PUT',
-                ...jsonBody({ todoId: todoA, description: 'buy oat milk' })
-            });
+            const updated = await call(
+                baseUrl,
+                '/api/todos/update',
+                withAdmin({
+                    method: 'PUT',
+                    ...jsonBody({ todoId: todoA, description: 'buy oat milk' })
+                })
+            );
             assert.equal(updated.status, 200);
             assert.equal(updated.text, '');
             assert.deepEqual(
@@ -433,15 +514,20 @@ describe('todo http api', () => {
                         description: 'buy oat milk',
                         done: false,
                         dueDate: '2026-01-02',
+                        assignee: 'admin',
                         dueStatus: 'overdue'
                     }
                 ]
             );
 
-            const clearedDue = await call(baseUrl, '/api/todos/update', {
-                method: 'PUT',
-                ...jsonBody({ todoId: todoA, description: 'buy oat milk', dueDate: '' })
-            });
+            const clearedDue = await call(
+                baseUrl,
+                '/api/todos/update',
+                withAdmin({
+                    method: 'PUT',
+                    ...jsonBody({ todoId: todoA, description: 'buy oat milk', dueDate: '' })
+                })
+            );
             assert.equal(clearedDue.status, 200);
             assert.deepEqual(
                 listedWithoutCreated([
@@ -454,25 +540,32 @@ describe('todo http api', () => {
                         id: todoA,
                         description: 'buy oat milk',
                         done: false,
+                        assignee: 'admin',
                         dueStatus: 'none'
                     }
                 ]
             );
-            await call(baseUrl, '/api/todos/update', {
-                method: 'PUT',
-                ...jsonBody({
-                    todoId: todoA,
-                    description: 'buy oat milk',
-                    dueDate: '2026-01-02'
+            await call(
+                baseUrl,
+                '/api/todos/update',
+                withAdmin({
+                    method: 'PUT',
+                    ...jsonBody({
+                        todoId: todoA,
+                        description: 'buy oat milk',
+                        dueDate: '2026-01-02'
+                    })
                 })
-            });
+            );
 
-            await call(baseUrl, `/api/todos/toggle?todoId=${todoB}`, { method: 'PUT' });
+            await call(baseUrl, `/api/todos/toggle?todoId=${todoB}`, withAdmin({ method: 'PUT' }));
             assert.equal(
                 (
-                    await call(baseUrl, `/api/todos/clear-done?categoryId=${catWork}`, {
-                        method: 'DELETE'
-                    })
+                    await call(
+                        baseUrl,
+                        `/api/todos/clear-done?categoryId=${catWork}`,
+                        withAdmin({ method: 'DELETE' })
+                    )
                 ).status,
                 200
             );
@@ -487,14 +580,20 @@ describe('todo http api', () => {
                         description: 'buy oat milk',
                         done: false,
                         dueDate: '2026-01-02',
+                        assignee: 'admin',
                         dueStatus: 'overdue'
                     }
                 ]
             );
 
             assert.equal(
-                (await call(baseUrl, `/api/todos/delete?todoId=${todoA}`, { method: 'DELETE' }))
-                    .text,
+                (
+                    await call(
+                        baseUrl,
+                        `/api/todos/delete?todoId=${todoA}`,
+                        withAdmin({ method: 'DELETE' })
+                    )
+                ).text,
                 ''
             );
             assert.deepEqual(
@@ -504,23 +603,33 @@ describe('todo http api', () => {
                 }
             );
 
-            const missingTodo = await call(baseUrl, '/api/todos/create', {
-                method: 'POST',
-                ...jsonBody({ description: 'orphan', categoryId: 'missing' })
-            });
+            const missingTodo = await call(
+                baseUrl,
+                '/api/todos/create',
+                withAdmin({
+                    method: 'POST',
+                    ...jsonBody({
+                        description: 'orphan',
+                        categoryId: 'missing',
+                        assignee: 'admin'
+                    })
+                })
+            );
             assert.equal(missingTodo.status, 400);
             assert.equal(missingTodo.text, 'category missing does not exist.');
 
-            const missingToggle = await call(baseUrl, '/api/todos/toggle?todoId=no-such', {
-                method: 'PUT'
-            });
+            const missingToggle = await call(
+                baseUrl,
+                '/api/todos/toggle?todoId=no-such',
+                withAdmin({ method: 'PUT' })
+            );
             assert.equal(missingToggle.status, 400);
             assert.equal(missingToggle.text, 'todo with id no-such does not exist.');
 
             const missingName = await call(
                 baseUrl,
                 '/api/category/create',
-                withApiKey({
+                withAdmin({
                     method: 'POST',
                     ...jsonBody({})
                 })
@@ -528,37 +637,54 @@ describe('todo http api', () => {
             assert.equal(missingName.status, 400);
             assert.equal(missingName.text, 'name is required.');
 
-            const missingCreate = await call(baseUrl, '/api/todos/create', {
-                method: 'POST',
-                ...jsonBody({ categoryId: catWork })
-            });
+            const missingCreate = await call(
+                baseUrl,
+                '/api/todos/create',
+                withAdmin({
+                    method: 'POST',
+                    ...jsonBody({ categoryId: catWork, assignee: 'admin' })
+                })
+            );
             assert.equal(missingCreate.status, 400);
             assert.equal(missingCreate.text, 'description is required.');
 
-            const invalidDue = await call(baseUrl, '/api/todos/create', {
-                method: 'POST',
-                ...jsonBody({
-                    description: 'bad due',
-                    categoryId: catWork,
-                    dueDate: 'xxx'
+            const invalidDue = await call(
+                baseUrl,
+                '/api/todos/create',
+                withAdmin({
+                    method: 'POST',
+                    ...jsonBody({
+                        description: 'bad due',
+                        categoryId: catWork,
+                        dueDate: 'xxx',
+                        assignee: 'admin'
+                    })
                 })
-            });
+            );
             assert.equal(invalidDue.status, 400);
             assert.equal(invalidDue.text, 'dueDate is invalid.');
 
-            const missingToggleId = await call(baseUrl, '/api/todos/toggle', { method: 'PUT' });
+            const missingToggleId = await call(
+                baseUrl,
+                '/api/todos/toggle',
+                withAdmin({ method: 'PUT' })
+            );
             assert.equal(missingToggleId.status, 400);
             assert.equal(missingToggleId.text, 'todoId is required.');
 
-            const missingAll = await call(baseUrl, '/api/todos/toggle-all?categoryId=missing', {
-                method: 'PUT'
-            });
+            const missingAll = await call(
+                baseUrl,
+                '/api/todos/toggle-all?categoryId=missing',
+                withAdmin({ method: 'PUT' })
+            );
             assert.equal(missingAll.status, 400);
             assert.equal(missingAll.text, 'category missing does not exist.');
 
-            const missingClear = await call(baseUrl, '/api/todos/clear-done?categoryId=missing', {
-                method: 'DELETE'
-            });
+            const missingClear = await call(
+                baseUrl,
+                '/api/todos/clear-done?categoryId=missing',
+                withAdmin({ method: 'DELETE' })
+            );
             assert.equal(missingClear.status, 400);
             assert.equal(missingClear.text, 'category missing does not exist.');
 
@@ -572,23 +698,32 @@ describe('todo http api', () => {
 
             assert.equal(
                 (
-                    await call(baseUrl, '/api/todos/update', {
-                        method: 'PUT',
-                        ...jsonBody({ todoId: 'no-such', description: 'gone' })
-                    })
+                    await call(
+                        baseUrl,
+                        '/api/todos/update',
+                        withAdmin({
+                            method: 'PUT',
+                            ...jsonBody({ todoId: 'no-such', description: 'gone' })
+                        })
+                    )
                 ).status,
                 400
             );
             assert.equal(
-                (await call(baseUrl, '/api/todos/delete?todoId=no-such', { method: 'DELETE' }))
-                    .status,
+                (
+                    await call(
+                        baseUrl,
+                        '/api/todos/delete?todoId=no-such',
+                        withAdmin({ method: 'DELETE' })
+                    )
+                ).status,
                 200
             );
 
             const duplicate = await call(
                 baseUrl,
                 '/api/category/create',
-                withApiKey({
+                withAdmin({
                     method: 'POST',
                     ...jsonBody({ name: 'work' })
                 })
@@ -599,7 +734,7 @@ describe('todo http api', () => {
             const renamed = await call(
                 baseUrl,
                 '/api/category/update',
-                withApiKey({
+                withAdmin({
                     method: 'PUT',
                     ...jsonBody({ categoryId: catWork, name: 'office' })
                 })
@@ -609,16 +744,24 @@ describe('todo http api', () => {
                 category: { categoryId: catWork, name: 'office' }
             });
 
-            await call(baseUrl, '/api/todos/create', {
-                method: 'POST',
-                ...jsonBody({ description: 'gone with cat', categoryId: catMix })
-            });
+            await call(
+                baseUrl,
+                '/api/todos/create',
+                withAdmin({
+                    method: 'POST',
+                    ...jsonBody({
+                        description: 'gone with cat',
+                        categoryId: catMix,
+                        assignee: 'admin'
+                    })
+                })
+            );
             assert.equal(
                 (
                     await call(
                         baseUrl,
                         `/api/category/delete?categoryId=${catMix}`,
-                        withApiKey({ method: 'DELETE' })
+                        withAdmin({ method: 'DELETE' })
                     )
                 ).status,
                 200
@@ -637,7 +780,7 @@ describe('todo http api', () => {
         try {
             await call(baseUrl, '/dev/execute/todo/createCategory', {
                 method: 'POST',
-                ...jsonBody({ id: 'cat-due', name: 'due', credential: DEMO_API_KEY })
+                ...jsonBody({ id: 'cat-due', name: 'due', credential: DEV_CREDENTIAL })
             });
             await call(baseUrl, '/dev/execute/todo/createTodo', {
                 method: 'POST',
@@ -645,7 +788,9 @@ describe('todo http api', () => {
                     id: 'todo-due',
                     description: 'due mid',
                     categoryId: 'cat-due',
-                    dueDate: '2026-11-15'
+                    dueDate: '2026-11-15',
+                    assignee: 'admin',
+                    credential: DEV_CREDENTIAL
                 })
             });
 
@@ -673,44 +818,48 @@ describe('todo http api', () => {
         }
     });
 
-    it('lists hardcoded user names and stores free-text assignee', async () => {
+    it('lists IdP user names and admin assigns on behalf', async () => {
         const { app } = createTodoApp(openTestTodoDb());
         const { baseUrl, close } = await listen(app);
         try {
             const names = await call(baseUrl, '/api/users/names');
             assert.equal(names.status, 200);
-            assert.deepEqual(JSON.parse(names.text).names, ['Ada', 'Grace', 'Linus', 'Margaret']);
+            assert.deepEqual(JSON.parse(names.text).names, ['alice', 'bob', 'admin']);
 
             const createdCategory = await call(
                 baseUrl,
                 '/api/category/create',
-                withApiKey({
+                withAdmin({
                     method: 'POST',
                     ...jsonBody({ name: 'assign' })
                 })
             );
             const catAssign = categoryIdOf(createdCategory.text);
-            const created = await call(baseUrl, '/api/todos/create', {
-                method: 'POST',
-                ...jsonBody({
-                    description: 'ping someone',
-                    categoryId: catAssign,
-                    assignee: 'NotOnTheList'
+            const created = await call(
+                baseUrl,
+                '/api/todos/create',
+                withAdmin({
+                    method: 'POST',
+                    ...jsonBody({
+                        description: 'ping someone',
+                        categoryId: catAssign,
+                        assignee: 'alice'
+                    })
                 })
-            });
+            );
             assert.equal(created.status, 200);
-            assert.equal(JSON.parse(created.text).todo.assignee, 'NotOnTheList');
+            assert.equal(JSON.parse(created.text).todo.assignee, 'alice');
 
             const listed = JSON.parse(
                 (await call(baseUrl, `/api/todos/all?categoryId=${catAssign}`)).text
             ) as { todoList: Array<{ id: string; assignee?: string }> };
-            assert.equal(listed.todoList[0]?.assignee, 'NotOnTheList');
+            assert.equal(listed.todoList[0]?.assignee, 'alice');
         } finally {
             await close();
         }
     });
 
-    it('requires api key for category mutations and redacts credential in live journal', async () => {
+    it('requires portal JWT for writes and redacts credential in live journal', async () => {
         const { app, sqlite } = createTodoApp(openTestTodoDb());
         const { baseUrl, close } = await listen(app);
         try {
@@ -724,7 +873,7 @@ describe('todo http api', () => {
                 method: 'POST',
                 headers: {
                     'content-type': 'application/json',
-                    'x-api-key': 'wrong-key'
+                    authorization: 'Bearer not-a-jwt'
                 },
                 body: JSON.stringify({ name: 'locked' })
             });
@@ -733,7 +882,7 @@ describe('todo http api', () => {
             const ok = await call(
                 baseUrl,
                 '/api/category/create',
-                withApiKey({
+                withAdmin({
                     method: 'POST',
                     ...jsonBody({ name: 'locked' })
                 })
@@ -741,10 +890,24 @@ describe('todo http api', () => {
             assert.equal(ok.status, 200);
             const catLocked = categoryIdOf(ok.text);
 
-            const todoOk = await call(baseUrl, '/api/todos/create', {
+            const todoMissing = await call(baseUrl, '/api/todos/create', {
                 method: 'POST',
-                ...jsonBody({ description: 'no key needed', categoryId: catLocked })
+                ...jsonBody({ description: 'no token', categoryId: catLocked })
             });
+            assert.equal(todoMissing.status, 401);
+
+            const todoOk = await call(
+                baseUrl,
+                '/api/todos/create',
+                withAdmin({
+                    method: 'POST',
+                    ...jsonBody({
+                        description: 'with token',
+                        categoryId: catLocked,
+                        assignee: 'admin'
+                    })
+                })
+            );
             assert.equal(todoOk.status, 200);
 
             const journaled = readJournal(sqlite.db).find(
@@ -760,6 +923,94 @@ describe('todo http api', () => {
         }
     });
 
+    it('enforces user ownership and admin category writes', async () => {
+        const { app } = createTodoApp(openTestTodoDb());
+        const { baseUrl, close } = await listen(app);
+        try {
+            const aliceCategory = await call(
+                baseUrl,
+                '/api/category/create',
+                withAlice({
+                    method: 'POST',
+                    ...jsonBody({ name: 'nope' })
+                })
+            );
+            assert.equal(aliceCategory.status, 403);
+
+            const createdCategory = await call(
+                baseUrl,
+                '/api/category/create',
+                withAdmin({
+                    method: 'POST',
+                    ...jsonBody({ name: 'roles' })
+                })
+            );
+            const catRoles = categoryIdOf(createdCategory.text);
+
+            const aliceTodo = await call(
+                baseUrl,
+                '/api/todos/create',
+                withAlice({
+                    method: 'POST',
+                    ...jsonBody({ description: 'alice item', categoryId: catRoles })
+                })
+            );
+            assert.equal(aliceTodo.status, 200);
+            assert.equal(JSON.parse(aliceTodo.text).todo.assignee, 'alice');
+            const aliceId = todoIdOf(aliceTodo.text);
+
+            const foreign = await call(
+                baseUrl,
+                '/api/todos/create',
+                withAlice({
+                    method: 'POST',
+                    ...jsonBody({
+                        description: 'for bob',
+                        categoryId: catRoles,
+                        assignee: 'bob'
+                    })
+                })
+            );
+            assert.equal(foreign.status, 403);
+
+            const bobTodo = await call(
+                baseUrl,
+                '/api/todos/create',
+                withAdmin({
+                    method: 'POST',
+                    ...jsonBody({
+                        description: 'bob item',
+                        categoryId: catRoles,
+                        assignee: 'bob'
+                    })
+                })
+            );
+            const bobId = todoIdOf(bobTodo.text);
+
+            const steal = await call(
+                baseUrl,
+                `/api/todos/toggle?todoId=${bobId}`,
+                withAlice({ method: 'PUT' })
+            );
+            assert.equal(steal.status, 403);
+
+            const own = await call(
+                baseUrl,
+                `/api/todos/toggle?todoId=${aliceId}`,
+                withAlice({ method: 'PUT' })
+            );
+            assert.equal(own.status, 200);
+
+            const listed = JSON.parse(
+                (await call(baseUrl, `/api/todos/all?categoryId=${catRoles}`)).text
+            ) as { todoList: Array<{ id: string; assignee?: string }> };
+            assert.equal(listed.todoList.length, 2);
+            assert.deepEqual(listed.todoList.map((item) => item.assignee).sort(), ['alice', 'bob']);
+        } finally {
+            await close();
+        }
+    });
+
     it('keeps credential plain in journal under devExecute', async () => {
         const { app, sqlite } = createTodoApp(openTestTodoDb(), { enableDevExecute: true });
         const { baseUrl, close } = await listen(app);
@@ -769,7 +1020,7 @@ describe('todo http api', () => {
                 ...jsonBody({
                     id: 'cat-dev-cred',
                     name: 'devcred',
-                    credential: DEMO_API_KEY
+                    credential: DEV_CREDENTIAL
                 })
             });
             assert.equal(res.status, 200);
@@ -777,7 +1028,10 @@ describe('todo http api', () => {
                 (row) => row.command === 'createCategory' && row.stage === 'done'
             );
             assert.ok(journaled);
-            assert.equal((journaled.bag as { credential?: string }).credential, DEMO_API_KEY);
+            const journalCredential = (journaled.bag as { credential?: string }).credential;
+            assert.equal(typeof journalCredential, 'string');
+            assert.notEqual(journalCredential, DEV_CREDENTIAL);
+            assert.equal(journalCredential?.split('.').length, 3);
         } finally {
             await close();
         }

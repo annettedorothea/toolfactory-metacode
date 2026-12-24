@@ -16,7 +16,11 @@
                     "id": "editedCategory",
                     "name": "editedCategory",
                     "kind": "textField",
-                    "allowedEvents": ["input", "change", "keydown"],
+                    "allowedEvents": [
+                        "input",
+                        "change",
+                        "keydown"
+                    ],
                     "display": [
                         {
                             "attr": "value",
@@ -85,6 +89,9 @@
                     },
                     "if": [
                         {
+                            "left": "categoryView.canManageCategories"
+                        },
+                        {
                             "left": "categoryView.editingCategoryId",
                             "op": "==",
                             "right": "category.categoryId"
@@ -95,7 +102,12 @@
                     "id": "categoryItem",
                     "name": "categoryItem",
                     "kind": "custom",
-                    "allowedEvents": ["click", "dblclick", "change", "input"],
+                    "allowedEvents": [
+                        "click",
+                        "dblclick",
+                        "change",
+                        "input"
+                    ],
                     "display": [],
                     "events": [
                         {
@@ -165,6 +177,9 @@
                     },
                     "if": [
                         {
+                            "left": "categoryView.canManageCategories"
+                        },
+                        {
                             "left": "categoryView.editingCategoryId",
                             "op": "!=",
                             "right": "category.categoryId"
@@ -175,7 +190,10 @@
                     "id": "deleteCategory",
                     "name": "deleteCategory",
                     "kind": "button",
-                    "allowedEvents": ["click", "dblclick"],
+                    "allowedEvents": [
+                        "click",
+                        "dblclick"
+                    ],
                     "display": [],
                     "events": [
                         {
@@ -219,9 +237,71 @@
                     },
                     "if": [
                         {
+                            "left": "categoryView.canManageCategories"
+                        },
+                        {
                             "left": "categoryView.editingCategoryId",
                             "op": "!=",
                             "right": "category.categoryId"
+                        }
+                    ]
+                },
+                {
+                    "id": "categoryBrowse",
+                    "name": "categoryBrowse",
+                    "kind": "custom",
+                    "allowedEvents": [
+                        "click",
+                        "dblclick",
+                        "change",
+                        "input"
+                    ],
+                    "display": [],
+                    "events": [
+                        {
+                            "event": "click",
+                            "command": {
+                                "module": "commons",
+                                "name": "selectCategory"
+                            },
+                            "bindings": [
+                                {
+                                    "param": "categoryId",
+                                    "from": {
+                                        "kind": "listItem",
+                                        "list": "category",
+                                        "field": "categoryId"
+                                    }
+                                }
+                            ],
+                            "agentParams": [
+                                {
+                                    "name": "categoryId",
+                                    "from": "category.categoryId",
+                                    "type": "String",
+                                    "list": "category",
+                                    "itemKey": "categoryId"
+                                }
+                            ]
+                        }
+                    ],
+                    "locator": {
+                        "dataUi": "categoryBrowse",
+                        "listItem": "category",
+                        "itemAttr": "data-item-category-id"
+                    },
+                    "list": {
+                        "name": "category",
+                        "query": "categoryView",
+                        "field": "categories",
+                        "itemKey": "categoryId",
+                        "itemAttr": "data-item-category-id"
+                    },
+                    "if": [
+                        {
+                            "left": "categoryView.canManageCategories",
+                            "op": "==",
+                            "right": false
                         }
                     ]
                 },
@@ -235,7 +315,11 @@
                             "name": "name",
                             "kind": "textField",
                             "form": "newCategory",
-                            "allowedEvents": ["input", "change", "keydown"],
+                            "allowedEvents": [
+                                "input",
+                                "change",
+                                "keydown"
+                            ],
                             "display": [
                                 {
                                     "attr": "value",
@@ -292,10 +376,17 @@
                             ],
                             "locator": {
                                 "dataUi": "newCategory.name"
-                            }
+                            },
+                            "if": [
+                                {
+                                    "left": "categoryView.canManageCategories"
+                                }
+                            ]
                         }
                     ],
-                    "allowedEvents": ["submit"],
+                    "allowedEvents": [
+                        "submit"
+                    ],
                     "display": [],
                     "events": [
                         {
@@ -310,14 +401,23 @@
                     ],
                     "locator": {
                         "dataUi": "newCategory"
-                    }
+                    },
+                    "if": [
+                        {
+                            "left": "categoryView.canManageCategories"
+                        }
+                    ]
                 },
                 {
                     "id": "newCategory.name",
                     "name": "name",
                     "kind": "textField",
                     "form": "newCategory",
-                    "allowedEvents": ["input", "change", "keydown"],
+                    "allowedEvents": [
+                        "input",
+                        "change",
+                        "keydown"
+                    ],
                     "display": [
                         {
                             "attr": "value",
@@ -374,7 +474,12 @@
                     ],
                     "locator": {
                         "dataUi": "newCategory.name"
-                    }
+                    },
+                    "if": [
+                        {
+                            "left": "categoryView.canManageCategories"
+                        }
+                    ]
                 }
             ]
         },
@@ -386,7 +491,12 @@
                     "id": "loadingBadge",
                     "name": "loadingBadge",
                     "kind": "custom",
-                    "allowedEvents": ["click", "dblclick", "change", "input"],
+                    "allowedEvents": [
+                        "click",
+                        "dblclick",
+                        "change",
+                        "input"
+                    ],
                     "display": [],
                     "events": [],
                     "locator": {
@@ -402,7 +512,12 @@
                     "id": "errorBanner",
                     "name": "errorBanner",
                     "kind": "custom",
-                    "allowedEvents": ["click", "dblclick", "change", "input"],
+                    "allowedEvents": [
+                        "click",
+                        "dblclick",
+                        "change",
+                        "input"
+                    ],
                     "display": [
                         {
                             "attr": "label",
@@ -420,6 +535,96 @@
                     ]
                 },
                 {
+                    "id": "login",
+                    "name": "login",
+                    "kind": "button",
+                    "allowedEvents": [
+                        "click",
+                        "dblclick"
+                    ],
+                    "display": [],
+                    "events": [
+                        {
+                            "event": "click",
+                            "command": {
+                                "module": "commons",
+                                "name": "startLogin"
+                            },
+                            "bindings": [],
+                            "agentParams": []
+                        }
+                    ],
+                    "locator": {
+                        "dataUi": "login"
+                    },
+                    "if": [
+                        {
+                            "left": "shellView.loggedIn",
+                            "op": "==",
+                            "right": false
+                        }
+                    ]
+                },
+                {
+                    "id": "sessionLabel",
+                    "name": "sessionLabel",
+                    "kind": "custom",
+                    "allowedEvents": [
+                        "click",
+                        "dblclick",
+                        "change",
+                        "input"
+                    ],
+                    "display": [
+                        {
+                            "attr": "label",
+                            "from": "shellView.sessionLabel"
+                        }
+                    ],
+                    "events": [],
+                    "locator": {
+                        "dataUi": "sessionLabel"
+                    },
+                    "if": [
+                        {
+                            "left": "shellView.loggedIn",
+                            "op": "==",
+                            "right": true
+                        }
+                    ]
+                },
+                {
+                    "id": "logout",
+                    "name": "logout",
+                    "kind": "button",
+                    "allowedEvents": [
+                        "click",
+                        "dblclick"
+                    ],
+                    "display": [],
+                    "events": [
+                        {
+                            "event": "click",
+                            "command": {
+                                "module": "commons",
+                                "name": "logout"
+                            },
+                            "bindings": [],
+                            "agentParams": []
+                        }
+                    ],
+                    "locator": {
+                        "dataUi": "logout"
+                    },
+                    "if": [
+                        {
+                            "left": "shellView.loggedIn",
+                            "op": "==",
+                            "right": true
+                        }
+                    ]
+                },
+                {
                     "id": "filters",
                     "name": "filters",
                     "kind": "form",
@@ -429,7 +634,10 @@
                             "name": "all",
                             "kind": "button",
                             "form": "filters",
-                            "allowedEvents": ["click", "dblclick"],
+                            "allowedEvents": [
+                                "click",
+                                "dblclick"
+                            ],
                             "display": [],
                             "events": [
                                 {
@@ -459,7 +667,10 @@
                             "name": "open",
                             "kind": "button",
                             "form": "filters",
-                            "allowedEvents": ["click", "dblclick"],
+                            "allowedEvents": [
+                                "click",
+                                "dblclick"
+                            ],
                             "display": [],
                             "events": [
                                 {
@@ -489,7 +700,10 @@
                             "name": "done",
                             "kind": "button",
                             "form": "filters",
-                            "allowedEvents": ["click", "dblclick"],
+                            "allowedEvents": [
+                                "click",
+                                "dblclick"
+                            ],
                             "display": [],
                             "events": [
                                 {
@@ -515,7 +729,9 @@
                             }
                         }
                     ],
-                    "allowedEvents": ["submit"],
+                    "allowedEvents": [
+                        "submit"
+                    ],
                     "display": [],
                     "events": [],
                     "locator": {
@@ -527,7 +743,10 @@
                     "name": "all",
                     "kind": "button",
                     "form": "filters",
-                    "allowedEvents": ["click", "dblclick"],
+                    "allowedEvents": [
+                        "click",
+                        "dblclick"
+                    ],
                     "display": [],
                     "events": [
                         {
@@ -557,7 +776,10 @@
                     "name": "open",
                     "kind": "button",
                     "form": "filters",
-                    "allowedEvents": ["click", "dblclick"],
+                    "allowedEvents": [
+                        "click",
+                        "dblclick"
+                    ],
                     "display": [],
                     "events": [
                         {
@@ -587,7 +809,10 @@
                     "name": "done",
                     "kind": "button",
                     "form": "filters",
-                    "allowedEvents": ["click", "dblclick"],
+                    "allowedEvents": [
+                        "click",
+                        "dblclick"
+                    ],
                     "display": [],
                     "events": [
                         {
@@ -636,7 +861,11 @@
                             "name": "description",
                             "kind": "textField",
                             "form": "newTodo",
-                            "allowedEvents": ["input", "change", "keydown"],
+                            "allowedEvents": [
+                                "input",
+                                "change",
+                                "keydown"
+                            ],
                             "display": [
                                 {
                                     "attr": "value",
@@ -693,14 +922,23 @@
                             ],
                             "locator": {
                                 "dataUi": "newTodo.description"
-                            }
+                            },
+                            "if": [
+                                {
+                                    "left": "todoView.canCreateOwn"
+                                }
+                            ]
                         },
                         {
                             "id": "newTodo.dueDate",
                             "name": "dueDate",
                             "kind": "datePicker",
                             "form": "newTodo",
-                            "allowedEvents": ["input", "change", "keydown"],
+                            "allowedEvents": [
+                                "input",
+                                "change",
+                                "keydown"
+                            ],
                             "display": [
                                 {
                                     "attr": "value",
@@ -757,74 +995,17 @@
                             ],
                             "locator": {
                                 "dataUi": "newTodo.dueDate"
-                            }
-                        },
-                        {
-                            "id": "newTodo.assignee",
-                            "name": "assignee",
-                            "kind": "textField",
-                            "form": "newTodo",
-                            "allowedEvents": ["input", "change", "keydown"],
-                            "display": [
+                            },
+                            "if": [
                                 {
-                                    "attr": "value",
-                                    "from": "todoView.draftAssignee"
+                                    "left": "todoView.canCreateOwn"
                                 }
-                            ],
-                            "events": [
-                                {
-                                    "event": "input",
-                                    "command": {
-                                        "module": "todos",
-                                        "name": "newTodoAssigneeChanged"
-                                    },
-                                    "bindings": [
-                                        {
-                                            "param": "value",
-                                            "from": {
-                                                "kind": "event",
-                                                "field": "value"
-                                            }
-                                        }
-                                    ],
-                                    "agentParams": [
-                                        {
-                                            "name": "value",
-                                            "from": "event.value",
-                                            "type": "String"
-                                        }
-                                    ]
-                                },
-                                {
-                                    "event": "keydown",
-                                    "command": {
-                                        "module": "todos",
-                                        "name": "newTodoKeyPressed"
-                                    },
-                                    "bindings": [
-                                        {
-                                            "param": "keyCode",
-                                            "from": {
-                                                "kind": "event",
-                                                "field": "keyCode"
-                                            }
-                                        }
-                                    ],
-                                    "agentParams": [
-                                        {
-                                            "name": "keyCode",
-                                            "from": "event.keyCode",
-                                            "type": "Integer"
-                                        }
-                                    ]
-                                }
-                            ],
-                            "locator": {
-                                "dataUi": "newTodo.assignee"
-                            }
+                            ]
                         }
                     ],
-                    "allowedEvents": ["submit"],
+                    "allowedEvents": [
+                        "submit"
+                    ],
                     "display": [],
                     "events": [
                         {
@@ -839,14 +1020,23 @@
                     ],
                     "locator": {
                         "dataUi": "newTodo"
-                    }
+                    },
+                    "if": [
+                        {
+                            "left": "todoView.canCreateOwn"
+                        }
+                    ]
                 },
                 {
                     "id": "newTodo.description",
                     "name": "description",
                     "kind": "textField",
                     "form": "newTodo",
-                    "allowedEvents": ["input", "change", "keydown"],
+                    "allowedEvents": [
+                        "input",
+                        "change",
+                        "keydown"
+                    ],
                     "display": [
                         {
                             "attr": "value",
@@ -903,14 +1093,23 @@
                     ],
                     "locator": {
                         "dataUi": "newTodo.description"
-                    }
+                    },
+                    "if": [
+                        {
+                            "left": "todoView.canCreateOwn"
+                        }
+                    ]
                 },
                 {
                     "id": "newTodo.dueDate",
                     "name": "dueDate",
                     "kind": "datePicker",
                     "form": "newTodo",
-                    "allowedEvents": ["input", "change", "keydown"],
+                    "allowedEvents": [
+                        "input",
+                        "change",
+                        "keydown"
+                    ],
                     "display": [
                         {
                             "attr": "value",
@@ -967,14 +1166,418 @@
                     ],
                     "locator": {
                         "dataUi": "newTodo.dueDate"
-                    }
+                    },
+                    "if": [
+                        {
+                            "left": "todoView.canCreateOwn"
+                        }
+                    ]
                 },
                 {
-                    "id": "newTodo.assignee",
+                    "id": "newTodoAdmin",
+                    "name": "newTodoAdmin",
+                    "kind": "form",
+                    "fields": [
+                        {
+                            "id": "newTodoAdmin.description",
+                            "name": "description",
+                            "kind": "textField",
+                            "form": "newTodoAdmin",
+                            "allowedEvents": [
+                                "input",
+                                "change",
+                                "keydown"
+                            ],
+                            "display": [
+                                {
+                                    "attr": "value",
+                                    "from": "todoView.draft"
+                                }
+                            ],
+                            "events": [
+                                {
+                                    "event": "input",
+                                    "command": {
+                                        "module": "todos",
+                                        "name": "newTodoChanged"
+                                    },
+                                    "bindings": [
+                                        {
+                                            "param": "value",
+                                            "from": {
+                                                "kind": "event",
+                                                "field": "value"
+                                            }
+                                        }
+                                    ],
+                                    "agentParams": [
+                                        {
+                                            "name": "value",
+                                            "from": "event.value",
+                                            "type": "String"
+                                        }
+                                    ]
+                                },
+                                {
+                                    "event": "keydown",
+                                    "command": {
+                                        "module": "todos",
+                                        "name": "newTodoKeyPressed"
+                                    },
+                                    "bindings": [
+                                        {
+                                            "param": "keyCode",
+                                            "from": {
+                                                "kind": "event",
+                                                "field": "keyCode"
+                                            }
+                                        }
+                                    ],
+                                    "agentParams": [
+                                        {
+                                            "name": "keyCode",
+                                            "from": "event.keyCode",
+                                            "type": "Integer"
+                                        }
+                                    ]
+                                }
+                            ],
+                            "locator": {
+                                "dataUi": "newTodoAdmin.description"
+                            },
+                            "if": [
+                                {
+                                    "left": "todoView.canAssignOthers"
+                                }
+                            ]
+                        },
+                        {
+                            "id": "newTodoAdmin.dueDate",
+                            "name": "dueDate",
+                            "kind": "datePicker",
+                            "form": "newTodoAdmin",
+                            "allowedEvents": [
+                                "input",
+                                "change",
+                                "keydown"
+                            ],
+                            "display": [
+                                {
+                                    "attr": "value",
+                                    "from": "todoView.draftDueDate"
+                                }
+                            ],
+                            "events": [
+                                {
+                                    "event": "input",
+                                    "command": {
+                                        "module": "todos",
+                                        "name": "newTodoDueDateChanged"
+                                    },
+                                    "bindings": [
+                                        {
+                                            "param": "value",
+                                            "from": {
+                                                "kind": "event",
+                                                "field": "value"
+                                            }
+                                        }
+                                    ],
+                                    "agentParams": [
+                                        {
+                                            "name": "value",
+                                            "from": "event.value",
+                                            "type": "String"
+                                        }
+                                    ]
+                                },
+                                {
+                                    "event": "keydown",
+                                    "command": {
+                                        "module": "todos",
+                                        "name": "newTodoKeyPressed"
+                                    },
+                                    "bindings": [
+                                        {
+                                            "param": "keyCode",
+                                            "from": {
+                                                "kind": "event",
+                                                "field": "keyCode"
+                                            }
+                                        }
+                                    ],
+                                    "agentParams": [
+                                        {
+                                            "name": "keyCode",
+                                            "from": "event.keyCode",
+                                            "type": "Integer"
+                                        }
+                                    ]
+                                }
+                            ],
+                            "locator": {
+                                "dataUi": "newTodoAdmin.dueDate"
+                            },
+                            "if": [
+                                {
+                                    "left": "todoView.canAssignOthers"
+                                }
+                            ]
+                        },
+                        {
+                            "id": "newTodoAdmin.assignee",
+                            "name": "assignee",
+                            "kind": "textField",
+                            "form": "newTodoAdmin",
+                            "allowedEvents": [
+                                "input",
+                                "change",
+                                "keydown"
+                            ],
+                            "display": [
+                                {
+                                    "attr": "value",
+                                    "from": "todoView.draftAssignee"
+                                }
+                            ],
+                            "events": [
+                                {
+                                    "event": "input",
+                                    "command": {
+                                        "module": "todos",
+                                        "name": "newTodoAssigneeChanged"
+                                    },
+                                    "bindings": [
+                                        {
+                                            "param": "value",
+                                            "from": {
+                                                "kind": "event",
+                                                "field": "value"
+                                            }
+                                        }
+                                    ],
+                                    "agentParams": [
+                                        {
+                                            "name": "value",
+                                            "from": "event.value",
+                                            "type": "String"
+                                        }
+                                    ]
+                                },
+                                {
+                                    "event": "keydown",
+                                    "command": {
+                                        "module": "todos",
+                                        "name": "newTodoKeyPressed"
+                                    },
+                                    "bindings": [
+                                        {
+                                            "param": "keyCode",
+                                            "from": {
+                                                "kind": "event",
+                                                "field": "keyCode"
+                                            }
+                                        }
+                                    ],
+                                    "agentParams": [
+                                        {
+                                            "name": "keyCode",
+                                            "from": "event.keyCode",
+                                            "type": "Integer"
+                                        }
+                                    ]
+                                }
+                            ],
+                            "locator": {
+                                "dataUi": "newTodoAdmin.assignee"
+                            },
+                            "if": [
+                                {
+                                    "left": "todoView.canAssignOthers"
+                                }
+                            ]
+                        }
+                    ],
+                    "allowedEvents": [
+                        "submit"
+                    ],
+                    "display": [],
+                    "events": [
+                        {
+                            "event": "submit",
+                            "command": {
+                                "module": "todos",
+                                "name": "createTodo"
+                            },
+                            "bindings": [],
+                            "agentParams": []
+                        }
+                    ],
+                    "locator": {
+                        "dataUi": "newTodoAdmin"
+                    },
+                    "if": [
+                        {
+                            "left": "todoView.canAssignOthers"
+                        }
+                    ]
+                },
+                {
+                    "id": "newTodoAdmin.description",
+                    "name": "description",
+                    "kind": "textField",
+                    "form": "newTodoAdmin",
+                    "allowedEvents": [
+                        "input",
+                        "change",
+                        "keydown"
+                    ],
+                    "display": [
+                        {
+                            "attr": "value",
+                            "from": "todoView.draft"
+                        }
+                    ],
+                    "events": [
+                        {
+                            "event": "input",
+                            "command": {
+                                "module": "todos",
+                                "name": "newTodoChanged"
+                            },
+                            "bindings": [
+                                {
+                                    "param": "value",
+                                    "from": {
+                                        "kind": "event",
+                                        "field": "value"
+                                    }
+                                }
+                            ],
+                            "agentParams": [
+                                {
+                                    "name": "value",
+                                    "from": "event.value",
+                                    "type": "String"
+                                }
+                            ]
+                        },
+                        {
+                            "event": "keydown",
+                            "command": {
+                                "module": "todos",
+                                "name": "newTodoKeyPressed"
+                            },
+                            "bindings": [
+                                {
+                                    "param": "keyCode",
+                                    "from": {
+                                        "kind": "event",
+                                        "field": "keyCode"
+                                    }
+                                }
+                            ],
+                            "agentParams": [
+                                {
+                                    "name": "keyCode",
+                                    "from": "event.keyCode",
+                                    "type": "Integer"
+                                }
+                            ]
+                        }
+                    ],
+                    "locator": {
+                        "dataUi": "newTodoAdmin.description"
+                    },
+                    "if": [
+                        {
+                            "left": "todoView.canAssignOthers"
+                        }
+                    ]
+                },
+                {
+                    "id": "newTodoAdmin.dueDate",
+                    "name": "dueDate",
+                    "kind": "datePicker",
+                    "form": "newTodoAdmin",
+                    "allowedEvents": [
+                        "input",
+                        "change",
+                        "keydown"
+                    ],
+                    "display": [
+                        {
+                            "attr": "value",
+                            "from": "todoView.draftDueDate"
+                        }
+                    ],
+                    "events": [
+                        {
+                            "event": "input",
+                            "command": {
+                                "module": "todos",
+                                "name": "newTodoDueDateChanged"
+                            },
+                            "bindings": [
+                                {
+                                    "param": "value",
+                                    "from": {
+                                        "kind": "event",
+                                        "field": "value"
+                                    }
+                                }
+                            ],
+                            "agentParams": [
+                                {
+                                    "name": "value",
+                                    "from": "event.value",
+                                    "type": "String"
+                                }
+                            ]
+                        },
+                        {
+                            "event": "keydown",
+                            "command": {
+                                "module": "todos",
+                                "name": "newTodoKeyPressed"
+                            },
+                            "bindings": [
+                                {
+                                    "param": "keyCode",
+                                    "from": {
+                                        "kind": "event",
+                                        "field": "keyCode"
+                                    }
+                                }
+                            ],
+                            "agentParams": [
+                                {
+                                    "name": "keyCode",
+                                    "from": "event.keyCode",
+                                    "type": "Integer"
+                                }
+                            ]
+                        }
+                    ],
+                    "locator": {
+                        "dataUi": "newTodoAdmin.dueDate"
+                    },
+                    "if": [
+                        {
+                            "left": "todoView.canAssignOthers"
+                        }
+                    ]
+                },
+                {
+                    "id": "newTodoAdmin.assignee",
                     "name": "assignee",
                     "kind": "textField",
-                    "form": "newTodo",
-                    "allowedEvents": ["input", "change", "keydown"],
+                    "form": "newTodoAdmin",
+                    "allowedEvents": [
+                        "input",
+                        "change",
+                        "keydown"
+                    ],
                     "display": [
                         {
                             "attr": "value",
@@ -1030,14 +1633,22 @@
                         }
                     ],
                     "locator": {
-                        "dataUi": "newTodo.assignee"
-                    }
+                        "dataUi": "newTodoAdmin.assignee"
+                    },
+                    "if": [
+                        {
+                            "left": "todoView.canAssignOthers"
+                        }
+                    ]
                 },
                 {
                     "id": "toggleAll",
                     "name": "toggleAll",
                     "kind": "checkbox",
-                    "allowedEvents": ["change", "click"],
+                    "allowedEvents": [
+                        "change",
+                        "click"
+                    ],
                     "display": [
                         {
                             "attr": "checked",
@@ -1057,13 +1668,21 @@
                     ],
                     "locator": {
                         "dataUi": "toggleAll"
-                    }
+                    },
+                    "if": [
+                        {
+                            "left": "todoView.loggedIn"
+                        }
+                    ]
                 },
                 {
                     "id": "toggleTodo",
                     "name": "toggleTodo",
                     "kind": "checkbox",
-                    "allowedEvents": ["change", "click"],
+                    "allowedEvents": [
+                        "change",
+                        "click"
+                    ],
                     "display": [
                         {
                             "attr": "checked",
@@ -1109,7 +1728,12 @@
                         "field": "visibleTodos",
                         "itemKey": "id",
                         "itemAttr": "data-item-id"
-                    }
+                    },
+                    "if": [
+                        {
+                            "left": "todo.canMutate"
+                        }
+                    ]
                 },
                 {
                     "id": "editTodo",
@@ -1121,7 +1745,11 @@
                             "name": "description",
                             "kind": "textField",
                             "form": "editTodo",
-                            "allowedEvents": ["input", "change", "keydown"],
+                            "allowedEvents": [
+                                "input",
+                                "change",
+                                "keydown"
+                            ],
                             "display": [
                                 {
                                     "attr": "value",
@@ -1201,7 +1829,11 @@
                             "name": "dueDate",
                             "kind": "datePicker",
                             "form": "editTodo",
-                            "allowedEvents": ["input", "change", "keydown"],
+                            "allowedEvents": [
+                                "input",
+                                "change",
+                                "keydown"
+                            ],
                             "display": [
                                 {
                                     "attr": "value",
@@ -1277,7 +1909,9 @@
                             ]
                         }
                     ],
-                    "allowedEvents": ["submit"],
+                    "allowedEvents": [
+                        "submit"
+                    ],
                     "display": [],
                     "events": [
                         {
@@ -1315,7 +1949,11 @@
                     "name": "description",
                     "kind": "textField",
                     "form": "editTodo",
-                    "allowedEvents": ["input", "change", "keydown"],
+                    "allowedEvents": [
+                        "input",
+                        "change",
+                        "keydown"
+                    ],
                     "display": [
                         {
                             "attr": "value",
@@ -1395,7 +2033,11 @@
                     "name": "dueDate",
                     "kind": "datePicker",
                     "form": "editTodo",
-                    "allowedEvents": ["input", "change", "keydown"],
+                    "allowedEvents": [
+                        "input",
+                        "change",
+                        "keydown"
+                    ],
                     "display": [
                         {
                             "attr": "value",
@@ -1474,7 +2116,12 @@
                     "id": "todoItem",
                     "name": "todoItem",
                     "kind": "custom",
-                    "allowedEvents": ["click", "dblclick", "change", "input"],
+                    "allowedEvents": [
+                        "click",
+                        "dblclick",
+                        "change",
+                        "input"
+                    ],
                     "display": [],
                     "events": [
                         {
@@ -1521,6 +2168,46 @@
                             "left": "todoView.editingId",
                             "op": "!=",
                             "right": "todo.id"
+                        },
+                        {
+                            "left": "todo.canMutate"
+                        }
+                    ]
+                },
+                {
+                    "id": "todoItemView",
+                    "name": "todoItemView",
+                    "kind": "custom",
+                    "allowedEvents": [
+                        "click",
+                        "dblclick",
+                        "change",
+                        "input"
+                    ],
+                    "display": [],
+                    "events": [],
+                    "locator": {
+                        "dataUi": "todoItemView",
+                        "listItem": "todo",
+                        "itemAttr": "data-item-id"
+                    },
+                    "list": {
+                        "name": "todo",
+                        "query": "todoView",
+                        "field": "visibleTodos",
+                        "itemKey": "id",
+                        "itemAttr": "data-item-id"
+                    },
+                    "if": [
+                        {
+                            "left": "todoView.editingId",
+                            "op": "!=",
+                            "right": "todo.id"
+                        },
+                        {
+                            "left": "todo.canMutate",
+                            "op": "==",
+                            "right": false
                         }
                     ]
                 },
@@ -1528,7 +2215,10 @@
                     "id": "deleteTodo",
                     "name": "deleteTodo",
                     "kind": "button",
-                    "allowedEvents": ["click", "dblclick"],
+                    "allowedEvents": [
+                        "click",
+                        "dblclick"
+                    ],
                     "display": [],
                     "events": [
                         {
@@ -1569,13 +2259,23 @@
                         "field": "visibleTodos",
                         "itemKey": "id",
                         "itemAttr": "data-item-id"
-                    }
+                    },
+                    "if": [
+                        {
+                            "left": "todo.canMutate"
+                        }
+                    ]
                 },
                 {
                     "id": "itemsLeft",
                     "name": "itemsLeft",
                     "kind": "custom",
-                    "allowedEvents": ["click", "dblclick", "change", "input"],
+                    "allowedEvents": [
+                        "click",
+                        "dblclick",
+                        "change",
+                        "input"
+                    ],
                     "display": [
                         {
                             "attr": "label",
@@ -1591,7 +2291,10 @@
                     "id": "clearDone",
                     "name": "clearDone",
                     "kind": "button",
-                    "allowedEvents": ["click", "dblclick"],
+                    "allowedEvents": [
+                        "click",
+                        "dblclick"
+                    ],
                     "display": [],
                     "events": [
                         {
@@ -1606,7 +2309,12 @@
                     ],
                     "locator": {
                         "dataUi": "clearDone"
-                    }
+                    },
+                    "if": [
+                        {
+                            "left": "todoView.loggedIn"
+                        }
+                    ]
                 }
             ]
         }
@@ -1648,6 +2356,10 @@
                 {
                     "name": "editedCategoryName",
                     "type": "String"
+                },
+                {
+                    "name": "canManageCategories",
+                    "type": "Boolean"
                 }
             ]
         },
@@ -1663,6 +2375,14 @@
                     "name": "error",
                     "type": "CatchError",
                     "optional": true
+                },
+                {
+                    "name": "loggedIn",
+                    "type": "Boolean"
+                },
+                {
+                    "name": "sessionLabel",
+                    "type": "String"
                 }
             ]
         },
@@ -1741,6 +2461,10 @@
                             {
                                 "name": "dueStatus",
                                 "type": "String"
+                            },
+                            {
+                                "name": "canMutate",
+                                "type": "Boolean"
                             }
                         ]
                     }
@@ -1780,6 +2504,10 @@
                             {
                                 "name": "dueStatus",
                                 "type": "String"
+                            },
+                            {
+                                "name": "canMutate",
+                                "type": "Boolean"
                             }
                         ]
                     }
@@ -1798,6 +2526,18 @@
                 },
                 {
                     "name": "loading",
+                    "type": "Boolean"
+                },
+                {
+                    "name": "loggedIn",
+                    "type": "Boolean"
+                },
+                {
+                    "name": "canCreateOwn",
+                    "type": "Boolean"
+                },
+                {
+                    "name": "canAssignOthers",
                     "type": "Boolean"
                 }
             ]

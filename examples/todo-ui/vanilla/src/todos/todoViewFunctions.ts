@@ -24,5 +24,13 @@ export const todoViewFunctions: TodoViewFunctions = {
     async computeAllDone(bag) {
         const todos = bag.todos ?? [];
         bag.allDone = todos.length > 0 && todos.every((todo) => todo.done);
+    },
+
+    async computeCanCreateOwn(bag) {
+        bag.canCreateOwn = Boolean(bag.loggedIn) && bag.role !== 'admin';
+    },
+
+    async computeCanAssignOthers(bag) {
+        bag.canAssignOthers = Boolean(bag.loggedIn) && bag.role === 'admin';
     }
 };

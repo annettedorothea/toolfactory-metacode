@@ -25,6 +25,9 @@ export const namedSchemas =
             },
             "dueStatus": {
                 "type": "string"
+            },
+            "canMutate": {
+                "type": "boolean"
             }
         },
         "required": [
@@ -32,7 +35,8 @@ export const namedSchemas =
             "description",
             "done",
             "createdDateTime",
-            "dueStatus"
+            "dueStatus",
+            "canMutate"
         ]
     },
     "UserNamesResult": {
@@ -310,6 +314,15 @@ export const operationSchemas =
                 },
                 "loading": {
                     "type": "boolean"
+                },
+                "loggedIn": {
+                    "type": "boolean"
+                },
+                "canCreateOwn": {
+                    "type": "boolean"
+                },
+                "canAssignOthers": {
+                    "type": "boolean"
                 }
             },
             "required": [
@@ -327,7 +340,10 @@ export const operationSchemas =
                 "userNames",
                 "itemsLeftLabel",
                 "allDone",
-                "loading"
+                "loading",
+                "loggedIn",
+                "canCreateOwn",
+                "canAssignOthers"
             ]
         }
     }

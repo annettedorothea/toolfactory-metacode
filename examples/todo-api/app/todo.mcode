@@ -34,6 +34,11 @@ type CategoryByNameResult {
   category: Category?
 }
 
+type TodoByIdResult {
+  found: Boolean
+  todo: Todo?
+}
+
 lookups {
   hasCategory(categoryId: String): Boolean
   hasCategoryName(name: String): Boolean
@@ -41,6 +46,7 @@ lookups {
   allCategories(): Category[]
   hasTodo(todoId: String): Boolean
   isDone(todoId: String): Boolean
+  todoById(todoId: String): TodoByIdResult
   todosByCategory(categoryId: String): Todo[]
   itemsByCategory(categoryId: String): TodoItem[]
 }
@@ -51,11 +57,11 @@ effects {
   deleteCategory(categoryId: String)
   addTodo(id: String, description: String, done: Boolean, categoryId: String, createdDateTime: DateTime, dueDate: DateTime?, assignee: String?): Todo
   toggleTodo(todoId: String, done: Boolean, updatedDateTime: DateTime): Todo
-  completeOpenInCategory(categoryId: String, updatedDateTime: DateTime)
-  reopenAllInCategory(categoryId: String, updatedDateTime: DateTime)
+  completeOpenInCategory(categoryId: String, updatedDateTime: DateTime, assignee: String)
+  reopenAllInCategory(categoryId: String, updatedDateTime: DateTime, assignee: String)
   updateTodo(todoId: String, description: String, dueDate: DateTime?, updatedDateTime: DateTime)
   deleteTodo(todoId: String)
-  clearDone(categoryId: String)
+  clearDone(categoryId: String, assignee: String)
   recordTodoCreatedNotification(description: String)
 }
 
@@ -96,6 +102,8 @@ command notifyTodoCreated(description: String) {
 
 command createTodo(description: String, categoryId: String, dueDate: DateTime?, assignee: String?): { todo: Todo } {
   categoryExists: Boolean = lookups.hasCategory
+  userNames: String[] = gateways.listUserNames
+  ensure canCreate
   ensure categoryPresent
   ensure dueDateValid
   done: Boolean = false
@@ -108,7 +116,9 @@ command createTodo(description: String, categoryId: String, dueDate: DateTime?, 
 
 command toggleTodo(todoId: String): { todo: Todo } {
   todoExists: Boolean = lookups.hasTodo
+  foundTodo: TodoByIdResult = lookups.todoById
   ensure todoPresent
+  ensure canMutate
   currentlyDone: Boolean = lookups.isDone
   done: Boolean = compute
   updatedDateTime: DateTime = timestamp
@@ -120,7 +130,9 @@ command toggleTodo(todoId: String): { todo: Todo } {
 command toggleAll(categoryId: String) {
   categoryExists: Boolean = lookups.hasCategory
   ensure categoryPresent
+  ensure canToggle
   todos: Todo[] = lookups.todosByCategory
+  assignee: String = compute
   updatedDateTime: DateTime = timestamp
   on completeOpen {
     completeOpenInCategory
@@ -132,7 +144,9 @@ command toggleAll(categoryId: String) {
 
 command updateTodo(todoId: String, description: String, dueDate: DateTime?) {
   todoExists: Boolean = lookups.hasTodo
+  foundTodo: TodoByIdResult = lookups.todoById
   ensure todoPresent
+  ensure canMutate
   ensure dueDateValid
   updatedDateTime: DateTime = timestamp
   on success {
@@ -141,6 +155,8 @@ command updateTodo(todoId: String, description: String, dueDate: DateTime?) {
 }
 
 command deleteTodo(todoId: String) {
+  foundTodo: TodoByIdResult = lookups.todoById
+  ensure canDelete
   on success {
     deleteTodo
   }
@@ -149,6 +165,8 @@ command deleteTodo(todoId: String) {
 command clearDone(categoryId: String) {
   categoryExists: Boolean = lookups.hasCategory
   ensure categoryPresent
+  ensure canClear
+  assignee: String = compute
   on success {
     clearDone
   }

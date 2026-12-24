@@ -5,7 +5,6 @@ import {
 import type { CategoriesDispatchDeps } from '../generated/categories/dispatch.js';
 import { createCommonsApi, type CommonsModules } from '../generated/commons/commonsApi.js';
 import type { CommonsDispatchDeps } from '../generated/commons/dispatch.js';
-import type { CommonsGateways } from '../generated/commons/commonsGateways.js';
 import type { Journal } from '../generated/journal/journal.js';
 import type { TodosDispatchDeps } from '../generated/todos/dispatch.js';
 import { createTodosApi, type TodosModules } from '../generated/todos/todosApi.js';
@@ -13,7 +12,11 @@ import type { Spawn } from '../generated/utils/spawn.js';
 import type { Transaction } from '../generated/utils/transaction.js';
 import { appendJournal, bumpLoading } from './todoStore.js';
 import { createCategoriesEffects, createCommonsEffects, createTodosEffects } from './effects.js';
-import { createCategoriesGateways, createTodosGateways } from './gateways.js';
+import {
+    createCategoriesGateways,
+    createCommonsGateways,
+    createTodosGateways
+} from './gateways.js';
 import { createCategoriesLookups, createCommonsLookups, createTodosLookups } from './lookups.js';
 import { createBrowserRuntime } from './runtime.js';
 
@@ -59,7 +62,10 @@ export function createAppDeps(options: AppDepsOptions = {}): AppDeps {
         'todos.toggleTodo': 'app',
         'todos.toggleAll': 'app',
         'todos.deleteTodo': 'app',
-        'todos.clearDone': 'app'
+        'todos.clearDone': 'app',
+        'commons.startLogin': 'app',
+        'commons.completeLogin': 'app',
+        'commons.logout': 'app'
     };
 
     const transaction: Transaction = {
@@ -91,7 +97,7 @@ export function createAppDeps(options: AppDepsOptions = {}): AppDeps {
         ...shared,
         lookups: createCommonsLookups(),
         effects: createCommonsEffects(options.history ?? true),
-        gateways: {} as CommonsGateways,
+        gateways: createCommonsGateways(),
         modules
     };
     modules.commons = createCommonsApi(commonsDeps);

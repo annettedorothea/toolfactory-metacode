@@ -21,6 +21,7 @@
         "lint:fix": "eslint . --fix",
         "format": "prettier --write .",
         "format:check": "prettier --check .",
+        "idp": "node oauth-idp/server.mjs",
         "api": "npm run start:memory --prefix todo-api/app",
         "api:file": "npm run start --prefix todo-api/app",
         "api:dev": "npm run api",

@@ -102,6 +102,20 @@ export const namedSchemas =
         "required": [
             "found"
         ]
+    },
+    "TodoByIdResult": {
+        "type": "object",
+        "properties": {
+            "found": {
+                "type": "boolean"
+            },
+            "todo": {
+                "$ref": "#/components/schemas/Todo"
+            }
+        },
+        "required": [
+            "found"
+        ]
     }
 } as const;
 

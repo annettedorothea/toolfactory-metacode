@@ -40,7 +40,7 @@ export type TodosApi = {
     submitUpdateTodo(params: Record<string, never>, options?: SubmitUpdateTodoCallOptions): Promise<void>
     deleteTodo(params: { todoId: string }, options?: DeleteTodoCallOptions): Promise<void>
     clearDone(params: Record<string, never>, options?: ClearDoneCallOptions): Promise<void>
-    todoView(params: Record<string, never>, options?: TodoViewCallOptions): Promise<{ categoryId: string; categoryName: string; filter: string; draft: string; draftDueDate: string; draftAssignee: string; editingId: string; editedDescription: string; editedDueDate: string; todos: TodoItem[]; visibleTodos: TodoItem[]; userNames: string[]; itemsLeftLabel: string; allDone: boolean; loading: boolean }>
+    todoView(params: Record<string, never>, options?: TodoViewCallOptions): Promise<{ categoryId: string; categoryName: string; filter: string; draft: string; draftDueDate: string; draftAssignee: string; editingId: string; editedDescription: string; editedDueDate: string; todos: TodoItem[]; visibleTodos: TodoItem[]; userNames: string[]; itemsLeftLabel: string; allDone: boolean; loading: boolean; loggedIn: boolean; canCreateOwn: boolean; canAssignOthers: boolean }>
 };
 
 export type TodosModules = {

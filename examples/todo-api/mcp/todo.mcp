@@ -6,6 +6,7 @@ public getAllCategories {
     description: '''
         List all categories ordered by name.
         Each category has categoryId (UUID) and unique name.
+        Public, no login.
     '''
     annotations: {
         readOnlyHint: true
@@ -19,6 +20,7 @@ protected createCategory {
     title: "Create a category"
     description: '''
         Create a category. name is required and must be unique.
+        Requires a portal JWT with role admin.
         A fresh server already has the category named defaultCategory.
         Returns { category: { categoryId, name } }.
     '''
@@ -33,6 +35,7 @@ protected updateCategory {
     title: "Rename a category"
     description: '''
         Rename a category. categoryId and name are required in the body.
+        Requires a portal JWT with role admin.
         The new name must be unique. categoryId stays stable.
         Returns { category: { categoryId, name } }.
     '''
@@ -48,6 +51,7 @@ protected deleteCategory {
     title: "Delete a category"
     description: '''
         Delete a category and every todo in it.
+        Requires a portal JWT with role admin.
         Pass categoryId as a query parameter.
     '''
     annotations: {
@@ -57,13 +61,16 @@ protected deleteCategory {
     }
 }
 
-public createTodo {
+protected createTodo {
     POST "/todos/create"
     title: "Create a todo"
     description: '''
         Create a todo in an existing category. description and categoryId are required.
+        Requires a portal JWT.
+        Users may only create todos for themselves; the server sets assignee to the session user.
+        Admin must pass assignee from the IdP user list.
         Optional dueDate (date or date-time string).
-        Returns { todo } with id, description, done, createdDateTime, categoryId, and optional dueDate.
+        Returns { todo } with id, description, done, createdDateTime, categoryId, assignee, and optional dueDate.
     '''
     annotations: {
         destructiveHint: false
@@ -76,9 +83,10 @@ public getAllTodos {
     title: "List todos"
     description: '''
         List todos of one category. Pass categoryId as a query parameter.
+        Public, no login.
         The category must already exist.
         The list is ordered by dueDate ascending; todos without dueDate come last.
-        Each item has id, description, done, and optional dueDate.
+        Each item has id, description, done, assignee, and optional dueDate.
     '''
     annotations: {
         readOnlyHint: true
@@ -87,11 +95,12 @@ public getAllTodos {
     }
 }
 
-public toggleTodo {
+protected toggleTodo {
     PUT "/todos/toggle"
     title: "Toggle a todo"
     description: '''
         Flip done for one todo. Pass todoId as a query parameter.
+        Requires a portal JWT. Users may only toggle their own todos; admin may toggle any.
         A second call flips it back.
         The todo must already exist.
         Returns { todo } with the updated done flag.
@@ -103,13 +112,14 @@ public toggleTodo {
     }
 }
 
-public toggleAll {
+protected toggleAll {
     PUT "/todos/toggle-all"
     title: "Toggle all todos in a category"
     description: '''
-        Toggle every todo in a category. Pass categoryId as a query parameter.
-        When any todo is open, every open todo becomes done and done todos stay done.
-        When every todo is done, every todo becomes open.
+        Toggle todos in a category. Pass categoryId as a query parameter.
+        Requires a portal JWT. Users toggle only their own todos; admin toggles all.
+        When any in-scope todo is open, every open in-scope todo becomes done.
+        When every in-scope todo is done, every in-scope todo becomes open.
         The category must already exist.
     '''
     annotations: {
@@ -119,12 +129,13 @@ public toggleAll {
     }
 }
 
-public updateTodo {
+protected updateTodo {
     PUT "/todos/update"
     title: "Update a todo"
     description: '''
         Replace description and optional dueDate of one todo.
         todoId and description are required in the body.
+        Requires a portal JWT. Users may only update their own todos; admin may update any.
         Call getAllTodos to see the update.
     '''
     annotations: {
@@ -134,11 +145,12 @@ public updateTodo {
     }
 }
 
-public deleteTodo {
+protected deleteTodo {
     DELETE "/todos/delete"
     title: "Delete a todo"
     description: '''
         Delete one todo. Pass todoId as a query parameter.
+        Requires a portal JWT. Users may only delete their own todos; admin may delete any.
         The todo no longer appears in getAllTodos.
     '''
     annotations: {
@@ -148,16 +160,31 @@ public deleteTodo {
     }
 }
 
-public clearDone {
+protected clearDone {
     DELETE "/todos/clear-done"
     title: "Clear done todos"
     description: '''
-        Delete every done todo in a category. Open todos stay.
+        Delete done todos in a category. Open todos stay.
+        Requires a portal JWT. Users clear only their own done todos; admin clears all done.
         Pass categoryId as a query parameter.
         The category must already exist.
     '''
     annotations: {
         destructiveHint: true
+        idempotentHint: true
+        openWorldHint: true
+    }
+}
+
+public getUserNames {
+    GET "/users/names"
+    title: "List assignee names"
+    description: '''
+        Return the IdP user names used as the assignee list.
+        Public, no login.
+    '''
+    annotations: {
+        readOnlyHint: true
         idempotentHint: true
         openWorldHint: true
     }

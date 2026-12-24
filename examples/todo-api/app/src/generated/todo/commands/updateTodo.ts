@@ -67,7 +67,9 @@ async function runUpdateTodo(
         await journal('pinned');
 
         bag.todoExists = await deps.lookups.hasTodo(bag.todoId!);
+        bag.foundTodo = await deps.lookups.todoById(bag.todoId!);
         await updateTodoFunctions.ensureTodoPresent(bag);
+        await updateTodoFunctions.ensureCanMutate(bag);
         await updateTodoFunctions.ensureDueDateValid(bag);
         bag.updatedDateTime = bag.timestamp;
 

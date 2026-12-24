@@ -11,6 +11,7 @@ type TodoItem {
   dueDate: DateTime?
   assignee: String?
   dueStatus: String
+  canMutate: Boolean
 }
 
 type UserNamesResult {
@@ -36,6 +37,9 @@ lookups {
   userNames(): String[]
   todoById(todoId: String): TodoItem
   loading(): Boolean
+  loggedIn(): Boolean
+  customerId(): String
+  role(): String
 }
 
 effects {
@@ -79,6 +83,9 @@ query todoView(): {
   itemsLeftLabel: String
   allDone: Boolean
   loading: Boolean
+  loggedIn: Boolean
+  canCreateOwn: Boolean
+  canAssignOthers: Boolean
 } {
   categoryId: String = lookups.categoryId
   categoryName: String = lookups.categoryName
@@ -92,9 +99,14 @@ query todoView(): {
   todos: TodoItem[] = lookups.todos
   userNames: String[] = lookups.userNames
   loading: Boolean = lookups.loading
+  loggedIn: Boolean = lookups.loggedIn
+  customerId: String = lookups.customerId
+  role: String = lookups.role
   visibleTodos: TodoItem[] = compute
   itemsLeftLabel: String = compute
   allDone: Boolean = compute
+  canCreateOwn: Boolean = compute
+  canAssignOthers: Boolean = compute
 }
 
 command reloadTodos() {

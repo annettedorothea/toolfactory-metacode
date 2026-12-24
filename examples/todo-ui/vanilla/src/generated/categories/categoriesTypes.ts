@@ -187,4 +187,6 @@ export type CategoryViewBag = {
     categoryDraft?: string
     editingCategoryId?: string
     editedCategoryName?: string
+    role?: string
+    canManageCategories?: boolean
 };

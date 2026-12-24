@@ -69,6 +69,14 @@ async function runCreateTodo(
         await journal('pinned');
 
         bag.categoryExists = await deps.lookups.hasCategory(bag.categoryId!);
+        if (bag.userNames !== undefined) {
+            if (!deps.devExecute) {
+                throw new Error('gateway stub only allowed on /dev/execute: userNames');
+            }
+        } else {
+            bag.userNames = await deps.gateways.listUserNames();
+        }
+        await createTodoFunctions.ensureCanCreate(bag);
         await createTodoFunctions.ensureCategoryPresent(bag);
         await createTodoFunctions.ensureDueDateValid(bag);
         bag.done = false;

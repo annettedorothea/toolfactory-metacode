@@ -32,7 +32,7 @@ paths:
             summary: Create a category
             description: |-
                 Create a category. name is required and must be unique.
-                Requires demo API key (Authorization: Bearer demo-api-key).
+                Requires a portal JWT with role admin.
                 A fresh server already has the category named defaultCategory.
                 Returns { category: { categoryId, name } }.
             security:
@@ -70,7 +70,7 @@ paths:
             summary: Rename a category
             description: |-
                 Rename a category. categoryId and name are required in the body.
-                Requires demo API key (Authorization: Bearer demo-api-key).
+                Requires a portal JWT with role admin.
                 The new name must be unique. categoryId stays stable.
                 Returns { category: { categoryId, name } }.
             security:
@@ -111,7 +111,7 @@ paths:
             summary: Delete a category
             description: |-
                 Delete a category and every todo in it.
-                Requires demo API key (Authorization: Bearer demo-api-key).
+                Requires a portal JWT with role admin.
                 Pass categoryId as a query parameter.
             security:
                 - bearerAuth: []
@@ -134,9 +134,13 @@ paths:
             summary: Create a todo
             description: |-
                 Create a todo in an existing category. description and categoryId are required.
+                Requires a portal JWT.
+                Users may only create todos for themselves; the server sets assignee to the session user.
+                Admin must pass assignee from the IdP user list.
                 Optional dueDate (date or date-time string).
-                Optional assignee (free-text name).
-                Returns { todo } with id, description, done, createdDateTime, categoryId, and optional dueDate/assignee.
+                Returns { todo } with id, description, done, createdDateTime, categoryId, assignee, and optional dueDate.
+            security:
+                - bearerAuth: []
             requestBody:
                 required: true
                 content:
@@ -170,6 +174,8 @@ paths:
                                     - todo
                 '400':
                     description: Invalid input
+                '401':
+                    description: Missing or wrong API key
     /todos/all:
         get:
             operationId: todo_getAllTodos
@@ -207,9 +213,12 @@ paths:
             summary: Toggle a todo
             description: |-
                 Flip done for one todo. Pass todoId as a query parameter.
+                Requires a portal JWT. Users may only toggle their own todos; admin may toggle any.
                 A second call flips it back.
                 The todo must already exist.
                 Returns { todo } with the updated done flag.
+            security:
+                - bearerAuth: []
             parameters:
                 - name: todoId
                   in: query
@@ -230,15 +239,20 @@ paths:
                                     - todo
                 '400':
                     description: Invalid input
+                '401':
+                    description: Missing or wrong API key
     /todos/toggle-all:
         put:
             operationId: todo_toggleAll
             summary: Toggle all todos in a category
             description: |-
-                Toggle every todo in a category. Pass categoryId as a query parameter.
-                When any todo is open, every open todo becomes done and done todos stay done.
-                When every todo is done, every todo becomes open.
+                Toggle todos in a category. Pass categoryId as a query parameter.
+                Requires a portal JWT. Users toggle only their own todos; admin toggles all.
+                When any in-scope todo is open, every open in-scope todo becomes done.
+                When every in-scope todo is done, every in-scope todo becomes open.
                 The category must already exist.
+            security:
+                - bearerAuth: []
             parameters:
                 - name: categoryId
                   in: query
@@ -250,6 +264,8 @@ paths:
                     description: Toggle all todos in a category
                 '400':
                     description: Invalid input
+                '401':
+                    description: Missing or wrong API key
     /todos/update:
         put:
             operationId: todo_updateTodo
@@ -257,7 +273,10 @@ paths:
             description: |-
                 Replace description and optional dueDate of one todo.
                 todoId and description are required in the body.
+                Requires a portal JWT. Users may only update their own todos; admin may update any.
                 Call getAllTodos to see the update.
+            security:
+                - bearerAuth: []
             requestBody:
                 required: true
                 content:
@@ -280,13 +299,18 @@ paths:
                     description: Update a todo
                 '400':
                     description: Invalid input
+                '401':
+                    description: Missing or wrong API key
     /todos/delete:
         delete:
             operationId: todo_deleteTodo
             summary: Delete a todo
             description: |-
                 Delete one todo. Pass todoId as a query parameter.
+                Requires a portal JWT. Users may only delete their own todos; admin may delete any.
                 The todo no longer appears in getAllTodos.
+            security:
+                - bearerAuth: []
             parameters:
                 - name: todoId
                   in: query
@@ -298,14 +322,19 @@ paths:
                     description: Delete a todo
                 '400':
                     description: Invalid input
+                '401':
+                    description: Missing or wrong API key
     /todos/clear-done:
         delete:
             operationId: todo_clearDone
             summary: Clear done todos
             description: |-
-                Delete every done todo in a category. Open todos stay.
+                Delete done todos in a category. Open todos stay.
+                Requires a portal JWT. Users clear only their own done todos; admin clears all done.
                 Pass categoryId as a query parameter.
                 The category must already exist.
+            security:
+                - bearerAuth: []
             parameters:
                 - name: categoryId
                   in: query
@@ -317,13 +346,13 @@ paths:
                     description: Clear done todos
                 '400':
                     description: Invalid input
+                '401':
+                    description: Missing or wrong API key
     /users/names:
         get:
             operationId: todo_getUserNames
             summary: List suggested user names
-            description: |-
-                Return the hardcoded list of suggested assignee names.
-                Used by the UI for assignee autocomplete; createTodo still accepts free-text assignee.
+            description: 'Return the IdP user names used as the assignee list.'
             responses:
                 '200':
                     description: List suggested user names
@@ -414,8 +443,17 @@ components:
                     $ref: '#/components/schemas/Category'
             required:
                 - found
+        TodoByIdResult:
+            type: object
+            properties:
+                found:
+                    type: boolean
+                todo:
+                    $ref: '#/components/schemas/Todo'
+            required:
+                - found
     securitySchemes:
         bearerAuth:
             type: http
             scheme: bearer
-            description: 'Demo API key as Bearer token (expected value demo-api-key).'
+            description: 'Portal JWT as Bearer token (token_use=portal).'

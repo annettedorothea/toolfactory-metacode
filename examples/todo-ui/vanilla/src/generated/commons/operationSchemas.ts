@@ -1,5 +1,24 @@
 export const namedSchemas = 
 {
+    "AuthSession": {
+        "type": "object",
+        "properties": {
+            "customerId": {
+                "type": "string"
+            },
+            "role": {
+                "type": "string"
+            },
+            "token": {
+                "type": "string"
+            }
+        },
+        "required": [
+            "customerId",
+            "role",
+            "token"
+        ]
+    },
     "ErrorLookup": {
         "type": "object",
         "properties": {
@@ -87,6 +106,31 @@ export const operationSchemas =
             "required": [
                 "categoryId"
             ]
+        }
+    },
+    "startLogin": {
+        "input": {
+            "type": "object",
+            "properties": {}
+        }
+    },
+    "completeLogin": {
+        "input": {
+            "type": "object",
+            "properties": {
+                "search": {
+                    "type": "string"
+                }
+            },
+            "required": [
+                "search"
+            ]
+        }
+    },
+    "logout": {
+        "input": {
+            "type": "object",
+            "properties": {}
         }
     },
     "showError": {
@@ -180,10 +224,18 @@ export const operationSchemas =
                     "required": [
                         "message"
                     ]
+                },
+                "loggedIn": {
+                    "type": "boolean"
+                },
+                "sessionLabel": {
+                    "type": "string"
                 }
             },
             "required": [
-                "loading"
+                "loading",
+                "loggedIn",
+                "sessionLabel"
             ]
         }
     }

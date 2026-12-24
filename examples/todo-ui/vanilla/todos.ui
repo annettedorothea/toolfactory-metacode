@@ -2,34 +2,56 @@ import todos
 
 flavour vanilla
 
-form newTodo {
-  textField description {
-    value from todoView.draft
-    on input -> todos.newTodoChanged(value from event.value)
-    on keydown -> todos.newTodoKeyPressed(keyCode from event.keyCode)
+if todoView.canCreateOwn {
+  form newTodo {
+    textField description {
+      value from todoView.draft
+      on input -> todos.newTodoChanged(value from event.value)
+      on keydown -> todos.newTodoKeyPressed(keyCode from event.keyCode)
+    }
+    datePicker dueDate {
+      value from todoView.draftDueDate
+      on input -> todos.newTodoDueDateChanged(value from event.value)
+      on keydown -> todos.newTodoKeyPressed(keyCode from event.keyCode)
+    }
+    on submit -> todos.createTodo
   }
-  datePicker dueDate {
-    value from todoView.draftDueDate
-    on input -> todos.newTodoDueDateChanged(value from event.value)
-    on keydown -> todos.newTodoKeyPressed(keyCode from event.keyCode)
-  }
-  textField assignee {
-    value from todoView.draftAssignee
-    on input -> todos.newTodoAssigneeChanged(value from event.value)
-    on keydown -> todos.newTodoKeyPressed(keyCode from event.keyCode)
-  }
-  on submit -> todos.createTodo
 }
 
-checkbox toggleAll {
-  checked from todoView.allDone
-  on change -> todos.toggleAll
+if todoView.canAssignOthers {
+  form newTodoAdmin {
+    textField description {
+      value from todoView.draft
+      on input -> todos.newTodoChanged(value from event.value)
+      on keydown -> todos.newTodoKeyPressed(keyCode from event.keyCode)
+    }
+    datePicker dueDate {
+      value from todoView.draftDueDate
+      on input -> todos.newTodoDueDateChanged(value from event.value)
+      on keydown -> todos.newTodoKeyPressed(keyCode from event.keyCode)
+    }
+    textField assignee {
+      value from todoView.draftAssignee
+      on input -> todos.newTodoAssigneeChanged(value from event.value)
+      on keydown -> todos.newTodoKeyPressed(keyCode from event.keyCode)
+    }
+    on submit -> todos.createTodo
+  }
+}
+
+if todoView.loggedIn {
+  checkbox toggleAll {
+    checked from todoView.allDone
+    on change -> todos.toggleAll
+  }
 }
 
 list todo from todoView.visibleTodos {
-  checkbox toggleTodo {
-    checked from todo.done
-    on change -> todos.toggleTodo(todoId from todo.id)
+  if todo.canMutate {
+    checkbox toggleTodo {
+      checked from todo.done
+      on change -> todos.toggleTodo(todoId from todo.id)
+    }
   }
   if todoView.editingId == todo.id {
     form editTodo {
@@ -47,12 +69,20 @@ list todo from todoView.visibleTodos {
     }
   }
   if todoView.editingId != todo.id {
-    custom todoItem {
-      on dblclick -> todos.editTodo(todoId from todo.id)
+    if todo.canMutate {
+      custom todoItem {
+        on dblclick -> todos.editTodo(todoId from todo.id)
+      }
+    }
+    if todo.canMutate == false {
+      custom todoItemView {
+      }
     }
   }
-  button deleteTodo {
-    on click -> todos.deleteTodo(todoId from todo.id)
+  if todo.canMutate {
+    button deleteTodo {
+      on click -> todos.deleteTodo(todoId from todo.id)
+    }
   }
 }
 
@@ -60,6 +90,8 @@ custom itemsLeft {
   label from todoView.itemsLeftLabel
 }
 
-button clearDone {
-  on click -> todos.clearDone
+if todoView.loggedIn {
+  button clearDone {
+    on click -> todos.clearDone
+  }
 }

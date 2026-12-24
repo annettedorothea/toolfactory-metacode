@@ -9,7 +9,7 @@ import { createTodo, executeCreateTodo } from '../../generated/todo/commands/cre
 import { dispatch } from '../../generated/todo/dispatch.js';
 import type { TodoEffects } from '../../generated/todo/todoEffects.js';
 import { BAG_VERSION, type CreateTodoBag } from '../../generated/todo/todoTypes.js';
-import { DEMO_API_KEY } from '../demoApiKey.js';
+import { adminAuth, adminCredential } from './testAuth.js';
 import { baseDeps } from './deps.js';
 
 describe('createTodo', () => {
@@ -21,18 +21,12 @@ describe('createTodo', () => {
 
         const { category } = await createCategory('work', deps, {
             id: 'cat-work',
-            credential: DEMO_API_KEY
+            credential: adminCredential
         });
-        const result = await createTodo(
-            'buy milk',
-            category.categoryId,
-            undefined,
-            undefined,
-            deps,
-            {
-                id: 'todo-a'
-            }
-        );
+        const result = await createTodo('buy milk', category.categoryId, undefined, 'admin', deps, {
+            id: 'todo-a',
+            credential: adminCredential
+        });
         assert.ok(result.todo);
         assert.equal(result.todo.id, 'todo-a');
         assert.equal(result.todo.description, 'buy milk');
@@ -65,9 +59,9 @@ describe('createTodo', () => {
         const sqlite = openTestTodoDb();
         const deps = baseDeps(sqlite);
 
-        await createCategory('work', deps, { id: 'cat-work', credential: DEMO_API_KEY });
+        await createCategory('work', deps, { id: 'cat-work', credential: adminCredential });
         await assert.rejects(
-            () => createTodo('bad due', 'cat-work', 'xxx', undefined, deps),
+            () => createTodo('bad due', 'cat-work', 'xxx', 'admin', deps, adminAuth),
             (err: unknown) => {
                 assert.ok(err instanceof DomainError);
                 assert.equal(err.kind, 'invalid');
@@ -85,7 +79,7 @@ describe('createTodo', () => {
         drainLogs();
 
         await assert.rejects(
-            () => createTodo('orphan', 'missing', undefined, undefined, deps),
+            () => createTodo('orphan', 'missing', undefined, 'admin', deps, adminAuth),
             (err: unknown) => {
                 assert.ok(err instanceof DomainError);
                 assert.equal(err.kind, 'invalid');
@@ -108,18 +102,12 @@ describe('createTodo', () => {
         const deps = baseDeps(sqlite);
         const fixedTs = '2020-01-01T00:00:00.000Z';
 
-        await createCategory('work', deps, { id: 'cat-work', credential: DEMO_API_KEY });
-        const viaOptions = await createTodo(
-            'from-options',
-            'cat-work',
-            undefined,
-            undefined,
-            deps,
-            {
-                id: 'todo-pinned',
-                timestamp: fixedTs
-            }
-        );
+        await createCategory('work', deps, { id: 'cat-work', credential: adminCredential });
+        const viaOptions = await createTodo('from-options', 'cat-work', undefined, 'admin', deps, {
+            id: 'todo-pinned',
+            timestamp: fixedTs,
+            credential: adminCredential
+        });
         assert.equal(viaOptions.todo.id, 'todo-pinned');
         assert.equal(viaOptions.todo.createdDateTime, fixedTs);
 
@@ -128,7 +116,9 @@ describe('createTodo', () => {
             timestamp: '2019-06-15T12:00:00.000Z',
             bagVersion: BAG_VERSION,
             description: 'from-dispatch',
-            categoryId: 'cat-work'
+            categoryId: 'cat-work',
+            assignee: 'admin',
+            credential: adminCredential
         };
         const viaDispatch = (await dispatch('createTodo', bag, deps)) as {
             todo: { id: string; createdDateTime: string };
@@ -142,7 +132,9 @@ describe('createTodo', () => {
                 timestamp: '2018-01-01T00:00:00.000Z',
                 bagVersion: BAG_VERSION,
                 description: 'from-execute',
-                categoryId: 'cat-work'
+                categoryId: 'cat-work',
+                assignee: 'admin',
+                credential: adminCredential
             },
             deps
         );
@@ -155,11 +147,11 @@ describe('createTodo', () => {
         const deps = baseDeps(sqlite, { devExecute: true });
         const fixedTs = '2026-11-11T09:30:00.000Z';
 
-        await createCategory('work', deps, { id: 'cat-work', credential: DEMO_API_KEY });
-        await createTodo('buy milk', 'cat-work', undefined, undefined, deps, {
+        await createCategory('work', deps, { id: 'cat-work', credential: adminCredential });
+        await createTodo('buy milk', 'cat-work', undefined, 'admin', deps, {
             id: 'todo-pinned-ctx',
             timestamp: fixedTs,
-            credential: DEMO_API_KEY
+            credential: adminCredential
         });
         await new Promise((resolve) => setImmediate(resolve));
 
@@ -172,7 +164,7 @@ describe('createTodo', () => {
         for (const record of children) {
             const bag = record.bag as { timestamp: string; credential?: string };
             assert.equal(bag.timestamp, fixedTs);
-            assert.equal(bag.credential, DEMO_API_KEY);
+            assert.equal(bag.credential, adminCredential);
         }
     });
 
@@ -186,9 +178,10 @@ describe('createTodo', () => {
         };
         const deps = baseDeps(sqlite, { effects: failingEffects });
 
-        await createCategory('work', deps, { id: 'cat-work', credential: DEMO_API_KEY });
-        const result = await createTodo('keep me', 'cat-work', undefined, undefined, deps, {
-            id: 'todo-keep'
+        await createCategory('work', deps, { id: 'cat-work', credential: adminCredential });
+        const result = await createTodo('keep me', 'cat-work', undefined, 'admin', deps, {
+            id: 'todo-keep',
+            credential: adminCredential
         });
         assert.equal(result.todo.id, 'todo-keep');
         assert.equal((await sqlite.lookups.itemsByCategory('cat-work')).length, 1);

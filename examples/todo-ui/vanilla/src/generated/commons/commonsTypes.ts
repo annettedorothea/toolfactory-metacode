@@ -1,5 +1,11 @@
 import type { Category as CategoriesCategory } from '../categories/categoriesTypes.js';
 
+export type AuthSession = {
+    customerId: string
+    role: string
+    token: string
+};
+
 export type ErrorLookup = {
     error?: CatchError
 };
@@ -66,6 +72,42 @@ export type SelectCategoryBag = {
 
 export type SelectCategoryOutcome = 'success';
 
+export type StartLoginBag = {
+    id: string
+    timestamp: string
+    bagVersion: string
+    credential?: string
+    started?: boolean
+    error?: CatchError
+};
+
+export type StartLoginOutcome = 'success';
+
+export type CompleteLoginBag = {
+    id: string
+    timestamp: string
+    bagVersion: string
+    credential?: string
+    search: string
+    session?: AuthSession
+    categoryName?: string
+    filter?: string
+    error?: CatchError
+};
+
+export type CompleteLoginOutcome = 'success';
+
+export type LogoutBag = {
+    id: string
+    timestamp: string
+    bagVersion: string
+    credential?: string
+    categoryName?: string
+    filter?: string
+};
+
+export type LogoutOutcome = 'success';
+
 export type ShowErrorBag = {
     id: string
     timestamp: string
@@ -103,4 +145,8 @@ export type ShellViewBag = {
     loading?: boolean
     found?: ErrorLookup
     error?: CatchError
+    loggedIn?: boolean
+    customerId?: string
+    role?: string
+    sessionLabel?: string
 };

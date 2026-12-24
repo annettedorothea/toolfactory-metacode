@@ -64,7 +64,9 @@ async function runToggleAll(
 
         bag.categoryExists = await deps.lookups.hasCategory(bag.categoryId!);
         await toggleAllFunctions.ensureCategoryPresent(bag);
+        await toggleAllFunctions.ensureCanToggle(bag);
         bag.todos = await deps.lookups.todosByCategory(bag.categoryId!);
+        await toggleAllFunctions.computeAssignee(bag);
         bag.updatedDateTime = bag.timestamp;
 
         outcome = await toggleAllFunctions.resolveOutcome(bag);
@@ -90,18 +92,20 @@ async function runToggleAll(
 
 export async function applyToggleAllEffects(outcome: ToggleAllOutcome, bag: ToggleAllBag, effects: TodoEffects): Promise<void> {
     if (outcome === 'completeOpen') {
-        requireBagFields(bag, ['categoryId', 'updatedDateTime'] as const);
+        requireBagFields(bag, ['categoryId', 'updatedDateTime', 'assignee'] as const);
         await effects.completeOpenInCategory({
             categoryId: bag.categoryId,
             updatedDateTime: bag.updatedDateTime,
+            assignee: bag.assignee,
         });
         return;
     }
     if (outcome === 'reopenAll') {
-        requireBagFields(bag, ['categoryId', 'updatedDateTime'] as const);
+        requireBagFields(bag, ['categoryId', 'updatedDateTime', 'assignee'] as const);
         await effects.reopenAllInCategory({
             categoryId: bag.categoryId,
             updatedDateTime: bag.updatedDateTime,
+            assignee: bag.assignee,
         });
         return;
     }

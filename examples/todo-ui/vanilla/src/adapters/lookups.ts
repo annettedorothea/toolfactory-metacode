@@ -1,7 +1,20 @@
 import type { CategoriesLookups } from '../generated/categories/categoriesLookups.js';
 import type { CommonsLookups } from '../generated/commons/commonsLookups.js';
 import type { TodosLookups } from '../generated/todos/todosLookups.js';
+import type { TodoItem } from '../generated/todos/todosTypes.js';
 import { appLoading, getState } from './todoStore.js';
+
+function canMutateTodo(todo: TodoItem): boolean {
+    const session = getState().session;
+    if (!session?.customerId) {
+        return false;
+    }
+    return session.role === 'admin' || todo.assignee === session.customerId;
+}
+
+function withMutateFlag(todo: TodoItem): TodoItem {
+    return { ...todo, canMutate: canMutateTodo(todo) };
+}
 
 export function createCommonsLookups(): CommonsLookups {
     return {
@@ -27,6 +40,15 @@ export function createCommonsLookups(): CommonsLookups {
                 throw new Error(`category ${categoryId} does not exist.`);
             }
             return category;
+        },
+        async loggedIn() {
+            return Boolean(getState().session?.customerId);
+        },
+        async customerId() {
+            return getState().session?.customerId ?? '';
+        },
+        async role() {
+            return getState().session?.role ?? '';
         }
     };
 }
@@ -60,6 +82,9 @@ export function createCategoriesLookups(): CategoriesLookups {
         },
         async editedCategoryName() {
             return getState().editedCategoryName;
+        },
+        async role() {
+            return getState().session?.role ?? '';
         }
     };
 }
@@ -94,7 +119,7 @@ export function createTodosLookups(): TodosLookups {
             return getState().editedDueDate;
         },
         async todos() {
-            return getState().todos;
+            return getState().todos.map(withMutateFlag);
         },
         async userNames() {
             return getState().userNames;
@@ -104,10 +129,19 @@ export function createTodosLookups(): TodosLookups {
             if (!todo) {
                 throw new Error(`todo ${todoId} does not exist.`);
             }
-            return todo;
+            return withMutateFlag(todo);
         },
         async loading() {
             return appLoading();
+        },
+        async loggedIn() {
+            return Boolean(getState().session?.customerId);
+        },
+        async customerId() {
+            return getState().session?.customerId ?? '';
+        },
+        async role() {
+            return getState().session?.role ?? '';
         }
     };
 }

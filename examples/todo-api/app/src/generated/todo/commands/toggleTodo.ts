@@ -63,7 +63,9 @@ async function runToggleTodo(
         await journal('pinned');
 
         bag.todoExists = await deps.lookups.hasTodo(bag.todoId!);
+        bag.foundTodo = await deps.lookups.todoById(bag.todoId!);
         await toggleTodoFunctions.ensureTodoPresent(bag);
+        await toggleTodoFunctions.ensureCanMutate(bag);
         bag.currentlyDone = await deps.lookups.isDone(bag.todoId!);
         await toggleTodoFunctions.computeDone(bag);
         bag.updatedDateTime = bag.timestamp;

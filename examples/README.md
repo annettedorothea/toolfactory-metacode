@@ -7,7 +7,7 @@ Language / architecture cheat sheet: [`cheatsheet.md`](cheatsheet.md) (also **Me
 | Package            | Role                                                                                      |
 | ------------------ | ----------------------------------------------------------------------------------------- |
 | `todo-api/app`     | `node:http` + SQLite HTTP API (`.mcode`)                                                  |
-| `todo-api/mcp`     | Product MCP + specs (`specs/` → `todomcp`)                                                |
+| `todo-api/mcp`     | Product MCP + specs (`specs/public` → `todomcp`, `alice`/`admin` → `todomcp-oauth`)     |
 | `todo-api/mcp-dev` | API Dev MCP + example specs (`todomcp-dev`)                                               |
 | `todo-ui/vanilla`  | Vanilla client (queries for views, commands for events; `.ui` preview at `/preview.html`) |
 | `todo-ui/specs/`   | Half-automated UI specs (Dev seed + Sichtprüfung)                                         |
@@ -20,7 +20,9 @@ Override mit `PORT=…` wenn nötig.
 
 | Script            | URL                                | Server        | MCP server               |
 | ----------------- | ---------------------------------- | ------------- | ------------------------ |
+| `npm run idp`     | http://127.0.0.1:3060              |               | —                        |
 | `npm run api`     | http://127.0.0.1:3000/api          |               | `todomcp`, `todomcp-dev` |
+| start:all MCP     | http://127.0.0.1:3070/mcp          | `api` `:3000` | `todomcp-oauth`          |
 | `npm run api:dev` | same as `api`                      | alias         | `todomcp-dev`            |
 | `npm run vanilla` | http://127.0.0.1:5183              | `api` `:3000` | —                        |
 | preview           | http://127.0.0.1:5183/preview.html | `api` `:3000` | —                        |
@@ -28,16 +30,18 @@ Override mit `PORT=…` wenn nötig.
 API health: `GET http://127.0.0.1:3000/api` → `ok`, `devExecute`, `db`/`dbPath`,
 plus `modes.devExecute.meaning` und MCP-Namen (`todomcp` / `todomcp-dev`).
 
-Specs: `todo-api/mcp/specs/` (Product), `todo-api/mcp-dev/specs/` (Dev: Pins,
-optionale Gateway-Stubs), `todo-ui/specs/` (UI half-automated). Skill
-`run-specs` (Release-Gate): Voraussetzung `npm run start:all`; jede Spec beginnt
-mit `dev_todo_reset` + GIVEN-Seed über `todomcp-dev`; dann Product → API-Dev →
-UI-Sicht (Vanilla).
+Specs: `todo-api/mcp/specs/public|alice|admin/` (Product), `todo-api/mcp-dev/specs/`
+(Dev: Pins, optionale Gateway-Stubs), `todo-ui/specs/` (UI half-automated, später).
+Skill `run-specs`: Voraussetzung `npm run start:all`; jede Spec beginnt mit
+`dev_todo_reset` + GIVEN-Seed über `todomcp-dev`; dann public (`todomcp`, kein
+Login) → alice Login → admin Login (`todomcp-oauth`) → API-Dev. UI-Sicht in
+diesem Stand nicht fahren.
 
-Assignee: optionales Freitext-Feld am Todo + `datalist` aus
-`GET /api/users/names` (hartcoded User-Gateway `listUserNames`). Keine
-Validierung — Tipp oder Listenwahl. Optionaler Stub: `dev_todo_getUserNames`
-mit Body-Feld `names`.
+Assignee: IdP-Namen `alice`, `bob`, `admin` aus `GET /api/users/names`.
+Writes brauchen ein Portal-JWT (`node todo-api/get-token.mjs alice`). User
+legen Todos nur für sich an; Admin wählt den Assignee. Optionaler Stub:
+`dev_todo_getUserNames` mit Body-Feld `names`. Dev-Writes: Body-`credential`
+`todo-dev` (Adapter mintet Admin-JWT).
 
 ### Product vs Dev
 
@@ -57,7 +61,7 @@ FE-Module: `commons` / `categories` / `todos` (cross-module `call`). API: `todo`
 
 ```sh
 npm run setup           # install + build
-npm run start:all       # API :3000 + Vanilla; Ctrl+C stops
+npm run start:all       # IdP :3060 + API :3000 + todomcp-oauth :3070 + Vanilla; Ctrl+C stops
 npm run kill:all        # free demo ports if something was left running
 npm test                # API + orders-stream + MCP smoke
 npm run smoke:mcp       # one MCP call per server (todomcp + todomcp-dev)
@@ -91,5 +95,5 @@ extensions (e.g. MCP) stay enabled.
 Root `npm run qa` covers language + extension + examples (after local regenerate),
 including `smoke:mcp` for the two example MCP servers. Full specs stay an
 agent skill (`run-specs`) against
-`todomcp` / `todomcp-dev`. Each spec resets via `dev_todo_reset` (`start:all`
+`todomcp` / `todomcp-oauth` / `todomcp-dev`. Each spec resets via `dev_todo_reset` (`start:all`
 still deletes the file DB on process start).

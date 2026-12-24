@@ -1,4 +1,6 @@
 import { createAppDeps, routeFromPath } from './adapters/deps.js';
+import { hydrateSessionFromStorage } from './adapters/todoStore.js';
+import { takeOauthReturnUrl } from './auth/oauth.js';
 import { bindUi } from './ui/generated/bindUi.js';
 import { mount } from './ui/mount.js';
 import './styles.css';
@@ -8,6 +10,7 @@ if (!root) {
     throw new Error('#app missing');
 }
 
+hydrateSessionFromStorage();
 const deps = createAppDeps();
 const { commons } = deps.modules;
 
@@ -15,8 +18,21 @@ mount(root, deps.modules);
 bindUi(root, deps.modules);
 
 async function bootstrap() {
-    const route = routeFromPath();
-    await commons.init({ categoryName: route.categoryName, filter: route.filter });
+    try {
+        if (window.location.pathname === '/callback') {
+            await commons.completeLogin({ search: window.location.search });
+            const returnUrl = takeOauthReturnUrl();
+            if (returnUrl !== '/') {
+                window.location.replace(returnUrl);
+                return;
+            }
+            window.history.replaceState({}, '', '/');
+        }
+        const route = routeFromPath();
+        await commons.init({ categoryName: route.categoryName, filter: route.filter });
+    } catch (err) {
+        console.error('bootstrap failed', err);
+    }
 }
 
 function onPopState() {

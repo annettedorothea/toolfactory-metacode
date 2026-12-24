@@ -195,6 +195,9 @@ export const operationSchemas =
                 },
                 "editedCategoryName": {
                     "type": "string"
+                },
+                "canManageCategories": {
+                    "type": "boolean"
                 }
             },
             "required": [
@@ -202,7 +205,8 @@ export const operationSchemas =
                 "categories",
                 "categoryDraft",
                 "editingCategoryId",
-                "editedCategoryName"
+                "editedCategoryName",
+                "canManageCategories"
             ]
         }
     }

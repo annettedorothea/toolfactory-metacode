@@ -120,16 +120,16 @@ export function createProductClient(options: ProductClientOptions = {}): Product
             if (params.assignee !== undefined) {
                 body["assignee"] = params.assignee;
             }
-            return request<{ todo: Todo }>("POST", "/api/todos/create", { parseJson: true, body });
+            return request<{ todo: Todo }>("POST", "/api/todos/create", { parseJson: true, authBearer: true, body });
         },
         async todoGetAllTodos(params: { categoryId: string }): Promise<{ todoList: TodoItem[] }> {
             return request<{ todoList: TodoItem[] }>("GET", "/api/todos/all", { parseJson: true, query: { categoryId: String(params.categoryId) } });
         },
         async todoToggleTodo(params: { todoId: string }): Promise<{ todo: Todo }> {
-            return request<{ todo: Todo }>("PUT", "/api/todos/toggle", { parseJson: true, query: { todoId: String(params.todoId) } });
+            return request<{ todo: Todo }>("PUT", "/api/todos/toggle", { parseJson: true, authBearer: true, query: { todoId: String(params.todoId) } });
         },
         async todoToggleAll(params: { categoryId: string }): Promise<void> {
-            await request<void>("PUT", "/api/todos/toggle-all", { parseJson: false, query: { categoryId: String(params.categoryId) } });
+            await request<void>("PUT", "/api/todos/toggle-all", { parseJson: false, authBearer: true, query: { categoryId: String(params.categoryId) } });
         },
         async todoUpdateTodo(params: { todoId: string; description: string; dueDate?: string }): Promise<void> {
             const body: Record<string, unknown> = {};
@@ -138,13 +138,13 @@ export function createProductClient(options: ProductClientOptions = {}): Product
             if (params.dueDate !== undefined) {
                 body["dueDate"] = params.dueDate;
             }
-            await request<void>("PUT", "/api/todos/update", { parseJson: false, body });
+            await request<void>("PUT", "/api/todos/update", { parseJson: false, authBearer: true, body });
         },
         async todoDeleteTodo(params: { todoId: string }): Promise<void> {
-            await request<void>("DELETE", "/api/todos/delete", { parseJson: false, query: { todoId: String(params.todoId) } });
+            await request<void>("DELETE", "/api/todos/delete", { parseJson: false, authBearer: true, query: { todoId: String(params.todoId) } });
         },
         async todoClearDone(params: { categoryId: string }): Promise<void> {
-            await request<void>("DELETE", "/api/todos/clear-done", { parseJson: false, query: { categoryId: String(params.categoryId) } });
+            await request<void>("DELETE", "/api/todos/clear-done", { parseJson: false, authBearer: true, query: { categoryId: String(params.categoryId) } });
         },
         async todoGetUserNames(): Promise<{ names: string[] }> {
             return request<{ names: string[] }>("GET", "/api/users/names", { parseJson: true });

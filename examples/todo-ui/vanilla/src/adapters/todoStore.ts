@@ -1,7 +1,9 @@
 import type { Category } from '../generated/categories/categoriesTypes.js';
-import type { CatchError } from '../generated/commons/commonsTypes.js';
+import type { AuthSession, CatchError } from '../generated/commons/commonsTypes.js';
 import type { TodoItem } from '../generated/todos/todosTypes.js';
 import type { JournalRecord } from '../generated/journal/journal.js';
+import { decodeClaims } from '../auth/oauth.js';
+import { STORAGE_TOKEN_KEY } from '../config.js';
 
 export type Filter = 'all' | 'open' | 'done';
 
@@ -24,6 +26,7 @@ export type TodoState = {
     error: CatchError | undefined;
     loading: Record<string, number>;
     journal: JournalRecord[];
+    session: AuthSession | undefined;
 };
 
 type Listener = () => void;
@@ -46,7 +49,8 @@ const state: TodoState = {
     editedCategoryName: '',
     error: undefined,
     loading: {},
-    journal: []
+    journal: [],
+    session: undefined
 };
 
 const listeners = new Set<Listener>();
@@ -80,4 +84,20 @@ export function appLoading(): boolean {
 
 export function appendJournal(record: JournalRecord): void {
     state.journal.push(structuredClone(record));
+}
+
+export function hydrateSessionFromStorage(): void {
+    const token = localStorage.getItem(STORAGE_TOKEN_KEY)?.trim();
+    if (!token) {
+        return;
+    }
+    const claims = decodeClaims(token);
+    if (!claims.customerId) {
+        return;
+    }
+    state.session = {
+        customerId: String(claims.customerId),
+        role: String(claims.role ?? 'user'),
+        token
+    };
 }

@@ -1,0 +1,28 @@
+# 07 Fehlende Kategorie und fehlendes Todo
+
+Ausführung: GIVEN über MCP `todomcp-dev`, WHEN/THEN über MCP `todomcp-oauth` (HTTP oauth). Block: alice.
+
+Voraussetzung: Authentifizierung als alice (role=user).
+
+GIVEN:
+
+1. Rufe `dev_todo_reset` auf mit `{ "id": "spec-alice-07-reset" }`.
+
+Schritte:
+
+1. Lege ein Todo mit der Beschreibung `orphan` in der Kategorie `missing` an.
+2. Schalte das Todo `no-such` um.
+3. Schalte alle Todos der Kategorie `missing` um.
+4. Entferne die erledigten Todos der Kategorie `missing`.
+5. Lies die Todos der Kategorie `missing`.
+6. Ändere die Beschreibung des Todos `no-such` auf `gone`.
+7. Lösche das Todo `no-such`.
+
+Erwartung:
+Schritt 1 schlägt fehl (HTTP 400). Text enthält `category missing does not exist.`
+Schritt 2 schlägt fehl (HTTP 400). Text enthält `todo with id no-such does not exist.`
+Schritt 3 schlägt fehl (HTTP 400). Text enthält `category missing does not exist.`
+Schritt 4 schlägt fehl (HTTP 400). Text enthält `category missing does not exist.`
+Schritt 5 schlägt fehl (HTTP 400). Text enthält `category missing does not exist.`
+Schritt 6 schlägt fehl (HTTP 400). Text enthält `todo with id no-such does not exist.`
+Schritt 7 gelingt (fehlendes Todo bleibt beim Delete 200).

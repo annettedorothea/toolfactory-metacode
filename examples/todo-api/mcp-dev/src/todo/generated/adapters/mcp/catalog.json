@@ -222,6 +222,13 @@
                 "assignee": {
                     "type": "string"
                 },
+                "userNames": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    },
+                    "description": "Optional gateway stub for listUserNames"
+                },
                 "id": {
                     "type": "string",
                     "description": "Optional journal id of this call. Omit it and the server assigns one."
@@ -257,6 +264,9 @@
                     "in": "body"
                 },
                 "assignee": {
+                    "in": "body"
+                },
+                "userNames": {
                     "in": "body"
                 },
                 "id": {

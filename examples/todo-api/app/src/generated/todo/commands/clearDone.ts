@@ -64,6 +64,8 @@ async function runClearDone(
 
         bag.categoryExists = await deps.lookups.hasCategory(bag.categoryId!);
         await clearDoneFunctions.ensureCategoryPresent(bag);
+        await clearDoneFunctions.ensureCanClear(bag);
+        await clearDoneFunctions.computeAssignee(bag);
 
         outcome = 'success';
         await journal('resolved', { outcome });
@@ -85,9 +87,10 @@ async function runClearDone(
 
 export async function applyClearDoneEffects(outcome: ClearDoneOutcome, bag: ClearDoneBag, effects: TodoEffects): Promise<void> {
     if (outcome === 'success') {
-        requireBagFields(bag, ['categoryId'] as const);
+        requireBagFields(bag, ['categoryId', 'assignee'] as const);
         await effects.clearDone({
             categoryId: bag.categoryId,
+            assignee: bag.assignee,
         });
         return;
     }

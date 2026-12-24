@@ -1,11 +1,11 @@
 import type { TodoGateways } from '../../generated/todo/todoGateways.js';
 
-const HARDCODED_USER_NAMES = ['Ada', 'Grace', 'Linus', 'Margaret'];
+export const IDP_USER_NAMES = ['alice', 'bob', 'admin'];
 
 export function createPassthroughTodoGateways(): TodoGateways {
     return {
         async listUserNames() {
-            return [...HARDCODED_USER_NAMES];
+            return [...IDP_USER_NAMES];
         }
     };
 }
@@ -13,7 +13,7 @@ export function createPassthroughTodoGateways(): TodoGateways {
 export function createTodoGateways(): TodoGateways {
     return {
         async listUserNames() {
-            return [...HARDCODED_USER_NAMES];
+            return [...IDP_USER_NAMES];
         }
     };
 }

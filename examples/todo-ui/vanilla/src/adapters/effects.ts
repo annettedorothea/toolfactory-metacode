@@ -1,6 +1,7 @@
 import type { CategoriesEffects } from '../generated/categories/categoriesEffects.js';
 import type { CommonsEffects } from '../generated/commons/commonsEffects.js';
 import type { TodosEffects } from '../generated/todos/todosEffects.js';
+import { STORAGE_TOKEN_KEY } from '../config.js';
 import { getState, notify } from './todoStore.js';
 
 export function writeRouteState(categoryId: string, categoryName: string, filter: string): void {
@@ -34,6 +35,19 @@ export function createCommonsEffects(history = true): CommonsEffects {
         },
         async unsetError() {
             getState().error = undefined;
+            notify();
+        },
+        async applySession({ session }) {
+            const state = getState();
+            state.session = { ...session };
+            localStorage.setItem(STORAGE_TOKEN_KEY, session.token);
+            state.error = undefined;
+            notify();
+        },
+        async clearSession() {
+            const state = getState();
+            state.session = undefined;
+            localStorage.removeItem(STORAGE_TOKEN_KEY);
             notify();
         }
     };

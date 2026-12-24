@@ -1,8 +1,10 @@
+import { beginOauthLogin, completeOauthCallback } from '../auth/oauth.js';
 import type { CategoriesGateways } from '../generated/categories/categoriesGateways.js';
+import type { CommonsGateways } from '../generated/commons/commonsGateways.js';
 import type { TodosGateways } from '../generated/todos/todosGateways.js';
+import type { TodoItem } from '../generated/todos/todosTypes.js';
 import { createProductClient } from '../http/productClient.js';
-
-const DEMO_API_KEY = 'demo-api-key';
+import { getState } from './todoStore.js';
 
 function isHttpStatus(error: unknown, status: number): boolean {
     return (
@@ -10,22 +12,49 @@ function isHttpStatus(error: unknown, status: number): boolean {
     );
 }
 
-export function createCategoriesGateways(baseUrl = ''): CategoriesGateways {
-    const client = createProductClient({ baseUrl, credential: DEMO_API_KEY });
+function productClient(baseUrl = '') {
+    return createProductClient({
+        baseUrl,
+        credential: getState().session?.token
+    });
+}
 
+function asTodoItem(todo: {
+    id: string;
+    description: string;
+    done: boolean;
+    createdDateTime: string;
+    dueDate?: string;
+    assignee?: string;
+    dueStatus: string;
+}): TodoItem {
+    return {
+        ...todo,
+        canMutate: false
+    };
+}
+
+export function createCommonsGateways(): CommonsGateways {
+    return {
+        beginOauthLogin,
+        completeOauthCallback
+    };
+}
+
+export function createCategoriesGateways(baseUrl = ''): CategoriesGateways {
     return {
         async fetchCategories() {
-            return client.todoGetAllCategories();
+            return productClient(baseUrl).todoGetAllCategories();
         },
 
         async apiCreateCategory(name) {
-            const body = await client.todoCreateCategory({ name });
+            const body = await productClient(baseUrl).todoCreateCategory({ name });
             return body.category;
         },
 
         async apiUpdateCategory(categoryId, name) {
             try {
-                const body = await client.todoUpdateCategory({ categoryId, name });
+                const body = await productClient(baseUrl).todoUpdateCategory({ categoryId, name });
                 return { ok: true, conflict: false, category: body.category };
             } catch (error) {
                 if (isHttpStatus(error, 409)) {
@@ -36,20 +65,18 @@ export function createCategoriesGateways(baseUrl = ''): CategoriesGateways {
         },
 
         async apiDeleteCategory(targetCategoryId) {
-            await client.todoDeleteCategory({ categoryId: targetCategoryId });
+            await productClient(baseUrl).todoDeleteCategory({ categoryId: targetCategoryId });
             return true;
         }
     };
 }
 
 export function createTodosGateways(baseUrl = ''): TodosGateways {
-    const client = createProductClient({ baseUrl });
-
     return {
         async fetchTodos(categoryId) {
             try {
-                const body = await client.todoGetAllTodos({ categoryId });
-                return { found: true, todoList: body.todoList };
+                const body = await productClient(baseUrl).todoGetAllTodos({ categoryId });
+                return { found: true, todoList: body.todoList.map(asTodoItem) };
             } catch (error) {
                 if (isHttpStatus(error, 400)) {
                     return { found: false, todoList: [] };
@@ -59,33 +86,35 @@ export function createTodosGateways(baseUrl = ''): TodosGateways {
         },
 
         async fetchUserNames() {
-            return client.todoGetUserNames();
+            return productClient(baseUrl).todoGetUserNames();
         },
 
         async apiCreateTodo(description, categoryId, dueDate, assignee) {
             const trimmedDue = dueDate.trim();
-            const trimmedAssignee = assignee.trim();
-            await client.todoCreateTodo({
+            const session = getState().session;
+            await productClient(baseUrl).todoCreateTodo({
                 description,
                 categoryId,
                 ...(trimmedDue.length > 0 ? { dueDate: trimmedDue } : {}),
-                ...(trimmedAssignee.length > 0 ? { assignee: trimmedAssignee } : {})
+                ...(session?.role === 'admin' && assignee.trim().length > 0
+                    ? { assignee: assignee.trim() }
+                    : {})
             });
             return true;
         },
 
         async apiToggleTodo(todoId) {
-            await client.todoToggleTodo({ todoId });
+            await productClient(baseUrl).todoToggleTodo({ todoId });
             return true;
         },
 
         async apiToggleAll(categoryId) {
-            await client.todoToggleAll({ categoryId });
+            await productClient(baseUrl).todoToggleAll({ categoryId });
             return true;
         },
 
         async apiUpdateTodo(todoId, description, dueDate) {
-            await client.todoUpdateTodo({
+            await productClient(baseUrl).todoUpdateTodo({
                 todoId,
                 description,
                 dueDate: dueDate ?? ''
@@ -94,12 +123,12 @@ export function createTodosGateways(baseUrl = ''): TodosGateways {
         },
 
         async apiDeleteTodo(todoId) {
-            await client.todoDeleteTodo({ todoId });
+            await productClient(baseUrl).todoDeleteTodo({ todoId });
             return true;
         },
 
         async apiClearDone(categoryId) {
-            await client.todoClearDone({ categoryId });
+            await productClient(baseUrl).todoClearDone({ categoryId });
             return true;
         }
     };

@@ -1,5 +1,5 @@
 import { createAppDeps } from './adapters/deps.js';
-import { getState, subscribe } from './adapters/todoStore.js';
+import { getState, hydrateSessionFromStorage, subscribe } from './adapters/todoStore.js';
 import { bindUi } from './ui/generated/bindUi.js';
 import {
     previewMarkup,
@@ -17,6 +17,7 @@ if (!found) {
 }
 const previewRoot: HTMLElement = found;
 
+hydrateSessionFromStorage();
 const deps = createAppDeps({ history: false });
 const expandedJournal = new Set<number>();
 

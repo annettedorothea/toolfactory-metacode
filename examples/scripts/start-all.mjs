@@ -7,7 +7,13 @@ import { setTimeout as delay } from 'node:timers/promises';
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const apiRoot = path.join(root, 'todo-api/app');
 const vanillaRoot = path.join(root, 'todo-ui/vanilla');
+const idpRoot = path.join(root, 'oauth-idp');
 const dataRoot = path.join(apiRoot, 'data');
+const mcpRuntimeMain = path.join(
+    root,
+    'node_modules/@toolfactory.dev/mcp-runtime/out/adapters/mcp/main.js'
+);
+const todoMcpModule = path.join(root, 'todo-api/mcp/src/todo/generated/adapters/mcp/module.json');
 
 const dbFile = path.join(dataRoot, 'todo.sqlite');
 
@@ -24,6 +30,19 @@ function spawnApiWatch(label, env) {
 
 const services = [
     {
+        label: 'idp',
+        ready: 'http://127.0.0.1:3060/.well-known/oauth-authorization-server',
+        url: 'http://127.0.0.1:3060',
+        mcp: '—',
+        server: '',
+        spawn: () =>
+            spawnNode(['server.mjs'], {
+                cwd: idpRoot,
+                env: { TODO_OAUTH_IDP_PORT: '3060' },
+                label: 'idp'
+            })
+    },
+    {
         label: 'api',
         ready: 'http://127.0.0.1:3000/api',
         url: 'http://127.0.0.1:3000/api',
@@ -35,6 +54,40 @@ const services = [
                 TODO_DB: dbFile,
                 TODO_DEV_EXECUTE: '1'
             })
+    },
+    {
+        label: 'todomcp-oauth',
+        ready: 'http://127.0.0.1:3070/mcp',
+        readyOk: (res) => res.ok || [400, 401, 404, 405].includes(res.status),
+        url: 'http://127.0.0.1:3070/mcp',
+        mcp: 'todomcp-oauth',
+        server: 'api :3000 · idp :3060',
+        spawn: () =>
+            spawnNode(
+                [
+                    mcpRuntimeMain,
+                    '--module',
+                    todoMcpModule,
+                    '--mode',
+                    'oauth',
+                    '--port',
+                    '3070',
+                    '--base-url-env',
+                    'TODOMVC_METACODE_BASE_URL',
+                    '--oauth-idp-url',
+                    'http://127.0.0.1:3060',
+                    '--oauth-scope',
+                    'todo'
+                ],
+                {
+                    cwd: root,
+                    env: {
+                        TODOMVC_METACODE_BASE_URL: 'http://127.0.0.1:3000/api',
+                        TODO_OAUTH_IDP_URL: 'http://127.0.0.1:3060'
+                    },
+                    label: 'todomcp-oauth'
+                }
+            )
     },
     {
         label: 'vanilla',
@@ -106,13 +159,14 @@ function attachChild(child, label) {
     });
 }
 
-async function waitForUrl(url, { timeoutMs = 90_000 } = {}) {
+async function waitForUrl(url, { timeoutMs = 90_000, ok } = {}) {
     const start = Date.now();
     let lastErr;
+    const accept = ok ?? ((res) => res.ok || res.status === 404);
     while (Date.now() - start < timeoutMs) {
         try {
             const res = await fetch(url);
-            if (res.ok || res.status === 404) return;
+            if (accept(res)) return;
             lastErr = new Error(`HTTP ${res.status}`);
         } catch (err) {
             lastErr = err;
@@ -193,7 +247,7 @@ async function main() {
 
     for (const service of services) {
         process.stdout.write(`  wait ${service.label} … `);
-        await waitForUrl(service.ready);
+        await waitForUrl(service.ready, { ok: service.readyOk });
         console.log('ok');
     }
 
@@ -215,7 +269,7 @@ async function main() {
     }
     console.log(`\nFile DB (journal = call bags): ${dbFile}`);
     console.log(
-        '\nOne API world on :3000 (todomcp → /api, todomcp-dev → /dev/execute).\n' +
+        '\nOne API world on :3000 (todomcp → /api, todomcp-oauth → /api with login, todomcp-dev → /dev/execute).\n' +
             'API TS changes recompile once; the API process reloads via node --watch.'
     );
 

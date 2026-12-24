@@ -1,24 +1,26 @@
 ---
 name: run-specs
 description: >-
-    Runs example MCP specs: product todomcp API specs, then todomcp-dev API Dev
-    specs (pins / optional stubs), then todo-ui half-automated UI specs (Dev
-    seed + browser visual check) for Vanilla. Reports a compact chat
-    audit. Use when the user asks to run/execute/check specs, says "führe die
-    specs aus", or release step 3.
+    Runs example MCP specs: public todomcp API specs, then alice and admin
+    login blocks on todomcp-oauth, then todomcp-dev API Dev specs. UI specs
+    stay later. Reports a compact chat audit. Use when the user asks to
+    run/execute/check specs, says "führe die specs aus", or release step 3.
 ---
 
 # Specs ausführen
 
-Drei Blöcke in dieser Reihenfolge (Release und „Specs ausführen“):
+Blöcke in dieser Reihenfolge:
 
-1. **API Product** — vollautomatisch über MCP `todomcp`
-2. **API Dev** — vollautomatisch über MCP `todomcp-dev` (Pins, optionale Stubs)
-3. **UI** — halbautomatisch: Dev-Seed + Sichtprüfung, Vanilla
+1. **API Product public** — `todomcp` stdio, kein Login
+2. **API Product alice** — Login als alice, dann `todomcp-oauth`
+3. **API Product admin** — Login als admin, dann `todomcp-oauth`
+4. **API Dev** — `todomcp-dev` (Pins, optionale Stubs)
+
+UI-Specs (`todo-ui/specs/`) in diesem Stand nicht fahren.
 
 **Nicht** curl/fetch/HTTP-Fallback. **Nicht** Headless-Browser für Specs
-(`smoke:mcp` bleibt der Stdio-Smoke). Fehlt MCP/API/FE → User bitten zu starten
-(siehe Rule `specs-via-mcp`), nicht selbst umbiegen.
+(`smoke:mcp` bleibt der Stdio-Smoke). Fehlt MCP/API/IdP/OAuth-Host → User
+bitten zu starten (siehe Rule `specs-via-mcp`), nicht selbst umbiegen.
 
 ## Voraussetzung
 
@@ -28,38 +30,73 @@ User startet den Demo-Stack (Repo-Root oder `examples/`):
 npm run start:all
 ```
 
-Das bringt eine API (`:3000`, Product + Dev) und Vanilla Product-UI.
-Einzelne `npm run api` / `vanilla` reichen für einen Teil-Lauf, sind aber nicht der
-Default für Release / volles `run-specs`.
+Das bringt IdP (`:3060`), API (`:3000`, Product + Dev), todomcp-OAuth-Host
+(`:3070`) und Vanilla Product-UI.
 
-MCP-Server `todomcp` und `todomcp-dev` aktiv (beide gegen `:3000`).
+MCP-Server `todomcp`, `todomcp-oauth` und `todomcp-dev` aktiv.
+`todomcp` ist stdio ohne Login (nur public Tools). `todomcp-oauth` braucht
+Cursor-OAuth gegen den IdP.
 
 ### Reset + GIVEN **zu Beginn jeder Spec**
 
 Jede Spec startet unabhängig. Erster Schritt immer über `todomcp-dev`:
 
-1. `dev_todo_reset` mit Journal-`id` (z. B. `{ "id": "spec-01-reset" }`).
+1. `dev_todo_reset` mit Journal-`id` (z. B. `{ "id": "spec-public-01-reset" }`).
 2. Restliches GIVEN der Spec-Datei (Seed über Dev-Tools, gepinnte `id`s).
-   Kategorie-Mutationen: `"credential": "demo-api-key"`.
+   Writes: `"credential": "todo-dev"` (Dev-Adapter mintet Admin-JWT). Admin-`createTodo` braucht `"assignee"` aus der IdP-Liste.
 
 Reset-Antwort muss `ok: true`, nur `defaultCategory`, `todoList: []` zeigen.
 Kein Clean-Check, kein Restart, keine Aufräum-Deletes. Fehlt `dev_todo_reset`
 → MCP/API neu laden bzw. User bitten; nicht per HTTP umgehen.
 
-## Block A — API Product
+## Block A — API Product public
 
-Specs: `todo-api/mcp/specs/*.md` (numerisch).
+Specs: `todo-api/mcp/specs/public/*.md` (numerisch).
 
-GIVEN: `todomcp-dev`. WHEN/THEN: `todomcp`
-(`TODOMVC_METACODE_BASE_URL=http://localhost:3000/api`).
+GIVEN: `todomcp-dev`. WHEN/THEN: `todomcp` (kein Login, keine Identitätsprobe).
 
 1. Reset + GIVEN (oben).
 2. Namespace per `GetDynamicTools` finden, Schema lesen, `CallDynamicTool`.
-3. Argumente flach laut Schema. Bei Queries ohne Domain-Params mindestens
-   Journal-`id` mitschicken (leerer Body → `invalid JSON`).
+3. Argumente flach laut Schema.
 4. Pro Spec: GIVEN → Schritte → Erwartung gegen Tool-Ergebnis → Audit-Zeilen.
 
-## Block B — API Dev
+Write-Tools sind ohne Login nicht ausführbar. Die Deny-Spec wertet das als Pass,
+solange Seed-Daten unverändert bleiben.
+
+## Login / Identität (alice, admin)
+
+Cursor-OAuth an `todomcp-oauth` gilt für die ganze Session. Specs **nicht**
+gegen die zufällige aktuelle Session fahren.
+
+Ablauf pro Block:
+
+1. Agent **weist den User an**, sich im IdP/Cursor-OAuth als **`alice`** bzw.
+   **`admin`** einzuloggen (Demo-Users am IdP) und MCP ggf. zu refreshen.
+   Dann auf Bestätigung warten.
+2. Identity-Probe über die erste Spec des Blocks (`alice/01` bzw. `admin/01`),
+   inklusive Reset + GIVEN. alice: angelegtes Todo hat assignee `alice`.
+   admin: `createCategory` gelingt.
+3. Probe ok → restliche Specs dieses Blocks (numerisch). Pro Spec zuerst GIVEN.
+4. **Falsche Rolle nach Anweisung** → Specs dieses Blocks **Fail**.
+5. User **lehnt Login ab / bricht ab** → Specs dieses Blocks **Hinweis** (Skip).
+
+Bei oauth `needsAuth` → `mcp_auth`, dann User-Login.
+
+Reihenfolge: public, dann alice-Block, dann admin-Block.
+
+## Block B — API Product alice
+
+Specs: `todo-api/mcp/specs/alice/*.md` (numerisch).
+
+GIVEN: `todomcp-dev`. WHEN/THEN: `todomcp-oauth`.
+
+## Block C — API Product admin
+
+Specs: `todo-api/mcp/specs/admin/*.md` (numerisch).
+
+GIVEN: `todomcp-dev`. WHEN/THEN: `todomcp-oauth`.
+
+## Block D — API Dev
 
 Specs: `todo-api/mcp-dev/specs/*.md` (numerisch).
 
@@ -69,46 +106,31 @@ MCP: `todomcp-dev` (Base URL `http://localhost:3000` → `/dev/execute/…`).
 2. Tools `dev_todo_*`; optionale Gateway-Stubs sind Catalog-Properties, nicht required.
 3. Pro Spec: GIVEN → Schritte → Erwartung → Audit.
 
-## Block C — UI (halbautomatisch)
-
-Specs: `todo-ui/specs/*.md`.
-
-Voraussetzung: `start:all` (Vanilla `:5183`, API `:3000`).
-
-Pro Spec-Datei Vanilla. Ablauf:
-
-1. Fehlt API/FE/MCP → Startbefehl / MCP aktivieren, stoppen.
-2. GIVEN laut Spec über `todomcp-dev` (Reset + Seed) — **kein** FE-Command-MCP.
-3. URL nennen → User öffnet Tab → auf **ok** warten (Alias: weiter / continue / passt).
-4. Sichtprüfung: erwartetes UI (User bestätigt mit **ok** / Fail melden,
-   oder Agent prüft im offenen Tab, wenn möglich).
-5. Audit für diesen Client, dann nächste Spec.
-
-Agent-Prompts kurz halten: nach URL bzw. Sicht jeweils nur um **ok** bitten.
-
 ## Bewertung
 
-- **Pass**: Erwartung erfüllt (API: Tool-Body; UI: Seed ok **und** Sicht ok).
-- **Fail**: Erwartung verfehlt (nicht „Server fehlt“).
-- **Hinweis**: MCP-Namespace oder Host nicht erreichbar; `dev_todo_reset` fehlt.
+- **Pass**: Erwartung erfüllt (API: Tool-Body).
+- **Fail**: Erwartung verfehlt; oder Rolle nach Login-Anweisung falsch.
+- **Hinweis**: MCP-Namespace oder Host nicht erreichbar; `dev_todo_reset` fehlt;
+  User hat Login abgebrochen.
 
 ## Audit
 
-Kompakt im Chat. Pro Spec (bzw. pro UI-Client) Call-Zeilen + ✅/❌, dann
-Gesamturteil. Siehe Rule `specs-via-mcp`.
+Kompakt im Chat. Pro Spec Call-Zeilen + ✅/❌, dann Gesamturteil.
+Siehe Rule `specs-via-mcp`.
 
 Am Ende ein Blick-Urteil über den ganzen Lauf:
 
 ```markdown
 # Specs-Audit <timestamp>
 
-**Alles grün** — N Specs (+ UI)
+**Alles grün** — N Specs
 
-Session: todomcp … · todomcp-dev … · start:all …
+Session: todomcp … · todomcp-oauth alice … · admin … · todomcp-dev … · start:all …
 
 |     | Spec / Client                                    |
 | --- | ------------------------------------------------ |
-| ✅  | todo-api/mcp/specs/01-create-category            |
+| ✅  | todo-api/mcp/specs/public/01-list-categories     |
+| ✅  | todo-api/mcp/specs/alice/01-create-own-todo      |
+| ✅  | todo-api/mcp/specs/admin/01-create-category      |
 | ✅  | todo-api/mcp-dev/specs/03-dev-get-user-names     |
-| ✅  | todo-ui/specs/01-seed-and-visible-todo (vanilla) |
 ```

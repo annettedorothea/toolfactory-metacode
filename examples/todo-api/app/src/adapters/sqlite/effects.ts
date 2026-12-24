@@ -101,12 +101,24 @@ export function createTodoEffects(db: Database.Database): TodoEffects {
         },
 
         async completeOpenInCategory(args) {
+            if (args.assignee.length > 0) {
+                db.prepare(
+                    `UPDATE todos SET done = 1, updated_at = ? WHERE category_id = ? AND done = 0 AND assignee = ?`
+                ).run(args.updatedDateTime, args.categoryId, args.assignee);
+                return;
+            }
             db.prepare(
                 `UPDATE todos SET done = 1, updated_at = ? WHERE category_id = ? AND done = 0`
             ).run(args.updatedDateTime, args.categoryId);
         },
 
         async reopenAllInCategory(args) {
+            if (args.assignee.length > 0) {
+                db.prepare(
+                    `UPDATE todos SET done = 0, updated_at = ? WHERE category_id = ? AND assignee = ?`
+                ).run(args.updatedDateTime, args.categoryId, args.assignee);
+                return;
+            }
             db.prepare(`UPDATE todos SET done = 0, updated_at = ? WHERE category_id = ?`).run(
                 args.updatedDateTime,
                 args.categoryId
@@ -137,6 +149,12 @@ export function createTodoEffects(db: Database.Database): TodoEffects {
         },
 
         async clearDone(args) {
+            if (args.assignee.length > 0) {
+                db.prepare(
+                    `DELETE FROM todos WHERE done = 1 AND category_id = ? AND assignee = ?`
+                ).run(args.categoryId, args.assignee);
+                return;
+            }
             db.prepare(`DELETE FROM todos WHERE done = 1 AND category_id = ?`).run(args.categoryId);
         },
 

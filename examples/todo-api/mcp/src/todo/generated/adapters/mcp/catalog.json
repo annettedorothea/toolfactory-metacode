@@ -2,7 +2,7 @@
     {
         "toolName": "getAllCategories",
         "title": "List categories",
-        "description": "List all categories ordered by name.\nEach category has categoryId (UUID) and unique name.",
+        "description": "List all categories ordered by name.\nEach category has categoryId (UUID) and unique name.\nPublic, no login.",
         "annotations": {
             "readOnlyHint": true,
             "idempotentHint": true,
@@ -24,7 +24,7 @@
     {
         "toolName": "createCategory",
         "title": "Create a category",
-        "description": "Create a category. name is required and must be unique.\nA fresh server already has the category named defaultCategory.\nReturns { category: { categoryId, name } }.",
+        "description": "Create a category. name is required and must be unique.\nRequires a portal JWT with role admin.\nA fresh server already has the category named defaultCategory.\nReturns { category: { categoryId, name } }.",
         "annotations": {
             "destructiveHint": false,
             "openWorldHint": true
@@ -56,7 +56,7 @@
     {
         "toolName": "updateCategory",
         "title": "Rename a category",
-        "description": "Rename a category. categoryId and name are required in the body.\nThe new name must be unique. categoryId stays stable.\nReturns { category: { categoryId, name } }.",
+        "description": "Rename a category. categoryId and name are required in the body.\nRequires a portal JWT with role admin.\nThe new name must be unique. categoryId stays stable.\nReturns { category: { categoryId, name } }.",
         "annotations": {
             "destructiveHint": true,
             "idempotentHint": true,
@@ -96,7 +96,7 @@
     {
         "toolName": "deleteCategory",
         "title": "Delete a category",
-        "description": "Delete a category and every todo in it.\nPass categoryId as a query parameter.",
+        "description": "Delete a category and every todo in it.\nRequires a portal JWT with role admin.\nPass categoryId as a query parameter.",
         "annotations": {
             "destructiveHint": true,
             "idempotentHint": true,
@@ -129,7 +129,7 @@
     {
         "toolName": "createTodo",
         "title": "Create a todo",
-        "description": "Create a todo in an existing category. description and categoryId are required.\nOptional dueDate (date or date-time string).\nReturns { todo } with id, description, done, createdDateTime, categoryId, and optional dueDate.",
+        "description": "Create a todo in an existing category. description and categoryId are required.\nRequires a portal JWT.\nUsers may only create todos for themselves; the server sets assignee to the session user.\nAdmin must pass assignee from the IdP user list.\nOptional dueDate (date or date-time string).\nReturns { todo } with id, description, done, createdDateTime, categoryId, assignee, and optional dueDate.",
         "annotations": {
             "destructiveHint": false,
             "openWorldHint": true
@@ -156,7 +156,7 @@
             ],
             "additionalProperties": false
         },
-        "auth": "public",
+        "auth": "protected",
         "binding": {
             "kind": "http",
             "method": "POST",
@@ -180,7 +180,7 @@
     {
         "toolName": "getAllTodos",
         "title": "List todos",
-        "description": "List todos of one category. Pass categoryId as a query parameter.\nThe category must already exist.\nThe list is ordered by dueDate ascending; todos without dueDate come last.\nEach item has id, description, done, and optional dueDate.",
+        "description": "List todos of one category. Pass categoryId as a query parameter.\nPublic, no login.\nThe category must already exist.\nThe list is ordered by dueDate ascending; todos without dueDate come last.\nEach item has id, description, done, assignee, and optional dueDate.",
         "annotations": {
             "readOnlyHint": true,
             "idempotentHint": true,
@@ -213,7 +213,7 @@
     {
         "toolName": "toggleTodo",
         "title": "Toggle a todo",
-        "description": "Flip done for one todo. Pass todoId as a query parameter.\nA second call flips it back.\nThe todo must already exist.\nReturns { todo } with the updated done flag.",
+        "description": "Flip done for one todo. Pass todoId as a query parameter.\nRequires a portal JWT. Users may only toggle their own todos; admin may toggle any.\nA second call flips it back.\nThe todo must already exist.\nReturns { todo } with the updated done flag.",
         "annotations": {
             "destructiveHint": true,
             "idempotentHint": false,
@@ -231,7 +231,7 @@
             ],
             "additionalProperties": false
         },
-        "auth": "public",
+        "auth": "protected",
         "binding": {
             "kind": "http",
             "method": "PUT",
@@ -246,7 +246,7 @@
     {
         "toolName": "toggleAll",
         "title": "Toggle all todos in a category",
-        "description": "Toggle every todo in a category. Pass categoryId as a query parameter.\nWhen any todo is open, every open todo becomes done and done todos stay done.\nWhen every todo is done, every todo becomes open.\nThe category must already exist.",
+        "description": "Toggle todos in a category. Pass categoryId as a query parameter.\nRequires a portal JWT. Users toggle only their own todos; admin toggles all.\nWhen any in-scope todo is open, every open in-scope todo becomes done.\nWhen every in-scope todo is done, every in-scope todo becomes open.\nThe category must already exist.",
         "annotations": {
             "destructiveHint": true,
             "idempotentHint": false,
@@ -264,7 +264,7 @@
             ],
             "additionalProperties": false
         },
-        "auth": "public",
+        "auth": "protected",
         "binding": {
             "kind": "http",
             "method": "PUT",
@@ -279,7 +279,7 @@
     {
         "toolName": "updateTodo",
         "title": "Update a todo",
-        "description": "Replace description and optional dueDate of one todo.\ntodoId and description are required in the body.\nCall getAllTodos to see the update.",
+        "description": "Replace description and optional dueDate of one todo.\ntodoId and description are required in the body.\nRequires a portal JWT. Users may only update their own todos; admin may update any.\nCall getAllTodos to see the update.",
         "annotations": {
             "destructiveHint": true,
             "idempotentHint": true,
@@ -304,7 +304,7 @@
             ],
             "additionalProperties": false
         },
-        "auth": "public",
+        "auth": "protected",
         "binding": {
             "kind": "http",
             "method": "PUT",
@@ -325,7 +325,7 @@
     {
         "toolName": "deleteTodo",
         "title": "Delete a todo",
-        "description": "Delete one todo. Pass todoId as a query parameter.\nThe todo no longer appears in getAllTodos.",
+        "description": "Delete one todo. Pass todoId as a query parameter.\nRequires a portal JWT. Users may only delete their own todos; admin may delete any.\nThe todo no longer appears in getAllTodos.",
         "annotations": {
             "destructiveHint": true,
             "idempotentHint": true,
@@ -343,7 +343,7 @@
             ],
             "additionalProperties": false
         },
-        "auth": "public",
+        "auth": "protected",
         "binding": {
             "kind": "http",
             "method": "DELETE",
@@ -358,7 +358,7 @@
     {
         "toolName": "clearDone",
         "title": "Clear done todos",
-        "description": "Delete every done todo in a category. Open todos stay.\nPass categoryId as a query parameter.\nThe category must already exist.",
+        "description": "Delete done todos in a category. Open todos stay.\nRequires a portal JWT. Users clear only their own done todos; admin clears all done.\nPass categoryId as a query parameter.\nThe category must already exist.",
         "annotations": {
             "destructiveHint": true,
             "idempotentHint": true,
@@ -376,7 +376,7 @@
             ],
             "additionalProperties": false
         },
-        "auth": "public",
+        "auth": "protected",
         "binding": {
             "kind": "http",
             "method": "DELETE",
@@ -386,6 +386,28 @@
                     "in": "query"
                 }
             }
+        }
+    },
+    {
+        "toolName": "getUserNames",
+        "title": "List assignee names",
+        "description": "Return the IdP user names used as the assignee list.\nPublic, no login.",
+        "annotations": {
+            "readOnlyHint": true,
+            "idempotentHint": true,
+            "openWorldHint": true
+        },
+        "inputSchema": {
+            "type": "object",
+            "properties": {},
+            "additionalProperties": false
+        },
+        "auth": "public",
+        "binding": {
+            "kind": "http",
+            "method": "GET",
+            "path": "/users/names",
+            "params": {}
         }
     }
 ]

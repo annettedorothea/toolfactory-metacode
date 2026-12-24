@@ -14,4 +14,7 @@ export interface TodosLookups {
     userNames(): Promise<string[]>
     todoById(todoId: string): Promise<TodoItem>
     loading(): Promise<boolean>
+    loggedIn(): Promise<boolean>
+    customerId(): Promise<string>
+    role(): Promise<string>
 }

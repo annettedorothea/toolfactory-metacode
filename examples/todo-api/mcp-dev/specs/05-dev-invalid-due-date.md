@@ -19,7 +19,9 @@ Schritte:
         "id": "todo-bad-due",
         "description": "invalid",
         "categoryId": "<id aus GIVEN Schritt 2>",
-        "dueDate": "xxx"
+        "dueDate": "xxx",
+        "assignee": "admin",
+        "credential": "todo-dev"
     }
     ```
 2. Rufe `dev_todo_getAllTodos` auf mit `{ "categoryId": "<id aus GIVEN Schritt 2>", "id": "dev-05-list-1" }`.
@@ -29,7 +31,9 @@ Schritte:
         "id": "todo-ok-due",
         "description": "ok due",
         "categoryId": "<id aus GIVEN Schritt 2>",
-        "dueDate": "2026-01-02"
+        "dueDate": "2026-01-02",
+        "assignee": "admin",
+        "credential": "todo-dev"
     }
     ```
 4. Rufe `dev_todo_updateTodo` auf mit:
@@ -38,7 +42,8 @@ Schritte:
         "id": "todo-bad-update",
         "todoId": "todo-ok-due",
         "description": "ok due",
-        "dueDate": "xxx"
+        "dueDate": "xxx",
+        "credential": "todo-dev"
     }
     ```
 5. Rufe `dev_todo_getAllTodos` auf mit `{ "categoryId": "<id aus GIVEN Schritt 2>", "id": "dev-05-list-2" }`.

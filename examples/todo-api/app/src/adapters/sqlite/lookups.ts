@@ -92,6 +92,19 @@ export function createTodoLookups(db: Database.Database): TodoLookups {
             return row?.done === 1;
         },
 
+        async todoById(todoId) {
+            const row = db
+                .prepare(
+                    `SELECT id, description, done, created_at, updated_at, due_date, assignee, category_id
+                     FROM todos WHERE id = ?`
+                )
+                .get(todoId) as TodoRow | undefined;
+            if (!row) {
+                return { found: false };
+            }
+            return { found: true, todo: toTodo(row) };
+        },
+
         async todosByCategory(categoryId) {
             const rows = db
                 .prepare(

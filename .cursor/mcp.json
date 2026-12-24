@@ -9,12 +9,16 @@
                 "--mode",
                 "stdio",
                 "--base-url-env",
-                "TODOMVC_METACODE_BASE_URL",
-                "--auth-env",
-                "TODOMVC_METACODE_API_KEY"
+                "TODOMVC_METACODE_BASE_URL"
             ],
             "env": {
                 "TODOMVC_METACODE_BASE_URL": "http://localhost:3000/api"
+            }
+        },
+        "todomcp-oauth": {
+            "url": "http://127.0.0.1:3070/mcp",
+            "auth": {
+                "CLIENT_ID": "mcp-demo-local"
             }
         },
         "todomcp-dev": {

@@ -5,7 +5,7 @@ alwaysApply: true
 
 # Specs über MCP
 
-- Specs unter `examples/**/specs/` **nur** über die passenden MCP-Tools ausführen (`todomcp`, `todomcp-dev`) bzw. UI half-automated laut Spec.
+- Specs unter `examples/**/specs/` **nur** über die passenden MCP-Tools ausführen (`todomcp`, `todomcp-oauth`, `todomcp-dev`) bzw. UI half-automated laut Spec.
 - **Nicht** Specs per `curl`, `fetch`, direktem HTTP gegen `/api` oder `/dev/execute`, oder stdio-Workarounds „wie MCP“ nachspielen.
 - **Nicht** UI-Specs headless fahren. Spec-Lauf = MCP + bei UI sichtbarer Browser.
 
@@ -17,6 +17,8 @@ Nicht selbst starten, patchen, umbiegen oder HTTP-Fallback bauen. Kurz melden un
 | --- | --- |
 | MCP-Server (Namespace fehlt / not found) | MCP in Cursor aktivieren / starten (Eintrag in `.cursor/mcp.json` bzw. `examples/.cursor/mcp.json`) |
 | Product + Dev API `:3000` | Im Ordner `examples/`: `npm run api` |
+| IdP `:3060` | Im Ordner `examples/`: `npm run idp` |
+| todomcp OAuth-Host `:3070` | Repo-Root: `npm run start:all` |
 | Vanilla | `npm run vanilla` |
 | Alles auf einmal | Repo-Root: `npm run start:all` (Default für `run-specs` / Release Step 3) |
 
@@ -24,6 +26,9 @@ Vor **jeder** Spec: `dev_todo_reset` über `todomcp-dev`, dann das GIVEN der Spe
 (Seed). Specs starten unabhängig; kein Clean-Check und kein Restart wegen dirty DB.
 
 Mapping Spec-Ordner → MCP steht in `examples/README.md` und im Skill `run-specs`.
+
+Product-API: `specs/public/` → `todomcp` (kein Login); `specs/alice/` und
+`specs/admin/` → `todomcp-oauth` nach Login als alice bzw. admin.
 
 ## UI-Specs (halbautomatisch, #17)
 

@@ -6,6 +6,7 @@ export type TodoItem = {
     dueDate?: string
     assignee?: string
     dueStatus: string
+    canMutate: boolean
 };
 
 export type UserNamesResult = {
@@ -281,7 +282,12 @@ export type TodoViewBag = {
     todos?: TodoItem[]
     userNames?: string[]
     loading?: boolean
+    loggedIn?: boolean
+    customerId?: string
+    role?: string
     visibleTodos?: TodoItem[]
     itemsLeftLabel?: string
     allDone?: boolean
+    canCreateOwn?: boolean
+    canAssignOthers?: boolean
 };

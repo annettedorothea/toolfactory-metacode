@@ -24,7 +24,7 @@ export type TodoViewCallOptions = {
 export async function todoView(
     deps: TodoViewDeps,
     options?: TodoViewCallOptions
-): Promise<{ categoryId: string; categoryName: string; filter: string; draft: string; draftDueDate: string; draftAssignee: string; editingId: string; editedDescription: string; editedDueDate: string; todos: TodoItem[]; visibleTodos: TodoItem[]; userNames: string[]; itemsLeftLabel: string; allDone: boolean; loading: boolean }> {
+): Promise<{ categoryId: string; categoryName: string; filter: string; draft: string; draftDueDate: string; draftAssignee: string; editingId: string; editedDescription: string; editedDueDate: string; todos: TodoItem[]; visibleTodos: TodoItem[]; userNames: string[]; itemsLeftLabel: string; allDone: boolean; loading: boolean; loggedIn: boolean; canCreateOwn: boolean; canAssignOthers: boolean }> {
     const bag: TodoViewBag = {
         id: options?.id ?? deps.uuid(),
         timestamp: options?.timestamp ?? deps.now(),
@@ -37,7 +37,7 @@ export async function todoView(
 export async function executeTodoView(
     bag: TodoViewBag,
     deps: TodoViewDeps
-): Promise<{ categoryId: string; categoryName: string; filter: string; draft: string; draftDueDate: string; draftAssignee: string; editingId: string; editedDescription: string; editedDueDate: string; todos: TodoItem[]; visibleTodos: TodoItem[]; userNames: string[]; itemsLeftLabel: string; allDone: boolean; loading: boolean }> {
+): Promise<{ categoryId: string; categoryName: string; filter: string; draft: string; draftDueDate: string; draftAssignee: string; editingId: string; editedDescription: string; editedDueDate: string; todos: TodoItem[]; visibleTodos: TodoItem[]; userNames: string[]; itemsLeftLabel: string; allDone: boolean; loading: boolean; loggedIn: boolean; canCreateOwn: boolean; canAssignOthers: boolean }> {
     const journal = journalWriter(deps, { module: MODULE, query: QUERY }, bag);
     try {
         await journal('start');
@@ -54,12 +54,17 @@ export async function executeTodoView(
         bag.todos = await deps.lookups.todos();
         bag.userNames = await deps.lookups.userNames();
         bag.loading = await deps.lookups.loading();
+        bag.loggedIn = await deps.lookups.loggedIn();
+        bag.customerId = await deps.lookups.customerId();
+        bag.role = await deps.lookups.role();
         await todoViewFunctions.computeVisibleTodos(bag);
         await todoViewFunctions.computeItemsLeftLabel(bag);
         await todoViewFunctions.computeAllDone(bag);
+        await todoViewFunctions.computeCanCreateOwn(bag);
+        await todoViewFunctions.computeCanAssignOthers(bag);
 
         await journal('done');
-        return { categoryId: bag.categoryId!, categoryName: bag.categoryName!, filter: bag.filter!, draft: bag.draft!, draftDueDate: bag.draftDueDate!, draftAssignee: bag.draftAssignee!, editingId: bag.editingId!, editedDescription: bag.editedDescription!, editedDueDate: bag.editedDueDate!, todos: bag.todos!, visibleTodos: bag.visibleTodos!, userNames: bag.userNames!, itemsLeftLabel: bag.itemsLeftLabel!, allDone: bag.allDone!, loading: bag.loading! };
+        return { categoryId: bag.categoryId!, categoryName: bag.categoryName!, filter: bag.filter!, draft: bag.draft!, draftDueDate: bag.draftDueDate!, draftAssignee: bag.draftAssignee!, editingId: bag.editingId!, editedDescription: bag.editedDescription!, editedDueDate: bag.editedDueDate!, todos: bag.todos!, visibleTodos: bag.visibleTodos!, userNames: bag.userNames!, itemsLeftLabel: bag.itemsLeftLabel!, allDone: bag.allDone!, loading: bag.loading!, loggedIn: bag.loggedIn!, canCreateOwn: bag.canCreateOwn!, canAssignOthers: bag.canAssignOthers! };
     } catch (error) {
         try {
             await journal('failed', { error });

@@ -9,7 +9,7 @@ GIVEN:
 1. Rufe `dev_todo_reset` auf mit `{ "id": "web-01-reset" }`.
 2. Rufe `dev_todo_getAllCategories` mit `{ "id": "web-seed-cats-1" }` auf und notiere die `categoryId` der Default-Kategorie.
 3. Rufe `dev_todo_createTodo` auf mit:
-   `{ "id": "todo-ui-seed", "description": "seeded via todomcp-dev", "categoryId": "<id aus GIVEN Schritt 2>" }`
+   `{ "id": "todo-ui-seed", "description": "seeded via todomcp-dev", "categoryId": "<id aus GIVEN Schritt 2>", "assignee": "admin", "credential": "todo-dev" }`
 
 When:
 

@@ -88,7 +88,7 @@ export function buildOpenApiDocument(
             bearerAuth: {
                 type: 'http',
                 scheme: 'bearer',
-                description: 'Demo API key as Bearer token (expected value demo-api-key).'
+                description: 'Portal JWT as Bearer token (token_use=portal).'
             }
         };
     }

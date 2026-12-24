@@ -4,6 +4,12 @@ version v1
 import categories
 import todos
 
+type AuthSession {
+  customerId: String
+  role: String
+  token: String
+}
+
 type ErrorLookup {
   error: CatchError?
 }
@@ -15,12 +21,22 @@ lookups {
   loading(): Boolean
   error(): ErrorLookup
   categoryById(categoryId: String): categories.Category
+  loggedIn(): Boolean
+  customerId(): String
+  role(): String
 }
 
 effects {
   setRoute(categoryId: String, categoryName: String, filter: String)
   setError(error: CatchError)
   unsetError()
+  applySession(session: AuthSession)
+  clearSession()
+}
+
+gateways {
+  beginOauthLogin(): Boolean
+  completeOauthCallback(search: String): AuthSession
 }
 
 query routeView(): {
@@ -36,10 +52,16 @@ query routeView(): {
 query shellView(): {
   loading: Boolean
   error: CatchError?
+  loggedIn: Boolean
+  sessionLabel: String
 } {
   loading: Boolean = lookups.loading
   found: ErrorLookup = lookups.error
   error: CatchError = found.error
+  loggedIn: Boolean = lookups.loggedIn
+  customerId: String = lookups.customerId
+  role: String = lookups.role
+  sessionLabel: String = compute
 }
 
 command init(categoryName: String, filter: String) {
@@ -69,6 +91,37 @@ command selectCategory(categoryId: String) {
   on success {
     setRoute
     call [todos.reloadTodos]
+  }
+}
+
+command startLogin() {
+  started: Boolean = gateways.beginOauthLogin
+  on success {
+  }
+  catch {
+    call [commons.showError]
+  }
+}
+
+command completeLogin(search: String) {
+  session: AuthSession = gateways.completeOauthCallback
+  categoryName: String = lookups.categoryName
+  filter: String = lookups.filter
+  on success {
+    applySession
+    call [loadApp, commons.clearError]
+  }
+  catch {
+    call [commons.showError]
+  }
+}
+
+command logout() {
+  categoryName: String = lookups.categoryName
+  filter: String = lookups.filter
+  on success {
+    clearSession
+    call [loadApp]
   }
 }
 

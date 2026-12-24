@@ -28,6 +28,7 @@ lookups {
   categoryDraft(): String
   editingCategoryId(): String
   editedCategoryName(): String
+  role(): String
 }
 
 effects {
@@ -53,12 +54,15 @@ query categoryView(): {
   categoryDraft: String
   editingCategoryId: String
   editedCategoryName: String
+  canManageCategories: Boolean
 } {
   categoryId: String = lookups.categoryId
   categories: Category[] = lookups.categories
   categoryDraft: String = lookups.categoryDraft
   editingCategoryId: String = lookups.editingCategoryId
   editedCategoryName: String = lookups.editedCategoryName
+  role: String = lookups.role
+  canManageCategories: Boolean = compute
 }
 
 command loadForRoute(categoryName: String, filter: String) {

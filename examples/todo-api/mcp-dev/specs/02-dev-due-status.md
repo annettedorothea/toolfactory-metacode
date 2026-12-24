@@ -21,7 +21,9 @@ Schritte:
         "timestamp": "2026-11-10T09:00:00.000Z",
         "description": "due mid November",
         "categoryId": "<id aus GIVEN Schritt 2>",
-        "dueDate": "2026-11-15"
+        "dueDate": "2026-11-15",
+        "assignee": "admin",
+        "credential": "todo-dev"
     }
     ```
 2. Rufe `dev_todo_getAllTodos` auf mit:

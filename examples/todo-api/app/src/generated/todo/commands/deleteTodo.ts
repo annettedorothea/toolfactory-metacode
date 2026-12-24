@@ -3,6 +3,7 @@ import { requireBagFields } from '../../utils/requireBagFields.js';
 import type { Runtime, DevExecuteFlag } from '../../utils/runtime.js';
 import type { Spawn } from '../../utils/spawn.js';
 import type { Transaction } from '../../utils/transaction.js';
+import { deleteTodoFunctions } from '../../../todo/deleteTodoFunctions.js';
 import type { TodoModules } from '../todoApi.js';
 import type { TodoLookups } from '../todoLookups.js';
 import type { TodoEffects } from '../todoEffects.js';
@@ -61,6 +62,8 @@ async function runDeleteTodo(
         await journal('start');
         await journal('pinned');
 
+        bag.foundTodo = await deps.lookups.todoById(bag.todoId!);
+        await deleteTodoFunctions.ensureCanDelete(bag);
 
         outcome = 'success';
         await journal('resolved', { outcome });

@@ -25,7 +25,7 @@ POST "/category/create" {
   summary: "Create a category"
   description: '''
     Create a category. name is required and must be unique.
-    Requires demo API key (Authorization: Bearer demo-api-key).
+    Requires a portal JWT with role admin.
     A fresh server already has the category named defaultCategory.
     Returns { category: { categoryId, name } }.
   '''
@@ -40,7 +40,7 @@ PUT "/category/update" {
   summary: "Rename a category"
   description: '''
     Rename a category. categoryId and name are required in the body.
-    Requires demo API key (Authorization: Bearer demo-api-key).
+    Requires a portal JWT with role admin.
     The new name must be unique. categoryId stays stable.
     Returns { category: { categoryId, name } }.
   '''
@@ -55,12 +55,13 @@ DELETE "/category/delete" {
   summary: "Delete a category"
   description: '''
     Delete a category and every todo in it.
-    Requires demo API key (Authorization: Bearer demo-api-key).
+    Requires a portal JWT with role admin.
     Pass categoryId as a query parameter.
   '''
 }
 
 POST "/todos/create" {
+  auth bearer
   params {
     body description, categoryId, dueDate?, assignee?
   }
@@ -68,9 +69,11 @@ POST "/todos/create" {
   summary: "Create a todo"
   description: '''
     Create a todo in an existing category. description and categoryId are required.
+    Requires a portal JWT.
+    Users may only create todos for themselves; the server sets assignee to the session user.
+    Admin must pass assignee from the IdP user list.
     Optional dueDate (date or date-time string).
-    Optional assignee (free-text name).
-    Returns { todo } with id, description, done, createdDateTime, categoryId, and optional dueDate/assignee.
+    Returns { todo } with id, description, done, createdDateTime, categoryId, assignee, and optional dueDate.
   '''
 }
 
@@ -89,6 +92,7 @@ GET "/todos/all" {
 }
 
 PUT "/todos/toggle" {
+  auth bearer
   params {
     query todoId
   }
@@ -96,6 +100,7 @@ PUT "/todos/toggle" {
   summary: "Toggle a todo"
   description: '''
     Flip done for one todo. Pass todoId as a query parameter.
+    Requires a portal JWT. Users may only toggle their own todos; admin may toggle any.
     A second call flips it back.
     The todo must already exist.
     Returns { todo } with the updated done flag.
@@ -103,20 +108,23 @@ PUT "/todos/toggle" {
 }
 
 PUT "/todos/toggle-all" {
+  auth bearer
   params {
     query categoryId
   }
   maps todo.toggleAll
   summary: "Toggle all todos in a category"
   description: '''
-    Toggle every todo in a category. Pass categoryId as a query parameter.
-    When any todo is open, every open todo becomes done and done todos stay done.
-    When every todo is done, every todo becomes open.
+    Toggle todos in a category. Pass categoryId as a query parameter.
+    Requires a portal JWT. Users toggle only their own todos; admin toggles all.
+    When any in-scope todo is open, every open in-scope todo becomes done.
+    When every in-scope todo is done, every in-scope todo becomes open.
     The category must already exist.
   '''
 }
 
 PUT "/todos/update" {
+  auth bearer
   params {
     body todoId, description, dueDate?
   }
@@ -125,11 +133,13 @@ PUT "/todos/update" {
   description: '''
     Replace description and optional dueDate of one todo.
     todoId and description are required in the body.
+    Requires a portal JWT. Users may only update their own todos; admin may update any.
     Call getAllTodos to see the update.
   '''
 }
 
 DELETE "/todos/delete" {
+  auth bearer
   params {
     query todoId
   }
@@ -137,18 +147,21 @@ DELETE "/todos/delete" {
   summary: "Delete a todo"
   description: '''
     Delete one todo. Pass todoId as a query parameter.
+    Requires a portal JWT. Users may only delete their own todos; admin may delete any.
     The todo no longer appears in getAllTodos.
   '''
 }
 
 DELETE "/todos/clear-done" {
+  auth bearer
   params {
     query categoryId
   }
   maps todo.clearDone
   summary: "Clear done todos"
   description: '''
-    Delete every done todo in a category. Open todos stay.
+    Delete done todos in a category. Open todos stay.
+    Requires a portal JWT. Users clear only their own done todos; admin clears all done.
     Pass categoryId as a query parameter.
     The category must already exist.
   '''
@@ -158,7 +171,6 @@ GET "/users/names" {
   maps todo.getUserNames
   summary: "List suggested user names"
   description: '''
-    Return the hardcoded list of suggested assignee names.
-    Used by the UI for assignee autocomplete; createTodo still accepts free-text assignee.
+    Return the IdP user names used as the assignee list.
   '''
 }

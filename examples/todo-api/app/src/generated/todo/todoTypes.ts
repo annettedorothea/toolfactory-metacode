@@ -29,6 +29,11 @@ export type CategoryByNameResult = {
     category?: Category
 };
 
+export type TodoByIdResult = {
+    found: boolean
+    todo?: Todo
+};
+
 export type CatchError = {
     message: string
     status?: number
@@ -101,6 +106,7 @@ export type CreateTodoBag = {
     dueDate?: string
     assignee?: string
     categoryExists?: boolean
+    userNames?: string[]
     done?: boolean
     createdDateTime?: string
     todo?: Todo
@@ -115,6 +121,7 @@ export type ToggleTodoBag = {
     credential?: string
     todoId: string
     todoExists?: boolean
+    foundTodo?: TodoByIdResult
     currentlyDone?: boolean
     done?: boolean
     updatedDateTime?: string
@@ -131,6 +138,7 @@ export type ToggleAllBag = {
     categoryId: string
     categoryExists?: boolean
     todos?: Todo[]
+    assignee?: string
     updatedDateTime?: string
 };
 
@@ -145,6 +153,7 @@ export type UpdateTodoBag = {
     description: string
     dueDate?: string
     todoExists?: boolean
+    foundTodo?: TodoByIdResult
     updatedDateTime?: string
 };
 
@@ -156,6 +165,7 @@ export type DeleteTodoBag = {
     bagVersion: string
     credential?: string
     todoId: string
+    foundTodo?: TodoByIdResult
 };
 
 export type DeleteTodoOutcome = 'success';
@@ -167,6 +177,7 @@ export type ClearDoneBag = {
     credential?: string
     categoryId: string
     categoryExists?: boolean
+    assignee?: string
 };
 
 export type ClearDoneOutcome = 'success';

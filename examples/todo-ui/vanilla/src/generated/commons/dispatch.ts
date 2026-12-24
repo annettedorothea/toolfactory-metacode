@@ -14,6 +14,12 @@ import { executeChangeFilter } from './commands/changeFilter.js';
 import type { ChangeFilterBag } from './commonsTypes.js';
 import { executeSelectCategory } from './commands/selectCategory.js';
 import type { SelectCategoryBag } from './commonsTypes.js';
+import { executeStartLogin } from './commands/startLogin.js';
+import type { StartLoginBag } from './commonsTypes.js';
+import { executeCompleteLogin } from './commands/completeLogin.js';
+import type { CompleteLoginBag } from './commonsTypes.js';
+import { executeLogout } from './commands/logout.js';
+import type { LogoutBag } from './commonsTypes.js';
 import { executeShowError } from './commands/showError.js';
 import type { ShowErrorBag } from './commonsTypes.js';
 import { executeClearError } from './commands/clearError.js';
@@ -49,6 +55,15 @@ export async function dispatch(
     }
     if (op === 'selectCategory') {
         return executeSelectCategory(bag as SelectCategoryBag, deps);
+    }
+    if (op === 'startLogin') {
+        return executeStartLogin(bag as StartLoginBag, deps);
+    }
+    if (op === 'completeLogin') {
+        return executeCompleteLogin(bag as CompleteLoginBag, deps);
+    }
+    if (op === 'logout') {
+        return executeLogout(bag as LogoutBag, deps);
     }
     if (op === 'showError') {
         return executeShowError(bag as ShowErrorBag, deps);

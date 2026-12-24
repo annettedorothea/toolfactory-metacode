@@ -18,7 +18,8 @@ Quellen: `.cursor/mcp.json` und sichtbare Namespaces, deren Name `todomcp` enth�
 
 | Server    | Transport | Auth / Fixture                                     |
 | --------- | --------- | -------------------------------------------------- |
-| `todomcp` | stdio     | public; Upstream HTTP API auf `localhost:3000/api` |
+| `todomcp` | stdio     | public reads; Writes brauchen `todomcp-oauth` + Login |
+| `todomcp-oauth` | HTTP oauth `:3070` | IdP alice/bob/admin; Portal-JWT nach Exchange |
 
 Voraussetzung: frische Todo-API mit leerer DB (kein wiederverwendetes `todo.sqlite`).
 Im Workspace `examples/`:
@@ -36,11 +37,11 @@ Cursor startet `todomcp` aus `.cursor/mcp.json` (`todo-api/mcp/src/.../module.js
 
 1. `GetDynamicTools` für den `todomcp`-Namespace; Status `ready` / fehlt notieren.
 2. Jedes Tool außer `mcp_auth` einmal mit flachen Schema-Args. Reihenfolge: read-only
-   zuerst (`getAllTodos`), dann Mutationen. Erwartete Tools: `createCategory`,
-   `createTodo`, `getAllTodos`, `toggleTodo`, `toggleAll`, `updateTodo`,
-   `deleteTodo`, `clearDone` — **kein** `whoami`.
-3. Mutationen mit erkennbaren Smoke-IDs/Beschreibungen; danach aufräumen wenn möglich
-   (`deleteTodo` / `clearDone`). Keine Massen-Deletes.
+   zuerst. `todomcp` ohne Login: `getAllCategories`, `getAllTodos`, `getUserNames`.
+   Write-Tools nur auf `todomcp-oauth` nach Login. **kein** `whoami`.
+3. Mutationen auf `todomcp-oauth` mit erkennbaren Smoke-IDs; danach aufräumen wenn
+   möglich (`deleteTodo` / `clearDone`). Keine Massen-Deletes. Ohne Login Writes
+   nicht auf `todomcp` erwarten.
 4. Server/API fehlt → Hinweis, Rest weiterlaufen. Kein curl/fetch/`npm test`.
 
 ## Bewertung

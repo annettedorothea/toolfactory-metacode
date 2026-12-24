@@ -21,7 +21,9 @@ Schritte:
         "id": "todo-yesterday",
         "timestamp": "2026-11-11T09:30:00.000Z",
         "description": "created yesterday",
-        "categoryId": "<id aus GIVEN Schritt 2>"
+        "categoryId": "<id aus GIVEN Schritt 2>",
+        "assignee": "admin",
+        "credential": "todo-dev"
     }
     ```
 2. Rufe `dev_todo_getAllTodos` auf mit:

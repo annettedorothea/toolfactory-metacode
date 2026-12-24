@@ -6,7 +6,7 @@ import { createCategory } from '../../generated/todo/commands/createCategory.js'
 import { createTodo } from '../../generated/todo/commands/createTodo.js';
 import { toggleTodo } from '../../generated/todo/commands/toggleTodo.js';
 import type { TodoEffects } from '../../generated/todo/todoEffects.js';
-import { DEMO_API_KEY } from '../demoApiKey.js';
+import { adminAuth, adminCredential } from './testAuth.js';
 import { baseDeps } from './deps.js';
 
 describe('command transaction', () => {
@@ -14,9 +14,12 @@ describe('command transaction', () => {
         const sqlite = openTestTodoDb();
         const deps = baseDeps(sqlite);
 
-        await createCategory('work', deps, { id: 'cat-work', credential: DEMO_API_KEY });
-        await createTodo('done item', 'cat-work', undefined, undefined, deps, { id: 'todo-done' });
-        await toggleTodo('todo-done', deps);
+        await createCategory('work', deps, { id: 'cat-work', credential: adminCredential });
+        await createTodo('done item', 'cat-work', undefined, 'admin', deps, {
+            id: 'todo-done',
+            credential: adminCredential
+        });
+        await toggleTodo('todo-done', deps, adminAuth);
 
         const failingEffects: TodoEffects = {
             ...sqlite.effects,
@@ -26,7 +29,7 @@ describe('command transaction', () => {
         };
         const failingDeps = baseDeps(sqlite, { effects: failingEffects });
 
-        await assert.rejects(() => clearDone('cat-work', failingDeps), /effect failed/);
+        await assert.rejects(() => clearDone('cat-work', failingDeps, adminAuth), /effect failed/);
 
         const items = await sqlite.lookups.itemsByCategory('cat-work');
         assert.equal(items.length, 1);
@@ -51,11 +54,17 @@ describe('command transaction', () => {
         it(`a concurrent failing command does not roll back a healthy one (failing ${failingFirst ? 'first' : 'second'})`, async () => {
             const sqlite = openTestTodoDb();
             const deps = baseDeps(sqlite);
-            await createCategory('work', deps, { id: 'cat-work', credential: DEMO_API_KEY });
+            await createCategory('work', deps, { id: 'cat-work', credential: adminCredential });
             const ok = () =>
-                createTodo('ok', 'cat-work', undefined, undefined, deps, { id: 'todo-ok' });
+                createTodo('ok', 'cat-work', undefined, 'admin', deps, {
+                    id: 'todo-ok',
+                    credential: adminCredential
+                });
             const bad = () =>
-                createTodo('bad', 'missing', undefined, undefined, deps, { id: 'todo-bad' });
+                createTodo('bad', 'missing', undefined, 'admin', deps, {
+                    id: 'todo-bad',
+                    credential: adminCredential
+                });
 
             const [first, second] = await Promise.allSettled(
                 failingFirst ? [bad(), ok()] : [ok(), bad()]

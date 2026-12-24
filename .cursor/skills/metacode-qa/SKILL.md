@@ -51,7 +51,7 @@ QA Progress:
 - [ ] 0 mcp-runtime pin (update if newer on npm)
 - [ ] 1 Root automated (qa)
 - [ ] 2 Preview: DSL validator/generator (.mcode + .api + .ui)
-- [ ] 3 Examples specs (run-specs: API Product + API Dev + UI Vanilla)
+- [ ] 3 Examples specs (run-specs: public → alice → admin → API Dev; UI später)
 ```
 
 ---
@@ -132,9 +132,9 @@ Follow `examples/.cursor/skills/run-specs/SKILL.md`.
 npm run start:all
 ```
 
-MCP `todomcp` and `todomcp-dev` must be active (both `:3000`). Specs only via
-MCP, never curl/HTTP fallback. Missing MCP/API/FE → ask the user to start,
-do not work around it.
+MCP `todomcp`, `todomcp-oauth` and `todomcp-dev` must be active. Specs only via
+MCP, never curl/HTTP fallback. Missing MCP/API/IdP/OAuth-Host → ask the user to
+start, do not work around it. UI specs stay later.
 
 Stop. **ok** / **weiter** when the full audit is acceptable, or paste what failed.
 

@@ -98,6 +98,12 @@ function dispatch(event: Event, modules: UiModules): void {
         });
         return;
     }
+    if (id === "categoryBrowse" && event.type === "click") {
+        void modules.commons.selectCategory({ categoryId: itemField(el, "category", "categoryId") }).catch((error) => {
+            console.error("commons.selectCategory failed", error);
+        });
+        return;
+    }
     if (id === "newCategory.name" && event.type === "input") {
         void modules.categories.newCategoryChanged({ value: (event.target as HTMLInputElement).value }).catch((error) => {
             console.error("categories.newCategoryChanged failed", error);
@@ -114,6 +120,18 @@ function dispatch(event: Event, modules: UiModules): void {
         event.preventDefault();
         void modules.categories.createCategory({}).catch((error) => {
             console.error("categories.createCategory failed", error);
+        });
+        return;
+    }
+    if (id === "login" && event.type === "click") {
+        void modules.commons.startLogin({}).catch((error) => {
+            console.error("commons.startLogin failed", error);
+        });
+        return;
+    }
+    if (id === "logout" && event.type === "click") {
+        void modules.commons.logout({}).catch((error) => {
+            console.error("commons.logout failed", error);
         });
         return;
     }
@@ -159,19 +177,50 @@ function dispatch(event: Event, modules: UiModules): void {
         });
         return;
     }
-    if (id === "newTodo.assignee" && event.type === "input") {
-        void modules.todos.newTodoAssigneeChanged({ value: (event.target as HTMLInputElement).value }).catch((error) => {
-            console.error("todos.newTodoAssigneeChanged failed", error);
+    if (id === "newTodo" && event.type === "submit") {
+        event.preventDefault();
+        void modules.todos.createTodo({}).catch((error) => {
+            console.error("todos.createTodo failed", error);
         });
         return;
     }
-    if (id === "newTodo.assignee" && event.type === "keydown") {
+    if (id === "newTodoAdmin.description" && event.type === "input") {
+        void modules.todos.newTodoChanged({ value: (event.target as HTMLInputElement).value }).catch((error) => {
+            console.error("todos.newTodoChanged failed", error);
+        });
+        return;
+    }
+    if (id === "newTodoAdmin.description" && event.type === "keydown") {
         void modules.todos.newTodoKeyPressed({ keyCode: keyCodeOf(event as KeyboardEvent) }).catch((error) => {
             console.error("todos.newTodoKeyPressed failed", error);
         });
         return;
     }
-    if (id === "newTodo" && event.type === "submit") {
+    if (id === "newTodoAdmin.dueDate" && event.type === "input") {
+        void modules.todos.newTodoDueDateChanged({ value: (event.target as HTMLInputElement).value }).catch((error) => {
+            console.error("todos.newTodoDueDateChanged failed", error);
+        });
+        return;
+    }
+    if (id === "newTodoAdmin.dueDate" && event.type === "keydown") {
+        void modules.todos.newTodoKeyPressed({ keyCode: keyCodeOf(event as KeyboardEvent) }).catch((error) => {
+            console.error("todos.newTodoKeyPressed failed", error);
+        });
+        return;
+    }
+    if (id === "newTodoAdmin.assignee" && event.type === "input") {
+        void modules.todos.newTodoAssigneeChanged({ value: (event.target as HTMLInputElement).value }).catch((error) => {
+            console.error("todos.newTodoAssigneeChanged failed", error);
+        });
+        return;
+    }
+    if (id === "newTodoAdmin.assignee" && event.type === "keydown") {
+        void modules.todos.newTodoKeyPressed({ keyCode: keyCodeOf(event as KeyboardEvent) }).catch((error) => {
+            console.error("todos.newTodoKeyPressed failed", error);
+        });
+        return;
+    }
+    if (id === "newTodoAdmin" && event.type === "submit") {
         event.preventDefault();
         void modules.todos.createTodo({}).catch((error) => {
             console.error("todos.createTodo failed", error);
