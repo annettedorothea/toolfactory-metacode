@@ -16,11 +16,7 @@
                     "id": "editedCategory",
                     "name": "editedCategory",
                     "kind": "textField",
-                    "allowedEvents": [
-                        "input",
-                        "change",
-                        "keydown"
-                    ],
+                    "allowedEvents": ["input", "change", "keydown"],
                     "display": [
                         {
                             "attr": "value",
@@ -99,10 +95,7 @@
                     "id": "categoryItem",
                     "name": "categoryItem",
                     "kind": "custom",
-                    "allowedEvents": [
-                        "click",
-                        "dblclick"
-                    ],
+                    "allowedEvents": ["click", "dblclick", "change", "input"],
                     "display": [],
                     "events": [
                         {
@@ -182,10 +175,7 @@
                     "id": "deleteCategory",
                     "name": "deleteCategory",
                     "kind": "button",
-                    "allowedEvents": [
-                        "click",
-                        "dblclick"
-                    ],
+                    "allowedEvents": ["click", "dblclick"],
                     "display": [],
                     "events": [
                         {
@@ -245,11 +235,7 @@
                             "name": "name",
                             "kind": "textField",
                             "form": "newCategory",
-                            "allowedEvents": [
-                                "input",
-                                "change",
-                                "keydown"
-                            ],
+                            "allowedEvents": ["input", "change", "keydown"],
                             "display": [
                                 {
                                     "attr": "value",
@@ -309,9 +295,7 @@
                             }
                         }
                     ],
-                    "allowedEvents": [
-                        "submit"
-                    ],
+                    "allowedEvents": ["submit"],
                     "display": [],
                     "events": [
                         {
@@ -333,11 +317,7 @@
                     "name": "name",
                     "kind": "textField",
                     "form": "newCategory",
-                    "allowedEvents": [
-                        "input",
-                        "change",
-                        "keydown"
-                    ],
+                    "allowedEvents": ["input", "change", "keydown"],
                     "display": [
                         {
                             "attr": "value",
@@ -412,10 +392,7 @@
                             "name": "all",
                             "kind": "button",
                             "form": "filters",
-                            "allowedEvents": [
-                                "click",
-                                "dblclick"
-                            ],
+                            "allowedEvents": ["click", "dblclick"],
                             "display": [],
                             "events": [
                                 {
@@ -445,10 +422,7 @@
                             "name": "open",
                             "kind": "button",
                             "form": "filters",
-                            "allowedEvents": [
-                                "click",
-                                "dblclick"
-                            ],
+                            "allowedEvents": ["click", "dblclick"],
                             "display": [],
                             "events": [
                                 {
@@ -478,10 +452,7 @@
                             "name": "done",
                             "kind": "button",
                             "form": "filters",
-                            "allowedEvents": [
-                                "click",
-                                "dblclick"
-                            ],
+                            "allowedEvents": ["click", "dblclick"],
                             "display": [],
                             "events": [
                                 {
@@ -507,9 +478,7 @@
                             }
                         }
                     ],
-                    "allowedEvents": [
-                        "submit"
-                    ],
+                    "allowedEvents": ["submit"],
                     "display": [],
                     "events": [],
                     "locator": {
@@ -521,10 +490,7 @@
                     "name": "all",
                     "kind": "button",
                     "form": "filters",
-                    "allowedEvents": [
-                        "click",
-                        "dblclick"
-                    ],
+                    "allowedEvents": ["click", "dblclick"],
                     "display": [],
                     "events": [
                         {
@@ -554,10 +520,7 @@
                     "name": "open",
                     "kind": "button",
                     "form": "filters",
-                    "allowedEvents": [
-                        "click",
-                        "dblclick"
-                    ],
+                    "allowedEvents": ["click", "dblclick"],
                     "display": [],
                     "events": [
                         {
@@ -587,10 +550,7 @@
                     "name": "done",
                     "kind": "button",
                     "form": "filters",
-                    "allowedEvents": [
-                        "click",
-                        "dblclick"
-                    ],
+                    "allowedEvents": ["click", "dblclick"],
                     "display": [],
                     "events": [
                         {
@@ -639,11 +599,7 @@
                             "name": "description",
                             "kind": "textField",
                             "form": "newTodo",
-                            "allowedEvents": [
-                                "input",
-                                "change",
-                                "keydown"
-                            ],
+                            "allowedEvents": ["input", "change", "keydown"],
                             "display": [
                                 {
                                     "attr": "value",
@@ -707,11 +663,7 @@
                             "name": "dueDate",
                             "kind": "datePicker",
                             "form": "newTodo",
-                            "allowedEvents": [
-                                "input",
-                                "change",
-                                "keydown"
-                            ],
+                            "allowedEvents": ["input", "change", "keydown"],
                             "display": [
                                 {
                                     "attr": "value",
@@ -775,11 +727,7 @@
                             "name": "assignee",
                             "kind": "textField",
                             "form": "newTodo",
-                            "allowedEvents": [
-                                "input",
-                                "change",
-                                "keydown"
-                            ],
+                            "allowedEvents": ["input", "change", "keydown"],
                             "display": [
                                 {
                                     "attr": "value",
@@ -839,9 +787,7 @@
                             }
                         }
                     ],
-                    "allowedEvents": [
-                        "submit"
-                    ],
+                    "allowedEvents": ["submit"],
                     "display": [],
                     "events": [
                         {
@@ -863,11 +809,7 @@
                     "name": "description",
                     "kind": "textField",
                     "form": "newTodo",
-                    "allowedEvents": [
-                        "input",
-                        "change",
-                        "keydown"
-                    ],
+                    "allowedEvents": ["input", "change", "keydown"],
                     "display": [
                         {
                             "attr": "value",
@@ -931,11 +873,7 @@
                     "name": "dueDate",
                     "kind": "datePicker",
                     "form": "newTodo",
-                    "allowedEvents": [
-                        "input",
-                        "change",
-                        "keydown"
-                    ],
+                    "allowedEvents": ["input", "change", "keydown"],
                     "display": [
                         {
                             "attr": "value",
@@ -999,11 +937,7 @@
                     "name": "assignee",
                     "kind": "textField",
                     "form": "newTodo",
-                    "allowedEvents": [
-                        "input",
-                        "change",
-                        "keydown"
-                    ],
+                    "allowedEvents": ["input", "change", "keydown"],
                     "display": [
                         {
                             "attr": "value",
@@ -1066,10 +1000,7 @@
                     "id": "toggleAll",
                     "name": "toggleAll",
                     "kind": "checkbox",
-                    "allowedEvents": [
-                        "change",
-                        "click"
-                    ],
+                    "allowedEvents": ["change", "click"],
                     "display": [
                         {
                             "attr": "checked",
@@ -1095,10 +1026,7 @@
                     "id": "toggleTodo",
                     "name": "toggleTodo",
                     "kind": "checkbox",
-                    "allowedEvents": [
-                        "change",
-                        "click"
-                    ],
+                    "allowedEvents": ["change", "click"],
                     "display": [
                         {
                             "attr": "checked",
@@ -1156,11 +1084,7 @@
                             "name": "description",
                             "kind": "textField",
                             "form": "editTodo",
-                            "allowedEvents": [
-                                "input",
-                                "change",
-                                "keydown"
-                            ],
+                            "allowedEvents": ["input", "change", "keydown"],
                             "display": [
                                 {
                                     "attr": "value",
@@ -1240,11 +1164,7 @@
                             "name": "dueDate",
                             "kind": "datePicker",
                             "form": "editTodo",
-                            "allowedEvents": [
-                                "input",
-                                "change",
-                                "keydown"
-                            ],
+                            "allowedEvents": ["input", "change", "keydown"],
                             "display": [
                                 {
                                     "attr": "value",
@@ -1320,9 +1240,7 @@
                             ]
                         }
                     ],
-                    "allowedEvents": [
-                        "submit"
-                    ],
+                    "allowedEvents": ["submit"],
                     "display": [],
                     "events": [
                         {
@@ -1360,11 +1278,7 @@
                     "name": "description",
                     "kind": "textField",
                     "form": "editTodo",
-                    "allowedEvents": [
-                        "input",
-                        "change",
-                        "keydown"
-                    ],
+                    "allowedEvents": ["input", "change", "keydown"],
                     "display": [
                         {
                             "attr": "value",
@@ -1444,11 +1358,7 @@
                     "name": "dueDate",
                     "kind": "datePicker",
                     "form": "editTodo",
-                    "allowedEvents": [
-                        "input",
-                        "change",
-                        "keydown"
-                    ],
+                    "allowedEvents": ["input", "change", "keydown"],
                     "display": [
                         {
                             "attr": "value",
@@ -1527,10 +1437,7 @@
                     "id": "todoItem",
                     "name": "todoItem",
                     "kind": "custom",
-                    "allowedEvents": [
-                        "click",
-                        "dblclick"
-                    ],
+                    "allowedEvents": ["click", "dblclick", "change", "input"],
                     "display": [],
                     "events": [
                         {
@@ -1584,10 +1491,7 @@
                     "id": "deleteTodo",
                     "name": "deleteTodo",
                     "kind": "button",
-                    "allowedEvents": [
-                        "click",
-                        "dblclick"
-                    ],
+                    "allowedEvents": ["click", "dblclick"],
                     "display": [],
                     "events": [
                         {
@@ -1634,10 +1538,7 @@
                     "id": "itemsLeft",
                     "name": "itemsLeft",
                     "kind": "custom",
-                    "allowedEvents": [
-                        "click",
-                        "dblclick"
-                    ],
+                    "allowedEvents": ["click", "dblclick", "change", "input"],
                     "display": [
                         {
                             "attr": "label",
@@ -1653,10 +1554,7 @@
                     "id": "clearDone",
                     "name": "clearDone",
                     "kind": "button",
-                    "allowedEvents": [
-                        "click",
-                        "dblclick"
-                    ],
+                    "allowedEvents": ["click", "dblclick"],
                     "display": [],
                     "events": [
                         {
