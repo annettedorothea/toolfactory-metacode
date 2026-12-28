@@ -8,6 +8,7 @@ export type TextFieldAttrs = {
     placeholder?: string;
     autofocus?: boolean;
     list?: string;
+    autocomplete?: string;
     'aria-label'?: string;
     [key: `data-param-${string}`]: string | undefined;
 };

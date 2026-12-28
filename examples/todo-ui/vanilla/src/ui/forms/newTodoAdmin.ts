@@ -13,7 +13,7 @@ export function renderNewTodoAdmin(
     } = {}
 ): string {
     const userNames = (args.views?.todoView?.userNames as string[] | undefined) ?? [];
-    return `<form data-ui="newTodoAdmin" class="new-row">
+    return `<form data-ui="newTodoAdmin" class="new-row" autocomplete="off">
       ${newTodoAdminDescription({ value: args.description })}
       ${newTodoAdminAssignee({ value: args.assignee })}
       <datalist id="assigneeSuggestions">

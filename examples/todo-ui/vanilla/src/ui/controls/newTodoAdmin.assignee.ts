@@ -8,6 +8,7 @@ export function newTodoAdminAssignee(args: { value?: string } = {}): string {
         id: 'newTodoAssignee',
         placeholder: 'Assignee',
         list: 'assigneeSuggestions',
+        autocomplete: 'off',
         'aria-label': 'Assignee'
     });
 }
