@@ -22,7 +22,7 @@ export const todoViewFunctions: TodoViewFunctions = {
     },
 
     async computeAllDone(bag) {
-        const todos = bag.todos ?? [];
+        const todos = (bag.todos ?? []).filter((todo) => todo.canMutate);
         bag.allDone = todos.length > 0 && todos.every((todo) => todo.done);
     },
 

@@ -1,6 +1,6 @@
 # 02 Dev: Due status from call `timestamp`
 
-Ausführung: über MCP `todomcp-dev` (gleiche API-Welt wie `todomcp`, Port 3000 — `npm run api`).
+Ausführung: über MCP `todo-api-dev` (gleiche API-Welt wie `todo-api`, Port 3000 — `npm run api`).
 
 Voraussetzung: Dev-Execute API erreichbar (`GET http://127.0.0.1:3000/api` → `devExecute: true`).
 

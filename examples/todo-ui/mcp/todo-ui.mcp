@@ -1,0 +1,242 @@
+ui env "TODO_UI_BASE_URL"
+uiCatalog "./ui/todo.ui-catalog.json"
+
+reloadApp {
+    UI ACTION {
+        reload
+        WAIT visible login
+    }
+    title: "Reload app"
+    description: "Reload the Todo UI at / after a Dev reset. Clears origin storage so the previous login is gone."
+}
+
+loginAs(
+    user: {
+        example: "alice"
+        description: "Demo user: alice, bob, or admin."
+    }
+) {
+    UI ACTION {
+        click login
+        click testId "idp-user-${user}"
+        WAIT visible sessionLabel
+    }
+    title: "Log in"
+    description: "Log in through the UI as the given user."
+}
+
+logout {
+    UI ACTION {
+        click logout
+        WAIT visible login
+    }
+    title: "Log out"
+    description: "Log out through the UI and wait until the login button is visible."
+}
+
+selectCategory(
+    categoryId: {
+        example: "cat-work"
+        description: "Category id from getCategoryView."
+    }
+) {
+    UI ACTION {
+        click categoryBrowse :categoryId
+    }
+    title: "Select a category"
+    description: "Open a category from the browse list. Use this when not logged in as admin."
+}
+
+selectCategoryAdmin(
+    categoryId: {
+        example: "cat-work"
+        description: "Category id from getCategoryView."
+    }
+) {
+    UI ACTION {
+        click categoryItem :categoryId
+    }
+    title: "Select a category as admin"
+    description: "Open a category from the admin list."
+}
+
+filterAll {
+    UI ACTION {
+        click filters.all
+    }
+    title: "Show all todos"
+    description: "Set the todo filter to all."
+}
+
+filterOpen {
+    UI ACTION {
+        click filters.open
+    }
+    title: "Show open todos"
+    description: "Set the todo filter to open."
+}
+
+filterDone {
+    UI ACTION {
+        click filters.done
+    }
+    title: "Show done todos"
+    description: "Set the todo filter to done."
+}
+
+createTodo(
+    description: {
+        example: "Milch"
+    }
+) {
+    UI ACTION {
+        input newTodo.description :description
+        submit newTodo
+        WAIT visible todoItem
+    }
+    title: "Create a todo"
+    description: "Fill the new-todo field and submit the form. Requires a non-admin login."
+}
+
+createTodoAdmin(
+    description: {
+        example: "alice item"
+    }
+    assignee: {
+        example: "alice"
+    }
+) {
+    UI ACTION {
+        input newTodoAdmin.description :description
+        input newTodoAdmin.assignee :assignee
+        submit newTodoAdmin
+        WAIT visible todoItem
+    }
+    title: "Create a todo as admin"
+    description: "Fill the admin new-todo form with description and assignee, then submit."
+}
+
+toggleTodo(
+    todoId: {
+        example: "todo-a"
+    }
+) {
+    UI ACTION {
+        change toggleTodo :todoId
+    }
+    title: "Toggle a todo"
+    description: "Toggle done on a todo the current user may mutate."
+}
+
+editTodo(
+    todoId: {
+        example: "todo-a"
+    }
+    description: {
+        example: "oat milk"
+    }
+) {
+    UI ACTION {
+        dblclick todoItem :todoId
+        WAIT visible editTodo.description :todoId
+        input editTodo.description :todoId :description
+        submit editTodo
+    }
+    title: "Edit a todo"
+    description: "Open a todo for edit, change the description, and submit."
+}
+
+deleteTodo(
+    todoId: {
+        example: "todo-a"
+    }
+) {
+    UI ACTION {
+        click deleteTodo :todoId
+    }
+    title: "Delete a todo"
+    description: "Delete a todo the current user may mutate."
+}
+
+toggleAll {
+    UI ACTION {
+        change toggleAll
+    }
+    title: "Toggle all todos"
+    description: "Toggle done on every todo the current user may mutate in the open category."
+}
+
+clearDone {
+    UI ACTION {
+        click clearDone
+    }
+    title: "Clear done todos"
+    description: "Remove done todos the current user may mutate in the open category."
+}
+
+createCategory(
+    name: {
+        example: "work"
+    }
+) {
+    UI ACTION {
+        input newCategory.name :name
+        submit newCategory
+    }
+    title: "Create a category"
+    description: "Create a category. Requires admin login."
+}
+
+renameCategory(
+    categoryId: {
+        example: "cat-work"
+    }
+    name: {
+        example: "office"
+    }
+) {
+    UI ACTION {
+        dblclick categoryItem :categoryId
+        WAIT visible editedCategory :categoryId
+        input editedCategory :categoryId :name
+        keydown editedCategory :categoryId "Enter"
+    }
+    title: "Rename a category"
+    description: "Rename a category. Requires admin login."
+}
+
+deleteCategory(
+    categoryId: {
+        example: "cat-work"
+    }
+) {
+    UI ACTION {
+        click deleteCategory :categoryId
+    }
+    title: "Delete a category"
+    description: "Delete a category. Requires admin login."
+}
+
+getShellView {
+    UI QUERY shellView
+    title: "Shell state"
+    description: "Read login and session state from the open page."
+}
+
+getCategoryView {
+    UI QUERY categoryView
+    title: "Category list state"
+    description: "Read categories and the selected category from the open page."
+}
+
+getTodoView {
+    UI QUERY todoView
+    title: "Todo list state"
+    description: "Read the current todo view from the open page."
+}
+
+getRouteView {
+    UI QUERY routeView
+    title: "Route state"
+    description: "Read the selected category and filter from the open page."
+}

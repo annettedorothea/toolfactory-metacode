@@ -1,13 +1,13 @@
 ---
-description: Run example specs only via MCP tools (and half-automated UI Sicht), never curl/HTTP fallbacks
+description: Run example specs only via MCP tools, never curl/HTTP fallbacks
 alwaysApply: true
 ---
 
 # Specs über MCP
 
-- Specs unter `**/specs/` **nur** über die passenden MCP-Tools ausführen (`todomcp`, `todomcp-oauth`, `todomcp-dev`) bzw. UI half-automated laut Spec.
+- Specs unter `**/specs/` **nur** über die passenden MCP-Tools ausführen (`todo-api`, `todo-api-oauth`, `todo-api-dev`, `todo-ui`).
 - **Nicht** Specs per `curl`, `fetch`, direktem HTTP gegen `/api` oder `/dev/execute`, oder stdio-Workarounds „wie MCP“ nachspielen.
-- **Nicht** UI-Specs headless fahren. Spec-Lauf = MCP + bei UI sichtbarer Browser.
+- Automatischer Host-Smoke ist `npm run smoke:mcp` — Spec-Lauf bleibt Agent + sichtbare MCP-Server.
 
 ## Wenn etwas nicht läuft
 
@@ -18,38 +18,34 @@ Nicht selbst starten, patchen, umbiegen oder HTTP-Fallback bauen. Kurz melden un
 | MCP-Server (Namespace fehlt / not found) | MCP in Cursor aktivieren / starten (Eintrag in `.cursor/mcp.json`) |
 | Product + Dev API `:3000` | `npm run api` |
 | IdP `:3060` | `npm run idp` |
-| todomcp OAuth-Host `:3070` | `npm run start:all` |
-| Vanilla | `npm run vanilla` |
+| todo-api OAuth-Host `:3070` | `npm run start:all` |
+| Vanilla `:5183` | `npm run vanilla` |
 | Alles auf einmal | Repo-Root oder hier: `npm run start:all` (Default für `run-specs` / Release Step 3) |
 
-Vor **jeder** Spec: `dev_todo_reset` über `todomcp-dev`, dann das GIVEN der Spec
+Vor **jeder** API-Spec: `dev_todo_reset` über `todo-api-dev`, dann das GIVEN der Spec
 (Seed). Specs starten unabhängig; kein Clean-Check und kein Restart wegen dirty DB.
+
+Vor **jeder** UI-Spec: `dev_todo_reset` (und Seed) über `todo-api-dev`, dann `reloadApp`
+auf `todo-ui`. Login-Blöcke danach `loginAs`.
 
 Mapping Spec-Ordner → MCP steht in `README.md` und im Skill `run-specs`.
 
-Product-API: `todo-api/mcp/specs/public/` → `todomcp` (kein Login);
-`specs/alice/` und `specs/admin/` → `todomcp-oauth` nach Login als alice bzw. admin.
+Product-API: `todo-api/mcp/specs/public/` → `todo-api` (kein Login);
+`specs/alice/` und `specs/admin/` → `todo-api-oauth` nach Login als alice bzw. admin.
 
-## UI-Specs (halbautomatisch)
-
-Für `todo-ui/specs/` — Vanilla Product-URL:
-
-1. GIVEN: Agent seedet über `todomcp-dev` (keine FE-Command-Tools).
-2. URL nennen → User öffnet Browser-Tab → auf **ok** warten (Alias: weiter).
-3. Sichtprüfung: erwartetes UI-Ergebnis (User bestätigt mit **ok** oder Agent im Tab).
-4. Audit-Zeile für den Client.
+UI: `todo-ui/specs/public/` → `todo-ui` (kein Login); `alice/` und `admin/` →
+`todo-ui` nach `loginAs`.
 
 ## Audit nach jeder Spec
 
 Nach **jeder** Spec ein kompaktes Audit im Chat (keine Datei):
 
-- Eine Zeile pro Call (bzw. pro Client bei Web): Tool · kurzes Ergebnis · ✅ oder ❌
-- Sichtprüfung bei Web: eigene Zeile ✅/❌
-- Am Ende Gesamturteil: ✅ Pass / ❌ Fail
+- Eine Zeile pro Call: Tool · kurzes Ergebnis · ✅ oder ❌
+- Am Ende Gesamturteil: ✅ Pass / ❌ Fail / ⚠️ Hinweis
 
 ```text
-01-seed-and-visible-todo (vanilla)
-✅ URL geöffnet · ok
-✅ Sicht: Todo „seeded via todomcp-dev“
+01-shell (todo-ui)
+✅ reloadApp → ok
+✅ getShellView → ok
 → ✅ Pass
 ```

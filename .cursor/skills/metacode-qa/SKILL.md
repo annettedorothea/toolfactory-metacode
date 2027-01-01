@@ -44,7 +44,7 @@ Do not claim Preview or specs passed without the user’s **weiter** / **ok**.
 
 Root `qa` builds the local language, regenerates demo `.mcode` / `.api` / `.ui` trees,
 then format/lint/tc/test for language, extension, and examples (incl.
-orders-stream and `smoke:mcp` for **todomcp** + **todomcp-dev**).
+orders-stream and `smoke:mcp` for **todo-api** + **todo-api-dev**).
 
 ## Progress board
 
@@ -53,7 +53,7 @@ QA Progress:
 - [ ] 0 mcp-runtime pin (update if newer on npm)
 - [ ] 1 Root automated (qa)
 - [ ] 2 Preview: DSL validator/generator (.mcode + .api + .ui)
-- [ ] 3 Examples specs (run-specs: public → alice → admin → API Dev; UI später)
+- [ ] 3 Examples specs (run-specs: public → alice → admin → API Dev → UI public → UI alice → UI admin)
 ```
 
 ---
@@ -134,9 +134,9 @@ Follow `examples/.cursor/skills/run-specs/SKILL.md`.
 npm run start:all
 ```
 
-MCP `todomcp`, `todomcp-oauth` and `todomcp-dev` must be active. Specs only via
-MCP, never curl/HTTP fallback. Missing MCP/API/IdP/OAuth-Host → ask the user to
-start, do not work around it. UI specs stay later.
+MCP `todo-api`, `todo-api-oauth`, `todo-api-dev` and `todo-ui` must be active. Specs only via
+MCP, never curl/HTTP fallback. Missing MCP/API/IdP/OAuth-Host/UI → ask the user to
+start, do not work around it.
 
 Stop. **ok** / **weiter** when the full audit is acceptable, or paste what failed.
 

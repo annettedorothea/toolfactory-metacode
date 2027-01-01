@@ -1,0 +1,16 @@
+{
+    "name": "mcp-todo-ui",
+    "private": true,
+    "type": "module",
+    "scripts": {
+        "build": "tsc -p tsconfig.json && cp .tsc-out/todoUi/resolveCredential.js .tsc-out/todoUi/executeUi.js src/todoUi/ && rm -rf out && mkdir -p out/todoUi/generated/adapters/mcp && cp src/todoUi/generated/adapters/mcp/*.json out/todoUi/generated/adapters/mcp/ && cp src/todoUi/resolveCredential.js src/todoUi/executeUi.js out/todoUi/"
+    },
+    "dependencies": {
+        "@toolfactory.dev/mcp-runtime": "0.0.5",
+        "playwright": "^1.49.0"
+    },
+    "devDependencies": {
+        "@types/node": "~24.10.0",
+        "typescript": "~5.9.3"
+    }
+}

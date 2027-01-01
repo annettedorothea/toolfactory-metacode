@@ -167,9 +167,9 @@ async function main() {
     await waitForUrl(`http://127.0.0.1:${API_PORT}/api`);
 
     results.push(
-        await smoke('todomcp', () =>
+        await smoke('todo-api', () =>
             callMcp({
-                name: 'todomcp',
+                name: 'todo-api',
                 moduleRel: 'todo-api/mcp/src/todo/generated/adapters/mcp/module.json',
                 baseUrlEnv: 'TODOMVC_METACODE_BASE_URL',
                 baseUrl: `http://127.0.0.1:${API_PORT}/api`,
@@ -179,9 +179,9 @@ async function main() {
     );
 
     results.push(
-        await smoke('todomcp-dev', () =>
+        await smoke('todo-api-dev', () =>
             callMcp({
-                name: 'todomcp-dev',
+                name: 'todo-api-dev',
                 moduleRel: 'todo-api/mcp-dev/src/todo/generated/adapters/mcp/module.json',
                 baseUrlEnv: 'TODOMVC_METACODE_DEV_BASE_URL',
                 baseUrl: `http://127.0.0.1:${API_PORT}`,

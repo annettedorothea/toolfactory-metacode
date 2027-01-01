@@ -91,13 +91,13 @@ export function createTodoApp(
                         devExecute: enableDevExecute,
                         db: dbPath === ':memory:' ? 'memory' : 'file',
                         dbPath,
-                        productMcp: 'todomcp',
+                        productMcp: 'todo-api',
                         modes: {
                             devExecute: {
                                 active: enableDevExecute,
-                                mcp: 'todomcp-dev',
+                                mcp: 'todo-api-dev',
                                 meaning:
-                                    'POST /dev/execute/todo/<op> is enabled for the API Dev MCP (todomcp-dev). Optional gateway stubs in the body; POST /dev/execute/todo/reset restores the clean demo DB; Product /api stays available for todomcp.'
+                                    'POST /dev/execute/todo/<op> is enabled for the API Dev MCP (todo-api-dev). Optional gateway stubs in the body; POST /dev/execute/todo/reset restores the clean demo DB; Product /api stays available for todo-api.'
                             }
                         }
                     });

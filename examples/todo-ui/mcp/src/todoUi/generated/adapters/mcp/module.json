@@ -1,0 +1,8 @@
+{
+    "serverName": "toolfactory-mcp-todoUi",
+    "serverVersion": "0.0.1",
+    "catalog": "./catalog.json",
+    "resolveCredential": "../../../resolveCredential.js",
+    "executeUi": "../../../executeUi.js",
+    "connectionEnvKey": "TODO_UI_BASE_URL"
+}

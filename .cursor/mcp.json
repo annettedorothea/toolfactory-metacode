@@ -1,6 +1,6 @@
 {
     "mcpServers": {
-        "todomcp": {
+        "todo-api": {
             "command": "node",
             "args": [
                 "${workspaceFolder}/examples/node_modules/@toolfactory.dev/mcp-runtime/out/adapters/mcp/main.js",
@@ -15,13 +15,13 @@
                 "TODOMVC_METACODE_BASE_URL": "http://localhost:3000/api"
             }
         },
-        "todomcp-oauth": {
+        "todo-api-oauth": {
             "url": "http://127.0.0.1:3070/mcp",
             "auth": {
                 "CLIENT_ID": "mcp-demo-local"
             }
         },
-        "todomcp-dev": {
+        "todo-api-dev": {
             "command": "node",
             "args": [
                 "${workspaceFolder}/examples/node_modules/@toolfactory.dev/mcp-runtime/out/adapters/mcp/main.js",
@@ -34,6 +34,21 @@
             ],
             "env": {
                 "TODOMVC_METACODE_DEV_BASE_URL": "http://localhost:3000"
+            }
+        },
+        "todo-ui": {
+            "command": "node",
+            "args": [
+                "${workspaceFolder}/examples/node_modules/@toolfactory.dev/mcp-runtime/out/adapters/mcp/main.js",
+                "--module",
+                "${workspaceFolder}/examples/todo-ui/mcp/src/todoUi/generated/adapters/mcp/module.json",
+                "--mode",
+                "stdio",
+                "--base-url-env",
+                "TODO_UI_BASE_URL"
+            ],
+            "env": {
+                "TODO_UI_BASE_URL": "http://127.0.0.1:5183"
             }
         }
     }

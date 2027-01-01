@@ -1,6 +1,6 @@
 # 03 Kategorie umbenennen und löschen
 
-Ausführung: GIVEN über MCP `todomcp-dev`, WHEN/THEN über MCP `todomcp-oauth` (HTTP oauth). Block: admin.
+Ausführung: GIVEN über MCP `todo-api-dev`, WHEN/THEN über MCP `todo-api-oauth` (HTTP oauth). Block: admin.
 
 Voraussetzung: Authentifizierung als admin (role=admin).
 

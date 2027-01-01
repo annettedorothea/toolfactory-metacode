@@ -1,6 +1,6 @@
 # Todo API — Dev MCP
 
-Catalog + specs for `todomcp-dev` (`/dev/execute` auf derselben API wie `todomcp`, `:3000`).
+Catalog + specs for `todo-api-dev` (`/dev/execute` auf derselben API wie `todo-api`, `:3000`).
 `dev_todo_reset` stellt den Clean-State wieder her (nur `defaultCategory`, keine Todos).
 
 ```sh

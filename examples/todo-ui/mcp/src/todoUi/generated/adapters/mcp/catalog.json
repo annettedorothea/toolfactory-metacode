@@ -1,0 +1,776 @@
+[
+    {
+        "toolName": "reloadApp",
+        "title": "Reload app",
+        "description": "Reload the Todo UI at / after a Dev reset. Clears origin storage so the previous login is gone.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {},
+            "additionalProperties": false
+        },
+        "auth": "public",
+        "binding": {
+            "kind": "ui",
+            "op": "action",
+            "steps": [
+                {
+                    "op": "reload"
+                },
+                {
+                    "op": "waitVisible",
+                    "locator": {
+                        "by": "dataUi",
+                        "value": "login"
+                    }
+                }
+            ]
+        }
+    },
+    {
+        "toolName": "loginAs",
+        "title": "Log in",
+        "description": "Log in through the UI as the given user.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "user": {
+                    "type": "string",
+                    "description": "Demo user: alice, bob, or admin."
+                }
+            },
+            "required": [
+                "user"
+            ],
+            "additionalProperties": false
+        },
+        "auth": "public",
+        "binding": {
+            "kind": "ui",
+            "op": "action",
+            "steps": [
+                {
+                    "op": "click",
+                    "locator": {
+                        "by": "dataUi",
+                        "value": "login"
+                    }
+                },
+                {
+                    "op": "click",
+                    "locator": {
+                        "by": "testId",
+                        "value": {
+                            "literal": "idp-user-${user}"
+                        }
+                    }
+                },
+                {
+                    "op": "waitVisible",
+                    "locator": {
+                        "by": "dataUi",
+                        "value": "sessionLabel"
+                    }
+                }
+            ]
+        }
+    },
+    {
+        "toolName": "logout",
+        "title": "Log out",
+        "description": "Log out through the UI and wait until the login button is visible.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {},
+            "additionalProperties": false
+        },
+        "auth": "public",
+        "binding": {
+            "kind": "ui",
+            "op": "action",
+            "steps": [
+                {
+                    "op": "click",
+                    "locator": {
+                        "by": "dataUi",
+                        "value": "logout"
+                    }
+                },
+                {
+                    "op": "waitVisible",
+                    "locator": {
+                        "by": "dataUi",
+                        "value": "login"
+                    }
+                }
+            ]
+        }
+    },
+    {
+        "toolName": "selectCategory",
+        "title": "Select a category",
+        "description": "Open a category from the browse list. Use this when not logged in as admin.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "categoryId": {
+                    "type": "string",
+                    "description": "Category id from getCategoryView."
+                }
+            },
+            "required": [
+                "categoryId"
+            ],
+            "additionalProperties": false
+        },
+        "auth": "public",
+        "binding": {
+            "kind": "ui",
+            "op": "action",
+            "steps": [
+                {
+                    "op": "click",
+                    "locator": {
+                        "by": "dataUi",
+                        "value": "categoryBrowse",
+                        "itemAttr": "data-item-category-id",
+                        "item": {
+                            "bind": "categoryId"
+                        }
+                    }
+                }
+            ]
+        }
+    },
+    {
+        "toolName": "selectCategoryAdmin",
+        "title": "Select a category as admin",
+        "description": "Open a category from the admin list.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "categoryId": {
+                    "type": "string",
+                    "description": "Category id from getCategoryView."
+                }
+            },
+            "required": [
+                "categoryId"
+            ],
+            "additionalProperties": false
+        },
+        "auth": "public",
+        "binding": {
+            "kind": "ui",
+            "op": "action",
+            "steps": [
+                {
+                    "op": "click",
+                    "locator": {
+                        "by": "dataUi",
+                        "value": "categoryItem",
+                        "itemAttr": "data-item-category-id",
+                        "item": {
+                            "bind": "categoryId"
+                        }
+                    }
+                }
+            ]
+        }
+    },
+    {
+        "toolName": "filterAll",
+        "title": "Show all todos",
+        "description": "Set the todo filter to all.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {},
+            "additionalProperties": false
+        },
+        "auth": "public",
+        "binding": {
+            "kind": "ui",
+            "op": "action",
+            "steps": [
+                {
+                    "op": "click",
+                    "locator": {
+                        "by": "dataUi",
+                        "value": "filters.all"
+                    }
+                }
+            ]
+        }
+    },
+    {
+        "toolName": "filterOpen",
+        "title": "Show open todos",
+        "description": "Set the todo filter to open.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {},
+            "additionalProperties": false
+        },
+        "auth": "public",
+        "binding": {
+            "kind": "ui",
+            "op": "action",
+            "steps": [
+                {
+                    "op": "click",
+                    "locator": {
+                        "by": "dataUi",
+                        "value": "filters.open"
+                    }
+                }
+            ]
+        }
+    },
+    {
+        "toolName": "filterDone",
+        "title": "Show done todos",
+        "description": "Set the todo filter to done.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {},
+            "additionalProperties": false
+        },
+        "auth": "public",
+        "binding": {
+            "kind": "ui",
+            "op": "action",
+            "steps": [
+                {
+                    "op": "click",
+                    "locator": {
+                        "by": "dataUi",
+                        "value": "filters.done"
+                    }
+                }
+            ]
+        }
+    },
+    {
+        "toolName": "createTodo",
+        "title": "Create a todo",
+        "description": "Fill the new-todo field and submit the form. Requires a non-admin login.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "description": {
+                    "type": "string"
+                }
+            },
+            "required": [
+                "description"
+            ],
+            "additionalProperties": false
+        },
+        "auth": "public",
+        "binding": {
+            "kind": "ui",
+            "op": "action",
+            "steps": [
+                {
+                    "op": "input",
+                    "locator": {
+                        "by": "dataUi",
+                        "value": "newTodo.description"
+                    },
+                    "value": {
+                        "bind": "description"
+                    }
+                },
+                {
+                    "op": "submit",
+                    "locator": {
+                        "by": "dataUi",
+                        "value": "newTodo"
+                    }
+                },
+                {
+                    "op": "waitVisible",
+                    "locator": {
+                        "by": "dataUi",
+                        "value": "todoItem",
+                        "itemAttr": "data-item-id"
+                    }
+                }
+            ]
+        }
+    },
+    {
+        "toolName": "createTodoAdmin",
+        "title": "Create a todo as admin",
+        "description": "Fill the admin new-todo form with description and assignee, then submit.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "description": {
+                    "type": "string"
+                },
+                "assignee": {
+                    "type": "string"
+                }
+            },
+            "required": [
+                "description",
+                "assignee"
+            ],
+            "additionalProperties": false
+        },
+        "auth": "public",
+        "binding": {
+            "kind": "ui",
+            "op": "action",
+            "steps": [
+                {
+                    "op": "input",
+                    "locator": {
+                        "by": "dataUi",
+                        "value": "newTodoAdmin.description"
+                    },
+                    "value": {
+                        "bind": "description"
+                    }
+                },
+                {
+                    "op": "input",
+                    "locator": {
+                        "by": "dataUi",
+                        "value": "newTodoAdmin.assignee"
+                    },
+                    "value": {
+                        "bind": "assignee"
+                    }
+                },
+                {
+                    "op": "submit",
+                    "locator": {
+                        "by": "dataUi",
+                        "value": "newTodoAdmin"
+                    }
+                },
+                {
+                    "op": "waitVisible",
+                    "locator": {
+                        "by": "dataUi",
+                        "value": "todoItem",
+                        "itemAttr": "data-item-id"
+                    }
+                }
+            ]
+        }
+    },
+    {
+        "toolName": "toggleTodo",
+        "title": "Toggle a todo",
+        "description": "Toggle done on a todo the current user may mutate.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "todoId": {
+                    "type": "string"
+                }
+            },
+            "required": [
+                "todoId"
+            ],
+            "additionalProperties": false
+        },
+        "auth": "public",
+        "binding": {
+            "kind": "ui",
+            "op": "action",
+            "steps": [
+                {
+                    "op": "change",
+                    "locator": {
+                        "by": "dataUi",
+                        "value": "toggleTodo",
+                        "itemAttr": "data-item-id",
+                        "item": {
+                            "bind": "todoId"
+                        }
+                    }
+                }
+            ]
+        }
+    },
+    {
+        "toolName": "editTodo",
+        "title": "Edit a todo",
+        "description": "Open a todo for edit, change the description, and submit.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "todoId": {
+                    "type": "string"
+                },
+                "description": {
+                    "type": "string"
+                }
+            },
+            "required": [
+                "todoId",
+                "description"
+            ],
+            "additionalProperties": false
+        },
+        "auth": "public",
+        "binding": {
+            "kind": "ui",
+            "op": "action",
+            "steps": [
+                {
+                    "op": "dblclick",
+                    "locator": {
+                        "by": "dataUi",
+                        "value": "todoItem",
+                        "itemAttr": "data-item-id",
+                        "item": {
+                            "bind": "todoId"
+                        }
+                    }
+                },
+                {
+                    "op": "waitVisible",
+                    "locator": {
+                        "by": "dataUi",
+                        "value": "editTodo.description",
+                        "itemAttr": "data-item-id",
+                        "item": {
+                            "bind": "todoId"
+                        }
+                    }
+                },
+                {
+                    "op": "input",
+                    "locator": {
+                        "by": "dataUi",
+                        "value": "editTodo.description",
+                        "itemAttr": "data-item-id",
+                        "item": {
+                            "bind": "todoId"
+                        }
+                    },
+                    "value": {
+                        "bind": "description"
+                    }
+                },
+                {
+                    "op": "submit",
+                    "locator": {
+                        "by": "dataUi",
+                        "value": "editTodo",
+                        "itemAttr": "data-item-id"
+                    }
+                }
+            ]
+        }
+    },
+    {
+        "toolName": "deleteTodo",
+        "title": "Delete a todo",
+        "description": "Delete a todo the current user may mutate.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "todoId": {
+                    "type": "string"
+                }
+            },
+            "required": [
+                "todoId"
+            ],
+            "additionalProperties": false
+        },
+        "auth": "public",
+        "binding": {
+            "kind": "ui",
+            "op": "action",
+            "steps": [
+                {
+                    "op": "click",
+                    "locator": {
+                        "by": "dataUi",
+                        "value": "deleteTodo",
+                        "itemAttr": "data-item-id",
+                        "item": {
+                            "bind": "todoId"
+                        }
+                    }
+                }
+            ]
+        }
+    },
+    {
+        "toolName": "toggleAll",
+        "title": "Toggle all todos",
+        "description": "Toggle done on every todo the current user may mutate in the open category.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {},
+            "additionalProperties": false
+        },
+        "auth": "public",
+        "binding": {
+            "kind": "ui",
+            "op": "action",
+            "steps": [
+                {
+                    "op": "change",
+                    "locator": {
+                        "by": "dataUi",
+                        "value": "toggleAll"
+                    }
+                }
+            ]
+        }
+    },
+    {
+        "toolName": "clearDone",
+        "title": "Clear done todos",
+        "description": "Remove done todos the current user may mutate in the open category.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {},
+            "additionalProperties": false
+        },
+        "auth": "public",
+        "binding": {
+            "kind": "ui",
+            "op": "action",
+            "steps": [
+                {
+                    "op": "click",
+                    "locator": {
+                        "by": "dataUi",
+                        "value": "clearDone"
+                    }
+                }
+            ]
+        }
+    },
+    {
+        "toolName": "createCategory",
+        "title": "Create a category",
+        "description": "Create a category. Requires admin login.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "name": {
+                    "type": "string"
+                }
+            },
+            "required": [
+                "name"
+            ],
+            "additionalProperties": false
+        },
+        "auth": "public",
+        "binding": {
+            "kind": "ui",
+            "op": "action",
+            "steps": [
+                {
+                    "op": "input",
+                    "locator": {
+                        "by": "dataUi",
+                        "value": "newCategory.name"
+                    },
+                    "value": {
+                        "bind": "name"
+                    }
+                },
+                {
+                    "op": "submit",
+                    "locator": {
+                        "by": "dataUi",
+                        "value": "newCategory"
+                    }
+                }
+            ]
+        }
+    },
+    {
+        "toolName": "renameCategory",
+        "title": "Rename a category",
+        "description": "Rename a category. Requires admin login.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "categoryId": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                }
+            },
+            "required": [
+                "categoryId",
+                "name"
+            ],
+            "additionalProperties": false
+        },
+        "auth": "public",
+        "binding": {
+            "kind": "ui",
+            "op": "action",
+            "steps": [
+                {
+                    "op": "dblclick",
+                    "locator": {
+                        "by": "dataUi",
+                        "value": "categoryItem",
+                        "itemAttr": "data-item-category-id",
+                        "item": {
+                            "bind": "categoryId"
+                        }
+                    }
+                },
+                {
+                    "op": "waitVisible",
+                    "locator": {
+                        "by": "dataUi",
+                        "value": "editedCategory",
+                        "itemAttr": "data-item-category-id",
+                        "item": {
+                            "bind": "categoryId"
+                        }
+                    }
+                },
+                {
+                    "op": "input",
+                    "locator": {
+                        "by": "dataUi",
+                        "value": "editedCategory",
+                        "itemAttr": "data-item-category-id",
+                        "item": {
+                            "bind": "categoryId"
+                        }
+                    },
+                    "value": {
+                        "bind": "name"
+                    }
+                },
+                {
+                    "op": "keydown",
+                    "locator": {
+                        "by": "dataUi",
+                        "value": "editedCategory",
+                        "itemAttr": "data-item-category-id",
+                        "item": {
+                            "bind": "categoryId"
+                        }
+                    },
+                    "value": {
+                        "literal": "Enter"
+                    }
+                }
+            ]
+        }
+    },
+    {
+        "toolName": "deleteCategory",
+        "title": "Delete a category",
+        "description": "Delete a category. Requires admin login.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "categoryId": {
+                    "type": "string"
+                }
+            },
+            "required": [
+                "categoryId"
+            ],
+            "additionalProperties": false
+        },
+        "auth": "public",
+        "binding": {
+            "kind": "ui",
+            "op": "action",
+            "steps": [
+                {
+                    "op": "click",
+                    "locator": {
+                        "by": "dataUi",
+                        "value": "deleteCategory",
+                        "itemAttr": "data-item-category-id",
+                        "item": {
+                            "bind": "categoryId"
+                        }
+                    }
+                }
+            ]
+        }
+    },
+    {
+        "toolName": "getShellView",
+        "title": "Shell state",
+        "description": "Read login and session state from the open page.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {},
+            "additionalProperties": false
+        },
+        "auth": "public",
+        "binding": {
+            "kind": "ui",
+            "op": "query",
+            "query": "shellView",
+            "key": "commons.shellView"
+        }
+    },
+    {
+        "toolName": "getCategoryView",
+        "title": "Category list state",
+        "description": "Read categories and the selected category from the open page.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {},
+            "additionalProperties": false
+        },
+        "auth": "public",
+        "binding": {
+            "kind": "ui",
+            "op": "query",
+            "query": "categoryView",
+            "key": "categories.categoryView"
+        }
+    },
+    {
+        "toolName": "getTodoView",
+        "title": "Todo list state",
+        "description": "Read the current todo view from the open page.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {},
+            "additionalProperties": false
+        },
+        "auth": "public",
+        "binding": {
+            "kind": "ui",
+            "op": "query",
+            "query": "todoView",
+            "key": "todos.todoView"
+        }
+    },
+    {
+        "toolName": "getRouteView",
+        "title": "Route state",
+        "description": "Read the selected category and filter from the open page.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {},
+            "additionalProperties": false
+        },
+        "auth": "public",
+        "binding": {
+            "kind": "ui",
+            "op": "query",
+            "query": "routeView",
+            "key": "commons.routeView"
+        }
+    }
+]

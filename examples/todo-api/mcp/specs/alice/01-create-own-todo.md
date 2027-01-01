@@ -1,8 +1,8 @@
 # 01 Eigenes Todo anlegen und sortiert lesen
 
-Ausführung: GIVEN über MCP `todomcp-dev`, WHEN/THEN über MCP `todomcp-oauth` (HTTP oauth). Block: alice.
+Ausführung: GIVEN über MCP `todo-api-dev`, WHEN/THEN über MCP `todo-api-oauth` (HTTP oauth). Block: alice.
 
-Voraussetzung: IdP, API und todomcp-OAuth-Host laufen. Authentifizierung als alice (role=user).
+Voraussetzung: IdP, API und todo-api-oauth-Host laufen. Authentifizierung als alice (role=user).
 
 GIVEN:
 

@@ -46,7 +46,7 @@ const services = [
         label: 'api',
         ready: 'http://127.0.0.1:3000/api',
         url: 'http://127.0.0.1:3000/api',
-        mcp: 'todomcp, todomcp-dev',
+        mcp: 'todo-api, todo-api-dev',
         server: '',
         spawn: () =>
             spawnApiWatch('api', {
@@ -56,11 +56,11 @@ const services = [
             })
     },
     {
-        label: 'todomcp-oauth',
+        label: 'todo-api-oauth',
         ready: 'http://127.0.0.1:3070/mcp',
         readyOk: (res) => res.ok || [400, 401, 404, 405].includes(res.status),
         url: 'http://127.0.0.1:3070/mcp',
-        mcp: 'todomcp-oauth',
+        mcp: 'todo-api-oauth',
         server: 'api :3000 · idp :3060',
         spawn: () =>
             spawnNode(
@@ -85,7 +85,7 @@ const services = [
                         TODOMVC_METACODE_BASE_URL: 'http://127.0.0.1:3000/api',
                         TODO_OAUTH_IDP_URL: 'http://127.0.0.1:3060'
                     },
-                    label: 'todomcp-oauth'
+                    label: 'todo-api-oauth'
                 }
             )
     },
@@ -93,7 +93,7 @@ const services = [
         label: 'vanilla',
         ready: 'http://127.0.0.1:5183',
         url: 'http://127.0.0.1:5183',
-        mcp: '—',
+        mcp: 'todo-ui',
         server: 'api :3000',
         spawn: () => spawnNpm(['run', 'start'], { cwd: vanillaRoot, label: 'vanilla' })
     }
@@ -278,7 +278,7 @@ async function main() {
     }
     console.log(`\nFile DB (journal = call bags): ${dbFile}`);
     console.log(
-        '\nOne API world on :3000 (todomcp → /api, todomcp-oauth → /api with login, todomcp-dev → /dev/execute).\n' +
+        '\nOne API world on :3000 (todo-api → /api, todo-api-oauth → /api with login, todo-api-dev → /dev/execute).\n' +
             'API TS changes recompile once; the API process reloads via node --watch.'
     );
 

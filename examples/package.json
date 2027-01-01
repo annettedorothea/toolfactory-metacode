@@ -1,7 +1,7 @@
 {
     "name": "metacode-examples",
     "description": "Todo API + UI + MCP demo mini-monorepo for the Metacode extension.",
-    "version": "0.0.11",
+    "version": "0.0.12",
     "license": "MIT",
     "private": true,
     "type": "module",
@@ -10,13 +10,14 @@
         "todo-api/mcp",
         "todo-api/mcp-dev",
         "todo-ui/vanilla",
+        "todo-ui/mcp",
         "orders-stream"
     ],
     "scripts": {
         "setup": "npm install && npm run build",
         "clean": "npm run clean --prefix todo-api/app && npm run clean --prefix todo-ui/vanilla && npm run clean --prefix orders-stream",
-        "build": "npm run build --prefix todo-api/app && npm run build --prefix todo-api/mcp && npm run build --prefix todo-api/mcp-dev && npm run build --prefix todo-ui/vanilla && npm run build --prefix orders-stream",
-        "tc": "npm run build --prefix todo-api/app && npm run build --prefix todo-api/mcp && npm run build --prefix todo-api/mcp-dev && npm run tc --prefix todo-ui/vanilla && npm run build --prefix orders-stream",
+        "build": "npm run build --prefix todo-api/app && npm run build --prefix todo-api/mcp && npm run build --prefix todo-api/mcp-dev && npm run build --prefix todo-ui/vanilla && npm run build --prefix todo-ui/mcp && npm run build --prefix orders-stream",
+        "tc": "npm run build --prefix todo-api/app && npm run build --prefix todo-api/mcp && npm run build --prefix todo-api/mcp-dev && npm run tc --prefix todo-ui/vanilla && npm run build --prefix todo-ui/mcp && npm run build --prefix orders-stream",
         "lint": "eslint .",
         "lint:fix": "eslint . --fix",
         "format": "prettier --write .",
@@ -35,7 +36,8 @@
         "audit:fix": "npm audit fix"
     },
     "dependencies": {
-        "@toolfactory.dev/mcp-runtime": "0.0.5"
+        "@toolfactory.dev/mcp-runtime": "0.0.6",
+        "playwright": "^1.49.0"
     },
     "devDependencies": {
         "@eslint/js": "^9.39.1",

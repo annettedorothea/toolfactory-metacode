@@ -1,6 +1,6 @@
 # 05 Schreiben ohne Login ablehnen
 
-Ausführung: GIVEN über MCP `todomcp-dev`, WHEN/THEN über MCP `todomcp` (stdio, kein Login). Block: public.
+Ausführung: GIVEN über MCP `todo-api-dev`, WHEN/THEN über MCP `todo-api` (stdio, kein Login). Block: public.
 
 Voraussetzung: Product- und Dev-API erreichbar.
 

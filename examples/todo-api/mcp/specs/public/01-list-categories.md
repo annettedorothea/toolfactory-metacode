@@ -1,6 +1,6 @@
 # 01 Kategorien listen (public)
 
-Ausführung: GIVEN über MCP `todomcp-dev`, WHEN/THEN über MCP `todomcp` (stdio, kein Login). Block: public.
+Ausführung: GIVEN über MCP `todo-api-dev`, WHEN/THEN über MCP `todo-api` (stdio, kein Login). Block: public.
 
 Voraussetzung: Product- und Dev-API erreichbar (`npm run start:all` bzw. `npm run api`).
 

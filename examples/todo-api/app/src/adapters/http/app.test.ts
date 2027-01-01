@@ -94,10 +94,10 @@ describe('todo http api', () => {
             assert.equal(body.devExecute, true);
             assert.equal(body.db, 'memory');
             assert.equal(body.dbPath, ':memory:');
-            assert.equal(body.productMcp, 'todomcp');
+            assert.equal(body.productMcp, 'todo-api');
             assert.equal(body.modes.devExecute.active, true);
-            assert.equal(body.modes.devExecute.mcp, 'todomcp-dev');
-            assert.match(body.modes.devExecute.meaning, /todomcp-dev/);
+            assert.equal(body.modes.devExecute.mcp, 'todo-api-dev');
+            assert.match(body.modes.devExecute.meaning, /todo-api-dev/);
             assert.match(body.modes.devExecute.meaning, /reset/);
         } finally {
             await close();

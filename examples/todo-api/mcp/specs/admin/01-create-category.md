@@ -1,8 +1,8 @@
 # 01 Kategorie anlegen
 
-Ausführung: GIVEN über MCP `todomcp-dev`, WHEN/THEN über MCP `todomcp-oauth` (HTTP oauth). Block: admin.
+Ausführung: GIVEN über MCP `todo-api-dev`, WHEN/THEN über MCP `todo-api-oauth` (HTTP oauth). Block: admin.
 
-Voraussetzung: IdP, API und todomcp-OAuth-Host laufen. Authentifizierung als admin (role=admin).
+Voraussetzung: IdP, API und todo-api-oauth-Host laufen. Authentifizierung als admin (role=admin).
 
 GIVEN:
 
