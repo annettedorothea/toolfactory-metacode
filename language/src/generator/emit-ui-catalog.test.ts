@@ -50,6 +50,9 @@ command changeFilter(filter: String) {
 `;
 
 const todosUi = `import todos
+state {
+  todoView
+}
 form newTodo {
   textField description {
     value from todoView.draft
@@ -166,6 +169,7 @@ describe('emit ui catalog', () => {
         await access(path.join(root, 'src/ui/generated/bindUi.ts'));
         await access(path.join(root, 'src/ui/generated/view.ts'));
         await access(path.join(root, 'src/ui/generated/preview.ts'));
+        await access(path.join(root, 'src/ui/generated/queries.ts'));
     });
 
     it('skips the catalog without uiCatalog', async () => {

@@ -53,6 +53,9 @@ query todoView(): {
         await writeFile(
             path.join(root, 'todo.ui'),
             `import todos
+state {
+  todoView
+}
 button deleteTodo(todoId: String) {
   on click -> todos.deleteTodo(todoId from control.todoId)
 }
@@ -100,13 +103,17 @@ form newTodo {
         );
         const bind = await readFile(path.join(root, 'src/ui/generated/bindUi.ts'), 'utf8');
         const preview = await readFile(path.join(root, 'src/ui/generated/preview.ts'), 'utf8');
+        const queries = await readFile(path.join(root, 'src/ui/generated/queries.ts'), 'utf8');
         const view = await readFile(path.join(root, 'src/ui/generated/view.ts'), 'utf8');
         assert.match(bind, /modules.todos.deleteTodo/);
         assert.match(bind, /modules.todos.clearDone\(\{\}\)/);
         assert.match(bind, /itemField/);
         assert.match(bind, /scheduleClick/);
-        assert.match(preview, /todos.todoView/);
+        assert.match(preview, /readUiQueries/);
         assert.match(preview, /ui-preview-queries/);
+        assert.match(queries, /todos.todoView/);
+        assert.match(queries, /metacodeUiQueries/);
+        assert.match(queries, /attachUiQueries/);
         assert.match(preview, /renderUiCatalog/);
         assert.match(preview, /renderPreviewCatalog/);
         assert.match(preview, /ui-preview-journal/);
@@ -197,6 +204,9 @@ query routeView(): {
         await writeFile(
             path.join(root, 'todos.ui'),
             `import todos
+state {
+  todoView
+}
 button clearDone {
   on click -> todos.clearDone
 }
@@ -205,6 +215,9 @@ button clearDone {
         await writeFile(
             path.join(root, 'commons.ui'),
             `import commons
+state {
+  routeView
+}
 button all {
   on click -> commons.changeFilter(filter from "all")
 }
@@ -226,12 +239,13 @@ button all {
 
         const bind = await readFile(path.join(root, 'src/ui/generated/bindUi.ts'), 'utf8');
         const preview = await readFile(path.join(root, 'src/ui/generated/preview.ts'), 'utf8');
+        const queries = await readFile(path.join(root, 'src/ui/generated/queries.ts'), 'utf8');
         const view = await readFile(path.join(root, 'src/ui/generated/view.ts'), 'utf8');
         assert.match(bind, /modules.todos.clearDone/);
         assert.match(bind, /modules.commons.changeFilter/);
         assert.match(preview, /"commons", "todos"/);
-        assert.match(preview, /commons.routeView/);
-        assert.match(preview, /todos.todoView/);
+        assert.match(queries, /commons.routeView/);
+        assert.match(queries, /todos.todoView/);
         assert.match(view, /case "commons"/);
         assert.match(view, /case "todos"/);
     });

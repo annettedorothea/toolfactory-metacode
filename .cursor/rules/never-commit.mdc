@@ -9,4 +9,4 @@ alwaysApply: true
 - Do not stage-and-commit as a follow-up after the user asks for a message, a PR, or “fertig”.
 - When the user asks for a commit message: draft it only. They commit themselves.
 - `git status` / `git diff` / `git log` for drafting messages are fine when they ask for a message or review.
-- Push, tag, and release git steps stay under the metacode-release skill (user runs those commands).
+- Push, tag, and release git steps stay under the metacode-release and metacode-quick-release skills (user runs those commands).

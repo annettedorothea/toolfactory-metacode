@@ -13,7 +13,7 @@
         "clean": "rm -rf dist"
     },
     "devDependencies": {
-        "@toolfactory.dev/metacode": "0.0.10",
+        "@toolfactory.dev/metacode": "0.0.11",
         "typescript": "~5.9.3",
         "vite": "^7.1.7"
     }

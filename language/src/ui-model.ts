@@ -414,28 +414,33 @@ export function literalJs(literal: UiLiteral): string {
     return 'undefined';
 }
 
-export function previewQueries(modules: MetacodeFile[], imported: string[]): UiQueryRef[] {
-    const byName = indexModules(modules);
+export function fileStateQueryNames(file: UiFile): string[] {
+    return (file.state?.queries ?? []).map((entry) => entry.name);
+}
+
+export function queryDeclaredInState(file: UiFile, queryName: string): boolean {
+    return fileStateQueryNames(file).includes(queryName);
+}
+
+export function stateQueries(files: UiFile[], modules: MetacodeFile[]): UiQueryRef[] {
     const queries: UiQueryRef[] = [];
-    for (const name of imported) {
-        const module = byName.get(name);
-        if (!module) {
-            continue;
-        }
-        for (const member of module.members) {
-            if (isQuery(member) && member.params.every((param) => param.optional)) {
-                queries.push({ module: name, name: member.name });
+    const seen = new Set<string>();
+    for (const file of files) {
+        const imported = file.imports.map((entry) => uiModuleName(entry.module));
+        for (const name of fileStateQueryNames(file)) {
+            const found = findQuery(modules, imported, name);
+            if (!found) {
+                continue;
             }
+            const key = `${found.module.name}.${found.query.name}`;
+            if (seen.has(key)) {
+                continue;
+            }
+            seen.add(key);
+            queries.push({ module: found.module.name, name: found.query.name });
         }
     }
     return queries;
-}
-
-export function previewQueriesAll(modules: MetacodeFile[]): UiQueryRef[] {
-    return previewQueries(
-        modules,
-        modules.map((module) => module.name)
-    );
 }
 
 export function walkNodes(nodes: UiNode[], visit: (node: UiNode) => void): void {
@@ -500,7 +505,10 @@ export function resolveUiProject(
         imports,
         nodes: catalogs.flatMap((catalog) => catalog.nodes),
         controls: catalogs.flatMap((catalog) => catalog.controls),
-        queries: previewQueriesAll(modules)
+        queries: stateQueries(
+            catalogs.map((catalog) => catalog.file),
+            modules
+        )
     };
 }
 

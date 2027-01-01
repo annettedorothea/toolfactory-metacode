@@ -5,10 +5,17 @@ import "./metacode";
 entry UiFile:
     imports+=UiImport*
     ('flavour' flavour=ID)?
+    state=UiState
     nodes+=UiNode*;
 
 UiImport:
     'import' module=[MetacodeFile:ID];
+
+UiState:
+    'state' '{' queries+=UiStateQuery* '}';
+
+UiStateQuery:
+    name=ID;
 
 UiNode:
     UiList | UiIf | UiForm | UiLeafControl;
@@ -99,7 +106,7 @@ UiKeyword returns string:
     'checkbox' | 'dblclick' | 'Boolean' | 'checked' | 'control' | 'flavour' | 'Integer'
     | 'keyCode' | 'keydown' | 'button' | 'change' | 'import' | 'String' | 'submit'
     | 'click' | 'event' | 'false' | 'input' | 'value' | 'form' | 'from' | 'true' | 'on'
-    | 'textField' | 'datePicker' | 'custom' | 'list' | 'if' | 'label';
+    | 'textField' | 'datePicker' | 'custom' | 'list' | 'if' | 'label' | 'state';
 
 UiLiteral:
     string=STRING | int=INT | bool=UiBoolean;

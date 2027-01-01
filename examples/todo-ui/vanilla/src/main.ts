@@ -2,6 +2,7 @@ import { createAppDeps, routeFromPath } from './adapters/deps.js';
 import { hydrateSessionFromStorage } from './adapters/todoStore.js';
 import { takeOauthReturnUrl } from './auth/oauth.js';
 import { bindUi } from './ui/generated/bindUi.js';
+import { attachUiQueries } from './ui/generated/queries.js';
 import { mount } from './ui/mount.js';
 import './styles.css';
 
@@ -12,6 +13,9 @@ if (!root) {
 
 hydrateSessionFromStorage();
 const deps = createAppDeps();
+if (import.meta.env.DEV) {
+    attachUiQueries(deps.modules);
+}
 const { commons } = deps.modules;
 
 mount(root, deps.modules);

@@ -46,6 +46,7 @@ const VIEWS_ARG = 'views?: Record<string, Record<string, unknown>>';
 export type UiEmitter = {
     emitBind: (model: UiModel, modules: MetacodeFile[], bindPath: string) => string;
     emitPreview: (model: UiModel, previewPath: string, options?: { bindPath?: string }) => string;
+    emitQueries: (model: UiModel, queriesPath: string, options?: { bindPath?: string }) => string;
     emitView: (model: UiModel, modules: MetacodeFile[], viewPath: string) => string;
     emitWidgetDefault: (kind: WidgetKind) => string;
     emitControlDefault: (
@@ -64,6 +65,7 @@ export function emitterFor(flavour: string): UiEmitter {
     return {
         emitBind,
         emitPreview,
+        emitQueries,
         emitView,
         emitWidgetDefault,
         emitControlDefault,
@@ -119,9 +121,9 @@ ${handlers}
 `;
 }
 
-export function emitPreview(
+export function emitQueries(
     model: UiModel,
-    previewPath: string,
+    queriesPath: string,
     options: { bindPath?: string } = {}
 ): string {
     const queryLoads = model.queries
@@ -130,6 +132,40 @@ export function emitPreview(
                 `        ${JSON.stringify(`${query.module}.${query.name}`)}: await modules.${query.module}.${query.name}({})`
         )
         .join(',\n');
+    const moduleNames = model.queries
+        .map((query) => query.module)
+        .filter((name, index, all) => all.indexOf(name) === index);
+    const queryModules = moduleNames.length > 0 ? moduleNames : model.imports;
+    const modulesImport = options.bindPath
+        ? `import type { UiModules } from '${relativeJs(queriesPath, options.bindPath)}';\n`
+        : `${moduleApiImports(queryModules, queriesPath)}\n\nexport type UiModules = {\n${queryModules
+              .map((name) => `    ${name}: ${pascal(name)}Api;`)
+              .join('\n')}\n};\n`;
+
+    return `${modulesImport}
+export async function readUiQueries(modules: UiModules): Promise<Record<string, unknown>> {
+    return {
+${queryLoads}
+    };
+}
+
+export function attachUiQueries(modules: UiModules): void {
+    window.metacodeUiQueries = () => readUiQueries(modules);
+}
+
+declare global {
+    interface Window {
+        metacodeUiQueries?: () => Promise<Record<string, unknown>>;
+    }
+}
+`;
+}
+
+export function emitPreview(
+    model: UiModel,
+    previewPath: string,
+    options: { bindPath?: string } = {}
+): string {
     const viewMap = model.queries
         .map(
             (query) =>
@@ -141,6 +177,10 @@ export function emitPreview(
         previewPath,
         path.join('src', 'ui', 'generated', 'view.ts')
     )}';\n`;
+    const queriesImport = `import { readUiQueries } from '${relativeJs(
+        previewPath,
+        path.join('src', 'ui', 'generated', 'queries.ts')
+    )}';\n`;
     const moduleNames = model.queries
         .map((query) => query.module)
         .filter((name, index, all) => all.indexOf(name) === index);
@@ -151,7 +191,7 @@ export function emitPreview(
               .map((name) => `    ${name}: ${pascal(name)}Api;`)
               .join('\n')}\n};\n`;
 
-    return `${viewImport}${modulesImport}
+    return `${viewImport}${queriesImport}${modulesImport}
 export const uiCatalogs = [${catalogIds.map((id) => JSON.stringify(id)).join(', ')}] as const;
 
 export function previewMarkup(): string {
@@ -178,9 +218,7 @@ export function renderPreviewCatalog(catalog: string, raw: Record<string, unknow
 }
 
 export async function readPreviewQueries(modules: UiModules): Promise<Record<string, unknown>> {
-    return {
-${queryLoads}
-    };
+    return readUiQueries(modules);
 }
 `;
 }

@@ -153,10 +153,9 @@ export function buildUiCatalog(model: UiModel, modules: MetacodeFile[]): UiCatal
     const catalogs = model.catalogs.map((catalog) => emitCatalog(catalog, modules, queryKeys));
     return {
         catalogs,
-        queries: [...queryKeys]
-            .map((key) => {
-                const [moduleName, queryName] = key.split('\0');
-                const found = findQuery(modules, [moduleName!], queryName!);
+        queries: model.queries
+            .map((query) => {
+                const found = findQuery(modules, [query.module], query.name);
                 return found ? emitQuery(found.module.name, found.query, modules) : undefined;
             })
             .filter((query): query is UiQueryJson => query !== undefined)

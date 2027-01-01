@@ -57,6 +57,8 @@ describe('ui completion', () => {
         await completion({
             text: `
 import todos
+state {
+}
 button clear {
   on click -> <|>
 }
@@ -89,6 +91,9 @@ button clear {
         await completion({
             text: `
 import todos
+state {
+  todoView
+}
 if <|>
 `,
             index: 0,
@@ -105,6 +110,9 @@ if <|>
         await completion({
             text: `
 import todos
+state {
+  todoView
+}
 if todoView.<|>
 `,
             index: 0,
@@ -121,6 +129,9 @@ if todoView.<|>
         await completion({
             text: `
 import todos
+state {
+  todoView
+}
 list todo from todoView.visibleTodos {
   if todo.<|>
 }
@@ -139,6 +150,9 @@ list todo from todoView.visibleTodos {
         await completion({
             text: `
 import todos
+state {
+  todoView
+}
 list todo from todoView.<|>
 `,
             index: 0,

@@ -2,6 +2,10 @@ import health
 
 flavour vanilla
 
+state {
+  healthView
+}
+
 if healthView.ok {
   custom healthOk {
   }

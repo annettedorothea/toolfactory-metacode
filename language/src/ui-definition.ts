@@ -20,6 +20,7 @@ import {
     type UiList,
     type UiNode,
     type UiPath,
+    type UiStateQuery,
     isCommand,
     isUiFile,
     isUiForm,
@@ -101,6 +102,14 @@ export class UiDefinitionProvider extends DefaultDefinitionProvider {
         const offset = document.textDocument.offsetAt(params.position);
         const modules = [...(await loadUiSiblingModules(root, this.uiServices.shared)).values()];
         const imported = root.imports.map((entry) => uiModuleName(entry.module));
+
+        const stateQuery = stateQueryAt(root, offset);
+        if (stateQuery?.$cstNode) {
+            const found = findQuery(modules, imported, stateQuery.name);
+            if (found) {
+                return this.linkTo(found.query, stateQuery.$cstNode);
+            }
+        }
 
         const list = listAt(root, offset);
         if (list) {
@@ -224,6 +233,16 @@ function pathAt(file: UiFile, offset: number): UiPath | undefined {
     for (const path of collectPaths(file)) {
         if (path.$cstNode && offset >= path.$cstNode.offset && offset <= path.$cstNode.end) {
             return path;
+        }
+    }
+    return undefined;
+}
+
+function stateQueryAt(file: UiFile, offset: number): UiStateQuery | undefined {
+    for (const entry of file.state?.queries ?? []) {
+        const node = entry.$cstNode;
+        if (node && offset >= node.offset && offset <= node.end) {
+            return entry;
         }
     }
     return undefined;

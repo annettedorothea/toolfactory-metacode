@@ -17,7 +17,8 @@ import {
     isUiLeafControl,
     isUiLiteral,
     isUiPath,
-    type UiSource
+    type UiSource,
+    type UiStateQuery
 } from './generated/ast.js';
 import type { MetacodeUiServices } from './metacode-module.js';
 import {
@@ -38,6 +39,7 @@ import {
     pathText,
     pathType,
     primitiveUiType,
+    queryDeclaredInState,
     queryField,
     sourceType,
     uiModuleName
@@ -51,6 +53,7 @@ export function registerUiValidationChecks(services: MetacodeUiServices): void {
     const validator = services.validation.UiValidator;
     const checks: ValidationChecks<MetacodeAstType> = {
         UiFile: validator.checkUiFile,
+        UiStateQuery: validator.checkUiStateQuery,
         UiLeafControl: validator.checkUiLeafControl,
         UiForm: validator.checkUiForm,
         UiFormField: validator.checkUiFormField,
@@ -93,8 +96,45 @@ export class UiValidator {
             });
         }
 
+        if (!file.state) {
+            accept('error', 'UI file must declare a state block.', { node: file });
+        }
+
         if (file.nodes.length === 0) {
             accept('error', 'UI file must declare at least one control.', { node: file });
+        }
+
+        const stateNames = new Set<string>();
+        for (const entry of file.state?.queries ?? []) {
+            if (stateNames.has(entry.name)) {
+                accept('error', `Duplicate state query '${entry.name}'.`, {
+                    node: entry,
+                    property: 'name'
+                });
+            }
+            stateNames.add(entry.name);
+        }
+
+        const siblingsForState = await loadUiSiblingFiles(file, this.services.shared);
+        for (const sibling of siblingsForState) {
+            if (sibling.file === file) {
+                continue;
+            }
+            const otherQueries = new Set(
+                (sibling.file.state?.queries ?? []).map((entry) => entry.name)
+            );
+            for (const entry of file.state?.queries ?? []) {
+                if (otherQueries.has(entry.name)) {
+                    accept(
+                        'error',
+                        `Duplicate state query '${entry.name}' in '${sibling.id}.ui'.`,
+                        {
+                            node: entry,
+                            property: 'name'
+                        }
+                    );
+                }
+            }
         }
 
         const seen = new Map<string, UiForm | UiLeafControl>();
@@ -111,7 +151,7 @@ export class UiValidator {
             }
         }
 
-        const siblings = await loadUiSiblingFiles(file, this.services.shared);
+        const siblings = siblingsForState;
         for (const sibling of siblings) {
             if (sibling.file === file) {
                 continue;
@@ -130,6 +170,26 @@ export class UiValidator {
         }
     };
 
+    checkUiStateQuery = async (entry: UiStateQuery, accept: ValidationAcceptor): Promise<void> => {
+        const file = uiFileOf(entry);
+        const modules = [...(await loadUiSiblingModules(file, this.services.shared)).values()];
+        const imported = file.imports.map((entryImport) => uiModuleName(entryImport.module));
+        const found = findQuery(modules, imported, entry.name);
+        if (!found) {
+            accept('error', `Unknown query '${entry.name}'.`, {
+                node: entry,
+                property: 'name'
+            });
+            return;
+        }
+        if (!found.query.params.every((param) => param.optional)) {
+            accept('error', `State query '${entry.name}' must not require parameters.`, {
+                node: entry,
+                property: 'name'
+            });
+        }
+    };
+
     checkUiList = async (list: UiList, accept: ValidationAcceptor): Promise<void> => {
         const file = uiFileOf(list);
         const modules = [...(await loadUiSiblingModules(file, this.services.shared)).values()];
@@ -137,6 +197,13 @@ export class UiValidator {
         const found = findQuery(modules, imported, list.query);
         if (!found) {
             accept('error', `Unknown query '${list.query}'.`, {
+                node: list,
+                property: 'query'
+            });
+            return;
+        }
+        if (!queryDeclaredInState(file, list.query)) {
+            accept('error', `Query '${list.query}' is not declared in state.`, {
                 node: list,
                 property: 'query'
             });
@@ -166,6 +233,7 @@ export class UiValidator {
         const modules = [...(await loadUiSiblingModules(file, this.services.shared)).values()];
         const imported = file.imports.map((entry) => uiModuleName(entry.module));
         const lists = listsOf(node);
+        checkQueryPathInState(file, node.left, lists, accept, node, 'left');
         const leftKind = pathKind(node.left, modules, imported, lists);
         const leftType = leftKind === 'Object' ? undefined : leftKind;
         if (!leftKind) {
@@ -186,6 +254,9 @@ export class UiValidator {
                         lists
                     )
                   : undefined;
+            if (isUiPath(node.right)) {
+                checkQueryPathInState(file, node.right, lists, accept, node, 'right');
+            }
             if (isUiPath(node.right) && !rightType) {
                 accept('error', `Unknown or unsupported path '${pathText(node.right)}'.`, {
                     node: node,
@@ -239,6 +310,7 @@ export class UiValidator {
         const file = uiFileOf(display);
         const modules = [...(await loadUiSiblingModules(file, this.services.shared)).values()];
         const imported = file.imports.map((entry) => uiModuleName(entry.module));
+        checkQueryPathInState(file, display.source, listsOf(display), accept, display, 'source');
         const actual = pathType(display.source, modules, imported, listsOf(display));
         const want = display.attr === 'checked' ? 'Boolean' : 'String';
         if (!actual) {
@@ -491,6 +563,15 @@ function checkSource(
         return;
     }
     if (isUiPath(source)) {
+        const file = uiFileOf(source);
+        if (
+            !lists.some((list) => list.name === source.head) &&
+            !queryDeclaredInState(file, source.head)
+        ) {
+            accept('error', `Query '${source.head}' is not declared in state.`, {
+                node: source
+            });
+        }
         if (!pathType(source, [...modules.values()], imported, lists)) {
             accept('error', `Unknown or unsupported path '${pathText(source)}'.`, {
                 node: source
@@ -500,6 +581,25 @@ function checkSource(
     }
     if (isUiLiteral(source)) {
         return;
+    }
+}
+
+function checkQueryPathInState(
+    file: UiFile,
+    path: import('./generated/ast.js').UiPath,
+    lists: ReturnType<typeof listsOf>,
+    accept: ValidationAcceptor,
+    node: import('./generated/ast.js').UiIf | import('./generated/ast.js').UiDisplay,
+    property: string
+): void {
+    if (lists.some((list) => list.name === path.head)) {
+        return;
+    }
+    if (!queryDeclaredInState(file, path.head)) {
+        accept('error', `Query '${path.head}' is not declared in state.`, {
+            node,
+            property
+        });
     }
 }
 

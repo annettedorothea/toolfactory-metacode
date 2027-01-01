@@ -36,6 +36,9 @@ describe('ui definition', () => {
         await writeFile(
             uiPath,
             `import todos
+state {
+  todoView
+}
 button clear {
   on click -> todos.deleteTodo
 }

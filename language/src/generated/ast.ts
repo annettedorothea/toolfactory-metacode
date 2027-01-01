@@ -231,6 +231,7 @@ export namespace MetacodeUi {
         | "label"
         | "list"
         | "on"
+        | "state"
         | "submit"
         | "textField"
         | "true"
@@ -289,6 +290,8 @@ export namespace MetacodeUi {
         UiParam: UiParam
         UiPath: UiPath
         UiSource: UiSource
+        UiState: UiState
+        UiStateQuery: UiStateQuery
     }
 
 }
@@ -1196,13 +1199,15 @@ export interface UiFile extends langium.AstNode {
     flavour?: string;
     imports: Array<UiImport>;
     nodes: Array<UiNode>;
+    state: UiState;
 }
 
 export const UiFile = {
     $type: 'UiFile',
     flavour: 'flavour',
     imports: 'imports',
-    nodes: 'nodes'
+    nodes: 'nodes',
+    state: 'state'
 } as const;
 
 export function isUiFile(item: unknown): item is UiFile {
@@ -1308,10 +1313,10 @@ export function isUiImport(item: unknown): item is UiImport {
     return reflection.isInstance(item, UiImport.$type);
 }
 
-export type UiKeyword = 'Boolean' | 'Integer' | 'String' | 'button' | 'change' | 'checkbox' | 'checked' | 'click' | 'control' | 'custom' | 'datePicker' | 'dblclick' | 'event' | 'false' | 'flavour' | 'form' | 'from' | 'if' | 'import' | 'input' | 'keyCode' | 'keydown' | 'label' | 'list' | 'on' | 'submit' | 'textField' | 'true' | 'value';
+export type UiKeyword = 'Boolean' | 'Integer' | 'String' | 'button' | 'change' | 'checkbox' | 'checked' | 'click' | 'control' | 'custom' | 'datePicker' | 'dblclick' | 'event' | 'false' | 'flavour' | 'form' | 'from' | 'if' | 'import' | 'input' | 'keyCode' | 'keydown' | 'label' | 'list' | 'on' | 'state' | 'submit' | 'textField' | 'true' | 'value';
 
 export function isUiKeyword(item: unknown): item is UiKeyword {
-    return item === 'checkbox' || item === 'dblclick' || item === 'Boolean' || item === 'checked' || item === 'control' || item === 'flavour' || item === 'Integer' || item === 'keyCode' || item === 'keydown' || item === 'button' || item === 'change' || item === 'import' || item === 'String' || item === 'submit' || item === 'click' || item === 'event' || item === 'false' || item === 'input' || item === 'value' || item === 'form' || item === 'from' || item === 'true' || item === 'on' || item === 'textField' || item === 'datePicker' || item === 'custom' || item === 'list' || item === 'if' || item === 'label';
+    return item === 'checkbox' || item === 'dblclick' || item === 'Boolean' || item === 'checked' || item === 'control' || item === 'flavour' || item === 'Integer' || item === 'keyCode' || item === 'keydown' || item === 'button' || item === 'change' || item === 'import' || item === 'String' || item === 'submit' || item === 'click' || item === 'event' || item === 'false' || item === 'input' || item === 'value' || item === 'form' || item === 'from' || item === 'true' || item === 'on' || item === 'textField' || item === 'datePicker' || item === 'custom' || item === 'list' || item === 'if' || item === 'label' || item === 'state';
 }
 
 export interface UiLeafControl extends langium.AstNode {
@@ -1429,6 +1434,36 @@ export const UiSource = {
 
 export function isUiSource(item: unknown): item is UiSource {
     return reflection.isInstance(item, UiSource.$type);
+}
+
+export interface UiState extends langium.AstNode {
+    readonly $container: UiFile;
+    readonly $type: 'UiState';
+    queries: Array<UiStateQuery>;
+}
+
+export const UiState = {
+    $type: 'UiState',
+    queries: 'queries'
+} as const;
+
+export function isUiState(item: unknown): item is UiState {
+    return reflection.isInstance(item, UiState.$type);
+}
+
+export interface UiStateQuery extends langium.AstNode {
+    readonly $container: UiState;
+    readonly $type: 'UiStateQuery';
+    name: string;
+}
+
+export const UiStateQuery = {
+    $type: 'UiStateQuery',
+    name: 'name'
+} as const;
+
+export function isUiStateQuery(item: unknown): item is UiStateQuery {
+    return reflection.isInstance(item, UiStateQuery.$type);
 }
 
 export type UiType = 'Boolean' | 'Integer' | 'String';
@@ -2147,6 +2182,9 @@ export class MetacodeAstReflection extends langium.AbstractAstReflection {
                     name: UiFile.nodes,
                     defaultValue: [],
                     optional: true
+                },
+                state: {
+                    name: UiFile.state
                 }
             },
             superTypes: []
@@ -2337,6 +2375,26 @@ export class MetacodeAstReflection extends langium.AbstractAstReflection {
         UiSource: {
             name: UiSource.$type,
             properties: {
+            },
+            superTypes: []
+        },
+        UiState: {
+            name: UiState.$type,
+            properties: {
+                queries: {
+                    name: UiState.queries,
+                    defaultValue: [],
+                    optional: true
+                }
+            },
+            superTypes: []
+        },
+        UiStateQuery: {
+            name: UiStateQuery.$type,
+            properties: {
+                name: {
+                    name: UiStateQuery.name
+                }
             },
             superTypes: []
         }

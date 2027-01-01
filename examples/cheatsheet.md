@@ -174,10 +174,14 @@ Each **command** runs in `deps.transaction.run('<module>.<op>', …)` (includes 
 
 ### `.ui` (controls)
 
-Header: `import` modules, optional `flavour vanilla`, then nodes. Widget kinds: `textField`, `datePicker`, `checkbox`, `button`, `custom`. Structure: `form`, `list … from query.field`, `if path` / `if path == path`.
+Header: `import` modules, optional `flavour vanilla`, required `state { … }`, then nodes. Widget kinds: `textField`, `datePicker`, `checkbox`, `button`, `custom`. Structure: `form`, `list … from query.field`, `if path` / `if path == path`.
 
 ```text
 import todos
+
+state {
+  todoView
+}
 
 form newTodo {
   textField description {
@@ -203,11 +207,11 @@ list todo from todoView.visibleTodos {
 }
 ```
 
-- Maps **commands** only. Queries are the read API: `value from` / `checked from` / `label from` / `list from` / `if` read query fields (and list-item fields). Preview calls every paramless query of every `.mcode` module in the project.
+- Maps **commands** only. Queries are the read API: `value from` / `checked from` / `label from` / `list from` / `if` read query fields (and list-item fields). Each `.ui` file declares its reads in `state { queryName }`. Paint paths may only use queries from that file’s `state`. Catalog JSON, Preview query JSON, and the Dev snapshot hook use the union of those `state` lists.
 - Command params: `(param from source)`. Sources: `event.value` / `event.keyCode` / `event.checked`, `form.<field>`, `control.<param>`, query or list-item paths (`todo.id`), literals. Store lookups stay on the server.
 - `custom` is a per-control hand file under `src/ui/controls/` (Todo: `todoItem`, `categoryItem`, `itemsLeft`). Display-only customs may omit events, with or without `label from`. Paths may nest (`shellView.error.message`). Truthy `if` accepts Boolean or object fields. `if` is a small conditional for edit vs view.
 - Basic widgets (`button`, `textField`, `datePicker`, `checkbox`, `custom`) emit HTML from passed attrs. Label, class, placeholder live in the control file, not in `.ui`.
-- Generate: always `src/ui/generated/{bindUi,preview,view}.ts`; once (hand-editable) `src/ui/widgets/{attrs,textField,datePicker,checkbox,button}.ts`, `src/ui/controls/*`, and `src/ui/forms/*`. Form layouts and the preview view import the control files. Preview passes `views` (and `item` in lists) into each control and form. Override generated paths with `uiBind` / `uiPreview` in local `metacode.config.json`.
+- Generate: always `src/ui/generated/{bindUi,preview,view,queries}.ts`; once (hand-editable) `src/ui/widgets/{attrs,textField,datePicker,checkbox,button}.ts`, `src/ui/controls/*`, and `src/ui/forms/*`. Form layouts and the preview view import the control files. Preview passes `views` (and `item` in lists) into each control and form. `queries.ts` exports `readUiQueries` and `attachUiQueries`. The app calls `attachUiQueries` only when `import.meta.env.DEV`; then `window.metacodeUiQueries()` returns the current `state` query DTOs. Override generated paths with `uiBind` / `uiPreview` in local `metacode.config.json`.
 - UI catalog JSON (controls, events, bindings, referenced queries) is written only when local `metacode.config.json` sets `uiCatalog`. Demo path: [`todo-ui/vanilla/metacode.config.example.json`](todo-ui/vanilla/metacode.config.example.json) → [`todo-ui/mcp/ui/todo.ui-catalog.json`](todo-ui/mcp/ui/todo.ui-catalog.json). Same rules as OpenAPI: copy the example to `metacode.config.json`; generate does not read the example; missing key writes nothing; parent directory must exist.
 - Preview host (`preview.html` + `previewMain.ts`) stays handwritten: it wires this app’s store, `history: false`, catalog tabs, and bootstrap. Generate writes `preview.ts` / `view.ts`. App and preview load `styles.css`. Route commands run, `setRoute` skips `pushState`, address stays `/preview.html`. The journal pane lists commands and `failed` records. Click a row to show that record’s bag as JSON.
 

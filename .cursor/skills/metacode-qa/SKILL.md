@@ -4,7 +4,7 @@ description: >-
     Quality gates for toolfactory-metacode without a release: mcp-runtime pin,
     root qa, Preview DSL checks, and examples specs via run-specs. Use when the
     user asks for QA, quality gates, a QA loop, or release steps 0–3, and when
-    metacode-release starts.
+    metacode-release starts. Quick releases use metacode-quick-release.
 ---
 
 # toolfactory-metacode QA
@@ -12,6 +12,8 @@ description: >-
 Quality gates for this repo. No version bump, publish, tag, or GitHub Release.
 
 Release starts with this skill, then continues in `metacode-release`.
+Quick release uses `metacode-quick-release` (qa yes; full Preview and specs
+only when that skill’s pre-check requires them).
 If the user only wants the checks, stop after step 3.
 
 Run steps in order. Do not skip a failed gate. Stop and fix (or ask) before the

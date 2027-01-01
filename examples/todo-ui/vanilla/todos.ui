@@ -2,6 +2,10 @@ import todos
 
 flavour vanilla
 
+state {
+  todoView
+}
+
 if todoView.canCreateOwn {
   form newTodo {
     textField description {

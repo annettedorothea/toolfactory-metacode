@@ -6,6 +6,7 @@ description: >-
     Release with the VSIX. Marketplace publish is a later step and stays off
     unless the user asks for it in this run. Use when the user asks for a
     release, to ship, tag, or publish a version. QA-only runs use metacode-qa.
+    Shortened releases use metacode-quick-release.
 disable-model-invocation: true
 ---
 
@@ -14,7 +15,8 @@ disable-model-invocation: true
 Release procedure for this repo. Quality gates first: follow
 `.cursor/skills/metacode-qa/SKILL.md` (steps 0–3). Version, npm publish,
 tag, and GitHub Release only after the user confirms each of those. Marketplace
-publish is not part of a normal release.
+publish is not part of a normal release. A shortened release uses
+`.cursor/skills/metacode-quick-release/SKILL.md` instead of this file.
 
 Run steps in order. Do not skip a failed gate. Stop and fix (or ask) before the
 next step.

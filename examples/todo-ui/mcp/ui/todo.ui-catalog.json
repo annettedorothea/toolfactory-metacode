@@ -2230,6 +2230,24 @@
             ]
         },
         {
+            "name": "routeView",
+            "module": "commons",
+            "fields": [
+                {
+                    "name": "categoryId",
+                    "type": "String"
+                },
+                {
+                    "name": "categoryName",
+                    "type": "String"
+                },
+                {
+                    "name": "filter",
+                    "type": "String"
+                }
+            ]
+        },
+        {
             "name": "todoView",
             "module": "todos",
             "fields": [

@@ -1,5 +1,6 @@
 import { createAppDeps } from './adapters/deps.js';
 import { bindUi } from './ui/generated/bindUi.js';
+import { attachUiQueries } from './ui/generated/queries.js';
 import { previewMarkup, renderPreviewCatalog } from './ui/generated/preview.js';
 
 const found = document.querySelector<HTMLElement>('#preview');
@@ -9,6 +10,9 @@ if (!found) {
 const previewRoot: HTMLElement = found;
 
 const deps = createAppDeps();
+if (import.meta.env.DEV) {
+    attachUiQueries(deps.modules);
+}
 previewRoot.innerHTML = previewMarkup();
 const foundView = previewRoot.querySelector<HTMLElement>('#ui-preview-view');
 if (!foundView) {

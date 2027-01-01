@@ -30,8 +30,8 @@ function escapeAttr(value: string): string {
 
 export type UiViews = {
     categoryView: Record<string, unknown>;
-    routeView: Record<string, unknown>;
     shellView: Record<string, unknown>;
+    routeView: Record<string, unknown>;
     todoView: Record<string, unknown>;
 };
 

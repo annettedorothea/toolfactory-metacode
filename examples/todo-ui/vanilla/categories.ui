@@ -3,6 +3,10 @@ import categories
 
 flavour vanilla
 
+state {
+  categoryView
+}
+
 list category from categoryView.categories {
   if categoryView.canManageCategories {
     if categoryView.editingCategoryId == category.categoryId {

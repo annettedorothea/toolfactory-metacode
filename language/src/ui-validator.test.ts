@@ -60,6 +60,8 @@ describe('ui validator', () => {
         const loaded = await loadUi(`
 import todos
 flavour vanilla
+state {
+}
 textField draft {
   on input -> todos.newTodoChanged(value from event.value)
   on keydown -> todos.newTodoKeyPressed(keyCode from event.keyCode)
@@ -96,6 +98,8 @@ form editTodo(todoId: String) {
     it('rejects a mapping onto a query', async () => {
         const loaded = await loadUi(`
 import todos
+state {
+}
 button list {
   on click -> todos.todoView
 }
@@ -109,6 +113,8 @@ button list {
     it('rejects a missing command binding', async () => {
         const loaded = await loadUi(`
 import todos
+state {
+}
 button deleteTodo(todoId: String) {
   on click -> todos.deleteTodo
 }
@@ -120,6 +126,8 @@ button deleteTodo(todoId: String) {
     it('rejects form sources outside a form', async () => {
         const loaded = await loadUi(`
 import todos
+state {
+}
 button save {
   on click -> todos.newTodoChanged(value from form.description)
 }
@@ -136,6 +144,9 @@ button save {
         const loaded = await loadUi(`
 import todos
 flavour vanilla
+state {
+  todoView
+}
 form newTodo {
   textField description {
     value from todoView.draft
@@ -171,6 +182,9 @@ list todo from todoView.visibleTodos {
     it('rejects a list whose source is not an array', async () => {
         const loaded = await loadUi(`
 import todos
+state {
+  todoView
+}
 list todo from todoView.draft {
   button clearDone {
     on click -> todos.clearDone
@@ -184,6 +198,8 @@ list todo from todoView.draft {
     it('accepts change and event.value on a custom control', async () => {
         const loaded = await loadUi(`
 import todos
+state {
+}
 custom unitSelect {
   on change -> todos.newTodoChanged(value from event.value)
 }
@@ -198,6 +214,8 @@ custom unitSelect {
     it('accepts a display-only custom without events or label', async () => {
         const loaded = await loadUi(`
 import todos
+state {
+}
 custom loadingBadge {
 }
 `);
@@ -211,6 +229,9 @@ custom loadingBadge {
     it('accepts a custom label from a query field', async () => {
         const loaded = await loadUi(`
 import todos
+state {
+  todoView
+}
 custom itemsLeft {
   label from todoView.draft
 }
@@ -225,6 +246,9 @@ custom itemsLeft {
     it('rejects an unknown display path', async () => {
         const loaded = await loadUi(`
 import todos
+state {
+  todoView
+}
 textField draft {
   value from todoView.missing
   on input -> todos.newTodoChanged(value from event.value)
@@ -244,6 +268,8 @@ textField draft {
         await writeFile(
             path.join(root, 'todos.ui'),
             `import todos
+state {
+}
 button clearDone {
   on click -> todos.clearDone
 }
@@ -252,6 +278,8 @@ button clearDone {
         await writeFile(
             path.join(root, 'commons.ui'),
             `import todos
+state {
+}
 button clearDone {
   on click -> todos.clearDone
 }
@@ -290,6 +318,9 @@ query shellView(): {
         await writeFile(
             path.join(root, 'commons.ui'),
             `import commons
+state {
+  shellView
+}
 if shellView.loading {
   custom loadingBadge {
   }
@@ -311,6 +342,8 @@ if shellView.error {
 
     it('rejects a module that is not imported', async () => {
         const loaded = await loadUi(`
+state {
+}
 button clearDone {
   on click -> todos.clearDone
 }
@@ -318,6 +351,38 @@ button clearDone {
         assert.equal(hasErrors(loaded.diagnostics), true);
         assert.ok(
             loaded.diagnostics.some((d) => d.message.includes("Module 'todos' is not imported."))
+        );
+    });
+
+    it('rejects a paint path whose query is not declared in state', async () => {
+        const loaded = await loadUi(`
+import todos
+state {
+}
+custom itemsLeft {
+  label from todoView.draft
+}
+`);
+        assert.equal(hasErrors(loaded.diagnostics), true);
+        assert.ok(
+            loaded.diagnostics.some((d) =>
+                d.message.includes("Query 'todoView' is not declared in state.")
+            )
+        );
+    });
+
+    it('rejects an unknown state query', async () => {
+        const loaded = await loadUi(`
+import todos
+state {
+  missingView
+}
+custom loadingBadge {
+}
+`);
+        assert.equal(hasErrors(loaded.diagnostics), true);
+        assert.ok(
+            loaded.diagnostics.some((d) => d.message.includes("Unknown query 'missingView'"))
         );
     });
 });

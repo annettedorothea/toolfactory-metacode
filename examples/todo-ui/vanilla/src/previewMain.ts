@@ -1,12 +1,8 @@
 import { createAppDeps } from './adapters/deps.js';
 import { getState, hydrateSessionFromStorage, subscribe } from './adapters/todoStore.js';
 import { bindUi } from './ui/generated/bindUi.js';
-import {
-    previewMarkup,
-    readPreviewQueries,
-    renderPreviewCatalog,
-    uiCatalogs
-} from './ui/generated/preview.js';
+import { attachUiQueries, readUiQueries } from './ui/generated/queries.js';
+import { previewMarkup, renderPreviewCatalog, uiCatalogs } from './ui/generated/preview.js';
 import { escapeHtml } from './ui/escape.js';
 import { scheduleDatePickerPaint } from './ui/datePaint.js';
 import { restoreFocus, snapshotFocus } from './ui/focus.js';
@@ -19,6 +15,9 @@ const previewRoot: HTMLElement = found;
 
 hydrateSessionFromStorage();
 const deps = createAppDeps({ history: false });
+if (import.meta.env.DEV) {
+    attachUiQueries(deps.modules);
+}
 const expandedJournal = new Set<number>();
 
 previewRoot.innerHTML = previewMarkup();
@@ -126,7 +125,7 @@ async function paintNow(): Promise<void> {
     const id = ++paintId;
     const snap = snapshotFocus(appRoot);
     const catalog = selectedCatalog();
-    const views = await readPreviewQueries(deps.modules);
+    const views = await readUiQueries(deps.modules);
     if (id !== paintId) {
         return;
     }

@@ -234,6 +234,7 @@ async function emitApiArtifacts(options: {
 const DEFAULT_UI_BIND = 'src/ui/generated/bindUi.ts';
 const DEFAULT_UI_PREVIEW = 'src/ui/generated/preview.ts';
 const DEFAULT_UI_VIEW = 'src/ui/generated/view.ts';
+const DEFAULT_UI_QUERIES = 'src/ui/generated/queries.ts';
 
 async function emitUiArtifacts(options: {
     projectRoot: string;
@@ -339,6 +340,15 @@ async function emitUiArtifacts(options: {
         rel: DEFAULT_UI_VIEW,
         label: `uiView path '${DEFAULT_UI_VIEW}'`,
         content: emitter.emitView(model, modules, DEFAULT_UI_VIEW),
+        written
+    });
+    await writeUiArtifact({
+        projectRoot,
+        rel: DEFAULT_UI_QUERIES,
+        label: `uiQueries path '${DEFAULT_UI_QUERIES}'`,
+        content: emitter.emitQueries(model, DEFAULT_UI_QUERIES, {
+            bindPath: bindRel
+        }),
         written
     });
     if (previewRel) {

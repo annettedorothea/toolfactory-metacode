@@ -2,6 +2,11 @@ import commons
 
 flavour vanilla
 
+state {
+  shellView
+  routeView
+}
+
 if shellView.loading {
   custom loadingBadge {
   }

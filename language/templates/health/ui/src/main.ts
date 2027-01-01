@@ -1,5 +1,6 @@
 import { createAppDeps } from './adapters/deps.js';
 import { bindUi } from './ui/generated/bindUi.js';
+import { attachUiQueries } from './ui/generated/queries.js';
 import { renderUiCatalog } from './ui/generated/view.js';
 
 const found = document.querySelector<HTMLElement>('#app');
@@ -9,6 +10,9 @@ if (!found) {
 const root: HTMLElement = found;
 
 const deps = createAppDeps();
+if (import.meta.env.DEV) {
+    attachUiQueries(deps.modules);
+}
 bindUi(root, deps.modules);
 
 async function paint() {
