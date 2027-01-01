@@ -1,0 +1,34 @@
+{
+    "mcpServers": {
+        "healthmcp": {
+            "command": "node",
+            "args": [
+                "${workspaceFolder}/node_modules/@toolfactory.dev/mcp-runtime/out/adapters/mcp/main.js",
+                "--module",
+                "${workspaceFolder}/mcp/out/health/generated/adapters/mcp/module.json",
+                "--mode",
+                "stdio",
+                "--base-url-env",
+                "HEALTH_API_BASE_URL"
+            ],
+            "env": {
+                "HEALTH_API_BASE_URL": "http://localhost:3000/api"
+            }
+        },
+        "healthmcp-dev": {
+            "command": "node",
+            "args": [
+                "${workspaceFolder}/node_modules/@toolfactory.dev/mcp-runtime/out/adapters/mcp/main.js",
+                "--module",
+                "${workspaceFolder}/mcp-dev/out/health/generated/adapters/mcp/module.json",
+                "--mode",
+                "stdio",
+                "--base-url-env",
+                "HEALTH_DEV_BASE_URL"
+            ],
+            "env": {
+                "HEALTH_DEV_BASE_URL": "http://localhost:3000"
+            }
+        }
+    }
+}

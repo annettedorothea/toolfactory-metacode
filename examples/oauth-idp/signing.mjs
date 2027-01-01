@@ -1,17 +1,14 @@
 import { createPublicKey, createSign, randomBytes } from 'node:crypto';
-import { readFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { signJwt } from '../todo-api/jwt.mjs';
+import { ensureDemoRsaPrivateKeyPem } from './ensure-demo-rsa.mjs';
 
-const __dirname = dirname(fileURLToPath(import.meta.url));
 const DEMO_KID = 'demo-rs256';
 
 let privateKeyPem;
 
 function getPrivateKeyPem() {
     if (!privateKeyPem) {
-        privateKeyPem = readFileSync(join(__dirname, 'demo-rsa-private.pem'), 'utf8');
+        privateKeyPem = ensureDemoRsaPrivateKeyPem();
     }
     return privateKeyPem;
 }

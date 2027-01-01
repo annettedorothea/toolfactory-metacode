@@ -109,9 +109,9 @@ describe('emit ui catalog', () => {
             uis: loaded.uis
         });
 
-        const catalog = JSON.parse(
-            await readFile(path.join(root, 'out', 'todo.ui-catalog.json'), 'utf8')
-        ) as UiCatalogDocument;
+        const catalogText = await readFile(path.join(root, 'out', 'todo.ui-catalog.json'), 'utf8');
+        assert.match(catalogText, /"allowedEvents": \["input", "change", "keydown"\]/);
+        const catalog = JSON.parse(catalogText) as UiCatalogDocument;
         assert.deepEqual(
             catalog.catalogs.map((entry) => entry.id),
             ['todos']

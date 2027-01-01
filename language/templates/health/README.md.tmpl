@@ -1,0 +1,22 @@
+# {{name}}
+
+Metacode health skeleton: API query, `.api` route, Vanilla `.ui` page, one MCP spec. No database.
+
+## Setup
+
+```sh
+npm run setup
+npm run start
+```
+
+- API: http://127.0.0.1:3000/api and http://127.0.0.1:3000/api/health
+- UI: http://127.0.0.1:5183
+- Preview: http://127.0.0.1:5183/preview.html
+
+Open this folder as the Cursor workspace so `.cursor/mcp.json` can start `healthmcp` and `healthmcp-dev`.
+
+The module is named `health`. Rename it when the real app starts.
+
+`@toolfactory.dev/metacode` and the MCP packages are pinned to the versions this skeleton was created with. Keep the installed Metacode and MCP extensions on the same versions.
+
+Override ports with `PORT` (API) and the UI `PORT` in `ui/`.

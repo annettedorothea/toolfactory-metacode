@@ -1,0 +1,13 @@
+{
+    "name": "health-mcp",
+    "private": true,
+    "type": "module",
+    "scripts": {
+        "generate": "mcp generate .",
+        "build": "tsc -p tsconfig.json && mkdir -p out/health/generated/adapters/mcp && cp src/health/generated/adapters/mcp/*.json out/health/generated/adapters/mcp/"
+    },
+    "devDependencies": {
+        "@types/node": "~24.10.0",
+        "typescript": "~5.9.3"
+    }
+}

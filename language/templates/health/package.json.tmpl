@@ -1,0 +1,23 @@
+{
+    "name": "{{slug}}",
+    "description": "{{name}} — Metacode health skeleton",
+    "version": "0.0.1",
+    "private": true,
+    "type": "module",
+    "workspaces": ["api", "mcp", "mcp-dev", "ui"],
+    "scripts": {
+        "setup": "npm install && npm run generate && npm run build",
+        "generate": "npm run generate --prefix api && npm run generate --prefix ui && npm run generate --prefix mcp",
+        "build": "npm run build --prefix api && npm run build --prefix mcp && npm run build --prefix mcp-dev && npm run build --prefix ui",
+        "api": "npm run start --prefix api",
+        "ui": "npm run start --prefix ui",
+        "start": "node scripts/start.mjs"
+    },
+    "dependencies": {
+        "@toolfactory.dev/mcp-runtime": "{{mcpRuntimeVersion}}"
+    },
+    "devDependencies": {
+        "@toolfactory.dev/mcp": "{{mcpVersion}}",
+        "typescript": "~5.9.3"
+    }
+}

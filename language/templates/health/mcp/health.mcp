@@ -1,0 +1,15 @@
+openapi "./openapi/health.openapi.yaml"
+
+public getHealth {
+    GET "/health"
+    title: "Health"
+    description: '''
+        Returns ok and the call timestamp.
+        Public, no login.
+    '''
+    annotations: {
+        readOnlyHint: true
+        idempotentHint: true
+        openWorldHint: true
+    }
+}

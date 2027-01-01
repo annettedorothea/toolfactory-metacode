@@ -2,6 +2,8 @@
 
 `.mcode` describes **orchestration** (types + flow). Hand-written code fills **decisions** (`*Functions`) and **wiring** (adapters).
 
+New project: `npx metacode init` (health skeleton). Maintainer preview of this repo stays a separate loop.
+
 Reference demos: [`todo-api/app/todo.mcode`](todo-api/app/todo.mcode) + [`logging.mcode`](todo-api/app/logging.mcode) (API), FE split [`commons.mcode`](todo-ui/vanilla/commons.mcode) / [`categories.mcode`](todo-ui/vanilla/categories.mcode) / [`todos.mcode`](todo-ui/vanilla/todos.mcode).
 
 ---

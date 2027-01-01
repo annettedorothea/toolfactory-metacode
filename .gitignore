@@ -18,3 +18,4 @@ extension/syntaxes/
 .local/*
 .npmrc
 **/metacode.config.json
+examples/oauth-idp/demo-rsa-private.pem

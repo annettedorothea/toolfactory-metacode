@@ -42,6 +42,7 @@ import {
     type UiModel,
     type UiValueType
 } from '../ui-model.js';
+import { formatGeneratedJson } from './json-pretty.js';
 
 export type UiCatalogDocument = {
     catalogs: UiCatalogJson[];
@@ -144,7 +145,7 @@ type WalkScope = {
 };
 
 export function emitUiCatalogJson(model: UiModel, modules: MetacodeFile[]): string {
-    return `${JSON.stringify(buildUiCatalog(model, modules), null, 4)}\n`;
+    return formatGeneratedJson(buildUiCatalog(model, modules));
 }
 
 export function buildUiCatalog(model: UiModel, modules: MetacodeFile[]): UiCatalogDocument {

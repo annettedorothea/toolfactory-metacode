@@ -1,9 +1,6 @@
 import { createHmac, createPublicKey, createVerify } from 'node:crypto';
-import { readFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { ensureDemoRsaPrivateKeyPem } from '../oauth-idp/ensure-demo-rsa.mjs';
 
-const __dirname = dirname(fileURLToPath(import.meta.url));
 const DEFAULT_SECRET = 'demo-todo-secret';
 
 let rs256PublicKey;
@@ -14,11 +11,7 @@ export function jwtSecret() {
 
 function getRs256PublicKey() {
     if (!rs256PublicKey) {
-        const pem = readFileSync(
-            join(__dirname, '..', 'oauth-idp', 'demo-rsa-private.pem'),
-            'utf8'
-        );
-        rs256PublicKey = createPublicKey(pem);
+        rs256PublicKey = createPublicKey(ensureDemoRsaPrivateKeyPem());
     }
     return rs256PublicKey;
 }

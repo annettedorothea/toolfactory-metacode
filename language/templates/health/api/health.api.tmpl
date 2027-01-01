@@ -1,0 +1,14 @@
+import health
+
+base "/api"
+
+info {
+  title: "{{name}} API"
+  version: "0.0.1"
+}
+
+GET "/health" {
+  maps health.getHealth
+  summary: "Health"
+  description: "Returns ok and the call timestamp."
+}

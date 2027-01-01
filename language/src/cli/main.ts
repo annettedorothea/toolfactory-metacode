@@ -1,11 +1,19 @@
 #!/usr/bin/env node
 import path from 'node:path';
 import { generateProject } from '../generator/generate.js';
+import { initProject, resolveInitOptions } from './init.js';
 import { hasErrors, loadMetacodePaths } from './load.js';
 
 async function main(): Promise<void> {
     const args = process.argv.slice(2);
     const command = args[0];
+    if (command === 'init') {
+        const options = await resolveInitOptions(args.slice(1));
+        await initProject(options);
+        console.log(`Created ${options.name} in ${options.dir}`);
+        console.log('Next: cd into the directory, npm run setup, npm run start');
+        return;
+    }
     if (command !== 'check' && command !== 'generate') {
         printHelp();
         process.exit(command ? 1 : 0);
@@ -76,9 +84,11 @@ function parseArgs(args: string[]): { inputs: string[]; outDir?: string } {
 
 function printHelp(): void {
     console.log(`Usage:
+  metacode init [--name <name>] [--dir <dir>]
   metacode check <projectDir>
   metacode generate <projectDir> [--out <projectRoot>]
 
+init writes a health skeleton (API + MCP + Vanilla UI). Without flags it asks for name and directory.
 <projectDir> must be a directory containing *.mcode files (not a single .mcode file).
 generate writes src/generated/** (always) and src/<module>/*Functions.ts (only if missing).
 If the directory contains a .api file, generate also writes the HTTP router.

@@ -1,0 +1,16 @@
+{
+    "name": "{{slug}}-ui",
+    "version": "0.0.1",
+    "private": true,
+    "type": "module",
+    "scripts": {
+        "generate": "metacode generate .",
+        "build": "tsc --noEmit --pretty false",
+        "start": "PORT=${PORT:-5183} vite"
+    },
+    "devDependencies": {
+        "@toolfactory.dev/metacode": "{{metacodeVersion}}",
+        "typescript": "~5.9.3",
+        "vite": "^7.1.7"
+    }
+}

@@ -1,0 +1,12 @@
+import health
+
+flavour vanilla
+
+if healthView.ok {
+  custom healthOk {
+  }
+}
+
+custom healthAt {
+  label from healthView.at
+}

@@ -42,11 +42,11 @@ DSL (`.mcode`) → generated TypeScript app flows, plus a Todo demo and a VS Cod
 
 Cheatsheet (layers, pin/set/gateway, command vs query, API vs Vanilla FE): [`examples/cheatsheet.md`](examples/cheatsheet.md) — also via **Metacode: Open Cheatsheet** in the extension.
 
-| Path         | Role                                                  |
-| ------------ | ----------------------------------------------------- |
-| `language/`  | Langium grammar, validator, CLI (`metacode generate`) |
-| `extension/` | Language support + generate-on-validate               |
-| `examples/`  | Demo mini-monorepo + cheatsheet (ships in the VSIX)   |
+| Path         | Role                                                           |
+| ------------ | -------------------------------------------------------------- |
+| `language/`  | Langium grammar, validator, CLI (`metacode init` / `generate`) |
+| `extension/` | Language support + generate-on-validate                        |
+| `examples/`  | Demo mini-monorepo + cheatsheet (ships in the VSIX)            |
 
 ```sh
 npm install
@@ -57,6 +57,9 @@ npm run qa        # local generate + format/lint/tc/test (language, extension, e
 
 `npm run generate` rebuilds the language CLI and regenerates all demo `.mcode`,
 `.api`, and `.ui` trees via `language/bin/metacode.js` (not the pinned examples npm package).
+
+New project (published CLI): `npx metacode init` writes a health skeleton
+(API, MCP, Vanilla UI). Then `npm run setup` and `npm run start` in that folder.
 
 Demo after copy / in `examples/` (published/extension workflow — uses installed
 `@toolfactory.dev/metacode`):

@@ -7,7 +7,7 @@ Language / architecture cheat sheet: [`cheatsheet.md`](cheatsheet.md) (also **Me
 | Package            | Role                                                                                      |
 | ------------------ | ----------------------------------------------------------------------------------------- |
 | `todo-api/app`     | `node:http` + SQLite HTTP API (`.mcode`)                                                  |
-| `todo-api/mcp`     | Product MCP + specs (`specs/public` → `todomcp`, `alice`/`admin` → `todomcp-oauth`)     |
+| `todo-api/mcp`     | Product MCP + specs (`specs/public` → `todomcp`, `alice`/`admin` → `todomcp-oauth`)       |
 | `todo-api/mcp-dev` | API Dev MCP + example specs (`todomcp-dev`)                                               |
 | `todo-ui/vanilla`  | Vanilla client (queries for views, commands for events; `.ui` preview at `/preview.html`) |
 | `todo-ui/specs/`   | Half-automated UI specs (Dev seed + Sichtprüfung)                                         |

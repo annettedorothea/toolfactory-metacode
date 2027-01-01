@@ -16,10 +16,10 @@ Rufe **jedes Tool** des aktiven Example-MCP-Servers auf (nicht die Specs unter
 
 Quellen: `.cursor/mcp.json` und sichtbare Namespaces, deren Name `todomcp` enthält.
 
-| Server    | Transport | Auth / Fixture                                     |
-| --------- | --------- | -------------------------------------------------- |
-| `todomcp` | stdio     | public reads; Writes brauchen `todomcp-oauth` + Login |
-| `todomcp-oauth` | HTTP oauth `:3070` | IdP alice/bob/admin; Portal-JWT nach Exchange |
+| Server          | Transport          | Auth / Fixture                                        |
+| --------------- | ------------------ | ----------------------------------------------------- |
+| `todomcp`       | stdio              | public reads; Writes brauchen `todomcp-oauth` + Login |
+| `todomcp-oauth` | HTTP oauth `:3070` | IdP alice/bob/admin; Portal-JWT nach Exchange         |
 
 Voraussetzung: frische Todo-API mit leerer DB (kein wiederverwendetes `todo.sqlite`).
 Im Workspace `examples/`:

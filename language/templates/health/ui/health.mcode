@@ -1,0 +1,20 @@
+module health
+version v1
+
+type Health {
+  ok: Boolean
+  timestamp: DateTime
+}
+
+gateways {
+  fetchHealth(): Health
+}
+
+query healthView(): {
+  ok: Boolean
+  at: DateTime
+} {
+  health: Health = gateways.fetchHealth
+  ok: Boolean = health.ok
+  at: DateTime = health.timestamp
+}

@@ -1,0 +1,9 @@
+module health
+version v1
+
+query getHealth(): {
+  ok: Boolean
+  timestamp: DateTime
+} {
+  ok: Boolean = true
+}

@@ -1,0 +1,16 @@
+{
+    "name": "{{slug}}-api",
+    "version": "0.0.1",
+    "private": true,
+    "type": "module",
+    "scripts": {
+        "generate": "metacode generate .",
+        "build": "tsc -b tsconfig.src.json",
+        "start": "npm run build && HEALTH_DEV_EXECUTE=1 PORT=${PORT:-3000} node out/adapters/http/start.js"
+    },
+    "devDependencies": {
+        "@toolfactory.dev/metacode": "{{metacodeVersion}}",
+        "@types/node": "~24.10.0",
+        "typescript": "~5.9.3"
+    }
+}

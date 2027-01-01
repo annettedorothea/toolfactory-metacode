@@ -127,10 +127,10 @@ Am Ende ein Blick-Urteil über den ganzen Lauf:
 
 Session: todomcp … · todomcp-oauth alice … · admin … · todomcp-dev … · start:all …
 
-|     | Spec / Client                                    |
-| --- | ------------------------------------------------ |
-| ✅  | todo-api/mcp/specs/public/01-list-categories     |
-| ✅  | todo-api/mcp/specs/alice/01-create-own-todo      |
-| ✅  | todo-api/mcp/specs/admin/01-create-category      |
-| ✅  | todo-api/mcp-dev/specs/03-dev-get-user-names     |
+|     | Spec / Client                                |
+| --- | -------------------------------------------- |
+| ✅  | todo-api/mcp/specs/public/01-list-categories |
+| ✅  | todo-api/mcp/specs/alice/01-create-own-todo  |
+| ✅  | todo-api/mcp/specs/admin/01-create-category  |
+| ✅  | todo-api/mcp-dev/specs/03-dev-get-user-names |
 ```

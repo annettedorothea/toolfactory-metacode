@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>{{name}} · UI preview</title>
+        <style>
+            html,
+            body,
+            #preview {
+                height: 100%;
+                margin: 0;
+            }
+            .ui-preview {
+                display: grid;
+                grid-template-rows: auto 1fr;
+                height: 100%;
+                box-sizing: border-box;
+            }
+            .ui-preview-body {
+                display: grid;
+                grid-template-columns: minmax(20rem, 1.5fr) minmax(16rem, 1fr);
+                gap: 1rem;
+                min-height: 0;
+                padding: 1rem;
+                box-sizing: border-box;
+            }
+            .ui-preview-view,
+            .ui-preview-queries,
+            .ui-preview-journal {
+                overflow: auto;
+                margin: 0;
+                min-height: 0;
+                padding: 1rem;
+            }
+        </style>
+    </head>
+    <body>
+        <div id="preview"></div>
+        <script type="module" src="/src/previewMain.ts"></script>
+    </body>
+</html>

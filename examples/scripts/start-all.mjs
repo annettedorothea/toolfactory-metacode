@@ -251,10 +251,19 @@ async function main() {
         console.log('ok');
     }
 
-    const labelWidth = Math.max(...services.map((s) => s.label.length));
-    const urlWidth = Math.max(...services.map((s) => s.url.length));
-    const serverWidth = Math.max(6, ...services.map((s) => s.server.length));
-    const mcpWidth = Math.max(3, ...services.map((s) => s.mcp.length));
+    const table = [
+        ...services,
+        {
+            label: 'preview',
+            url: 'http://127.0.0.1:5183/preview.html',
+            mcp: '—',
+            server: 'api :3000'
+        }
+    ];
+    const labelWidth = Math.max(...table.map((s) => s.label.length));
+    const urlWidth = Math.max(...table.map((s) => s.url.length));
+    const serverWidth = Math.max(6, ...table.map((s) => s.server.length));
+    const mcpWidth = Math.max(3, ...table.map((s) => s.mcp.length));
     console.log('\nAll up — edit sources without restart; Ctrl+C to stop.\n');
     console.log(
         `${'script'.padEnd(labelWidth)}  ${'url'.padEnd(urlWidth)}  ${'server'.padEnd(serverWidth)}  mcp`
@@ -262,7 +271,7 @@ async function main() {
     console.log(
         `${'-'.repeat(labelWidth)}  ${'-'.repeat(urlWidth)}  ${'-'.repeat(serverWidth)}  ${'-'.repeat(mcpWidth)}`
     );
-    for (const service of services) {
+    for (const service of table) {
         console.log(
             `${service.label.padEnd(labelWidth)}  ${service.url.padEnd(urlWidth)}  ${service.server.padEnd(serverWidth)}  ${service.mcp}`
         );

@@ -1,10 +1,17 @@
-import { createHmac, createPublicKey, createVerify, type KeyObject } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import {
+    createHmac,
+    createPublicKey,
+    createVerify,
+    generateKeyPairSync,
+    type KeyObject
+} from 'node:crypto';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const DEFAULT_SECRET = 'demo-todo-secret';
 const here = dirname(fileURLToPath(import.meta.url));
+const demoRsaPrivateKeyPath = join(here, '../../../../../oauth-idp/demo-rsa-private.pem');
 
 let rs256PublicKey: KeyObject | undefined;
 
@@ -12,13 +19,30 @@ export function jwtSecret(): string {
     return process.env.TODO_API_JWT_SECRET?.trim() || DEFAULT_SECRET;
 }
 
+function ensureDemoRsaPrivateKeyPem(): string {
+    try {
+        return readFileSync(demoRsaPrivateKeyPath, 'utf8');
+    } catch (err) {
+        if ((err as NodeJS.ErrnoException).code !== 'ENOENT') {
+            throw err;
+        }
+    }
+    const { privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
+    const pem = privateKey.export({ type: 'pkcs8', format: 'pem' }).toString();
+    try {
+        writeFileSync(demoRsaPrivateKeyPath, pem, { encoding: 'utf8', mode: 0o600, flag: 'wx' });
+        return pem;
+    } catch (err) {
+        if ((err as NodeJS.ErrnoException).code !== 'EEXIST') {
+            throw err;
+        }
+        return readFileSync(demoRsaPrivateKeyPath, 'utf8');
+    }
+}
+
 function getRs256PublicKey(): KeyObject {
     if (!rs256PublicKey) {
-        const pem = readFileSync(
-            join(here, '../../../../../oauth-idp/demo-rsa-private.pem'),
-            'utf8'
-        );
-        rs256PublicKey = createPublicKey(pem);
+        rs256PublicKey = createPublicKey(ensureDemoRsaPrivateKeyPem());
     }
     return rs256PublicKey;
 }
